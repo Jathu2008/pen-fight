@@ -616,7 +616,7 @@ const POWER_META={
  sleeper:{icon:'💤',name:'Sleeper',desc:'One or all within one pen length skip three turns.'},
  telesoul:{icon:'👁️',name:'Telesoul',desc:'Control a pen and optionally use a weaker copy of its unused active.'},
  ringstealer:{icon:'💍',name:'Ring Stealer',desc:'Steal from two pens anywhere or everyone within one pen length.'},
- headstealer:{icon:'🧢',name:'Head Stealer',desc:'Remove one cap anywhere or all nearby. Loose caps can collide.'},
+ headstealer:{icon:'🧢',name:'Head Stealer',desc:'Remove one cap anywhere or all nearby. Stolen caps leave the desk.'},
  collaboration:{icon:'🤝',name:'Collaboration',desc:'Reposition two different pens before your move.'}
 };
       const POWER_KEYS = Object.keys(POWER_META);
@@ -833,7 +833,7 @@ function startNewMatch(keepPreview=false){
   if(state) cancelDrag();
   resetMinds();
   clock=accumulator=0;lastFrame=null;keyboard=null;hover=false;
-  state={hand:dealPowers(),caps:[],capID:10,revivals:[],picks:[],limit:1,models:dealModels(),ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
+  state={hand:dealPowers(),revivals:[],picks:[],limit:1,models:dealModels(),ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
     obstacle:config.obstacle?{...center,w:58,h:34}:null,
     particles:[],fxBolts:[],casts:[],shake:0,lastClackTime:-100,
     placementQueue:[],placementPlayer:null,hoverDeskPt:null,controlledPlayer:null,
@@ -1054,11 +1054,11 @@ function impact(a,b,c,world){
   const [j,speed]=impulse(nx,ny,bounce,Infinity);
   if(b && world===state && speed>.1 && j>0){
     const hitter=fromA?a:b, target=fromA?b:a;
-    target.hitBy=hitter.loose?hitter.source:hitter;
+    target.hitBy=hitter;
   }
   if(j>0)impulse(-ny,nx,0,j*.25);
   if(speed>1.2 && world===state){
-    if(b&&!a.loose&&!b.loose)observeHit(a,b);
+    if(b)observeHit(a,b);
     clack(speed);state.shake=Math.min(8,speed*.35);
     spawnSparks(x,y,Math.min(12,Math.ceil(speed)),b?'#fde68a':'#f9a8d4');
   }
@@ -1072,7 +1072,7 @@ function collide(a,b,world=state){
   }
   if(!world.contacts.has(key)){
     world.contacts.add(key);
-    if(!a.loose&&!b.loose&&(a.thunderRounds||b.thunderRounds)){
+    if(a.thunderRounds||b.thunderRounds){
       // Only count the incoming striker, including motion of a spinning tip.
       const approach=p=>(p.vx-p.omega*(c.y-p.y))*c.nx+(p.vy+p.omega*(c.x-p.x))*c.ny;
       const va=approach(a),vb=-approach(b);
@@ -1091,10 +1091,10 @@ function collide(a,b,world=state){
 }
 function edges(p,world=state){
   if(p.x<0||p.y<0||p.x>DESK_W||p.y>DESK_H){
-    if(world===state&&!p.loose)kill(p,'ringout');else p.eliminated=true;
+    if(world===state)kill(p,'ringout');else p.eliminated=true;
   }
 }
-function bodies(world){const on=world.pens.filter(p=>!p.invisibleTurns);return world.caps?.length?on.concat(world.caps):on}
+function bodies(world){return world.pens.filter(p=>!p.invisibleTurns)}
 function solve(world=state){
   const pens=bodies(world);
   for(let pass=0;pass<12;pass++){
@@ -1134,8 +1134,7 @@ function integrate(world,duration=.5){
 function physics(){
   integrate(state);
   if(!bodies(state).some(p=>!p.eliminated&&moving(p))&&separated()){
-    state.caps=state.caps.filter(c=>!c.eliminated);
-    if(state.afterCaps){state.afterCaps=false;ready()}else finishTurn();
+    finishTurn();
   }
 }
 function launchImpulse(p){
@@ -1212,7 +1211,7 @@ function finalDesk(left){
   setDesk(FINAL);state.compact=true;
   if(state.obstacle)Object.assign(state.obstacle,center);
   const placed=[];
-  for(const p of [...left.filter(visible),...state.caps.filter(c=>!c.eliminated)]){
+  for(const p of left.filter(visible)){
     const x=p.x*ratio,y=p.y*ratio;
     const okay=()=>inside(p)&&!obstacleHit(p,1)&&placed.every(q=>!contact(p,q,1));
     const ends=getPenEndpoints(p),w=Math.abs(ends.dx)+ends.r,h=Math.abs(ends.dy)+ends.r;
@@ -1542,26 +1541,7 @@ function detach(q,p){
   const spec=q.spec,dir=spec.rear?-1:1,dx=dir*Math.cos(q.angle),dy=dir*Math.sin(q.angle);
   q.capless=true;q.hitBy=p;
   q.x-=dx*spec.loss/2;q.y-=dy*spec.loss/2;
-  const len=spec.cap||spec.rear,w=Math.min(len-1,spec.width*(spec.rear?.65:1));
-  const along=(lengthOf(q)+len)/2+1;
-  const cap={player:++state.capID,loose:true,source:p,angle:q.angle,
-    x:q.x+dx*along,y:q.y+dy*along,vx:dx*15,vy:dy*15,omega:.12*dir,
-    color:q.colorPrimary,spec:{width:w,length:len,mass:spec.mass*spec.capFraction,
-      restitution:.56,roll:.45,grip:.57,inertiaFactor:1}};
-  // Avoid spawning a long cap through a neighbouring pen.
-  const clear=()=>!obstacleHit(cap)&&!bodies(state).some(b=>!b.eliminated&&contact(cap,b));
-  if(!clear()){
-    const x=cap.x,y=cap.y;
-    for(let i=1;i<=16&&!clear();i++){
-      const offset=Math.ceil(i/2)*(w+2)*(i%2?1:-1);
-      cap.x=x-dy*offset;cap.y=y+dx*offset;
-    }
-  }
-  if(!clear()){
-    const fallback=findSpot(cap,q);
-    if(fallback)Object.assign(cap,fallback);
-  }
-  if(clear())state.caps.push(cap);
+  // The stolen cap leaves play immediately. Only the shortened pen remains.
   edges(q);
 }
 function resolveCast(s,targets=[]){
@@ -1597,9 +1577,6 @@ function resolveCast(s,targets=[]){
       state.echo=!w&&!q.used&&!passive(q.assignedPower)?{key:q.assignedPower,weak:true}:null;
       showToast('Control '+tag(q.player)+(state.echo?' • Optional weaker power':' • Flick only'));
     }
-  }
-  if(k==='headstealer'&&hits.length){
-    state.afterCaps=true;phase('moving');return;
   }
   ready();
 }
@@ -2813,13 +2790,6 @@ function drawActiveFX(){
         paintDesk();
         drawObstacle(state.obstacle);
         drawPowerPreviewsAndFX();
-        for(const c of state.caps)if(!c.eliminated){
-          const l=lengthOf(c),w=c.spec.width;
-          ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);
-          ctx.fillStyle=c.color;roundRect(ctx,-l/2,-w/2,l,w,2);ctx.fill();
-          ctx.lineWidth=1;ctx.strokeStyle='#20170f';ctx.stroke();
-          ctx.fillStyle='#fff9';ctx.fillRect(2-l/2,-w*.3,l-4,1.5);ctx.restore();
-        }
         labels.length=0;
         for (const pen of state.pens) {
           if(state.shift?.p===pen){
