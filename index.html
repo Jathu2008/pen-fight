@@ -76,6 +76,10 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 
 @keyframes finishReveal{from{opacity:0}to{opacity:1}}
 #overlay-result.reveal{animation:finishReveal .18s ease-out .52s backwards}
+#spell-panel:not(:empty){display:flex;flex-wrap:wrap;justify-content:center;max-height:25dvh;align-items:center;gap:6px;padding:6px;background:#231b18f7;border:1px solid #916d36;border-radius:12px;pointer-events:auto;max-width:min(94vw,680px);overflow-x:auto;margin:0 auto 4px;color:#f4cf88}
+#spell-panel button{flex:none;padding:7px 10px;font-size:12px}
+#spell-panel strong{flex:none;font-size:11px;letter-spacing:.05em}
+#power-dock{max-width:96%}
 </style></head>
 <body>
 
@@ -131,7 +135,7 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 
     <!-- Bottom Power Bar & Hint -->
     <div id="power-dock">
-      <div id="power-bar">
+      <div id="spell-panel"></div><div id="power-bar">
         <span id="power-bar-label">Round 1 locked</span>
         <button id="active-power-btn">
           <span id="active-power-icon">🎲</span>
@@ -234,8 +238,9 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 <label><input type="checkbox" id="reduce"> Reduce motion</label>
 <label><input type="checkbox" id="extended"> Extended Melter escape (12 seconds)</label>
 <details><summary>How to play &amp; keyboard controls</summary>
-<p>Each match draws five other pens at random and shuffles all six. Pens start capped or retracted. Mass and size use published figures where available and estimates elsewhere. Grip, rebound and speed are gameplay values. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Powers unlock in Round 2. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
-<p>Magnet, Shockwave and Chain Zap replace a flick. Other powers allow a shot. Two-turn effects count the affected pen’s turns. Setup pauses play.</p>
+<p>Each match draws five other pens at random and shuffles all six. Pens start capped or retracted. Mass and size use published figures where available and estimates elsewhere. Grip, rebound and speed are gameplay values. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
+<p>Gold circles use your current pen length and check enemy centres. Invisible pens evade manual targeting but area powers still reach them. Ring Stealer stores unused powers in the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revivals give an immediate extra flick once motion settles. Setup pauses play.</p>
+<p><b>Telesoul</b> lets you flick the chosen pen, including off the desk. You may first use its unused active once at reduced strength. Its passive stays with it. The original power is preserved.</p><ul id="echo-list"></ul>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter select a pen and move it beyond its circle.</p></details>
 <button id="btn-start-match">
             Start 6-Pen Match
@@ -371,7 +376,7 @@ function surfaceDrag(p,dt){
   if(!moving(p))return;
   const s=state.surface,c=Math.cos(p.angle),sn=Math.sin(p.angle);
   const half=(lengthOf(p)-p.spec.width*sizeOf(p))/2;
-  const ice=p.iceRounds?.26:1;
+
   const inertia=massOf(p)*invI(p);
   let dvx=0,dvy=0,dw=0,total=0;
   // Five pressure samples along the barrel. Local velocity includes spin.
@@ -386,9 +391,9 @@ function surfaceDrag(p,dt){
     const vx=p.vx-p.omega*ry,vy=p.vy+p.omega*rx;
     const speed=Math.hypot(vx,vy);
     if(speed<.000001)continue;
-    const mu=lookup(s.friction,k,fx,fy)*ice*p.spec.grip;
+    const mu=lookup(s.friction,k,fx,fy)*p.spec.grip*(p.capless?.8:1);
     const lateral=-vx*sn+vy*c;
-    const roll=(1-p.spec.roll)*lateral;
+    const roll=(1-(p.capless?.43:p.spec.roll))*lateral;
     const resistanceX=(vx+roll*sn)*(1-s.grain);
     const resistanceY=(vy-roll*c)*(1+s.grain);
     const damp=Math.min(mu*GRAVITY*dt/speed,.72/(1+s.grain));
@@ -403,7 +408,7 @@ function surfaceDrag(p,dt){
 }
 function predictedPull(p,distance,angle){
   const s=state.surface;
-  const mu=s.mu*p.spec.grip*(1-s.grain*Math.cos(2*angle))*(p.iceRounds?.26:1);
+  const mu=s.mu*p.spec.grip*(p.capless?.8:1)*(1-s.grain*Math.cos(2*angle));
   const speed=Math.sqrt(2*GRAVITY*mu*Math.max(0,distance));
   return clamp(speed*massOf(p)/(launchImpulse(p)*launchMultiplier(p)),.09,1);
 }
@@ -418,32 +423,20 @@ function predictedPull(p,distance,angle){
         6: { primary: '#0891b2', accent: '#67e8f9', dark: '#164e63', badge: 'bg-cyan-500' }
       };
 
-      const RING_STEAL_RADIUS = 185;
-      const THUNDER_BURST_RADIUS = 225;
-
-      const POWER_META = {
-        freezer: { icon: '❄️', name: 'Freezer', desc: 'Take 3 consecutive flicks' },
-        thunder: { icon: '⚡', name: 'Thunder Crush', desc: '2 turns, up to 2 contact KOs' },
-        timeturner: { icon: '⏳', name: 'Time Turner', desc: '1x regeneration after death' },
-        invisible: { icon: '👻', name: 'Invisible', desc: 'Hidden for 3 turns' },
-        sleeper: { icon: '💤', name: 'Sleeper', desc: 'Disable 1 pen for 2 turns' },
-        telesoul: { icon: '👁️', name: 'Telesoul', desc: 'Control any pen for 1 move' },
-        ringstealer: { icon: '💍', name: 'Ring Stealer', desc: 'Steal one nearby power' },
-        headstealer: { icon: '🧢', name: 'Head Stealer', desc: 'Remove cap or rear piece • weaker, unstable flicks' },
-        collaboration: { icon: '🤝', name: 'Collaboration', desc: 'Reposition any 2 pens' },
-        laser: { icon: '🔴', name: 'Laser', desc: 'Red beam from tip hits up to 2 pens' },
-        melter: { icon: '🌋', name: 'Melter', desc: 'Escape lava before time runs out' },
-        thunderburst: { icon: '🌩️', name: 'Thunder Burst', desc: 'Zap up to 2 pens in radius' },
-        magnet: { icon: '🧲', name: 'Magnet', desc: 'Pull nearby pens toward you' },
-        shockwave: { icon: '💣', name: 'Shockwave', desc: 'Blast nearby pens outward' },
-        shield: { icon: '🛡️', name: 'Iron Shield', desc: '2 turns: edge, laser & lightning protection' },
-        feather: { icon: '🪶', name: 'Featherweight', desc: 'Reduce target mass by 55% for 2 turns' },
-        iceglider: { icon: '🧊', name: 'Ice Glider', desc: '74% less sliding friction for 2 turns' },
-        swapper: { icon: '🔀', name: 'Swapper', desc: 'Swap positions with any opponent pen' },
-        wrecking: { icon: '💥', name: 'Wrecking Ball', desc: '+40% power & high bounce for 2 turns' },
-        shrink: { icon: '☠️', name: 'Shrink Curse', desc: 'Shrink & weaken 1 pen for 2 turns' },
-        chainzap: { icon: '⚡', name: 'Chain Zap', desc: 'Jolt & spin all opponent pens' }
-      };
+const POWER_META={
+ freezer:{icon:'❄️',name:'Freezer',desc:'Three consecutive flicks'},
+ thunder:{icon:'⚡',name:'Thunder Crush',desc:'Three rounds. Eliminate any pen that strikes you.'},
+ thunderburst:{icon:'🌩️',name:'Thunder Burst',desc:'Eliminate all opponents within one pen length.'},
+ melter:{icon:'🌋',name:'Melter',desc:'85 mm lava pools, then two flicks. Sleeping pens cannot escape.'},
+ timeturner:{icon:'⏳',name:'Time Turner',desc:'Passive • Revive once and flick immediately.'},
+ shield:{icon:'🛡️',name:'Iron Shield',desc:'Passive • Block three incoming powers. Falls still count.'},
+ invisible:{icon:'👻',name:'Invisible',desc:'Hidden for three turns. Still vulnerable to area powers.'},
+ sleeper:{icon:'💤',name:'Sleeper',desc:'One or all within one pen length skip three turns.'},
+ telesoul:{icon:'👁️',name:'Telesoul',desc:'Control a pen and optionally use a weaker copy of its unused active.'},
+ ringstealer:{icon:'💍',name:'Ring Stealer',desc:'Steal from two pens anywhere or everyone within one pen length.'},
+ headstealer:{icon:'🧢',name:'Head Stealer',desc:'Remove one cap anywhere or all nearby. Loose caps can collide.'},
+ collaboration:{icon:'🤝',name:'Collaboration',desc:'Reposition two different pens before flicking.'}
+};
       const POWER_KEYS = Object.keys(POWER_META);
       class SoundFX {
         constructor() {
@@ -535,23 +528,6 @@ function predictedPull(p,distance,angle){
             osc.stop(t + 0.17);
           });
         }
-        playLaser() {
-          if (this.muted) return;
-          this.init();
-          if (!this.ctx || this.ctx.state !== "running") return;
-          const t = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(1100, t);
-          osc.frequency.exponentialRampToValueAtTime(140, t + 0.25);
-          gain.gain.setValueAtTime(0.22, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-          osc.connect(gain);
-          gain.connect(this.output);
-          osc.start(t);
-          osc.stop(t + 0.27);
-        }
         playThunder() {
           if (this.muted) return;
           this.init();
@@ -617,7 +593,7 @@ function predictedPull(p,distance,angle){
         aiDifficulty: 'medium',
         obstacle: false,
         p1Pen: 'normal',
-        humanPowers: { 1: 'freezer', 2: 'thunder', 3: 'timeturner', 4: 'invisible', 5: 'sleeper', 6: 'laser' }
+        humanPowers: { 1: 'freezer', 2: 'thunder', 3: 'timeturner', 4: 'invisible', 5: 'sleeper', 6: 'shield' }
       };
 
       const DESK_W = 880;
@@ -643,10 +619,10 @@ const living=()=>state.pens.filter(p=>!p.eliminated);
 const byID=id=>state.pens.find(p=>p.player===id && !p.eliminated);
 const owner=()=>byID(state.turn);
 const active=()=>byID(state.controlledPlayer || state.turn);
-const sizeOf=p=>p.shrinkRounds>0?.72:1;
+const sizeOf=()=>1;
 const visible=p=>!p.eliminated && !p.invisibleTurns;
 const lengthOf=p=>(p.spec.length-(p.capless?p.spec.loss:0))*sizeOf(p);
-const massOf=p=>p.spec.mass*(p.capless?1-p.spec.capFraction:1)*(p.featherRounds?.45:1);
+const massOf=p=>p.spec.mass*(p.capless?1-p.spec.capFraction:1);
 const invI=p=>12/(massOf(p)*(p.capless?1:p.spec.inertiaFactor)*(lengthOf(p)**2+(p.spec.width*sizeOf(p))**2));
 const moving=p=>p.vx!==0 || p.vy!==0 || p.omega!==0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -655,12 +631,13 @@ function createPen(player,x,y,angle,preview=false){
   const color=PLAYER_COLORS[player], isCPU=player>config.humanCount;
   const key=penForSeat(player);
   const forced=!isCPU && config.humanPowers[player];
+  const assignedPower=preview?null:POWER_META[forced]?forced:pick(POWER_KEYS);
   return {player,isCPU,spec:PEN_TYPES[key],x,y,angle,vx:0,vy:0,omega:0,
     eliminated:false,fallProgress:0,colorPrimary:color.primary,colorAccent:color.accent,colorDark:color.dark,
-    freezerShotsLeft:0,thunderRounds:0,thunderKillsLeft:0,timeTurner:false,
-    shieldRounds:0,featherRounds:0,iceRounds:0,wreckingRounds:0,shrinkRounds:0,
+    freezerShotsLeft:0,thunderRounds:0,bank:[],timeTurner:assignedPower==="timeturner"?1:0,
+    shieldRounds:assignedPower==="shield"?3:0,
     invisibleTurns:0,sleepRounds:0,capless:false,used:false,
-    assignedPower:preview?null:POWER_META[forced]?forced:pick(POWER_KEYS)};
+    assignedPower};
 }
 function randomDesk(){
   return makeSurface(pick(surfaces.filter(s=>s.kind!==state?.surface?.kind)));
@@ -670,9 +647,9 @@ function startNewMatch(keepPreview=false){
   if(state) cancelDrag();
   resetMinds();
   clock=accumulator=0;lastFrame=null;keyboard=null;hover=false;
-  state={models:dealModels(),ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
+  state={caps:[],capID:10,revivals:[],picks:[],limit:1,models:dealModels(),ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
     obstacle:config.obstacle?{...center,w:58,h:34}:null,
-    particles:[],fxBeams:[],fxBolts:[],casts:[],shake:0,lastClackTime:-100,
+    particles:[],fxBolts:[],casts:[],shake:0,lastClackTime:-100,
     placementQueue:[],placementPlayer:null,hoverDeskPt:null,controlledPlayer:null,
     pendingPower:null,collabMovedIds:[],snapshot:null,melter:null,drag:{active:false},
     dice:null,due:null,toastUntil:0,messages:[],contacts:new Set(),duelShots:0,aiUsed:false};
@@ -839,7 +816,7 @@ function obstacleHit(p,gap=0){
   return o && Math.abs(p.x-o.x)<110+gap && Math.abs(p.y-o.y)<110+gap && separation(p,o,true,gap);
 }
 function legal(p,ignore=[],gap=4){
-  return inside(p)&&!obstacleHit(p,gap)&&!state.pens.some(q=>!q.eliminated&&q.player!==p.player&&!ignore.includes(q.player)&&contact(p,q,gap));
+  return inside(p)&&!obstacleHit(p,gap)&&!bodies(state).some(q=>!q.eliminated&&q.player!==p.player&&!ignore.includes(q.player)&&contact(p,q,gap));
 }
 function placeAt(p,pt){
   const candidate={...p,x:pt.x,y:pt.y};
@@ -857,23 +834,6 @@ function findSpot(p,preferred=center,test=()=>true){
     if((!best||dist(q,preferred)<dist(best,preferred))&&legal(q)&&test(q))best={x,y};
   }
   return best;
-}
-// Keep legal overhangs when a temporary change of size ends. If there is
-// a new overlap, move only the changing pen, using the nearest clear ring.
-function fitAfterChange(p){
-  function clear(q){
-    return edgeSpace(q)>=0 && (!q.shieldRounds||inside(q)) && !obstacleHit(q)
-      && !state.pens.some(other=>other!==p&&!other.eliminated&&contact(q,other));
-  }
-  if(clear(p))return;
-  for(let r=1;r<=80;r++){
-    for(let i=0;i<32;i++){
-      const angle=i*Math.PI/16;
-      const q={...p,x:p.x+r*Math.cos(angle),y:p.y+r*Math.sin(angle)};
-      if(clear(q)){p.x=q.x;p.y=q.y;return}
-    }
-  }
-  respawn(p);
 }
 function respawn(p){
   const spot=findSpot(p);
@@ -901,24 +861,24 @@ function impact(a,b,c,world){
     if(b){b.vx+=j*ux*mb;b.vy+=j*uy*mb;b.omega+=j*rb*ib}
     return [j,speed];
   }
-  const bounce=b?(a.wreckingRounds||b.wreckingRounds?1:Math.min(.95,.14+Math.sqrt(a.spec.restitution*b.spec.restitution))):.38;
+  const bounce=b?Math.min(.95,.14+Math.sqrt(a.spec.restitution*b.spec.restitution)):.38;
   // Compare closing speeds before the contact impulse changes either velocity.
   const approach=(p,x,y)=>nx*(p.vx-p.omega*y)+ny*(p.vy+p.omega*x);
   const fromA=b && approach(a,ax,ay)>=-approach(b,bx,by);
   const [j,speed]=impulse(nx,ny,bounce,Infinity);
   if(b && world===state && speed>.1 && j>0){
     const hitter=fromA?a:b, target=fromA?b:a;
-    target.hitBy=hitter;
+    target.hitBy=hitter.loose?hitter.source:hitter;
   }
   if(j>0)impulse(-ny,nx,0,j*.25);
   if(speed>1.2 && world===state){
-    if(b)observeHit(a,b);
+    if(b&&!a.loose&&!b.loose)observeHit(a,b);
     clack(speed);state.shake=Math.min(8,speed*.35);
     spawnSparks(x,y,Math.min(12,Math.ceil(speed)),b?'#fde68a':'#f9a8d4');
   }
 }
 function collide(a,b,world=state){
-  const key=Math.min(a.player,b.player)*10+Math.max(a.player,b.player);
+  const key=Math.min(a.player,b.player)*100+Math.max(a.player,b.player);
   const c=contact(a,b);
   if(!c){
     if(world.contacts.has(key)&&!contact(a,b,.5))world.contacts.delete(key);
@@ -926,36 +886,31 @@ function collide(a,b,world=state){
   }
   if(!world.contacts.has(key)){
     world.contacts.add(key);
-    for(const [attacker,victim] of [[a,b],[b,a]]){
-      if(!attacker.thunderRounds||!attacker.thunderKillsLeft||victim.thunderRounds)continue;
-      if(world!==state){
-        if(victim.shieldRounds)continue;
-        victim.eliminated=true;return c.depth;
-      }
-      if(kill(victim,'thunder',attacker)!=='blocked'){
-        if(!--attacker.thunderKillsLeft)attacker.thunderRounds=0;
-        return c.depth;
+    if(!a.loose&&!b.loose&&(a.thunderRounds||b.thunderRounds)){
+      // Only count the incoming striker, including motion of a spinning tip.
+      const approach=p=>(p.vx-p.omega*(c.y-p.y))*c.nx+(p.vy+p.omega*(c.x-p.x))*c.ny;
+      const va=approach(a),vb=-approach(b);
+      const [striker,guard]=va>vb?[a,b]:[b,a];
+      if(guard.thunderRounds&&va+vb>.01&&Math.max(va,vb)>.01&&Math.abs(va-vb)>.001){
+        if(world!==state){
+          if(striker.shieldRounds)striker.shieldRounds--;
+          else {striker.eliminated=true;return c.depth}
+        }else if(!ward(striker)){
+          bolt(guard,striker);kill(striker,'thunder',guard);return c.depth;
+        }
       }
     }
   }
   impact(a,b,c,world);return c.depth;
 }
 function edges(p,world=state){
-  if(p.shieldRounds){
-    const s=getPenEndpoints(p),w=Math.abs(s.dx)+s.r,h=Math.abs(s.dy)+s.r;
-    const x=clamp(p.x,w,DESK_W-w),y=clamp(p.y,h,DESK_H-h);
-    if(x!==p.x||y!==p.y){
-      const speed=Math.hypot(p.vx,p.vy);
-      if((x-p.x)*p.vx<0)p.vx*=-.85;
-      if((y-p.y)*p.vy<0)p.vy*=-.85;
-      p.x=x;p.y=y;if(world===state)clack(speed);
-    }
-  }else if(p.x<0||p.y<0||p.x>DESK_W||p.y>DESK_H){
-    if(world===state)kill(p,'ringout');else p.eliminated=true;
+  if(p.x<0||p.y<0||p.x>DESK_W||p.y>DESK_H){
+    if(world===state&&!p.loose)kill(p,'ringout');else p.eliminated=true;
   }
 }
+function bodies(world){return world.caps?.length?world.pens.concat(world.caps):world.pens}
 function solve(world=state){
-  const pens=world.pens;
+  const pens=bodies(world);
   for(let pass=0;pass<12;pass++){
     let correction=0;
     for(let i=0;i<pens.length;i++){
@@ -977,35 +932,39 @@ function separated(){
 // Recompute the speed bound after every impulse. Even the fastest tip
 // moves at most 2.5 units per step, below the smallest shrunk radius.
 function integrate(world,duration=.5){
-  let remaining=duration;
+  let remaining=duration;const objects=bodies(world);
   while(remaining>1e-8){
     let fastest=0;
-    for(const p of world.pens)if(!p.eliminated)fastest=Math.max(fastest,Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*lengthOf(p)/2);
+    for(const p of objects)if(!p.eliminated)fastest=Math.max(fastest,Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*lengthOf(p)/2);
     const dt=Math.min(remaining,.25,2/Math.max(1,fastest));
-    for(const p of world.pens){
+    for(const p of objects){
       if(p.eliminated)continue;
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.angle+=p.omega*dt;edges(p,world);
     }
     solve(world);remaining-=dt;
   }
-  for(const p of world.pens)if(!p.eliminated)surfaceDrag(p,duration);
+  for(const p of objects)if(!p.eliminated)surfaceDrag(p,duration);
 }
 function physics(){
   integrate(state);
-  if(!living().some(moving) && separated())finishTurn();
+  if(!bodies(state).some(p=>!p.eliminated&&moving(p))&&separated()){
+    state.caps=state.caps.filter(c=>!c.eliminated);
+    if(state.afterCaps){state.afterCaps=false;ready()}else finishTurn();
+  }
 }
 function launchImpulse(p){
   // sqrt(2 m E) for g and mJ gives g m/s. Convert to g mm per 60th.
   return 1.48*Math.sqrt(2*p.spec.energy*p.spec.mass)*1000/60;
 }
 function launchMultiplier(p){
-  return (p.capless?.58:1)*(p.wreckingRounds?1.4:1)*(p.shrinkRounds?.65:1);
+  return (p.capless?.58:1);
 }
 function shoot(p,grab,dx,dy){
   const pull=Math.hypot(dx,dy);
   if(!p || p!==active() || pull<MIN_PULL || !['aim','ai_thinking'].includes(state.phase))return;
   resetCredit();
-  const ratio=launch(p,grab,dx,dy,p.capless?(Math.random()-.5)*.28:0);
+  const powerScale=Math.min(1,MAX_PULL*state.limit/pull);
+  const ratio=launch(p,grab,dx*powerScale,dy*powerScale,p.capless?(Math.random()-.5)*.28:0);
   sfx.playFlick(ratio);spawnSparks(grab.x,grab.y,8,p.colorAccent);
   phase('moving');
 }
@@ -1035,17 +994,15 @@ function resetCredit(){
 }
 function kill(p,cause,source=p.hitBy){
   if(p.eliminated)return 'out';
-  if(p.shieldRounds && ['thunder','laser'].includes(cause)){
-    showToast('🛡 '+tag(p.player)+' blocked '+cause);spawnSparks(p.x,p.y,10,'#94a3b8');return 'blocked';
-  }
-  if(p.timeTurner){
-    p.hitBy=null;p.timeTurner=false;respawn(p);castFX('timeturner',p);sfx.playRegen();showToast('⏳ '+tag(p.player)+' regenerated');
-    spawnSparks(p.x,p.y,15,'#34d399');return 'saved';
-  }
   if(state.round===1 && p.player!==state.turn){
     respawn(p);showToast(tag(p.player)+' returned • Round 1 penalty');
     const shooter=owner();if(shooter)kill(shooter,'penalty');
     return 'saved';
+  }
+  if(p.timeTurner){
+    p.hitBy=null;p.timeTurner--;if(!p.timeTurner&&p.assignedPower==='timeturner')p.used=true;
+    respawn(p);state.revivals.push(p);castFX('timeturner',p);sfx.playRegen();
+    showToast('⏳ '+tag(p.player)+' revived');return 'saved';
   }
   if(state.round>1 && source && source!==p)state.finisher=source;
   p.eliminated=true;p.fallProgress=reduced?1:0;
@@ -1069,32 +1026,47 @@ function beginTurn(){
   resetCredit();
   state.aiUsed=false;
   const p=owner();
+  if(p?.thunderRounds)p.thunderRounds--;
   if(!p)return finishTurn();
   if(p.sleepRounds){
     showToast('💤 '+tag(p.player)+' is asleep');phase('sleep',900);return;
   }
   ready();
 }
+// Interrupt only at a stable board, then resume the exact interrupted action.
+function interrupt(resume){
+  if(state.bonus)return false;
+  while(state.revivals.length){
+    const q=state.revivals.shift();if(q.eliminated)continue;
+    const {turn,controlledPlayer,echo,limit,aiUsed}=state;
+    state.bonus={turn,controlledPlayer,echo,limit,aiUsed,resume};
+    Object.assign(state,{turn:q.player,controlledPlayer:null,echo:null,limit:1,aiUsed:true});
+    showToast('⏳ '+tag(q.player)+' • Revival flick');ready();return true;
+  }
+  return false;
+}
 function ready(){
-  if(result())return;
+  if(result()||interrupt(ready))return;
   if(!owner()||!active())return finishTurn();
   if(owner().isCPU)phase('ai_thinking',700);else phase('aim');
 }
 function finishTurn(){
   if(result())return;
+  if(state.bonus){
+    const {resume,...saved}=state.bonus;state.bonus=null;Object.assign(state,saved);return resume();
+  }
+  if(interrupt(finishTurn))return;
   const p=owner();
-  if(p && p.freezerShotsLeft){
-    p.freezerShotsLeft--;showToast('❄ '+tag(p.player)+' • '+(1+p.freezerShotsLeft)+' extra shot(s)');
+  if(p && active() && p.freezerShotsLeft){
+    p.freezerShotsLeft--;showToast('↻ '+tag(p.player)+' • '+(1+p.freezerShotsLeft)+' extra shot(s)');
     return ready();
   }
   if(p){
-    const grow=p.shrinkRounds===1;
-    for(const k of ['sleepRounds','thunderRounds','shieldRounds','iceRounds','shrinkRounds','wreckingRounds','featherRounds','invisibleTurns']){
-      if(p[k])p[k]--;
-    }
-    if(!p.thunderRounds)p.thunderKillsLeft=0;
-    if(grow)fitAfterChange(p);
+    if(p.sleepRounds)p.sleepRounds--;
+    if(p.invisibleTurns)p.invisibleTurns--;
+    p.freezerShotsLeft=0;
   }
+  state.echo=null;state.limit=1;
   state.controlledPlayer=null;state.remaining.delete(state.turn);
   if(!living().some(q=>state.remaining.has(q.player))){
     state.remaining=new Set(living().map(q=>q.player));state.round++;
@@ -1158,9 +1130,9 @@ function effects(){
   for(const p of state.particles){
     p.x+=p.vx;p.y+=p.vy;p.vx*=.94;p.vy*=.94;p.life-=p.decay;
   }
-  for(const fx of [...state.fxBeams,...state.fxBolts])fx.life-=reduced?.08:.028;
+  for(const fx of state.fxBolts)fx.life-=reduced?.08:.028;
   if(state.casts.length)state.casts=state.casts.filter(f=>clock-f.start<f.duration);
-  for(const k of ['particles','fxBeams','fxBolts'])if(state[k].length)state[k]=state[k].filter(f=>f.life>0);
+  for(const k of ['particles','fxBolts'])if(state[k].length)state[k]=state[k].filter(f=>f.life>0);
   state.shake=state.shake>.1?state.shake*.85:0;
 }
 function step(){
@@ -1180,7 +1152,7 @@ function step(){
 }
 function needsFrame(){
   return state.dice||state.due!==null||state.melter||state.phase==='moving'||state.toastUntil||
-    state.casts.length||state.particles.length||state.fxBolts.length||state.fxBeams.length||
+    state.casts.length||state.particles.length||state.fxBolts.length||
     state.pens.some(p=>p.eliminated&&p.fallProgress<1);
 }
 function wake(){
@@ -1198,147 +1170,165 @@ function freeze(){
   cancelAnimationFrame(frame);frame=0;lastFrame=null;cancelDrag();
 }
 
-const targetPowers={sleeper:'sleepRounds',headstealer:'capless',feather:'featherRounds',
-  shrink:'shrinkRounds',swapper:'swap',telesoul:'control'};
-const buffs={freezer:'freezerShotsLeft',thunder:'thunderRounds',timeturner:'timeTurner',
-  invisible:'invisibleTurns',shield:'shieldRounds',iceglider:'iceRounds',wrecking:'wreckingRounds'};
-function laserLine(p){
-  const dx=Math.cos(p.angle),dy=Math.sin(p.angle);
-  const tipX=p.x+dx*lengthOf(p)/2,tipY=p.y+dy*lengthOf(p)/2;
-  return {tipX,tipY,endX:tipX+dx*1400,endY:tipY+dy*1400};
-}
-function laserHits(p,targets){
-  const {tipX,tipY,endX,endY}=laserLine(p);
-  const hits=[];
-  for(const other of targets){
-    const s=getPenEndpoints(other);
-    const q=closestPointsBetweenSegments(tipX,tipY,endX,endY,s.ax,s.ay,s.bx,s.by);
-    if(q.distSq<=(s.r+4)**2)hits.push({other,d:Math.hypot(q.p1x-tipX,q.p1y-tipY)});
-  }
-  return hits.sort((a,b)=>a.d-b.d).slice(0,2).map(h=>h.other);
-}
-function canSwap(p,q){
-  const a={...p,x:q.x,y:q.y},b={...q,x:p.x,y:p.y};
-  return legal(a,[q.player],0)&&legal(b,[p.player],0)&&!contact(a,b);
-}
-function stealable(q){return !q.used||q.thunderRounds||q.timeTurner||q.invisibleTurns}
-function eligible(p,q,key){
-  return visible(q)&&q!==p&&(key!=='swapper'||canSwap(p,q))&&
-    (key!=='headstealer'||!q.capless);
-}
-function available(p){
-  return p && p===owner()&&!state.controlledPlayer&&state.round>1&&!p.used&&!state.drag.active;
+const passive=k=>k==='timeturner'||k==='shield';
+const radial=['sleeper','thunderburst','ringstealer','headstealer'];
+const echoText={
+ freezer:'Two controlled flicks',thunder:'Reactive until the next turn',
+ invisible:'Hidden for one turn',melter:'54 mm pools, one flick',
+ thunderburst:'Half-radius burst',sleeper:'One nearby pen skips one turn',
+ headstealer:'One nearby cap',collaboration:'Move one pen up to 70 mm',
+ ringstealer:'Take one nearby unused active as a weaker copy',
+ telesoul:'Redirect one nearby pen at up to 40% power'
+};
+for(const [key,description] of Object.entries(echoText)){
+  const li=document.createElement('li');
+  li.textContent=POWER_META[key].name+' — '+description;
+  $('echo-list').append(li);
 }
 function castFX(key,p,q=null){
   state.casts.push({key,x:p.x,y:p.y,to:q&&{x:q.x,y:q.y},start:clock,duration:reduced?220:760});
   wake();
 }
-function spend(p,q=null){
-  castFX(p.assignedPower,p,q);
-  p.used=true;sfx.playPower();spawnSparks(p.x,p.y,12,p.colorAccent);
-  const m=POWER_META[p.assignedPower];showToast(m.icon+' '+tag(p.player)+' • '+m.name);
-}
-function targetPower(p,q){
-  const key=p.assignedPower;
-  if(!available(p)||!eligible(p,q,key))return false;
-  const field=targetPowers[key];spend(p,q);state.pendingPower=null;
-  if(field==='swap'){
-    [p.x,q.x]=[q.x,p.x];[p.y,q.y]=[q.y,p.y];
-  }else if(field==='control')state.controlledPlayer=q.player;
-  else if(field==='capless'){
-    q.hitBy=p;q.capless=true;
-    const shift=(q.spec.rear?1:-1)*q.spec.loss/2*sizeOf(q);
-    q.x+=shift*Math.cos(q.angle);q.y+=shift*Math.sin(q.angle);
-    // The center of a shortened pen can cross the edge immediately.
-    edges(q);
-    if(!q.eliminated)fitAfterChange(q);
-    if(result())return true;
-  }else q[field]=2;
-  spawnSparks(q.x,q.y,15,q.colorAccent);showToast('Target • '+tag(q.player));
-  if(!p.isCPU)ready();else updateHUD();
+function ward(q){
+  if(!q.shieldRounds)return false;
+  q.shieldRounds--;
+  if(!q.shieldRounds&&q.assignedPower==='shield')q.used=true;
+  castFX('shield',q);showToast('🛡 '+tag(q.player)+' blocked • '+q.shieldRounds+' left');
   return true;
 }
-function steal(p,q){
-  if(!q.used){q.used=true;p.used=false;p.assignedPower=q.assignedPower}
-  for(const k of ['thunderRounds','thunderKillsLeft','timeTurner','invisibleTurns']){
-    if(q[k]){p[k]=q[k];q[k]=k==='timeTurner'?false:0}
-  }
-  showToast('Stolen from '+tag(q.player));
-}
-function immediate(p){
-  const key=p.assignedPower;
-  const targets=living().filter(q=>q!==p).sort((a,b)=>dist(p,a)-dist(p,b));
-  const near=r=>targets.filter(q=>dist(p,q)<=r);
-  const victim=near(RING_STEAL_RADIUS).find(stealable);
-  const burst=near(THUNDER_BURST_RADIUS).slice(0,2);
-  const push=['magnet','shockwave','chainzap'].includes(key);
-  const affected=key==='chainzap'?targets:near(250);
-  if((key==='ringstealer'&&!victim)||(key==='thunderburst'&&!burst.length)||(push&&!affected.length)){
-    if(!p.isCPU)showToast('No eligible target in range • Power kept');
-    return false;
-  }
-  spend(p,key==="ringstealer"?victim:null);
-  if(buffs[key]){
-    p[buffs[key]]=key==='timeturner'?true:key==='invisible'?3:2;
-    if(key==='thunder')p.thunderKillsLeft=2;
-    if(key==='shield'&&!inside(p)){
-      edges(p);fitAfterChange(p);
-    }
-  }else if(key==='ringstealer')steal(p,victim);
-  else if(key==='laser'){
-    const {tipX,tipY,endX,endY}=laserLine(p);
-    state.fxBeams.push({x1:tipX,y1:tipY,x2:endX,y2:endY,life:1,color:'#ef4444',width:8});
-    sfx.playLaser();const hits=laserHits(p,targets);
-    if(!hits.length)showToast('Missed');
-    for(const q of hits)kill(q,'laser',p);
-  }else if(key==='thunderburst'){
-    for(const q of burst){bolt(p,q);kill(q,'thunder',p)}
-  }else if(key==='melter'){
-    startLava(p,targets);return true;
-  }else if(push){
-    for(const q of affected){
-      const angle=key==='chainzap'?Math.random()*Math.PI*2:Math.atan2(q.y-p.y,q.x-p.x);
-      const amount=key==='magnet'?-10:key==='shockwave'?16:9.5;
-      q.hitBy=p;q.vx+=Math.cos(angle)*amount;q.vy+=Math.sin(angle)*amount;
-      if(key!=='magnet')q.omega+=(Math.random()-.5)*(key==='shockwave'?.4:.5);
-      if(key==='chainzap')bolt(p,q);
-      spawnSparks(q.x,q.y,10,q.colorAccent);
-    }
-    if(key==='chainzap')sfx.playThunder();
-    state.shake=7;phase('moving');return true;
-  }
-  if(!result())updateHUD();
-  return true;
-}
-function bolt(a,b){
-  state.fxBolts.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,life:1});
-}
-function usePower(){
+function options(){
   const p=owner();
-  if(paused||state.phase!=='aim'||!available(p)||p.isCPU)return;
-  const key=p.assignedPower;
-  if(key in targetPowers){
-    if(!living().some(q=>eligible(p,q,key)))return showToast('No eligible visible opponent');
-    state.pendingPower=key;phase('select_target');
-    banner(POWER_META[key].name+' • Choose a visible opponent',true);
-  }else if(key==='collaboration'){
-    if(living().filter(visible).length<2)return showToast('Two visible pens required');
-    state.snapshot=living().map(q=>({q,x:q.x,y:q.y}));state.collabMovedIds=[];
-    phase('collab_move');banner('Move two different pens',true);
-  }else immediate(p);
-  if(state.phase!=='match_over')canvas.focus({preventScroll:true});
+  if(!p||state.round<2||state.bonus)return [];
+  if(state.controlledPlayer)return state.echo?[state.echo]:[];
+  return [...(!p.used&&!passive(p.assignedPower)?[{key:p.assignedPower}]:[]),...p.bank];
 }
-function cancelAction(){
-  if(state.phase!=='collab_move'&&state.phase!=='select_target')return;
-  cancelDrag();
-  if(state.snapshot)for(const {q,x,y} of state.snapshot)Object.assign(q,{x,y});
-  state.snapshot=null;state.collabMovedIds=[];state.pendingPower=null;ready();
+function consume(spell,q){
+  const p=owner(),k=spell.key;
+  if(spell===state.echo)state.echo=null;
+  else if(p.bank.includes(spell))p.bank.splice(p.bank.indexOf(spell),1);
+  else p.used=true;
+  castFX(k,active(),q);sfx.playPower();spawnSparks(active().x,active().y,12,p.colorAccent);
+  showToast(POWER_META[k].icon+' '+tag(p.player)+' • '+POWER_META[k].name);
+  state.pendingPower=null;state.picks=[];
+}
+function stealable(q,weak){
+  return q.shieldRounds||(!q.used&&(!weak||!passive(q.assignedPower)))||q.bank.length||
+    (!weak&&(q.thunderRounds||q.invisibleTurns||q.timeTurner));
+}
+function inCircle(q,s){
+  return dist(active(),q)<=lengthOf(active())*(s.weak&&s.key==='thunderburst'?.5:1);
+}
+function candidates(s,area=false){
+  const k=s.key;
+  return living().filter(q=>q!==owner()&&q!==active()&&(area||visible(q))&&
+    (!(area||k==='sleeper'||k==='thunderburst'||s.weak)||inCircle(q,s))&&
+    (k!=='headstealer'||!q.capless)&&(k!=='ringstealer'||stealable(q,s.weak)))
+    .sort((a,b)=>dist(active(),a)-dist(active(),b));
+}
+function steal(p,q,weak){
+  if(weak){
+    if(q.bank.length)p.bank.push({...q.bank.shift(),weak:true});
+    else {q.used=true;p.bank.push({key:q.assignedPower,weak:true})}
+    return;
+  }
+  if(!q.used&&!passive(q.assignedPower))p.bank.push({key:q.assignedPower});
+  p.bank.push(...q.bank.splice(0));q.used=true;
+  if(q.timeTurner){p.timeTurner+=q.timeTurner;q.timeTurner=0}
+  for(const field of ['thunderRounds','invisibleTurns']){
+    if(q[field]){p[field]=Math.max(p[field],q[field]);q[field]=0}
+  }
+}
+function detach(q,p){
+  const spec=q.spec,dir=spec.rear?-1:1,dx=dir*Math.cos(q.angle),dy=dir*Math.sin(q.angle);
+  q.capless=true;q.hitBy=p;
+  q.x-=dx*spec.loss/2;q.y-=dy*spec.loss/2;
+  const len=spec.cap||spec.rear,w=Math.min(len,spec.width*(spec.rear?.65:1));
+  const along=(lengthOf(q)+len)/2+1;
+  const cap={player:++state.capID,loose:true,source:p,angle:q.angle,
+    x:q.x+dx*along,y:q.y+dy*along,vx:dx*15,vy:dy*15,omega:.12*dir,
+    color:q.colorPrimary,spec:{width:w,length:len,mass:spec.mass*spec.capFraction,
+      restitution:.56,roll:.45,grip:.57,inertiaFactor:1}};
+  // Avoid spawning a long cap through a neighbouring pen.
+  const clear=()=>!obstacleHit(cap)&&!bodies(state).some(b=>!b.eliminated&&contact(cap,b));
+  if(!clear()){
+    const x=cap.x,y=cap.y;
+    for(let i=1;i<=16&&!clear();i++){
+      const offset=Math.ceil(i/2)*(w+2)*(i%2?1:-1);
+      cap.x=x-dy*offset;cap.y=y+dx*offset;
+    }
+  }
+  if(!clear()){
+    const fallback=findSpot(cap,q);
+    if(fallback)Object.assign(cap,fallback);
+  }
+  if(clear())state.caps.push(cap);
+  edges(q);
+}
+function resolveCast(s,targets=[]){
+  const p=owner(),a=active(),k=s.key,w=s.weak;
+  consume(s,targets[0]);
+  const hits=targets.filter(q=>!ward(q));
+  if(k!=='melter')for(const q of hits.slice(1))castFX(k,a,q);
+  if(k==='freezer')p.freezerShotsLeft+=w?1:2;
+  if(k==='thunder')a.thunderRounds=Math.max(a.thunderRounds,w?1:3);
+  if(k==='invisible')a.invisibleTurns=Math.max(a.invisibleTurns,w?1:3);
+  if(k==='melter'){
+    if(!w)p.freezerShotsLeft++;
+    if(hits.length)return startLava(a,hits,w);
+  }
+  for(const q of hits){
+    if(k==='sleeper')q.sleepRounds=Math.max(q.sleepRounds,w?1:3);
+    if(k==='thunderburst'){bolt(a,q);kill(q,'thunder',p)}
+    if(k==='headstealer')detach(q,p);
+    if(k==='ringstealer')steal(p,q,w);
+    if(k==='telesoul'){
+      state.controlledPlayer=q.player;state.limit=w?.4:1;
+      state.echo=!w&&!q.used&&!passive(q.assignedPower)?{key:q.assignedPower,weak:true}:null;
+      showToast('Control '+tag(q.player)+(state.echo?' • Optional weaker power':' • Flick only'));
+    }
+  }
+  if(k==='headstealer'&&hits.length){
+    state.afterCaps=true;phase('moving');return;
+  }
+  ready();
+}
+function bolt(a,b){state.fxBolts.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,life:1})}
+function usePower(s=options()[0],area=false){
+  const p=owner();
+  if(!s||paused||state.phase!=='aim'||state.drag.active||!p||p.isCPU)return;
+  const k=s.key;
+  if(k==='collaboration'){
+    state.pendingPower=s;state.snapshot=living().map(q=>({q,x:q.x,y:q.y}));
+    state.collabMovedIds=[];phase('collab_move');
+    banner(s.weak?'Move one pen up to 70 mm':'Move two different pens',true);return;
+  }
+  if(['freezer','thunder','invisible'].includes(k))return resolveCast(s);
+  if(k==='melter')return resolveCast(s,living().filter(q=>q!==active()&&q!==p));
+  const qs=candidates(s,area||k==='thunderburst');
+  if(!qs.length)return showToast('No eligible pen • Power kept');
+  if(area||k==='thunderburst')return resolveCast(s,qs);
+  state.pendingPower=s;state.picks=[];
+  phase('select_target');banner(k==='ringstealer'&&!s.weak?'Choose up to two pens':POWER_META[k].name+' • Pick one pen',true);
   canvas.focus({preventScroll:true});
 }
-function startLava(p,targets){
+function pickTarget(q){
+  const s=state.pendingPower;
+  if(s.key==='ringstealer'&&!s.weak&&!state.picks.length&&candidates(s).length>1){
+    state.picks=[q];banner(tag(q.player)+' selected • Pick another or confirm',true);updateBar();wake();return;
+  }
+  resolveCast(s,[...state.picks,q]);
+}
+function cancelAction(){
+  if(!['collab_move','select_target'].includes(state.phase))return;
+  cancelDrag();
+  if(state.snapshot)for(const {q,x,y} of state.snapshot)Object.assign(q,{x,y});
+  state.snapshot=null;state.collabMovedIds=[];state.pendingPower=null;state.picks=[];ready();
+  canvas.focus({preventScroll:true});
+}
+function startLava(p,targets,weak){
   const delay={hard:650,medium:1100,easy:1700}[config.aiDifficulty];
   state.melter={casterId:p.player,end:clock+(extended?12000:3000),
-    targets:targets.map(q=>({player:q.player,x:q.x,y:q.y,r:54,react:q.isCPU?clock+delay:null}))};
+    targets:targets.map(q=>({player:q.player,x:q.x,y:q.y,r:weak?54:85,react:q.isCPU&&!q.sleepRounds?clock+delay:null}))};
   phase('melter_escape');banner('🌋 Escape your lava circle',false);
 }
 function lavaStep(){
@@ -1348,7 +1338,7 @@ function lavaStep(){
   for(const t of m.targets){
     if(t.react===null||clock<t.react)continue;
     t.react=null;const q=byID(t.player);if(!q)continue;
-    const d=config.aiDifficulty==='easy'&&Math.random()<.4?28:78;
+    const d=config.aiDifficulty==='easy'&&Math.random()<.4?28:t.r+24;
     const start=Math.random()*Math.PI*2;
     for(let i=0;i<24;i++){
       const a=start+i*Math.PI/12;
@@ -1366,13 +1356,13 @@ function lavaStep(){
 // Evaluate a visible shot corridor and estimate the cost of missing.
 function evaluate(p,q){
   const d=dist(p,q),dir=Math.atan2(q.y-p.y,q.x-p.x);
-  const path={...p,x:(q.x+p.x)/2,y:(q.y+p.y)/2,angle:dir,capless:false,shrinkRounds:0,
+  const path={...p,x:(q.x+p.x)/2,y:(q.y+p.y)/2,angle:dir,capless:false,
     spec:{length:d+16,width:16}};
   const blocked=state.obstacle&&separation(path,state.obstacle,true);
   const edge=Math.min(q.x,DESK_W-q.x,q.y,DESK_H-q.y);
-  const danger=!!q.thunderRounds&&!p.shieldRounds&&!p.thunderRounds;
+  const danger=!!q.thunderRounds&&!p.shieldRounds;
   const risk=state.round===1?Math.max(0,145-edge)*4:0;
-  return {q,d,dir,score:d+(blocked?650:0)+(danger?950:0)+(q.shieldRounds?240:0)+risk,blocked,danger};
+  return {q,d,dir,score:d+(blocked?650:0)+(danger?950:0)+risk,blocked,danger};
 }
 // Only CPU-only duels use lookahead. Each trial uses fresh copies
 // and the live physics step, without sounds, HUD writes or real KOs.
@@ -1482,7 +1472,7 @@ function priorities(p,opponents,m){
   return opponents.map(q=>{
     const v=evaluate(p,q);
     const margin=edgeSpace(q);
-    const threat=(q.used?0:60)+(q.timeTurner?40:0)+(q.wreckingRounds?90:0)+
+    const threat=(q.used?0:60)+(q.timeTurner?40:0)+
       (q.thunderRounds?160:0)+Math.max(0,250-v.d)*.45;
     const cluster=opponents.filter(o=>o!==q&&dist(q,o)<185).length;
     const grudge=q.player===m.grudge?Math.max(0,1-(state.round-m.when)/3):0;
@@ -1493,23 +1483,32 @@ function priorities(p,opponents,m){
     return {...v,score:v.score+m.safety*risk+persistence-reward};
   }).sort((a,b)=>a.score-b.score);
 }
-function useChance(p,targets,m){
-  const key=p.assignedPower;
-  const close=targets.filter(v=>v.d<210).length;
-  const threatened=targets.some(v=>v.danger&&v.d<210)||edgeSpace(p)<96;
-  const crowded=targets.length>=2&&close>=2;
-  let chance=m.timing;
-  if(['shield','timeturner','invisible'].includes(key)){
-    chance+=threatened ? .48*m.safety+.2 : -.13;
-  }else if(['shockwave','magnet','chainzap','thunderburst','melter'].includes(key)){
-    chance+=crowded ? .23+.16*m.crowd : -.08;
-  }else if(['thunder','freezer','wrecking'].includes(key)){
-    chance+=close ? .28*m.pressure : -.12;
-  }else if(key==='laser'){
-    chance+=laserHits(p,targets.map(v=>v.q)).length ? .36 : 0;
+function cpuPower(spells,p){
+  for(const s of spells){
+    const k=s.key;
+    if(['freezer','invisible','thunder'].includes(k)){resolveCast(s);return true}
+    if(k==='melter'){resolveCast(s,living().filter(q=>q!==p&&q!==active()));return true}
+    if(k==='collaboration'){
+      const q=living().filter(q=>visible(q)&&q!==p&&!q.shieldRounds).sort((a,b)=>edgeSpace(a)-edgeSpace(b))[0];
+      if(!q)continue;
+      const old={x:q.x,y:q.y};
+      const to=s.weak?findSpot(q,old,v=>dist(v,old)<=70&&edgeSpace(v)<edgeSpace(old)):findSpot(q,center,v=>edgeSpace(v)<100);
+      if(!to)continue;
+      Object.assign(q,to);
+      if(!s.weak){
+        const mid=findSpot(p,center,v=>dist(v,center)<145);
+        if(!mid){Object.assign(q,old);continue}
+        Object.assign(p,mid);
+      }
+      resolveCast(s,[q]);return true;
+    }
+    const manual=candidates(s).sort((a,b)=>a.shieldRounds-b.shieldRounds);
+    const area=radial.includes(k)&&(!s.weak||k==='thunderburst')?candidates(s,true):[];
+    const n=k==='ringstealer'&&!s.weak?2:1;
+    const qs=k==='thunderburst'||area.length>=n?area:manual.slice(0,n);
+    if(qs.length){resolveCast(s,qs);return true}
   }
-  if(living().length===2)chance+=.26;
-  return clamp(chance,.08,.97);
+  return false;
 }
 function cpuGrab(p,m,amplitude){
   const length=lengthOf(p),width=p.spec.width*sizeOf(p);
@@ -1521,30 +1520,12 @@ function cpuGrab(p,m,amplitude){
 function cpu(){
   const p=owner();if(!p||!p.isCPU||result())return;
   const m=minds.get(p.player);
-  const targets=living().filter(q=>visible(q)&&q!==p);
-  const ranked=priorities(p,targets,m);
-  if(!state.aiUsed && available(p)&&Math.random()<useChance(p,ranked,m)){
+
+
+  const spells=options();
+  if(spells.length&&(!state.aiUsed||state.echo)){
     state.aiUsed=true;
-    const key=p.assignedPower,can=ranked.map(v=>v.q).filter(q=>eligible(p,q,key));
-    if(key in targetPowers){
-      let eligibleTargets=can;
-      if(key==='swapper')eligibleTargets=can.filter(q=>edgeSpace(q)>edgeSpace(p)+12)
-        .sort((a,b)=>edgeSpace(b)-edgeSpace(a));
-      if(key==='sleeper')eligibleTargets=can.filter(q=>!q.sleepRounds);
-      if(key==='telesoul')eligibleTargets=can.filter(q=>!q.shieldRounds);
-      if(eligibleTargets.length)targetPower(p,eligibleTargets[0]);
-    }else if(key==='collaboration'&&ranked.length){
-      const q=ranked[0].q,old={x:q.x,y:q.y};
-      const to=findSpot(q,center,v=>edgeSpace(v)<100);
-      if(to){
-        Object.assign(q,to);const mid=findSpot(p,center,v=>dist(v,center)<145);
-        if(mid){Object.assign(p,mid);spend(p,q)}else Object.assign(q,old);
-      }
-    }else if((key!=='laser'||laserHits(p,targets).length)&&
-      (key!=='ringstealer'||targets.some(q=>stealable(q)&&dist(p,q)<=RING_STEAL_RADIUS))&&
-      (key!=='thunderburst'||targets.some(q=>dist(p,q)<=THUNDER_BURST_RADIUS))&&
-      (!['magnet','shockwave'].includes(key)||targets.some(q=>dist(p,q)<=250)))immediate(p);
-    if(state.phase!=='ai_thinking')return;
+    if((state.echo||living().length===2||Math.random()<m.timing+.22)&&cpuPower(spells,p))return;
   }
   const shooter=active();
   if(!shooter)return finishTurn();
@@ -1580,7 +1561,7 @@ function cpu(){
     const reach=first?Math.max(32,best.d-55-40*m.safety):best.d+extra;
     const targetPull=predictedPull(shooter,reach,angle);
     ratio=Math.min(ratio,targetPull*(hard||first?1:.85+Math.random()*.22));
-    if(!first&&!p.shieldRounds&&shooter===p&&m.safety>.9&&edgeSpace(p)<100){
+    if(!first&&shooter===p&&m.safety>.9&&edgeSpace(p)<100){
       const outward=Math.cos(angle-inward)<0;
       if(outward)ratio*=.84;
     }
@@ -1600,8 +1581,8 @@ function selectable(p){
   if(!p||p.eliminated)return false;
   switch(state.phase){
     case 'aim':return p===active()&&!owner()?.isCPU;
-    case 'melter_escape':return !p.isCPU && p.player!==state.melter.casterId;
-    case 'select_target':return eligible(owner(),p,state.pendingPower);
+    case 'melter_escape':return !p.isCPU&&!p.sleepRounds&&state.melter.targets.some(t=>t.player===p.player);
+    case 'select_target':return !state.picks.includes(p)&&candidates(state.pendingPower).includes(p);
     case 'collab_move':return visible(p)&&!state.collabMovedIds.includes(p.player);
     default:return false;
   }
@@ -1665,7 +1646,7 @@ function begin(pt,id){
   }
   const h=hit(pt);if(!h)return;
   const {p,cp}=h;
-  if(state.phase==='select_target'){targetPower(owner(),p);return}
+  if(state.phase==='select_target'){pickTarget(p);return}
   if(id!=='keys')canvas.setPointerCapture(id);
   state.drag={active:true,id,pen:p,start:pt,origin:{x:p.x,y:p.y},grabWorldX:cp.x,grabWorldY:cp.y,
     currX:cp.x,currY:cp.y,aim:state.phase==='aim',point:{x:p.x,y:p.y}};
@@ -1695,13 +1676,16 @@ function finishDrag(){
   cancelDrag();
   if(d.aim)return shoot(d.pen,{x:d.grabWorldX,y:d.grabWorldY},d.grabWorldX-d.currX,d.grabWorldY-d.currY);
   if(dist(d.point,d.origin)<3)return;
+  if(state.phase==='collab_move'&&state.pendingPower.weak&&dist(d.point,d.origin)>70)return showToast('70 mm maximum');
   if(!placeAt(d.pen,d.point))return showToast('Blocked • Choose a clear spot');
   clack(4);
   if(state.phase==='collab_move'){
+    const s=state.pendingPower;
+    if(d.pen!==owner()&&d.pen.shieldRounds)Object.assign(d.pen,d.origin);
     state.collabMovedIds.push(d.pen.player);
-    if(state.collabMovedIds.length===2){
-      const [a,b]=state.collabMovedIds.map(byID);
-      castFX('collaboration',a,b);spend(owner());state.snapshot=null;state.collabMovedIds=[];ready();
+    if(state.collabMovedIds.length===(s.weak?1:2)){
+      const qs=state.collabMovedIds.map(byID);
+      state.snapshot=null;state.collabMovedIds=[];resolveCast(s,qs.filter(q=>q!==owner()));
     }else banner('Move one more pen',true);
   }
 }
@@ -1861,7 +1845,7 @@ function drawDesk(){
   ctx.lineWidth=1.6;ctx.strokeStyle='#ffffff56';roundRect(ctx,4,4,872,542,13);ctx.stroke();
   ctx.restore();
 }
-// Same artwork for the desk and setup preview. Positive x is the laser end.
+// Same artwork for the desk and setup preview. Positive x is the writing end.
 function finishBarrel(p,L,W,c=ctx){
   const h=L/2,r=W/2,heavy=p.spec.id==='heavy',fast=p.spec.id==='speed';
   const team=[p.colorDark,p.colorAccent,p.colorPrimary,p.colorDark,p.colorPrimary];
@@ -2060,47 +2044,20 @@ function finishBarrel(p,L,W,c=ctx){
           });
         }
 
-        // Hover preview for Ring Stealer, Thunder Burst, and Laser
-        if (state.phase === 'aim' && previewPower()) {
-          const activeId = state.controlledPlayer || state.turn;
-          const pen = state.pens.find(p => p.player === activeId && !p.eliminated);
-          if (pen) {
-            if (previewPower() === 'ringstealer' || previewPower() === 'thunderburst') {
-              const rad = previewPower() === 'ringstealer' ? RING_STEAL_RADIUS : THUNDER_BURST_RADIUS;
-              const col = previewPower() === 'ringstealer' ? '250, 204, 21' : '56, 189, 248';
-              ctx.save();
-              ctx.strokeStyle = `rgba(${col}, 0.65)`;
-              ctx.fillStyle = `rgba(${col}, 0.08)`;
-              ctx.lineWidth = 2.5;
-              ctx.setLineDash([8, 6]);
-              ctx.beginPath();
-              ctx.arc(pen.x, pen.y, rad, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-              ctx.restore();
-            } else if (previewPower() === 'laser') {
-              const {tipX,tipY,endX,endY} = laserLine(pen);
-              ctx.save();
-              ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-              ctx.lineWidth = 3;
-              ctx.setLineDash([8, 6]);
-              ctx.beginPath();
-              ctx.moveTo(tipX, tipY);
-              ctx.lineTo(endX,endY);
-              ctx.stroke();
-              ctx.restore();
-            }
-          }
+        const s=state.pendingPower||options().find(o=>radial.includes(o.key)),p=active();
+        if(p&&s&&['aim','select_target'].includes(state.phase)&&radial.includes(s.key)){
+          const radius=lengthOf(p)*(s.weak&&s.key==='thunderburst'?.5:1);
+          ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);
+          ctx.strokeStyle='#ffe39a';ctx.fillStyle='#ffce5a15';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.stroke();ctx.fill();ctx.restore();
         }
       }
 
 // One short, simulation-timed effect per cast. Never sample gameplay RNG here.
 const castColors={
-  magnet:'#ff75be',shockwave:'#ffb044',wrecking:'#ff6946',melter:'#ff792f',
-  laser:'#ff405d',shield:'#53ffdf',iceglider:'#92ecff',freezer:'#77bfff',
-  sleeper:'#cb9bff',telesoul:'#e291ff',shrink:'#b791ff',swapper:'#72ffcc',
+  melter:'#ff792f',shield:'#53ffdf',freezer:'#77bfff',
+  sleeper:'#cb9bff',telesoul:'#e291ff',
   ringstealer:'#ffd850',headstealer:'#ff9380',collaboration:'#7affba',
-  invisible:'#d4cbff',feather:'#fff6de',timeturner:'#ffdb77'
+  invisible:'#d4cbff',timeturner:'#ffdb77'
 };
 function drawActiveFX(){
   const tau=2*Math.PI;
@@ -2122,7 +2079,7 @@ function drawActiveFX(){
     if(to){
       const dx=to.x-x,dy=to.y-y;
       const reverse=key==='ringstealer'||key==='headstealer';
-      const dual=key==='swapper'||key==='collaboration';
+      const dual=key==='collaboration';
       for(const side of dual?[1,-1]:[1]){
         const u=reverse||side<0?1-e:e;
         const cx=x+dx/2-dy*.19*side,cy=y+dy/2+dx*.19*side;
@@ -2131,22 +2088,10 @@ function drawActiveFX(){
         const px=x+u*dx-2*u*(1-u)*dy*.19*side,py=y+u*dy+2*u*(1-u)*dx*.19*side;
         arc(px,py,5);glow(col,3);
       }
-      arc(to.x,to.y,key==='shrink'?65-50*e:14+38*e);glow(col,2);
+      arc(to.x,to.y,14+38*e);glow(col,2);
     }
     ctx.translate(x,y);
-    const wave=key==='shockwave'||key==='magnet';
-    if(wave){
-      for(let i=0;i<3;i++){
-        const v=clamp((t-i*.12)/.76,0,1);
-        if(!v||v===1)continue;
-        const r=10+240*(key==='magnet'?1-v:1-(1-v)**2);
-        arc(0,0,r);glow(col,4-2*v);
-        for(let k=0;k<12;k++){
-          ctx.rotate(tau/12);ctx.beginPath();ctx.moveTo(r,-5);
-          ctx.lineTo(r+(key==='magnet'?-9:9),0);ctx.lineTo(r,5);stroke(col,2);
-        }
-      }
-    }else if(key==='freezer'||key==='iceglider'){
+    if(key==='freezer'){
       ctx.rotate(t*.65);
       for(let i=0;i<6;i++){
         ctx.rotate(tau/6);const r=15+58*e;
@@ -2163,18 +2108,18 @@ function drawActiveFX(){
         for(let i=0;i<6;i++)ctx.lineTo(r*Math.cos(i*tau/6),r*Math.sin(i*tau/6));
         ctx.closePath();ctx.fillStyle='#58ffe21a';ctx.fill();glow(col,3);
       }
-    }else if(key==='invisible'||key==='feather'||key==='sleeper'){
+    }else if(key==='invisible'||key==='sleeper'){
       for(let i=0;i<9;i++){
         const px=(i-4)*15+8*Math.sin(5*t+i),py=-e*(40+16*(i%4));
         if(key==='sleeper'){
           ctx.fillStyle=col;ctx.font='bold '+(12+i%3*5)+'px system-ui';
           ctx.fillText('z',px,py);
         }else{
-          arc(px,py,3+(i%4)*2+t*4,0,key==='feather'?Math.PI:tau);
+          arc(px,py,3+(i%4)*2+t*4,0,tau);
           glow(col,1.5);
         }
       }
-    }else if(key==='wrecking'||key==='thunder'||key==='melter'){
+    }else if(key==='thunder'||key==='melter'){
       for(let i=0;i<10;i++){
         ctx.rotate(tau/10);
         const r=18+e*(i%2?48:74);
@@ -2199,20 +2144,12 @@ function drawActiveFX(){
       }
     }
     ctx.restore();
-    if(!wave){
+    {
       const tx=to?.x??x,ty=to?.y??y;
       ctx.globalAlpha=reduced?.85:1-age**3;
       ctx.font='bold 24px system-ui';ctx.textAlign='center';
       ctx.fillStyle='#fff';ctx.fillText(POWER_META[key].icon,tx,ty<85?ty+40+25*t:ty-30-25*t);
     }
-  }
-  for(const b of state.fxBeams){
-    ctx.globalAlpha=b.life;
-    const u=reduced?1:Math.min(1,(1-b.life)*10+.1);
-    const x=b.x1+(b.x2-b.x1)*u,y=b.y1+(b.y2-b.y1)*u;
-    ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo(x,y);
-    glow('#ff284c',b.width*b.life+1);
-    arc(x,y,4+b.life*6);glow('#ff5868',3);
   }
   for(const z of state.fxBolts){
     ctx.globalAlpha=z.life;
@@ -2364,7 +2301,7 @@ function drawActiveFX(){
         const pullDist = Math.hypot(pullX, pullY);
         const maxPull = MAX_PULL;
         const clampedDist = Math.min(pullDist, maxPull);
-        const powerRatio = clampedDist / maxPull;
+        const powerRatio = Math.min(state.limit,clampedDist / maxPull);
 
         if (pullDist < MIN_PULL){contactMark(gx,gy);return}
 
@@ -2460,6 +2397,13 @@ function drawActiveFX(){
         paintDesk();
         drawObstacle(state.obstacle);
         drawPowerPreviewsAndFX();
+        for(const c of state.caps)if(!c.eliminated){
+          const l=lengthOf(c),w=c.spec.width;
+          ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);
+          ctx.fillStyle=c.color;roundRect(ctx,-l/2,-w/2,l,w,2);ctx.fill();
+          ctx.lineWidth=1;ctx.strokeStyle='#20170f';ctx.stroke();
+          ctx.fillStyle='#fff9';ctx.fillRect(2-l/2,-w*.3,l-4,1.5);ctx.restore();
+        }
         for (const pen of state.pens) {
           drawPen(pen);
         }
@@ -2512,11 +2456,6 @@ function resizeCanvas(){
 
 
 const powerButton=$('active-power-btn');
-function previewPower(){
-  const p=owner();
-  if(!p||p.used||state.round===1||state.controlledPlayer)return null;
-  return (hover||document.activeElement===powerButton||matchMedia('(hover:none)').matches)?p.assignedPower:null;
-}
 function showToast(msg){
   if(!state.toastUntil||state.toastUntil-clock<2000)state.messages=[];
   state.messages.push(msg);state.toastUntil=clock+2600;
@@ -2536,14 +2475,35 @@ function hideBanner(){
   $('action-banner').classList.add('hidden');canvas.classList.remove('targeting');layoutToast();
 }
 function updateBar(){
-  const p=owner(),key=p?.assignedPower,m=POWER_META[key];
-  powerButton.disabled=state.phase!=='aim'||!available(p)||p.isCPU;
+  const p=owner(),spells=options(),s=spells[0],key=s?.key||p?.assignedPower,m=POWER_META[key];
+  const panel=$('spell-panel');panel.replaceChildren();
+  const aiming=p&&!p.isCPU&&state.phase==='aim'&&!state.drag.active;
+  const label=t=>{const n=document.createElement('strong');n.textContent=t;panel.append(n)};
+  function button(title,fn){
+    const b=document.createElement('button');b.textContent=title;b.onclick=fn;panel.append(b);
+  }
+  const vault=aiming&&!state.controlledPlayer&&p.bank.length>0&&!state.bonus;
+  function choices(spell){
+    const k=spell.key,meta=POWER_META[k];
+    const area=!spell.weak&&['ringstealer','sleeper','headstealer'].includes(k);
+    if(vault)button(meta.icon+' '+meta.name+(spell.weak?' · Weak':area?k==='ringstealer'?' · Pick 2':' · Pick 1':''),()=>usePower(spell));
+    if(area)button((vault?meta.icon+' ':'')+'All within '+Math.round(lengthOf(active()))+' mm',()=>usePower(spell,true));
+  }
+  if(state.phase==='select_target'&&state.picks.length){
+    button('Steal from '+tag(state.picks[0].player)+' only',()=>resolveCast(state.pendingPower,state.picks));
+  }else if(vault){
+    label('💍 VAULT · '+p.bank.length);
+    spells.forEach(choices);
+  }else if(aiming&&s)choices(s);
+  const info=s?.weak?echoText[key]:m?.desc;
+  powerButton.disabled=!aiming||!s||!!vault;
   $('active-power-icon').textContent=m?.icon||'🎲';
-  $('active-power-name').textContent=m?.name||'Power';
-  $('active-power-desc').textContent=m?' — '+m.desc:'';
-  powerButton.title=m?.desc||'';
-  $('power-bar-label').textContent=state.round===1?'Round 1 locked':
-    state.controlledPlayer?'Flick only':p?tag(p.player)+(p.used?' • Used':' • Power'):'';
+  $('active-power-name').textContent=state.controlledPlayer&&!s?'Flick only':vault?'Stolen powers':(s?.weak?'Weak · ':'')+(m?.name||'Power')+(aiming&&s&&!s.weak&&['sleeper','headstealer','ringstealer'].includes(key)?key==='ringstealer'?' · Pick 2':' · Pick 1':'');
+  $('active-power-desc').textContent=vault?' — Choose above':info&&(!state.controlledPlayer||s)?' — '+info:'';
+  powerButton.title=info||'';
+  $('power-bar-label').textContent=!p?'':state.bonus?'Revival flick':state.controlledPlayer?'Control '+tag(active()?.player||state.controlledPlayer)+(state.limit<1?' · 40% max':''):
+    p.shieldRounds?'Passive · '+p.shieldRounds+' blocks':p.timeTurner?'Passive · '+p.timeTurner+' revive':
+    state.round===1?'Round 1 locked':p.freezerShotsLeft?(1+p.freezerShotsLeft)+' flicks':tag(p.player)+(s?' • Power':' • Used');
 }
 function updateHUD(){
   const p=active(),id=p?.player;
@@ -2552,7 +2512,7 @@ function updateHUD(){
     moving:'Pens in motion',match_over:'Match complete',sleep:tag(state.turn)+' asleep',
     ai_thinking:tag(state.turn)+' aiming',melter_escape:'Escape the lava',
     select_target:'Choose a target',collab_move:'Reposition pens',
-    aim:state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to flick'};
+    aim:state.bonus?tag(id)+' revival flick':state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to flick'};
   for(const suffix of ['','-sm']){
     $('round-badge'+suffix).textContent=(suffix?'R':'Round ')+state.round+(state.round===1?' • KO = penalty':' • KO');
     $('turn-status'+suffix).textContent=info[phase];
@@ -2570,7 +2530,7 @@ function updateHUD(){
     const meta=POWER_META[q.assignedPower];
     pill.classList.toggle('out',q.eliminated);
     pill.setAttribute('aria-current',String(phase!=='placement'&&phase!=='match_over'&&q.player===id));
-    pill.lastChild.data=tag(q.player)+(q.eliminated?' ×':q.used?' ✓':' '+meta.icon);
+    pill.lastChild.data=tag(q.player)+(q.eliminated?' ×':q.shieldRounds?' 🛡'+q.shieldRounds:q.timeTurner?' ⏳':q.sleepRounds?' 💤'+q.sleepRounds:q.thunderRounds?' ⚡'+q.thunderRounds:q.bank.length?' 💍'+q.bank.length:q.used?' ✓':' '+meta.icon);
     pill.title=colorNames[q.player]+' • '+q.spec.name+' • '+meta.name+' • '+meta.desc+(q.eliminated?' • Out':'');
     pill.setAttribute('aria-label',tag(q.player)+' '+pill.title+(q.used?' used':''));
     if(q.player===id && phase!=='placement'){
@@ -2688,7 +2648,7 @@ $('another-desk').onclick=()=>{
   state.surface=randomDesk();showDeskInfo();updateHUD();wake();
 };
 $('btn-cancel-action').onclick=cancelAction;
-powerButton.onclick=usePower;
+powerButton.onclick=()=>usePower();
 powerButton.onmouseenter=()=>{hover=true;wake()};
 powerButton.onmouseleave=()=>{hover=false;wake()};
 powerButton.onfocus=powerButton.onblur=()=>wake();
