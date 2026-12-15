@@ -195,6 +195,54 @@ button,input,select,summary{outline-offset:2px}
 #power-dock .edit-row button{padding:4px 8px}
 @media(max-height:520px) and (min-width:600px){#power-dock .edit-row button{padding:4px 3px}}
 @media(max-width:760px) and (min-height:521px){#roster-bar{min-height:48px}}
+#brand span,#hint-bar,#active-power-desc,#roster-bar span:after,#humans-desc,#desk-note,.choice-note:empty,#personalities p:empty{display:none!important}
+#power-bar[hidden],#power-dock.placing #power-bar{display:none!important}
+#roster-bar span{display:flex;align-items:center;gap:7px;cursor:pointer;padding:8px 10px;line-height:1.1;min-height:40px}
+#roster-bar span:focus-visible{outline:2px solid #88edd8}
+#roster-bar span.out{opacity:.45;text-decoration:none}
+.mark,.badges,.who,#active-power-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.mark{gap:1px;font-size:12px;font-variant-numeric:tabular-nums}
+.mark svg{width:16px;height:16px}
+.badges{gap:3px}
+#active-power-icon{margin-right:3px}
+#active-power-btn:enabled{background:#203a3d;border-color:#4c8378;color:#dffff8}
+#power-bar{width:310px;max-width:100%;margin:auto;gap:5px}
+#power-bar-label:empty{display:none}
+#active-power-btn{flex:1}
+#power-dock #spell-panel:not(:empty){background:#13212e}
+#power-toast{background:#12222ff5;color:#f4f8fa;border:1px solid #496374;font-weight:550;text-wrap:pretty}
+#round-badge,#round-badge-sm{color:#ffcf7d}
+#btn-roll-dice{min-height:46px}
+#modal-setup .choice-note{line-height:1.45}
+#modal-setup .glass-panel>div:last-child{position:sticky;bottom:0;background:#1b252f;padding:8px 0;z-index:1}
+@media(max-width:1050px){
+ #roster-bar span{flex-direction:column;gap:3px;padding:4px 6px;min-width:44px;min-height:44px;justify-content:center}
+ #roster-bar{gap:4px}
+ #roster-bar .mark svg{width:15px;height:15px}
+ #roster-bar .mark{font-size:11px}
+}
+@media(max-width:760px){
+ #roster-bar span{padding:3px;flex:1;font-size:11px}
+ #roster-bar i{width:7px;height:7px}
+ #roster-bar{justify-content:safe center}
+}
+@media(max-height:520px) and (min-width:600px){
+ #power-dock #power-bar{width:100%}
+ #active-power-btn{width:100%}
+}
+#ability-row:has(.paired){display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;margin:auto;width:310px}
+#ability-row:has(.paired) #power-bar{order:-1;width:auto;flex:1;min-width:0}
+#ability-row #spell-panel.paired:not(:empty){flex:none;margin:0;padding:3px}
+#ability-row .paired button{padding-inline:7px}
+#ability-row:has(.paired) #power-bar-label{display:none}
+#ability-row:has(.paired) #active-power-btn{padding-inline:3px}
+@media(max-height:520px) and (min-width:600px){
+ #ability-row:has(.paired){flex-direction:column}
+ #ability-row:has(.paired) #power-bar{width:100%}
+}
+#btn-start-match{position:sticky;bottom:0;box-shadow:0 0 0 5px #1b252f}
+#roster-bar span{touch-action:manipulation}
+#power-dock #ability-row:has(#power-bar[hidden]):has(#spell-panel:empty){display:none}
 </style></head>
 <body>
 
@@ -265,7 +313,7 @@ button,input,select,summary{outline-offset:2px}
   </div>
   <div class="edit-row"><button id="undo-place">Cancel</button><button id="apply-place">Place pen</button></div>
 </div>
-<div id="spell-panel"></div><div id="power-bar">
+<div id="ability-row"><div id="spell-panel"></div><div id="power-bar">
         <span id="power-bar-label">Round 1 locked</span>
         <button id="active-power-btn">
           <span id="active-power-icon">🎲</span>
@@ -273,7 +321,7 @@ button,input,select,summary{outline-offset:2px}
           <span id="active-power-desc" ></span>
         </button>
       </div>
-      <div id="hint-bar">
+      </div><div id="hint-bar">
         Round 1 • Knock anyone off and you are out.
       </div>
     </div>
@@ -285,11 +333,11 @@ button,input,select,summary{outline-offset:2px}
           <div class="row"><span id="desk-material"></span><span id="desk-grip"></span></div>
           <h2 id="desk-name"></h2>
           <p id="desk-note"></p>
-          <div class="format"><b>6–4 pens</b> Open desk <i>→</i> <b>3–2 pens</b> Final desk</div>
-          <p class="rule">Judge reach by eye. A missed power is spent.</p>
+          
+          
           <div id="dice-face" aria-hidden="true"></div>
           <div id="dice-result-text" role="status"></div>
-          <div class="actions"><button id="btn-roll-dice">Shuffle turn order</button><button id="open-config">Setup</button></div>
+          <div class="actions"><button id="btn-roll-dice">Play</button><button id="open-config">Setup</button></div>
         </section>
       </div>
     </div>
@@ -344,7 +392,7 @@ button,input,select,summary{outline-offset:2px}
             </div>
           </div>
 
-          <details id="persona"><summary>CPU personalities</summary><p>Auto gives each CPU a different style. Choose a style to keep it across matches.</p><div id="personalities"></div></details>
+          <details id="persona"><summary>CPU personalities</summary><p>Auto mixes styles. Powers sometimes follow personality.</p><div id="personalities"></div></details>
           <!-- Desk Obstacle & P1 Pen -->
           <div>
             <div>
@@ -362,7 +410,7 @@ button,input,select,summary{outline-offset:2px}
           <div>
             <div>
               <label>Starting powers</label>
-              <span>Each power is unique. Random picks use the remaining deck.</span>
+              <span>One per pen</span>
             </div>
             <div id="human-powers-container"></div>
           </div>
@@ -372,11 +420,11 @@ button,input,select,summary{outline-offset:2px}
 <label><input type="checkbox" id="extended"> Extended Melter escape (12 seconds)</label>
 <details><summary>How to play &amp; keyboard controls</summary>
 <p>Each match draws five other pens at random and shuffles all six. Pens start capped or retracted. Mass and size use published figures where available and estimates elsewhere. Grip, rebound and speed are gameplay values. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Tap or drag to position your pen. Rotate with the buttons or slider, then confirm. Each move gives you a choice. Relocate to a clear spot and end the move, or flick by pulling back on your pen and releasing. Bonus moves are separate. Telesoul controls a flick only. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
-<p>Judge reach by eye. Nearby powers reach about one pen length. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for three turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. On return, place it freely before your regular move. Ring Stealer stores unused powers in the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revivals give an immediate extra move once motion settles. Setup pauses play.</p>
+<p>Tap a roster icon for effects and remaining uses. Judge reach by eye. Nearby powers reach about one pen length. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for three turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. On return, place it freely before your regular move. Ring Stealer stores unused powers in the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revivals give an immediate extra move once motion settles. Setup pauses play.</p>
 <p><b>Telesoul</b> lets you flick the chosen pen, including off the desk. You may first use its unused active once at reduced strength. Its passive stays with it. The original power is preserved.</p><ul id="echo-list"></ul>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter move your pen well away from its glowing starting point.</p></details>
 <button id="btn-start-match">
-            Start 6-Pen Match
+            Apply &amp; restart
           </button>
         </div>
       </div>
@@ -727,7 +775,7 @@ const POWER_META={
         aiDifficulty: 'medium',
         obstacle: false,
         p1Pen: 'normal', styles:{},
-        humanPowers: { 1: 'freezer', 2: 'thunder', 3: 'timeturner', 4: 'invisible', 5: 'sleeper', 6: 'shield' }
+        humanPowers: {}
       };
 
       let DESK_W=OPEN.w;
@@ -1154,6 +1202,13 @@ function kill(p,cause,source=p.hitBy){
 // Change the playing area only after a complete shot or power resolves.
 function finalDesk(left){
   const ratio=FINAL.w/OPEN.w;
+  // Keep transient hit effects anchored when a knockout changes the desk.
+  for(const fx of state.casts){
+    fx.x*=ratio;fx.y*=ratio;
+    if(fx.to){fx.to.x*=ratio;fx.to.y*=ratio}
+  }
+  for(const b of state.fxBolts){b.x1*=ratio;b.y1*=ratio;b.x2*=ratio;b.y2*=ratio}
+  for(const dot of state.particles){dot.x*=ratio;dot.y*=ratio}
   setDesk(FINAL);state.compact=true;
   if(state.obstacle)Object.assign(state.obstacle,center);
   const placed=[];
@@ -1201,7 +1256,7 @@ function beginTurn(){
     }
     if(!p.isCPU)return startEdit('returning',p);
     cpuPlace(p);p.invisibleTurns=0;
-    showToast(tag(p.player)+' returned');castFX('invisible',p);
+    showToast(tag(p.player)+' returned');castFX('return',p);
   }
   if(p.sleepRounds){
     showToast('💤 '+tag(p.player)+' is asleep');phase('sleep',900);return;
@@ -1312,18 +1367,19 @@ function syncEdit(){
   $('apply-place').disabled=!valid;
   $('apply-place').textContent=mode==='relocate'?'Use move':mode==='returning'?'Return to desk':'Place pen';
   $('undo-place').hidden=mode!=='relocate';
-  $('edit-help').textContent=!valid?'Blocked · Choose a clear spot on the desk':mode==='relocate'?'Tap or drag · Uses one move without a flick':mode==='returning'?'Choose a spot · Your move follows':'Tap or drag on the desk, then set the angle';
+  $('edit-help').textContent=!valid?'Blocked · Choose a clear spot on the desk':mode==='relocate'?'Costs one move':mode==='returning'?'Choose your return spot':'Tap or drag to place';
   $('edit-help').classList.toggle('invalid',!valid);
 }
 function commitEdit(){
   if(!state.edit||paused||!legal(draftPen()))return;
   const {p}=state.edit,{x,y,angle}=draftPen(),mode=state.phase;
+  if(mode==='relocate')castFX('relocate',p,{x,y});
   Object.assign(p,{x,y,angle,invisibleTurns:0,vx:0,vy:0,omega:0});
   state.edit=null;state.contacts.clear();clack(4);
   spawnSparks(x,y,10,p.colorAccent);
   canvas.focus({preventScroll:true});
   if(mode==='placement'){state.pens.push(p);state.placementQueue.shift();return nextPlacement()}
-  if(mode==='returning'){castFX('invisible',p);return ready()}
+  if(mode==='returning'){castFX('return',p);return ready()}
   showToast(tag(p.player)+' relocated');finishTurn();
 }
 function rotateTo(value){
@@ -1384,6 +1440,10 @@ function step(){
     state.due=null;
     if(['sleep','away'].includes(state.phase))finishTurn();
     else if(state.phase==='ai_thinking')cpu();
+    else if(state.phase==='ai_move'){
+      const {p,x,y,angle}=state.shift;state.shift=null;
+      Object.assign(p,{x,y,angle});state.contacts.clear();clack(4);finishTurn();
+    }
     else if(state.phase==='ai_lineup'){
       const {p,grab,dx,dy}=state.plan;state.plan=null;
       state.phase='ai_thinking';state.releasing=true;
@@ -1427,7 +1487,7 @@ for(const [key,description] of Object.entries(echoText)){
   $('echo-list').append(li);
 }
 function castFX(key,p,q=null){
-  state.casts.push({key,x:p.x,y:p.y,to:q&&{x:q.x,y:q.y},start:clock,duration:reduced?220:760});
+  state.casts.push({key,x:p.x,y:p.y,angle:p.angle,length:lengthOf(p),to:q&&{x:q.x,y:q.y},start:clock,duration:reduced?180:960});
   wake();
 }
 function ward(q){
@@ -1443,12 +1503,12 @@ function options(){
   if(state.controlledPlayer)return state.echo?[state.echo]:[];
   return [...(!p.used&&!passive(p.assignedPower)?[{key:p.assignedPower}]:[]),...p.bank];
 }
-function consume(spell,q){
+function consume(spell){
   const p=owner(),k=spell.key;
   if(spell===state.echo)state.echo=null;
   else if(p.bank.includes(spell))p.bank.splice(p.bank.indexOf(spell),1);
   else p.used=true;
-  castFX(k,active(),q);sfx.playPower();spawnSparks(active().x,active().y,12,p.colorAccent);
+  sfx.playPower();spawnSparks(active().x,active().y,12,p.colorAccent);
   showToast(POWER_META[k].icon+' '+tag(p.player)+' • '+POWER_META[k].name);
   state.pendingPower=null;state.picks=[];
 }
@@ -1506,13 +1566,14 @@ function detach(q,p){
 }
 function resolveCast(s,targets=[]){
   const p=owner(),a=active(),k=s.key,w=s.weak;
-  consume(s,targets[0]);
+  consume(s);
   // Only the resolver knows the actual reach. A miss costs the cast.
   const limited=s.area||k==='sleeper'||k==='thunderburst'||(w&&['headstealer','ringstealer','telesoul'].includes(k));
   const reached=limited?targets.filter(q=>inCircle(q,s)):targets;
   if(limited&&!reached.length)showToast('Missed • No pen in reach');
   const hits=reached.filter(q=>!ward(q));
-  if(k!=='melter')for(const q of hits.slice(1))castFX(k,a,q);
+  if(!hits.length&&['freezer','thunder','invisible','collaboration'].includes(k))castFX(k,a);
+  for(const q of hits)castFX(k,a,q);
   if(k==='freezer')p.freezerShotsLeft+=w?1:2;
   if(k==='thunder')a.thunderRounds=Math.max(a.thunderRounds,w?1:3);
   if(k==='invisible'){
@@ -1709,14 +1770,49 @@ function wantsCast(p,m){
   if(m.name==='Tactician'&&options().some(s=>s.key==='melter')&&living().some(q=>q.sleepRounds))return true;
   return Math.random()<m.timing+(danger?.35:state.compact?.34:.13);
 }
+// Every CPU has a preference, but most draws are open to the whole deck.
+const favorites={
+  Offensive:['thunderburst','melter','freezer'],Defensive:['shield','invisible','thunder'],
+  'Ability Conserver':['timeturner','ringstealer','invisible'],Finisher:['thunderburst','freezer','collaboration'],
+  Avenger:['thunder','headstealer','telesoul'],Trickster:['telesoul','ringstealer','headstealer'],
+  Opportunist:['sleeper','headstealer','melter'],Tactician:['collaboration','sleeper','ringstealer'],
+  Duelist:['freezer','telesoul','thunder'],Gambler:['melter','thunderburst','timeturner'],
+  Patient:['invisible','timeturner','sleeper'],Guardian:['shield','collaboration','thunder']
+};
 function dealPowers(){
   const deck=POWER_KEYS.slice(),hand={};
-  for(const id of seats){
-    const choice=id<=config.humanCount?config.humanPowers[id]:null;
-    if(deck.includes(choice))hand[id]=deck.splice(deck.indexOf(choice),1)[0];
+  function give(id,key){hand[id]=deck.splice(deck.indexOf(key),1)[0]}
+  for(const id of seats.slice(0,config.humanCount)){
+    const choice=config.humanPowers[id];
+    if(deck.includes(choice))give(id,choice);
   }
-  for(const id of seats)if(!hand[id])hand[id]=deck.splice(Math.floor(Math.random()*deck.length),1)[0];
+  for(const id of shuffle()){
+    if(hand[id])continue;
+    const fav=favorites[minds.get(id)?.name]?.filter(key=>deck.includes(key));
+    give(id,pick(fav?.length&&Math.random()<.4?fav:deck));
+  }
   return hand;
+}
+// Estimate each visible threat once per decision. Never ask the resolver.
+function readThreats(p){
+  if(p.shieldRounds)return [];
+  const blur={easy:65,medium:43,hard:30}[config.aiDifficulty];
+  const perceived=[];
+  for(const q of living()){
+    if(q===p||q.sleepRounds)continue;
+    const readyKeys=q.used?[]:[q.assignedPower];
+    for(const s of q.bank)readyKeys.push(s.key);
+    const risks={thunderburst:1.35,sleeper:1,
+      ringstealer:stealable(p,false) ? .66 : 0,headstealer:p.capless ? 0 : .48};
+    const weight=Math.max(q.thunderRounds?1.15:0,...readyKeys.map(k=>risks[k]||0));
+    if(!weight)continue;
+    const err=()=>blur*(Math.random()*2-1);
+    perceived.push({x:q.x+err(),y:q.y+err(),buffer:200+err(),weight});
+  }
+  return perceived;
+}
+function exposure(pt,threats){
+  return threats.reduce((sum,t)=>sum+t.weight*clamp((t.buffer+73-dist(pt,t))/145,0,1),0);
 }
 const edgeSpace=q=>Math.min(q.x,DESK_W-q.x,q.y,DESK_H-q.y);
 function observeHit(a,b){
@@ -1729,15 +1825,15 @@ function observeHit(a,b){
   const acting=minds.get(source.player);
   if(acting && victim && victim.player===acting.focus)acting.misses=0;
 }
-function placementFor(p){
+function placementFor(p,threats=readThreats(p)){
   const m=minds.get(p.player);
   if(!m)return findSpot(p);
   const ideal=125+155*m.safety;
   let best=null,cost=Infinity;
-  for(let i=0;i<6;i++){
+  for(let i=0;i<14;i++){
     const spot=findSpot(p);if(!spot)continue;
     const gap=Math.min(420,...living().filter(q=>q!==p).map(q=>dist(spot,q)));
-    const score=Math.abs(edgeSpace(spot)-ideal)+.35*Math.abs(gap-(185+210*m.safety))+Math.random()*52;
+    const score=exposure(spot,threats)*(155+210*m.safety)+Math.abs(edgeSpace(spot)-ideal)+.35*Math.abs(gap-(185+210*m.safety))+Math.random()*52;
     if(score<cost){cost=score;best=spot}
   }
   return best;
@@ -1771,7 +1867,7 @@ function cpuPower(spells,p){
       if(!to)continue;
       Object.assign(q,to);
       if(!s.weak){
-        const mid=findSpot(p,center,v=>dist(v,center)<145);
+        const mid=placementFor(p);
         if(!mid){Object.assign(q,old);continue}
         Object.assign(p,mid);
       }
@@ -1813,6 +1909,23 @@ function cpu(){
   if(!shooter)return finishTurn();
   const choices=priorities(shooter,living().filter(q=>q!==shooter&&q!==p&&visible(q)),m);
   const best=choices[0],hard=config.aiDifficulty==='hard';
+  const threats=readThreats(p),risk=exposure(p,threats);
+  const retreat=risk>.20&&Math.random()<Math.min(.94,risk*(.36+.53*m.safety));
+  const regroup=(!m.moved&&(
+    (m.name==='Defensive'&&edgeSpace(p)<130)||
+    (m.name==='Guardian'&&dist(p,center)>DESK_H*.48)||
+    (m.name==='Patient'&&best&&best.d>440&&dist(p,center)>150)||
+    (best&&(best.blocked||best.danger)&&Math.random()<.38*m.safety)));
+  if(p===shooter&&!state.controlledPlayer&&(!best||(!m.moved&&(retreat||regroup)))){
+    const spot=placementFor(p,threats);
+    if(spot&&(!best||exposure(spot,threats)<(retreat?risk*.68:risk+.18))){
+      const angle=Math.atan2(center.y-spot.y,center.x-spot.x);
+      m.moved=true;
+      state.shift={p,...spot,angle:legal({...p,...spot,angle})?angle:p.angle,start:clock};
+      return phase('ai_move',reduced?160:620);
+    }
+  }
+  m.moved=false;
   if(state.round>1 && shooter===p && best?.q.isCPU && living().length===2){
     // Leave ordinary play alone. Escalate a prolonged CPU-only endgame.
     if(hard || state.duelShots >= (config.aiDifficulty==='easy'?14:10)){
@@ -1824,18 +1937,7 @@ function cpu(){
   let ratio=clamp((base+range*Math.random())*m.pressure,.25,1);
   const inward=Math.atan2(center.y-shooter.y,center.x-shooter.x);
   let angle=inward;
-  const regroup=shooter===p&&!m.retreated&&living().length>2&&(
-    (m.name==='Defensive'&&edgeSpace(p)<130)||
-    (m.name==='Guardian'&&dist(p,center)>DESK_H*.48)||
-    (m.name==='Patient'&&best&&best.d>440&&dist(p,center)>150));
-  m.retreated=regroup;
-  if(shooter===p&&!state.controlledPlayer&&(!best||regroup||(!m.moved&&(best.blocked||best.danger)&&Math.random()<.3*m.safety))){
-    m.moved=true;cpuPlace(p);clack(4);showToast(tag(p.player)+' relocated');return finishTurn();
-  }
-  m.moved=false;
-  if(regroup){
-    angle=inward+m.side*.21;ratio=predictedPull(p,Math.min(235,dist(p,center)*.8),angle);
-  }else if(shooter!==p){
+  if(shooter!==p){
     // The borrowed pen can be flicked toward its nearest open edge.
     const exits=[Math.PI,0,-Math.PI/2,Math.PI/2];
     const gaps=[shooter.x,DESK_W-shooter.x,shooter.y,DESK_H-shooter.y];
@@ -1852,7 +1954,10 @@ function cpu(){
     angle=best.dir+m.side*Math.atan2((close?12:24)*m.spin,best.d);
     const extra=(hard?390:310)*m.pressure;
     const reach=first?Math.max(32,best.d-55-40*m.safety):best.d+extra;
-    const targetPull=predictedPull(shooter,reach,angle);
+    // For a setup shot, stop short of a dangerous cluster.
+    const setupReach=first&&exposure(best.q,threats)>.35?
+      Math.min(reach,Math.max(22,best.d-(175+Math.random()*85))):reach;
+    const targetPull=predictedPull(shooter,setupReach,angle);
     ratio=Math.min(ratio,targetPull*(hard||first?1:.85+Math.random()*.22));
     if(!first&&shooter===p&&m.safety>.9&&edgeSpace(p)<100){
       const outward=Math.cos(angle-inward)<0;
@@ -2329,121 +2434,216 @@ function finishBarrel(p,L,W,c=ctx){
         }
       }
 
-// One short, simulation-timed effect per cast. Never sample gameplay RNG here.
-const castColors={
-  melter:'#ff792f',shield:'#53ffdf',freezer:'#77bfff',
-  sleeper:'#cb9bff',telesoul:'#e291ff',
-  ringstealer:'#ffd850',headstealer:'#ff9380',collaboration:'#7affba',
-  invisible:'#d4cbff',timeturner:'#ffdb77'
+const glyphs={
+ uncapped:['#ff9588','M2 2L22 22M4 14L7 11M6 16L9 13M11 19L14 16M14 5Q20 0 21 10L19 12'],
+ freezer:['#90dfff','M12 2V22M3 7L21 17M3 17L21 7M9 4L12 7L15 4M9 20L12 17L15 20'],
+ thunder:['#ffdb58','M14 2L4 14H11L9 22L20 9H13Z'],
+ thunderburst:['#8edfff','M12 2L14 9L22 6L17 13L22 18L14 16L12 22L10 16L2 18L7 12L2 6L10 9Z'],
+ shield:['#60f0d7','M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM8 11L11 14L16 9'],
+ timeturner:['#ffd88a','M5 3H19M5 21H19M7 3V7L17 17V21M17 3V7L7 17V21'],
+ melter:['#ff9059','M12 2Q16 6 15 12L19 9Q24 20 12 22Q2 21 5 10L8 13Q8 7 12 2Z'],
+ sleeper:['#ceafff','M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15ZM15 3H21L15 9H21'],
+ invisible:['#d9ccff','M4 21V10A8 8 0 1 1 20 10V21L16 18L12 21L8 18ZM9 10V12M15 10V12'],
+ telesoul:['#ff9cdd','M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12'],
+ ringstealer:['#ffda73','M19 15A7 7 0 1 1 5 15A7 7 0 1 1 19 15M7 4L10 2H14L17 4L12 8Z'],
+ headstealer:['#ff9989','M3 15L14 4Q20 0 21 10L10 21ZM12 6L18 12M7 8L13 2'],
+ collaboration:['#83ffc4','M3 8H21L16 3M21 16H3L8 21'],
+ extra:['#94ddff','M3 12H17M12 7L17 12L12 17M21 5V19'],
+ used:['#99aebd','M5 12L10 17L20 6'],
+ out:['#a5afbd','M5 5L19 19M5 19L19 5']
 };
+const paths={};
+function iconHTML(key,n=''){
+  const [col,d]=glyphs[key];
+  return '<b class="mark" style="color:'+col+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'+n+'</b>';
+}
+function symbol(key,x,y,size){
+  ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/24,size/24);
+  ctx.strokeStyle=glyphs[key][0];ctx.lineWidth=2.6;ctx.lineJoin=ctx.lineCap='round';
+  ctx.stroke(paths[key]??=new Path2D(glyphs[key][1]));ctx.restore();
+}
+function conditions(p){
+  const a=[],add=(key,n,label)=>a.push({key,n,label});
+  if(p.eliminated)return a;
+  if(p.invisibleTurns)add('invisible',p.invisibleTurns,'Away');
+  if(state.melter?.targets.some(t=>t.player===p.player))add('melter','','Lava');
+  if(state.controlledPlayer===p.player)add('telesoul','','Controlled');
+  if(p.sleepRounds)add('sleeper',p.sleepRounds,'Asleep');
+  if(p.thunderRounds)add('thunder',p.thunderRounds,'Thunder Crush');
+  if(p.shieldRounds)add('shield',p.shieldRounds,'Blocks');
+  if(p.timeTurner)add('timeturner',p.timeTurner,'Revives');
+  if(p.freezerShotsLeft)add('extra',p.freezerShotsLeft+1,'Moves');
+  if(p.capless)add('uncapped','','Uncapped');
+  if(p.bank.length)add('ringstealer',p.bank.length,'Stored powers');
+  return a;
+}
+// Score several positions around each barrel in screen pixels, keeping
+// chips clear of other labels and avoiding pen shafts on crowded boards.
+const labels=[];
+function paintLabels(){
+  const w=(vertical?DESK_H:DESK_W)*scale,h=(vertical?DESK_W:DESK_H)*scale;
+  const shown=[];
+  ctx.save();
+  if(vertical){ctx.rotate(-Math.PI/2);ctx.translate(-DESK_H,0)}
+  ctx.scale(1/scale,1/scale);ctx.font='bold 11px system-ui';ctx.textBaseline='middle';
+  const points=labels.map(p=>{
+    const x=(vertical?DESK_H-p.y:p.x)*scale,y=(vertical?p.x:p.y)*scale;
+    const angle=p.angle+(vertical?Math.PI/2:0),len=lengthOf(p)*scale*.5;
+    return {p,x,y,dx:Math.cos(angle)*len,dy:Math.sin(angle)*len};
+  });
+  for(const {p,x,y,dx,dy} of points){
+    const a=conditions(p),label=tag(p.player);
+    const width=ctx.measureText(label).width+18+a.reduce((s,v)=>s+(v.n?24:16),0);
+    const bias=Math.abs(dy)>Math.abs(dx)?-1:1;
+    let best;
+    for(const gap of [17,39,61,83]){
+      for(const [i,j] of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]]){
+        const l=clamp(x+i*(width/2+gap-5)-width/2,4-offsetX,w+offsetX-width-4);
+        const cy=clamp(y+j*gap,1,h-1);
+        let score=gap+(i?bias*2:0)+(j>0?1:0);
+        for(const b of shown)if(l<b.end+2&&l+width>b.l-2&&Math.abs(cy-b.cy)<20)score+=1000;
+        for(const b of points)for(let k=-4;k<=4;k++){
+          const sx=b.x+b.dx*k/4;
+          if(sx>l-4&&sx<l+width+4&&Math.abs(cy-b.y-b.dy*k/4)<13){score+=120;break}
+        }
+        if(!best||score<best.score)best={l,cy,score,end:l+width};
+      }
+      if(best.score<100)break;
+    }
+    shown.push(best);
+    const {l,cy}=best;
+    if(Math.abs(cy-y)>23||Math.abs(l+width/2-x)>width/2+16){
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(l+width/2,cy);
+      ctx.lineWidth=1.4;ctx.strokeStyle='#11223499';ctx.stroke();
+    }
+    ctx.save();ctx.translate(l,cy);
+  ctx.fillStyle='#0c1826eb';roundRect(ctx,0,-9,width,18,6);ctx.fill();
+  ctx.beginPath();ctx.arc(7,0,3.3,0,Math.PI*2);ctx.fillStyle=p.colorPrimary;ctx.fill();
+  ctx.lineWidth=1;ctx.strokeStyle='#ffffffa0';ctx.stroke();
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(label,13,.5);
+  let cursor=16+ctx.measureText(label).width;
+  for(const {key,n} of a){
+    symbol(key,cursor+7,0,14);cursor+=16;
+    if(n){ctx.fillStyle=glyphs[key][0];ctx.fillText(n,cursor-1,.5);cursor+=8}
+  }
+  ctx.restore();
+  }
+  ctx.restore();
+}
+function rosterChip(el,p){
+  const e=conditions(p),meta=POWER_META[p.assignedPower],style=minds.get(p.player);
+  const badges=e.length?e:[{key:p.eliminated?'out':p.used?'used':p.assignedPower}];
+  const icon=badges.map(v=>iconHTML(v.key,v.n)).join('');
+  const html='<b class="who"><i style="background:'+p.colorPrimary+'"></i>'+tag(p.player)+'</b><b class="badges">'+icon+'</b>';
+  if(el._markup!==html){el.innerHTML=html;el._markup=html}
+  const text=[tag(p.player),style?.name,p.spec.name,meta.name+(p.used?' (used)':''),p.eliminated?'Out':'',p.bank.map(s=>POWER_META[s.key].name).join(', '),...e.map(v=>v.label+' '+v.n)].filter(Boolean).join(' · ');
+  el.title=text+' — '+meta.desc;el.setAttribute('aria-label',el.title);
+  el.tabIndex=0;el.setAttribute('role','button');
+  el.onclick=()=>{state.toastUntil=0;showToast(el.title);state.toastUntil=clock+4800};
+  el.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();el.click()}};
+}
+// Screen-scaled symbols and short trails keep effects legible on small desks.
+// No effect reads hit distances or consumes the gameplay random stream.
+function light(color,w){
+  ctx.strokeStyle=color+'40';ctx.lineWidth=w*3.6;ctx.stroke();
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();
+}
+function ribbon(a,b,t,color,bend=0){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  ctx.save();ctx.lineCap='round';
+  let pt;
+  for(let i=0;i<=12;i++){
+    const u=Math.max(0,t-(12-i)*.03),k=4*bend*u*(1-u);
+    const next={x:a.x+dx*u-dy*k,y:a.y+dy*u+dx*k};
+    if(pt){ctx.beginPath();ctx.moveTo(pt.x,pt.y);ctx.lineTo(next.x,next.y);light(color,i*.18/scale)}
+    pt=next;
+  }
+  ctx.restore();return pt;
+}
 function drawActiveFX(){
   const tau=2*Math.PI;
-  function stroke(color,width){
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-  }
-  function arc(x,y,r,start=0,end=tau){
-    ctx.beginPath();ctx.arc(x,y,r,start,end);
-  }
-  function glow(color,w){
-    stroke(color+'36',w*4);stroke(color,w);stroke('#fffbea',w*.32);
-  }
+  const arc=(x,y,r,a=0,b=tau)=>{ctx.beginPath();ctx.arc(x,y,r,a,b)};
+  const line=(...coords)=>{ctx.beginPath();for(let j=0;j<coords.length;j+=2)ctx.lineTo(coords[j],coords[j+1])};
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   for(const f of state.casts){
-    const {x,y,key,to}=f,col=castColors[key]||'#49caff';
+    const {key,to}=f,col=glyphs[key]?.[0]||'#99fbe4';
     const age=clamp((clock-f.start)/f.duration,0,1);
-    const t=reduced?.45:age,e=1-(1-t)**3;
-    ctx.save();ctx.globalAlpha=reduced?.72:1-age**2;
-    if(to){
-      const dx=to.x-x,dy=to.y-y;
-      const reverse=key==='ringstealer'||key==='headstealer';
-      const dual=key==='collaboration';
-      for(const side of dual?[1,-1]:[1]){
-        const u=reverse||side<0?1-e:e;
-        const cx=x+dx/2-dy*.19*side,cy=y+dy/2+dx*.19*side;
-        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(cx,cy,to.x,to.y);
-        stroke(col+'99',2);
-        const px=x+u*dx-2*u*(1-u)*dy*.19*side,py=y+u*dy+2*u*(1-u)*dx*.19*side;
-        arc(px,py,5);glow(col,3);
-      }
-      arc(to.x,to.y,14+38*e);glow(col,2);
+    if(reduced){
+      if(glyphs[key]){ctx.save();ctx.translate((to||f).x,(to||f).y);if(vertical)ctx.rotate(-tau/4);symbol(key,0,-32/scale,21/scale);ctx.restore()}
+      continue;
     }
-    ctx.translate(x,y);
-    if(key==='freezer'){
-      ctx.rotate(t*.65);
-      for(let i=0;i<6;i++){
-        ctx.rotate(tau/6);const r=15+58*e;
-        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r,0);
-        for(const sign of [-1,1]){
-          ctx.moveTo(r*.57,0);ctx.lineTo(r*.8,r*.22*sign);
-        }
-        glow(col,2.5);
-      }
-    }else if(key==='shield'){
-      ctx.rotate(Math.PI/6);
-      for(const r of [48*e,58*e]){
-        ctx.beginPath();
-        for(let i=0;i<6;i++)ctx.lineTo(r*Math.cos(i*tau/6),r*Math.sin(i*tau/6));
-        ctx.closePath();ctx.fillStyle='#58ffe21a';ctx.fill();glow(col,3);
-      }
-    }else if(key==='invisible'||key==='sleeper'){
-      for(let i=0;i<9;i++){
-        const px=(i-4)*15+8*Math.sin(5*t+i),py=-e*(40+16*(i%4));
-        if(key==='sleeper'){
-          ctx.fillStyle=col;ctx.font='bold '+(12+i%3*5)+'px system-ui';
-          ctx.fillText('z',px,py);
+    const t=age,u=1-(1-t)**3;
+    ctx.save();ctx.globalAlpha=Math.min(1,4*(1-t));
+    const reverse=key==='ringstealer'||key==='headstealer';
+    let focus=to||f;
+    if(to&&['ringstealer','headstealer','relocate','telesoul','collaboration','sleeper'].includes(key)){
+      const b=key==='relocate'?0:.16;
+      focus=ribbon(reverse?to:f,reverse?f:to,u,col,b);
+      if(key==='collaboration')ribbon(to,f,u,col,b);
+      if(key==='telesoul')ribbon(f,to,u,col,-b);
+    }
+    ctx.translate(focus.x,focus.y);
+    if(key==='return'||key==='invisible'||key==='thunder'){
+      ctx.rotate(f.angle);
+      const a=key==='return'?1-u:u;
+      for(let i=0;i<18;i++){
+        const x=(i/17-.5)*f.length,sign=i%2?1:-1;
+        if(key==='thunder'){
+          if(i===17)break;
+          const y=(i%2?1:-1)*(5+9*Math.sin(16*t+i*3));
+          for(const s of [-1,1]){line(x,13*s,x+4,13*s+y,x+f.length/17,13*s);light(col,2)}
         }else{
-          arc(px,py,3+(i%4)*2+t*4,0,tau);
-          glow(col,1.5);
+          ctx.fillStyle=i%3?col:'#ffffff';
+          ctx.fillRect(x+Math.sin(i*5)*a*26,sign*(6+a*(28+i%5*12)),4+3*(1-a),6);
         }
       }
-    }else if(key==='thunder'||key==='melter'){
-      for(let i=0;i<10;i++){
-        ctx.rotate(tau/10);
-        const r=18+e*(i%2?48:74);
-        ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(r*.65,6);
-        ctx.lineTo(r*.54,-5);ctx.lineTo(r,0);glow(col,3);
-      }
-    }else if(key==='timeturner'){
-      arc(0,0,47);glow(col,3);
-      for(let i=0;i<12;i++){
-        ctx.rotate(tau/12);ctx.beginPath();ctx.moveTo(39,0);ctx.lineTo(43,0);stroke(col,2);
-      }
-      ctx.rotate(-tau*e);ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(0,0);ctx.lineTo(21,0);glow(col,3);
     }else{
-      const r=16+39*e;
-      for(let i=0;i<3;i++){
-        const a=i*tau/3+t*3;
-        arc(0,0,r,a,a+1.35);glow(col,3);
-      }
-      for(let i=0;i<12;i++){
-        ctx.rotate(tau/12);
-        ctx.beginPath();ctx.moveTo(r+4,0);ctx.lineTo(r+9+(i%3)*10*t,0);stroke(col,2);
+      if(vertical)ctx.rotate(-tau/4);
+      ctx.scale(1/scale,1/scale);
+      if(key==='freezer'){
+        for(let i=0;i<6;i++){
+          ctx.rotate(tau/6);const r=10+30*u;
+          line(0,0,r,0);light(col,1.8);
+          for(const s of [-1,1]){line(r*.55,0,r*.83,s*r*.22);light(col,1.5)}
+        }
+      }else if(key==='shield'){
+        ctx.scale(.65+.35*u,.65+.35*u);ctx.fillStyle='#0b4454bf';
+        line(0,-30,24,-18,20,10,0,31,-20,10,-24,-18,0,-30);ctx.fill();light(col,2.3);
+        line(-11,-1,-3,8,13,-9);light('#ffffff',3);
+      }else if(key==='timeturner'){
+        arc(0,0,26);light(col,1.8);
+        for(let j=0;j<12;j++){ctx.rotate(tau/12);line(0,-24,0,-21);light(col,1)}
+        ctx.rotate(-tau*u);line(0,-17,0,0,12,0);light('#fff6c5',2.5);
+      }else if(key==='melter'||key==='thunderburst'){
+        for(let i=0;i<13;i++){
+          const hot=key==='melter',r=12+(i%4)*8;
+          const x=hot?(i-6)*4:Math.cos(i*tau/13)*r;
+          const y=hot?-r:Math.sin(i*tau/13)*r;
+          const v=hot?(t+i*.29)%1:u;
+          line(x*v,y*v,x*v*.64+3,y*v*.64,x*v*.38,y*v*.38);light(i%2?col:'#fff5c9',1.8);
+        }
+      }else if(key==='sleeper'){
+        for(let i=0;i<3;i++){
+          const y=-7-u*(17+i*9),x=(i-1)*13+5*Math.sin(i+t*4);
+          line(x-4,y-4,x+4,y-4,x-4,y+4,x+4,y+4);light(col,2);
+        }
+      }else if(glyphs[key]){
+        arc(0,0,14);ctx.fillStyle='#101c29';ctx.fill();
+        symbol(key,0,0,20);
+        for(let j=0;j<3;j++){arc(0,0,17+j*2,t*5+j*2,t*5+j*2+1.3);light(col,1.3)}
       }
     }
     ctx.restore();
-    {
-      const tx=to?.x??x,ty=to?.y??y;
-      ctx.globalAlpha=reduced?.85:1-age**3;
-      ctx.font='bold 24px system-ui';ctx.textAlign='center';
-      ctx.fillStyle='#fff';ctx.save();ctx.translate(tx,ty<85?ty+40+25*t:ty-30-25*t);if(vertical)ctx.rotate(-Math.PI/2);ctx.fillText(POWER_META[key].icon,0,0);ctx.restore();
-    }
   }
   for(const z of state.fxBolts){
     ctx.globalAlpha=z.life;
-    const dx=z.x2-z.x1,dy=z.y2-z.y1,len=Math.hypot(dx,dy)||1;
-    const n=reduced?1:Math.max(5,Math.ceil(len/19));
-    const seed=Math.floor(clock/68);
+    const dx=z.x2-z.x1,dy=z.y2-z.y1;
     ctx.beginPath();ctx.moveTo(z.x1,z.y1);
-    for(let i=1;i<=n;i++){
-      const j=i===n?0:Math.sin(i*43+seed*7)*11;
-      const x=z.x1+dx*i/n-j*dy/len,y=z.y1+dy*i/n+j*dx/len;
-      ctx.lineTo(x,y);
-      if(i%4===2&&i<n){
-        ctx.lineTo(x+dx/n-j*dy*2/len,y+dy/n+j*dx*2/len);ctx.moveTo(x,y);
-      }
+    for(let i=1;i<=9;i++){
+      const j=i===9||reduced?0:Math.sin(i*42+Math.floor(clock/76))*.10;
+      ctx.lineTo(z.x1+dx*i/9-j*dy,z.y1+dy*i/9+j*dx);
     }
-    glow('#38bcff',2+3*z.life);
-    arc(z.x2,z.y2,6+22*(1-z.life));glow('#a6f4ff',2);
+    light('#8edfff',2/scale);
   }
   ctx.restore();
 }
@@ -2491,51 +2691,6 @@ function drawActiveFX(){
           ctx.restore();
         }
 
-        // Power Auras
-        if (!pen.eliminated && pen.thunderRounds > 0) {
-          ctx.save();
-          const pulse = 0.65 + 0.35 * Math.sin((reduced ? 0 : clock) * 0.015);
-          ctx.strokeStyle = `rgba(250, 204, 21, ${pulse})`;
-          ctx.lineWidth = 4;
-          roundRect(ctx, -L / 2 - 9, -W / 2 - 9, L + 18, W + 18, (W + 18) / 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        if (!pen.eliminated && pen.freezerShotsLeft > 0) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-          ctx.lineWidth = 3;
-          ctx.setLineDash([6, 4]);
-          roundRect(ctx, -L / 2 - 8, -W / 2 - 8, L + 16, W + 16, (W + 16) / 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        if (!pen.eliminated && pen.timeTurner) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-          ctx.lineWidth = 2.5;
-          roundRect(ctx, -L / 2 - 11, -W / 2 - 11, L + 22, W + 22, (W + 22) / 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        if (!pen.eliminated && pen.shieldRounds > 0) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.9)';
-          ctx.lineWidth = 3.5;
-          roundRect(ctx, -L / 2 - 10, -W / 2 - 10, L + 20, W + 20, (W + 20) / 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        if (!pen.eliminated && pen.sleepRounds > 0) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(168, 85, 247, 0.85)';
-          ctx.lineWidth = 3;
-          ctx.setLineDash([3, 5]);
-          roundRect(ctx, -L / 2 - 8, -W / 2 - 8, L + 16, W + 16, (W + 16) / 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
         // Drop shadow
         if (!pen.eliminated) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
@@ -2546,21 +2701,7 @@ function drawActiveFX(){
         finishBarrel(pen,L,W);
         // Player ID tag
         ctx.rotate(-pen.angle-(vertical?Math.PI/2:0));
-        ctx.font = 'bold '+Math.max(11,11/(scale*baseScale))+'px system-ui';
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        let label = tag(pen.player);
-        if (pen.sleepRounds > 0) label += ' 💤';
-        else if (pen.capless) label += ' ⚠️';
-        
-        const dy = -(W/2 + Math.max(12,12/(scale*baseScale)));
-        ctx.strokeStyle = '#28190f';ctx.lineWidth = 2.6/(scale*baseScale);
-        ctx.strokeText(label,0,dy);ctx.fillText(label,0,dy);
-        const unit=1/(scale*baseScale);
-        ctx.beginPath();ctx.arc(-ctx.measureText(label).width/2-7*unit,dy,3.6*unit,0,Math.PI*2);
-        ctx.fillStyle=pen.colorPrimary;ctx.fill();ctx.lineWidth=unit;ctx.strokeStyle='#fff';ctx.stroke();
-
+        if(!pen.eliminated)labels.push(pen);
         ctx.restore();
       }
 
@@ -2631,10 +2772,10 @@ function drawActiveFX(){
         for (const p of state.particles) {
           ctx.save();
           ctx.globalAlpha = clamp(p.life, 0, 1);
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.strokeStyle=p.color;ctx.lineWidth=Math.max(1/scale,p.size*p.life*.8);
+          ctx.lineCap='round';
+          ctx.beginPath();ctx.moveTo(p.x,p.y);
+          ctx.lineTo(p.x-p.vx*3*p.life,p.y-p.vy*3*p.life);ctx.stroke();
           ctx.restore();
         }
       }
@@ -2679,8 +2820,15 @@ function drawActiveFX(){
           ctx.lineWidth=1;ctx.strokeStyle='#20170f';ctx.stroke();
           ctx.fillStyle='#fff9';ctx.fillRect(2-l/2,-w*.3,l-4,1.5);ctx.restore();
         }
+        labels.length=0;
         for (const pen of state.pens) {
-          drawPen(pen);
+          if(state.shift?.p===pen){
+            const {x,y,angle,start}=state.shift;
+            const t=reduced?1:clamp((clock-start)/620,0,1),u=t*t*(3-2*t);
+            if(!reduced)ribbon(pen,{x,y},u,'#83ffe5');
+            const d=angle-pen.angle;
+            drawPen({...pen,x:pen.x+(x-pen.x)*u,y:pen.y+(y-pen.y)*u,angle:pen.angle+Math.atan2(Math.sin(d),Math.cos(d))*u});
+          }else drawPen(pen);
         }
         if(state.plan&&visible(state.plan.p)){
           const {grab,dx,dy,start}=state.plan;
@@ -2691,6 +2839,7 @@ function drawActiveFX(){
           ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(l,0);ctx.lineTo(l-10,-7);ctx.moveTo(l,0);ctx.lineTo(l-10,7);ctx.stroke();
           ctx.strokeStyle='#fff1ab';ctx.lineWidth=3;ctx.stroke();ctx.restore();
         }
+        paintLabels();
         drawActiveFX();
         const d=state.drag;
         if(state.edit){
@@ -2747,8 +2896,8 @@ function resizeCanvas(){
 
 const powerButton=$('active-power-btn');
 function showToast(msg){
-  if(!state.toastUntil||state.toastUntil-clock<2000)state.messages=[];
-  state.messages.push(msg);state.toastUntil=clock+2600;
+  if(!state.toastUntil||state.toastUntil-clock<1500||state.toastUntil-clock>1900)state.messages=[];
+  state.messages.push(msg);state.messages=state.messages.slice(-2);state.toastUntil=clock+1900;
   const toast=$('power-toast');
   toast.textContent=state.messages.join(' · ');toast.classList.remove('hidden');
   layoutToast();wake();
@@ -2780,41 +2929,45 @@ function updateBar(){
   function choices(spell){
     const k=spell.key,meta=POWER_META[k];
     const area=!spell.weak&&['ringstealer','sleeper','headstealer'].includes(k);
-    if(vault)button(meta.icon+' '+meta.name+(spell.weak?' · Weak':area?k==='ringstealer'?' · Pick 2':' · Pick 1':''),()=>usePower(spell));
-    if(area)button((vault?meta.icon+' ':'')+'All nearby',()=>usePower(spell,true));
+    if(vault)button(meta.name+(spell.weak?' · Weak':area?k==='ringstealer'?' · Pick 2':' · Pick 1':''),()=>usePower(spell));
+    if(area)button((vault?meta.name+' · ':'')+'All nearby',()=>usePower(spell,true));
   }
+  panel.classList.toggle('paired',!!(aiming&&!vault&&s&&!s.weak&&['ringstealer','sleeper','headstealer'].includes(s.key)));
   if(state.phase==='select_target'&&state.picks.length){
     button('Steal from '+tag(state.picks[0].player)+' only',()=>resolveCast(state.pendingPower,state.picks));
   }else if(vault){
-    label('💍 VAULT · '+p.bank.length);
+    label('Vault · '+p.bank.length);
     spells.forEach(choices);
   }else if(aiming&&s)choices(s);
   const info=s?.weak?echoText[key]:m?.desc;
   powerButton.disabled=!aiming||!s||!!vault;
-  $('active-power-icon').textContent=m?.icon||'🎲';
-  $('active-power-name').textContent=state.controlledPlayer&&!s?'Flick only':vault?'Stolen powers':(s?.weak?'Weak · ':'')+(m?.name||'Power')+(aiming&&s&&!s.weak&&['sleeper','headstealer','ringstealer'].includes(key)?key==='ringstealer'?' · Pick 2':' · Pick 1':'');
+  $('active-power-icon').innerHTML=key?iconHTML(key):'';
+  $('active-power-name').textContent=state.controlledPlayer&&!s?'Flick only':vault?'Stolen powers':(s?.weak?'Weak · ':'')+(m?.name||'Power')+(aiming&&s&&!s.weak&&['sleeper','headstealer','ringstealer'].includes(key)?key==='ringstealer'?' · 2':' · 1':'');
   $('active-power-desc').textContent=vault?' — Choose above':info&&(!state.controlledPlayer||s)?' — '+info:'';
   powerButton.title=info||'';
   $('power-bar-label').textContent=!p?'':state.bonus?'Revival move':state.controlledPlayer?'Control '+tag(active()?.player||state.controlledPlayer)+(state.limit<1?' · 40% max':''):
     p.shieldRounds?'Passive · '+p.shieldRounds+' blocks':p.timeTurner?'Passive · '+p.timeTurner+' revive':
-    state.round===1?'Round 1 locked':p.freezerShotsLeft?(1+p.freezerShotsLeft)+' moves':tag(p.player)+(s?' • Power':' • Used');
+    state.round===1?'Locked':p.freezerShotsLeft?(1+p.freezerShotsLeft)+' moves':s?'':'Used';
+  $('power-bar').hidden=state.phase!=='aim'||vault||(!s&&p?.used&&!state.controlledPlayer&&!state.bonus);
+  if(state.bonus||state.controlledPlayer&&!s)powerButton.hidden=true;
+  else powerButton.hidden=false;
 }
 function updateHUD(){
   const p=active(),id=p?.player;
   const phase=state.phase;
   const info={dice_roll:'Shuffle to begin',placement:'Place '+tag(state.placementPlayer),
     away:tag(state.turn)+' off desk',relocate:'Relocate '+tag(id),returning:tag(id)+' returns',moving:'Pens in motion',match_over:'Match complete',sleep:tag(state.turn)+' asleep',
-    ai_thinking:tag(state.turn)+' thinking',ai_lineup:tag(state.turn)+' lining up',melter_escape:'Escape the lava',
+    ai_move:tag(state.turn)+' relocating',ai_thinking:tag(state.turn)+' thinking',ai_lineup:tag(state.turn)+' lining up',melter_escape:'Escape the lava',
     select_target:'Choose a target',collab_move:'Reposition pens',
-    aim:state.bonus?tag(id)+' revival move':state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to flick'};
+    aim:state.bonus?tag(id)+' revival move':state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to move'};
   for(const suffix of ['','-sm']){
-    $('round-badge'+suffix).textContent=(suffix?'R':'Round ')+state.round+(state.round===1?' · No KOs':' · KOs on');
+    $('round-badge'+suffix).textContent=(suffix?'R':'Round ')+state.round+(state.round===1?' · No KOs':'');
     $('turn-status'+suffix).textContent=info[phase];
   }
   canvas.tabIndex=['dice_roll','match_over'].includes(phase)?-1:0;
   const board=state.compact?'Final desk':'Open desk';
   $('stage-name').textContent=board;
-  $('survivors').textContent=(phase==='placement'||phase==='dice_roll'?6:survivors().length)+' / 6 in play';
+  $('survivors').textContent=(phase==='placement'||phase==='dice_roll'?6:survivors().length)+' / 6';
   document.body.classList.toggle('compact',!!state.compact);
   const bar=$('roster-bar');
   for(const child of [...bar.children])if(!state.pens.some(q=>q.player===+child.dataset.player))child.remove();
@@ -2822,17 +2975,11 @@ function updateHUD(){
     let pill=bar.querySelector('[data-player="'+q.player+'"]');
     if(!pill){
       pill=document.createElement('span');pill.dataset.player=q.player;
-      const dot=document.createElement('i');dot.style.background=q.colorPrimary;
-      pill.append(dot,document.createTextNode(''));bar.append(pill);
+      bar.append(pill);
     }
-    const meta=POWER_META[q.assignedPower];
+    rosterChip(pill,q);
     pill.classList.toggle('out',q.eliminated);
     pill.setAttribute('aria-current',String(phase!=='placement'&&phase!=='match_over'&&q.player===id));
-    pill.lastChild.data=tag(q.player)+(q.eliminated?' ×':q.invisibleTurns?' 👻'+q.invisibleTurns:q.shieldRounds?' 🛡'+q.shieldRounds:q.timeTurner?' ⏳':q.sleepRounds?' 💤'+q.sleepRounds:q.thunderRounds?' ⚡'+q.thunderRounds:q.bank.length?' 💍'+q.bank.length:q.used?' ✓':' '+meta.icon);
-    const style=minds.get(q.player);
-    pill.dataset.style=q.invisibleTurns?'Away · '+q.invisibleTurns:style?.name||'Human';
-    pill.title=(style?style.name+' • '+style.desc+' • ':'')+colorNames[q.player]+' • '+q.spec.name+' • '+meta.name+' • '+meta.desc+(q.eliminated?' • Out':'');
-    pill.setAttribute('aria-label',tag(q.player)+(q.invisibleTurns?' off desk '+q.invisibleTurns+' turns ':' ')+pill.title+(q.used?' used':''));
     if(q.player===id && phase!=='placement'){
       const rect=pill.getBoundingClientRect(),parent=bar.getBoundingClientRect();
       if(rect.right>parent.right||rect.left<parent.left)bar.scrollLeft+=rect.left-parent.left;
@@ -2868,7 +3015,7 @@ function showDeskInfo(){
   $('desk-grip').style.setProperty('--amount',Math.round(s.mu/.6*100)+'%');
   $('desk-material').textContent=({oak:'Polished oak',worn:'Battered wood',exam:'Pine veneer',lab:'Epoxy resin',formica:'Laminate',mat:'Soft vinyl',glass:'Tempered glass',planks:'Weathered wood'})[s.kind];
   $('dice-result-text').textContent=config.humanCount===1?'You play blue · '+PEN_TYPES[config.p1Pen].name:config.humanCount+' human pens · '+(seats.length-config.humanCount)+' CPUs';
-  $('btn-roll-dice').textContent='Shuffle turn order';
+  $('btn-roll-dice').textContent='Play';
   const preview=$('desk-sample').getContext('2d');
   prepareDesk();
   preview.drawImage(cache,8,8,DESK_W*2,DESK_H*2,0,0,720,450);
@@ -2883,7 +3030,7 @@ function previewPen(){
   c.clearRect(0,0,660,86);c.save();c.translate(330,47);c.scale(4,4);
   finishBarrel(p,spec.length,spec.width,c);c.restore();
   const speed=launchImpulse(p)/spec.mass*.06;
-  $('pen-note').textContent=(spec.rear?'Retracted':'Capped')+' · '+spec.desc+' Game stats · '+speed.toFixed(2)+' m/s · '+spec.grip.toFixed(2)+'× grip';
+  $('pen-note').textContent=(spec.rear?'Retracted':'Capped')+' · '+spec.mass+' g · '+speed.toFixed(2)+' m/s · '+spec.grip.toFixed(2)+'× grip';
 }
 function renderSetup(){
   for(const b of document.querySelectorAll('.human-btn'))b.setAttribute('aria-pressed',String(+b.dataset.humans===draft.humanCount));
@@ -2933,7 +3080,7 @@ function renderSetup(){
     const description=document.createElement('p');
     description.id='note-'+i;description.className='choice-note';
     sel.setAttribute('aria-describedby',description.id);
-    function describe(){description.textContent=POWER_META[sel.value]?.desc||'Selected at placement'}
+    function describe(){description.textContent=POWER_META[sel.value]?.desc||''}
     sel.onchange=()=>{draft.humanPowers[i]=sel.value;describe();lockPowers()};describe();
     row.append(label,sel);box.append(row,description);
   }
@@ -2948,6 +3095,7 @@ function openSetup(){
   if(paused)return;
   previous=document.activeElement;paused=true;freeze();
   draft={...config,styles:{...config.styles},humanPowers:{...config.humanPowers}};
+  $('btn-start-match').textContent=state.phase==='dice_roll'?'Apply':'Restart match';
   $('reduce').checked=reduced;$('extended').checked=extended;$('volume').value=sfx.volume*100;
   renderSetup();pauseUI(true);$('btn-close-setup').focus();
 }
