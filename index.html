@@ -73,6 +73,8 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 #modal-setup #human-powers-container label{font-weight:700}
 @media(max-width:380px){#overlay-dice .desk-art span{font-size:9px;letter-spacing:1px;left:11px;top:14px}#another-desk{padding:6px 9px;right:11px;top:11px}}
 
+@keyframes finishReveal{from{opacity:0}to{opacity:1}}
+#overlay-result.reveal{animation:finishReveal .18s ease-out .52s backwards}
 </style></head>
 <body>
 
@@ -230,7 +232,7 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 <label><input type="checkbox" id="reduce"> Reduce motion</label>
 <label><input type="checkbox" id="extended"> Extended Melter escape (12 seconds)</label>
 <details><summary>How to play &amp; keyboard controls</summary>
-<p>Each match draws a new surface and shuffles all six pens. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Pen and material properties are approximations.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Powers unlock in Round 2.</p>
+<p>Each match draws a new surface and shuffles all six pens. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Powers unlock in Round 2. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
 <p>Magnet, Shockwave and Chain Zap replace a flick. Other powers allow a shot. Two-turn effects count the affected pen’s turns. Setup pauses play.</p>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter select a pen and move it beyond its circle.</p></details>
 <button id="btn-start-match">
@@ -297,7 +299,7 @@ function randomStream(seed){
 const CELL=4, COLS=221, ROWS=139;
 function makeSurface(profile=pick(surfaces),seed=Math.floor(Math.random()*4294967296)){
   const rng=randomStream(seed),range=(a,b)=>a+(b-a)*rng();
-  const mu=range(...profile.mu),grain=profile.grain*range(.78,1.21),kind=profile.kind;
+  const mu=.82*range(...profile.mu),grain=profile.grain*range(.78,1.21),kind=profile.kind;
   const features=[],count=Math.floor(range(profile.count[0],profile.count[1]+1));
   const add=(x,y,rx,ry,angle,height,drag,style)=>features.push({
     x,y,rx,ry,angle,height,drag,style,c:Math.cos(angle),s:Math.sin(angle)});
@@ -636,7 +638,7 @@ function startNewMatch(keepPreview=false){
   clock=accumulator=0;lastFrame=null;keyboard=null;hover=false;
   state={ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
     obstacle:config.obstacle?{...center,w:58,h:34}:null,
-    particles:[],fxBeams:[],fxBolts:[],shake:0,lastClackTime:-100,
+    particles:[],fxBeams:[],fxBolts:[],casts:[],shake:0,lastClackTime:-100,
     placementQueue:[],placementPlayer:null,hoverDeskPt:null,controlledPlayer:null,
     pendingPower:null,collabMovedIds:[],snapshot:null,melter:null,drag:{active:false},
     dice:null,due:null,toastUntil:0,messages:[],contacts:new Set(),duelShots:0,aiUsed:false};
@@ -865,8 +867,15 @@ function impact(a,b,c,world){
     if(b){b.vx+=j*ux*mb;b.vy+=j*uy*mb;b.omega+=j*rb*ib}
     return [j,speed];
   }
-  const bounce=b?(a.wreckingRounds||b.wreckingRounds?1:Math.sqrt(a.spec.restitution*b.spec.restitution)):.38;
+  const bounce=b?(a.wreckingRounds||b.wreckingRounds?1:Math.min(.95,.14+Math.sqrt(a.spec.restitution*b.spec.restitution))):.38;
+  // Compare closing speeds before the contact impulse changes either velocity.
+  const approach=(p,x,y)=>nx*(p.vx-p.omega*y)+ny*(p.vy+p.omega*x);
+  const fromA=b && approach(a,ax,ay)>=-approach(b,bx,by);
   const [j,speed]=impulse(nx,ny,bounce,Infinity);
+  if(b && world===state && speed>.1 && j>0){
+    const hitter=fromA?a:b, target=fromA?b:a;
+    target.hitBy=hitter;
+  }
   if(j>0)impulse(-ny,nx,0,j*.25);
   if(speed>1.2 && world===state){
     if(b)observeHit(a,b);
@@ -889,7 +898,7 @@ function collide(a,b,world=state){
         if(victim.shieldRounds)continue;
         victim.eliminated=true;return c.depth;
       }
-      if(kill(victim,'thunder')!=='blocked'){
+      if(kill(victim,'thunder',attacker)!=='blocked'){
         if(!--attacker.thunderKillsLeft)attacker.thunderRounds=0;
         return c.depth;
       }
@@ -953,7 +962,7 @@ function physics(){
 }
 function launchImpulse(p){
   // sqrt(2 m E) for g and mJ gives g m/s. Convert to g mm per 60th.
-  return Math.sqrt(2*p.spec.energy*p.spec.mass)*1000/60;
+  return 1.48*Math.sqrt(2*p.spec.energy*p.spec.mass)*1000/60;
 }
 function launchMultiplier(p){
   return (p.capless?.58:1)*(p.wreckingRounds?1.4:1)*(p.shrinkRounds?.65:1);
@@ -961,6 +970,7 @@ function launchMultiplier(p){
 function shoot(p,grab,dx,dy){
   const pull=Math.hypot(dx,dy);
   if(!p || p!==active() || pull<MIN_PULL || !['aim','ai_thinking'].includes(state.phase))return;
+  resetCredit();
   const ratio=launch(p,grab,dx,dy,p.capless?(Math.random()-.5)*.28:0);
   sfx.playFlick(ratio);spawnSparks(grab.x,grab.y,8,p.colorAccent);
   phase('moving');
@@ -984,13 +994,18 @@ function phase(name,delay=null){
   if(!['select_target','collab_move','placement','melter_escape'].includes(name))hideBanner();
   updateHUD();wake();
 }
-function kill(p,cause){
+// Keep direct references so a pen can still earn a KO after leaving the desk.
+function resetCredit(){
+  state.finisher=null;
+  for(const p of state.pens)p.hitBy=null;
+}
+function kill(p,cause,source=p.hitBy){
   if(p.eliminated)return 'out';
   if(p.shieldRounds && ['thunder','laser'].includes(cause)){
     showToast('🛡 '+tag(p.player)+' blocked '+cause);spawnSparks(p.x,p.y,10,'#94a3b8');return 'blocked';
   }
   if(p.timeTurner){
-    p.timeTurner=false;respawn(p);sfx.playRegen();showToast('⏳ '+tag(p.player)+' regenerated');
+    p.hitBy=null;p.timeTurner=false;respawn(p);castFX('timeturner',p);sfx.playRegen();showToast('⏳ '+tag(p.player)+' regenerated');
     spawnSparks(p.x,p.y,15,'#34d399');return 'saved';
   }
   if(state.round===1 && p.player!==state.turn){
@@ -998,6 +1013,7 @@ function kill(p,cause){
     const shooter=owner();if(shooter)kill(shooter,'penalty');
     return 'saved';
   }
+  if(state.round>1 && source && source!==p)state.finisher=source;
   p.eliminated=true;p.fallProgress=reduced?1:0;
   if(cause==='thunder')sfx.playThunder();else sfx.playFall();
   spawnSparks(p.x,p.y,16,'#f87171');showToast(tag(p.player)+' out');
@@ -1007,14 +1023,16 @@ function result(){
   const left=living();
   if(left.length>1)return false;
   state.controlledPlayer=null;state.melter=null;state.pendingPower=null;
-  phase('match_over');const winner=left[0];
+  phase('match_over');const winner=left[0]||state.finisher;
   $('result-badge').textContent=winner?'Match victory':'Match drawn';
   $('result-title').textContent=winner?tag(winner.player)+' wins!':'Draw';
-  $('result-subtitle').textContent=(winner?'Last pen standing':'No surviving pens')+' • Round '+state.round;
+  $('result-subtitle').textContent=(left.length?'Last pen standing':winner?'Final blow • Mutual knockout':'No surviving pens')+' • Round '+state.round;
+  $('overlay-result').classList.toggle('reveal',!reduced);
   $('overlay-result').classList.remove('hidden');$('btn-play-again').focus({preventScroll:true});
   if(winner)sfx.playWin();return true;
 }
 function beginTurn(){
+  resetCredit();
   state.aiUsed=false;
   const p=owner();
   if(!p)return finishTurn();
@@ -1106,7 +1124,8 @@ function effects(){
   for(const p of state.particles){
     p.x+=p.vx;p.y+=p.vy;p.vx*=.94;p.vy*=.94;p.life-=p.decay;
   }
-  for(const fx of [...state.fxBeams,...state.fxBolts])fx.life-=.035;
+  for(const fx of [...state.fxBeams,...state.fxBolts])fx.life-=reduced?.08:.028;
+  if(state.casts.length)state.casts=state.casts.filter(f=>clock-f.start<f.duration);
   for(const k of ['particles','fxBeams','fxBolts'])if(state[k].length)state[k]=state[k].filter(f=>f.life>0);
   state.shake=state.shake>.1?state.shake*.85:0;
 }
@@ -1127,7 +1146,7 @@ function step(){
 }
 function needsFrame(){
   return state.dice||state.due!==null||state.melter||state.phase==='moving'||state.toastUntil||
-    state.particles.length||state.fxBolts.length||state.fxBeams.length||
+    state.casts.length||state.particles.length||state.fxBolts.length||state.fxBeams.length||
     state.pens.some(p=>p.eliminated&&p.fallProgress<1);
 }
 function wake(){
@@ -1176,19 +1195,24 @@ function eligible(p,q,key){
 function available(p){
   return p && p===owner()&&!state.controlledPlayer&&state.round>1&&!p.used&&!state.drag.active;
 }
-function spend(p){
+function castFX(key,p,q=null){
+  state.casts.push({key,x:p.x,y:p.y,to:q&&{x:q.x,y:q.y},start:clock,duration:reduced?220:760});
+  wake();
+}
+function spend(p,q=null){
+  castFX(p.assignedPower,p,q);
   p.used=true;sfx.playPower();spawnSparks(p.x,p.y,12,p.colorAccent);
   const m=POWER_META[p.assignedPower];showToast(m.icon+' '+tag(p.player)+' • '+m.name);
 }
 function targetPower(p,q){
   const key=p.assignedPower;
   if(!available(p)||!eligible(p,q,key))return false;
-  const field=targetPowers[key];spend(p);state.pendingPower=null;
+  const field=targetPowers[key];spend(p,q);state.pendingPower=null;
   if(field==='swap'){
     [p.x,q.x]=[q.x,p.x];[p.y,q.y]=[q.y,p.y];
   }else if(field==='control')state.controlledPlayer=q.player;
   else if(field==='capless'){
-    q.capless=true;q.x+=6*sizeOf(q)*Math.cos(q.angle);q.y+=6*sizeOf(q)*Math.sin(q.angle);
+    q.hitBy=p;q.capless=true;q.x+=6*sizeOf(q)*Math.cos(q.angle);q.y+=6*sizeOf(q)*Math.sin(q.angle);
     // The center of a shortened pen can cross the edge immediately.
     edges(q);
     if(!q.eliminated)fitAfterChange(q);
@@ -1217,7 +1241,7 @@ function immediate(p){
     if(!p.isCPU)showToast('No eligible target in range • Power kept');
     return false;
   }
-  spend(p);
+  spend(p,key==="ringstealer"?victim:null);
   if(buffs[key]){
     p[buffs[key]]=key==='timeturner'?true:key==='invisible'?3:2;
     if(key==='thunder')p.thunderKillsLeft=2;
@@ -1230,16 +1254,16 @@ function immediate(p){
     state.fxBeams.push({x1:tipX,y1:tipY,x2:endX,y2:endY,life:1,color:'#ef4444',width:8});
     sfx.playLaser();const hits=laserHits(p,targets);
     if(!hits.length)showToast('Missed');
-    for(const q of hits)kill(q,'laser');
+    for(const q of hits)kill(q,'laser',p);
   }else if(key==='thunderburst'){
-    for(const q of burst){bolt(p,q);kill(q,'thunder')}
+    for(const q of burst){bolt(p,q);kill(q,'thunder',p)}
   }else if(key==='melter'){
     startLava(p,targets);return true;
   }else if(push){
     for(const q of affected){
       const angle=key==='chainzap'?Math.random()*Math.PI*2:Math.atan2(q.y-p.y,q.x-p.x);
       const amount=key==='magnet'?-10:key==='shockwave'?16:9.5;
-      q.vx+=Math.cos(angle)*amount;q.vy+=Math.sin(angle)*amount;
+      q.hitBy=p;q.vx+=Math.cos(angle)*amount;q.vy+=Math.sin(angle)*amount;
       if(key!=='magnet')q.omega+=(Math.random()-.5)*(key==='shockwave'?.4:.5);
       if(key==='chainzap')bolt(p,q);
       spawnSparks(q.x,q.y,10,q.colorAccent);
@@ -1299,7 +1323,7 @@ function lavaStep(){
   if(state.drag.active)finishDrag();
   state.melter=null;
   for(const t of m.targets){
-    const p=byID(t.player);if(p&&dist(p,t)<t.r)kill(p,'lava');
+    const p=byID(t.player);if(p&&dist(p,t)<t.r)kill(p,'lava',byID(m.casterId));
   }
   ready();
 }
@@ -1478,7 +1502,7 @@ function cpu(){
       const to=findSpot(q,center,v=>edgeSpace(v)<100);
       if(to){
         Object.assign(q,to);const mid=findSpot(p,center,v=>dist(v,center)<145);
-        if(mid){Object.assign(p,mid);spend(p)}else Object.assign(q,old);
+        if(mid){Object.assign(p,mid);spend(p,q)}else Object.assign(q,old);
       }
     }else if((key!=='laser'||laserHits(p,targets).length)&&
       (key!=='ringstealer'||targets.some(q=>stealable(q)&&dist(p,q)<=RING_STEAL_RADIUS))&&
@@ -1642,7 +1666,8 @@ function finishDrag(){
   if(state.phase==='collab_move'){
     state.collabMovedIds.push(d.pen.player);
     if(state.collabMovedIds.length===2){
-      spend(owner());state.snapshot=null;state.collabMovedIds=[];ready();
+      const [a,b]=state.collabMovedIds.map(byID);
+      castFX('collaboration',a,b);spend(owner());state.snapshot=null;state.collabMovedIds=[];ready();
     }else banner('Move one more pen',true);
   }
 }
@@ -1864,6 +1889,12 @@ function finishBarrel(p,L,W){
             ctx.strokeStyle = 'rgba(253, 186, 116, 0.8)';
             ctx.lineWidth = 2;
             ctx.setLineDash([5, 4]);
+            ctx.lineDashOffset=reduced?0:-clock/45;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle='#ffe99b';
+            ctx.beginPath();
+            ctx.arc(t.x,t.y,t.r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp((state.melter.end-clock)/(extended?12000:3000),0,1));
             ctx.stroke();
             ctx.restore();
           });
@@ -1903,44 +1934,145 @@ function finishBarrel(p,L,W){
         }
       }
 
-      function drawActiveFX() {
-        for (const b of state.fxBeams) {
-          ctx.save();
-          ctx.globalAlpha = clamp(b.life, 0, 1);
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = b.width * 1.8;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(b.x1, b.y1);
-          ctx.lineTo(b.x2, b.y2);
-          ctx.stroke();
-          ctx.strokeStyle = '#fecaca';
-          ctx.lineWidth = b.width * 0.55;
-          ctx.stroke();
-          ctx.restore();
-        }
-        for (const z of state.fxBolts) {
-          ctx.save();
-          ctx.globalAlpha = clamp(z.life, 0, 1);
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(z.x1, z.y1);
-          const steps = reduced ? 1 : 6;
-          for (let s = 1; s < steps; s++) {
-            const t = s / steps;
-            const jx = z.x1 + (z.x2 - z.x1) * t + (Math.random() - 0.5) * 26;
-            const jy = z.y1 + (z.y2 - z.y1) * t + (Math.random() - 0.5) * 26;
-            ctx.lineTo(jx, jy);
-          }
-          ctx.lineTo(z.x2, z.y2);
-          ctx.stroke();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.restore();
+// One short, simulation-timed effect per cast. Never sample gameplay RNG here.
+const castColors={
+  magnet:'#ff75be',shockwave:'#ffb044',wrecking:'#ff6946',melter:'#ff792f',
+  laser:'#ff405d',shield:'#53ffdf',iceglider:'#92ecff',freezer:'#77bfff',
+  sleeper:'#cb9bff',telesoul:'#e291ff',shrink:'#b791ff',swapper:'#72ffcc',
+  ringstealer:'#ffd850',headstealer:'#ff9380',collaboration:'#7affba',
+  invisible:'#d4cbff',feather:'#fff6de',timeturner:'#ffdb77'
+};
+function drawActiveFX(){
+  const tau=2*Math.PI;
+  function stroke(color,width){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  function arc(x,y,r,start=0,end=tau){
+    ctx.beginPath();ctx.arc(x,y,r,start,end);
+  }
+  function glow(color,w){
+    stroke(color+'36',w*4);stroke(color,w);stroke('#fffbea',w*.32);
+  }
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(const f of state.casts){
+    const {x,y,key,to}=f,col=castColors[key]||'#49caff';
+    const age=clamp((clock-f.start)/f.duration,0,1);
+    const t=reduced?.45:age,e=1-(1-t)**3;
+    ctx.save();ctx.globalAlpha=reduced?.72:1-age**2;
+    if(to){
+      const dx=to.x-x,dy=to.y-y;
+      const reverse=key==='ringstealer'||key==='headstealer';
+      const dual=key==='swapper'||key==='collaboration';
+      for(const side of dual?[1,-1]:[1]){
+        const u=reverse||side<0?1-e:e;
+        const cx=x+dx/2-dy*.19*side,cy=y+dy/2+dx*.19*side;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(cx,cy,to.x,to.y);
+        stroke(col+'99',2);
+        const px=x+u*dx-2*u*(1-u)*dy*.19*side,py=y+u*dy+2*u*(1-u)*dx*.19*side;
+        arc(px,py,5);glow(col,3);
+      }
+      arc(to.x,to.y,key==='shrink'?65-50*e:14+38*e);glow(col,2);
+    }
+    ctx.translate(x,y);
+    const wave=key==='shockwave'||key==='magnet';
+    if(wave){
+      for(let i=0;i<3;i++){
+        const v=clamp((t-i*.12)/.76,0,1);
+        if(!v||v===1)continue;
+        const r=10+240*(key==='magnet'?1-v:1-(1-v)**2);
+        arc(0,0,r);glow(col,4-2*v);
+        for(let k=0;k<12;k++){
+          ctx.rotate(tau/12);ctx.beginPath();ctx.moveTo(r,-5);
+          ctx.lineTo(r+(key==='magnet'?-9:9),0);ctx.lineTo(r,5);stroke(col,2);
         }
       }
+    }else if(key==='freezer'||key==='iceglider'){
+      ctx.rotate(t*.65);
+      for(let i=0;i<6;i++){
+        ctx.rotate(tau/6);const r=15+58*e;
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r,0);
+        for(const sign of [-1,1]){
+          ctx.moveTo(r*.57,0);ctx.lineTo(r*.8,r*.22*sign);
+        }
+        glow(col,2.5);
+      }
+    }else if(key==='shield'){
+      ctx.rotate(Math.PI/6);
+      for(const r of [48*e,58*e]){
+        ctx.beginPath();
+        for(let i=0;i<6;i++)ctx.lineTo(r*Math.cos(i*tau/6),r*Math.sin(i*tau/6));
+        ctx.closePath();ctx.fillStyle='#58ffe21a';ctx.fill();glow(col,3);
+      }
+    }else if(key==='invisible'||key==='feather'||key==='sleeper'){
+      for(let i=0;i<9;i++){
+        const px=(i-4)*15+8*Math.sin(5*t+i),py=-e*(40+16*(i%4));
+        if(key==='sleeper'){
+          ctx.fillStyle=col;ctx.font='bold '+(12+i%3*5)+'px system-ui';
+          ctx.fillText('z',px,py);
+        }else{
+          arc(px,py,3+(i%4)*2+t*4,0,key==='feather'?Math.PI:tau);
+          glow(col,1.5);
+        }
+      }
+    }else if(key==='wrecking'||key==='thunder'||key==='melter'){
+      for(let i=0;i<10;i++){
+        ctx.rotate(tau/10);
+        const r=18+e*(i%2?48:74);
+        ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(r*.65,6);
+        ctx.lineTo(r*.54,-5);ctx.lineTo(r,0);glow(col,3);
+      }
+    }else if(key==='timeturner'){
+      arc(0,0,47);glow(col,3);
+      for(let i=0;i<12;i++){
+        ctx.rotate(tau/12);ctx.beginPath();ctx.moveTo(39,0);ctx.lineTo(43,0);stroke(col,2);
+      }
+      ctx.rotate(-tau*e);ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(0,0);ctx.lineTo(21,0);glow(col,3);
+    }else{
+      const r=16+39*e;
+      for(let i=0;i<3;i++){
+        const a=i*tau/3+t*3;
+        arc(0,0,r,a,a+1.35);glow(col,3);
+      }
+      for(let i=0;i<12;i++){
+        ctx.rotate(tau/12);
+        ctx.beginPath();ctx.moveTo(r+4,0);ctx.lineTo(r+9+(i%3)*10*t,0);stroke(col,2);
+      }
+    }
+    ctx.restore();
+    if(!wave){
+      const tx=to?.x??x,ty=to?.y??y;
+      ctx.globalAlpha=reduced?.85:1-age**3;
+      ctx.font='bold 24px system-ui';ctx.textAlign='center';
+      ctx.fillStyle='#fff';ctx.fillText(POWER_META[key].icon,tx,ty<85?ty+40+25*t:ty-30-25*t);
+    }
+  }
+  for(const b of state.fxBeams){
+    ctx.globalAlpha=b.life;
+    const u=reduced?1:Math.min(1,(1-b.life)*10+.1);
+    const x=b.x1+(b.x2-b.x1)*u,y=b.y1+(b.y2-b.y1)*u;
+    ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo(x,y);
+    glow('#ff284c',b.width*b.life+1);
+    arc(x,y,4+b.life*6);glow('#ff5868',3);
+  }
+  for(const z of state.fxBolts){
+    ctx.globalAlpha=z.life;
+    const dx=z.x2-z.x1,dy=z.y2-z.y1,len=Math.hypot(dx,dy)||1;
+    const n=reduced?1:Math.max(5,Math.ceil(len/19));
+    const seed=Math.floor(clock/68);
+    ctx.beginPath();ctx.moveTo(z.x1,z.y1);
+    for(let i=1;i<=n;i++){
+      const j=i===n?0:Math.sin(i*43+seed*7)*11;
+      const x=z.x1+dx*i/n-j*dy/len,y=z.y1+dy*i/n+j*dx/len;
+      ctx.lineTo(x,y);
+      if(i%4===2&&i<n){
+        ctx.lineTo(x+dx/n-j*dy*2/len,y+dy/n+j*dx*2/len);ctx.moveTo(x,y);
+      }
+    }
+    glow('#38bcff',2+3*z.life);
+    arc(z.x2,z.y2,6+22*(1-z.life));glow('#a6f4ff',2);
+  }
+  ctx.restore();
+}
 
       function drawPen(pen) {
         const L = pen.spec.length - (pen.capless ? 12 : 0);
@@ -2299,7 +2431,7 @@ function updateHUD(){
     select_target:'Choose a target',collab_move:'Reposition pens',
     aim:state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to flick'};
   for(const suffix of ['','-sm']){
-    $('round-badge'+suffix).textContent=(suffix?'R':'Round ')+state.round+(state.round===1?' • No KOs':' • KO');
+    $('round-badge'+suffix).textContent=(suffix?'R':'Round ')+state.round+(state.round===1?' • KO = penalty':' • KO');
     $('turn-status'+suffix).textContent=info[phase];
   }
   canvas.tabIndex=['dice_roll','match_over'].includes(phase)?-1:0;
