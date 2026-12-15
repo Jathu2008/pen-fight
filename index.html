@@ -234,7 +234,7 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 <label><input type="checkbox" id="reduce"> Reduce motion</label>
 <label><input type="checkbox" id="extended"> Extended Melter escape (12 seconds)</label>
 <details><summary>How to play &amp; keyboard controls</summary>
-<p>Each match draws a new surface and shuffles all six pens. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Powers unlock in Round 2. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
+<p>Each match draws five other pens at random and shuffles all six. Pens start capped or retracted. Mass and size use published figures where available and estimates elsewhere. Grip, rebound and speed are gameplay values. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Powers unlock in Round 2. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
 <p>Magnet, Shockwave and Chain Zap replace a flick. Other powers allow a shot. Two-turn effects count the affected pen’s turns. Setup pauses play.</p>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter select a pen and move it beyond its circle.</p></details>
 <button id="btn-start-match">
@@ -252,14 +252,43 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 const PEN_TYPES={
   speed:{id:'speed',name:'Speedster',length:145,width:8,mass:5,energy:15,
     grip:.85,roll:.86,restitution:.55,inertiaFactor:1.01,capFraction:.18,
-    desc:'Light, low drag. Fastest glide, weakest shove.'},
+    desc:'Light, low drag. Fast glide, light impact.'},
   normal:{id:'normal',name:'Normal',length:149,width:9,mass:7.5,energy:17.5,
     grip:1,roll:.91,restitution:.5,inertiaFactor:1.06,capFraction:.15,
     desc:'Clear barrel. Balanced speed and impact.'},
   heavy:{id:'heavy',name:'Heavyweight',length:141,width:11.5,mass:13,energy:23,
     grip:1.11,roll:.97,restitution:.42,inertiaFactor:1.13,capFraction:.09,
-    desc:'Rubber grip. Hardest shove, shortest glide.'}
+    desc:'Rubber grip. Strong impact, short glide.'}
 };
+// Catalogue masses where available. Grip, roll, restitution and flick energy
+// are balance parameters. The Signo finishes share the same barrel.
+const signo={length:138.9,width:11.2,mass:13.7,energy:25,grip:1.04,roll:.93,
+  restitution:.46,inertiaFactor:1.12,capFraction:.24,cap:51,desc:'Broad gel refill. Strong follow-through.'};
+Object.assign(PEN_TYPES,{
+  jotter:{name:'Parker Jotter',length:128,width:10,mass:12,energy:24,grip:.92,roll:.86,
+    restitution:.56,inertiaFactor:1.09,capFraction:.08,rear:8,desc:'Compact steel upper. Quick turns and lively rebounds.'},
+  glyde:{name:'Atlas Glyde',length:145,width:9.5,mass:5.86,energy:16,grip:.91,roll:.9,
+    restitution:.52,inertiaFactor:1.04,capFraction:.18,cap:42,desc:'Light matte shell. Fast on a straight line.'},
+  white:{...signo,name:'Signo Broad · White',ink:'#fffbea',shade:'#b3b5ac'},
+  gold:{...signo,name:'Signo Broad · Gold',ink:'#e1bb56',shade:'#826018'},
+  silver:{...signo,name:'Signo Broad · Silver',ink:'#d7dae1',shade:'#696e7c'},
+  akuru:{name:'Innovate Akuru',length:145,width:11.5,mass:27,energy:39,grip:1.14,roll:.98,
+    restitution:.39,inertiaFactor:1.14,capFraction:.25,cap:49,desc:'Heaviest model. Resists pushes and stops quickly.'},
+  mesh:{name:'Black Mesh',length:146,width:11,mass:24.7,energy:37,grip:1.06,roll:.94,
+    restitution:.5,inertiaFactor:1.09,capFraction:.11,rear:7,desc:'Textured metal. High momentum with a firm bounce.'},
+  safari:{name:'LAMY Safari',length:137.2,width:13.4,mass:14,energy:25.5,grip:1.09,roll:1,
+    restitution:.43,inertiaFactor:1.17,capFraction:6/14,cap:63.5,loss:10.2,desc:'Wide, flat sides. Heavy cap, little sideways roll.'},
+  reynolds:{name:'Reynolds 045',length:143,width:8,mass:5,energy:14.4,grip:.88,roll:.84,
+    restitution:.51,inertiaFactor:1.03,capFraction:.17,cap:45,desc:'Slender plastic. Long slides, easy to deflect.'},
+  ten:{name:'TEN Micro Point',length:140,width:10.6,mass:9,energy:19.5,grip:.98,roll:.92,
+    restitution:.49,inertiaFactor:1.07,capFraction:.21,cap:50,desc:'Midweight barrel. Controlled slides and turns.'}
+});
+for(const [id,s] of Object.entries(PEN_TYPES)){
+  s.id=id;
+  if(id==='heavy')s.rear=12;
+  if(!s.rear)s.cap??=id==='speed'?34:40;
+  s.loss??=s.rear||12;
+}
 for(const p of Object.values(PEN_TYPES))p.desc=p.mass+' g · '+p.length+' × '+p.width+' mm · '+p.desc;
 const colorNames=['','Blue','Red','Green','Amber','Purple','Cyan'];
 function shuffle(){
@@ -400,7 +429,7 @@ function predictedPull(p,distance,angle){
         sleeper: { icon: '💤', name: 'Sleeper', desc: 'Disable 1 pen for 2 turns' },
         telesoul: { icon: '👁️', name: 'Telesoul', desc: 'Control any pen for 1 move' },
         ringstealer: { icon: '💍', name: 'Ring Stealer', desc: 'Steal one nearby power' },
-        headstealer: { icon: '🧢', name: 'Head Stealer', desc: 'Remove cap or clicker • weaker, unstable flicks' },
+        headstealer: { icon: '🧢', name: 'Head Stealer', desc: 'Remove cap or rear piece • weaker, unstable flicks' },
         collaboration: { icon: '🤝', name: 'Collaboration', desc: 'Reposition any 2 pens' },
         laser: { icon: '🔴', name: 'Laser', desc: 'Red beam from tip hits up to 2 pens' },
         melter: { icon: '🌋', name: 'Melter', desc: 'Escape lava before time runs out' },
@@ -599,8 +628,12 @@ function predictedPull(p,distance,angle){
 const $ = id => document.getElementById(id);
 const seats = Object.keys(PLAYER_COLORS).map(Number);
 const types = Object.keys(PEN_TYPES);
-// Keep two of each model on the six-pen desk for any blue selection.
-const penForSeat=id=>types[(types.indexOf(config.p1Pen)+id-1)%types.length];
+// Draw five different opponents once, keeping previews and placement consistent.
+function dealModels(){
+  const pool=types.filter(k=>k!==config.p1Pen);
+  return seats.map(id=>id===1?config.p1Pen:pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+}
+const penForSeat=id=>state.models[id-1];
 const pick = list => list[Math.floor(Math.random()*list.length)];
 const MIN_PULL=10, MAX_PULL=140, DT=1000/120;
 let state, clock=0, lastFrame=null, accumulator=0, frame=0, paused=false;
@@ -612,7 +645,7 @@ const owner=()=>byID(state.turn);
 const active=()=>byID(state.controlledPlayer || state.turn);
 const sizeOf=p=>p.shrinkRounds>0?.72:1;
 const visible=p=>!p.eliminated && !p.invisibleTurns;
-const lengthOf=p=>(p.spec.length-(p.capless?12:0))*sizeOf(p);
+const lengthOf=p=>(p.spec.length-(p.capless?p.spec.loss:0))*sizeOf(p);
 const massOf=p=>p.spec.mass*(p.capless?1-p.spec.capFraction:1)*(p.featherRounds?.45:1);
 const invI=p=>12/(massOf(p)*(p.capless?1:p.spec.inertiaFactor)*(lengthOf(p)**2+(p.spec.width*sizeOf(p))**2));
 const moving=p=>p.vx!==0 || p.vy!==0 || p.omega!==0;
@@ -637,7 +670,7 @@ function startNewMatch(keepPreview=false){
   if(state) cancelDrag();
   resetMinds();
   clock=accumulator=0;lastFrame=null;keyboard=null;hover=false;
-  state={ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
+  state={models:dealModels(),ticks:0,surface,order:seats.slice(),phase:'dice_roll',turn:null,round:1,remaining:new Set(),pens:[],
     obstacle:config.obstacle?{...center,w:58,h:34}:null,
     particles:[],fxBeams:[],fxBolts:[],casts:[],shake:0,lastClackTime:-100,
     placementQueue:[],placementPlayer:null,hoverDeskPt:null,controlledPlayer:null,
@@ -1214,7 +1247,7 @@ function targetPower(p,q){
   }else if(field==='control')state.controlledPlayer=q.player;
   else if(field==='capless'){
     q.hitBy=p;q.capless=true;
-    const shift=(q.spec.id==='heavy'?6:-6)*sizeOf(q);
+    const shift=(q.spec.rear?1:-1)*q.spec.loss/2*sizeOf(q);
     q.x+=shift*Math.cos(q.angle);q.y+=shift*Math.sin(q.angle);
     // The center of a shortened pen can cross the edge immediately.
     edges(q);
@@ -1585,14 +1618,14 @@ function strikePoint(p,pt){
     const u=clamp(x,left,right),v=clamp(y,top,bottom);
     candidates.push({u,v,d:Math.hypot(u-x,v-y)});
   }
-  const heavy=p.spec.id==='heavy';
-  const capped=!heavy&&!p.capless;
-  box(-half+(heavy&&!p.capless?12:0),-r,half-(capped?0:10),r);
+  const heavy=p.spec.rear;
+  const capped=!!p.spec.cap&&!p.capless;
+  box(-half+(heavy&&!p.capless?heavy:0),-r,half-(capped?0:10),r);
   if(!p.capless){
     if(heavy){
-      box(-half,-r*.31,12-half,r*.31);
+      box(-half,-r*.31,heavy-half,r*.31);
       box(17-half,-r-3.75,55-half,1-r);
-    }else box(half-(p.spec.id==='speed'?42:48),-r-3.75,half-4,1-r);
+    }else box(half-p.spec.cap-(['speed','normal'].includes(p.spec.id)?8:0),-r-3.75,half-4,1-r);
   }
   if(!capped){
     const w=.55+(half-clamp(x,half-10,half))*(r-.55)/10;
@@ -1849,8 +1882,99 @@ function finishBarrel(p,L,W,c=ctx){
     c.lineCap='round';c.strokeStyle=paint;c.lineWidth=2.5;c.stroke();
     c.strokeStyle='#ffffff88';c.lineWidth=.55;c.stroke();
   }
+  const {id,cap,rear,ink,shade}=p.spec;
+  const black=['#090c11','#545765','#23252c','#090a10','#31343a'];
+  const blue=['#071b40','#2772a1','#0d4071','#061a39','#163966'];
+  const cyan=['#004065','#46c5ff','#0382c4','#004e87','#0c9dda'];
+  const ivory=['#959da6','#ffffff','#f6f6f4','#d8dae0','#9297a0'];
+  const wood=['#4c190d','#c17748','#a44a24','#772c11','#4d1b11'];
+  const copper='#ffdfb1';
+  function print(text,x,color,size=4){
+    c.fillStyle=color;c.textAlign='center';c.font='bold '+size+'px sans-serif';c.fillText(text,x,size*.33);
+  }
+  function band(x,w,palette=steel){bar(x,x+w,W*.96,palette,.25)}
+  function stroke(points,color,w){
+    c.beginPath();for(const [x,y] of points)c.lineTo(x,y);
+    c.strokeStyle=color;c.lineWidth=w;c.lineJoin='round';c.stroke();
+  }
   c.save();
-  if(heavy){
+  if(id==='jotter'||id==='mesh'){
+    const j=id==='jotter',start=-h+(p.capless?0:rear);
+    if(!p.capless)bar(-h,start+1,W*.58,j?steel:black,1);
+    bar(start,h-9,W*.91,j?blue:black,4);
+    bar(start, -h+L*.4,W,j?steel:black,1.5);
+    cone(h-13,h,W*.91,j?'#103459':'#101115');
+    cone(h-10,h,W*.32,j?'#41709b':'#30333b');
+    if(j){
+      band(start+2,1.6);band(-h+L*.4,1);
+      stroke([[start+4,-r],[start+4,-r-2],[start+36,-r-2]],'#40434c',2.3);
+      stroke([[start+4,-r-2],[start+36,-r-2]],'#fafaff',1.1);
+      for(let i=0;i<4;i++)stroke([[start+5+i*2,-r-3],[start+7+i*2,-r-1]],'#313746',.65);
+      stroke([[start+32,-r-3.5],[start+38,-r-2],[start+32,-r-.5]],'#545761',1.2);
+    }else{
+      for(let y=-3;y<=3;y+=1.5){
+        const wave=[];
+        for(let i=0;i<L-26;i++)wave.push([start+3+i,y+(i%2?.48:-.48)]);
+        stroke(wave,'#ffffff49',.38);
+      }
+      clip(start+10,start+46,'#111318');band(-h+L*.4,.7,black);
+    }
+  }else if(cap&&!fast&&id!=='normal'){
+    const nose=h-(p.capless?0:p.spec.loss),left=h-cap;
+    const body=ink?[shade,ink,'#ffffffcc',ink,shade]:id==='akuru'?wood:id==='reynolds'?ivory:black;
+    const w=W*.83;
+    bar(-h,nose-6,w,body,2);
+    bar(-h,-h+4,w,id==='reynolds'?cyan:body,1.8);
+    if(ink){
+      bar(-h+3,nose-7,w,clear);
+      bar(-h+4,nose-9,w*.54,[shade,ink,shade]);
+      bar(nose-43,nose-39,w,black);
+      bar(nose-35,nose-7,w,body);
+    }else if(id==='akuru'){
+      for(const x of [-h+10,-h+22,-h+59,-h+76]){
+        for(let n=0;n<3;n++)stroke([[x+n*3,-4],[x+1.5+n*3,0],[x+n*3,4]],copper,.44);
+        for(const u of [x-1,x+8])stroke([[u,-4],[u,4]],copper,.5);
+      }
+      print('innovate',-h+45,copper,4.2);
+    }else if(id==='safari'){
+      bar(-h+3,-h+65,5,['#484952','#25252c','#464650']);
+      bar(-h+34,-h+55,4,['#050811','#182439','#090d19'],2);
+      bar(-h+67,-h+69,w,black);
+    }else if(id==='reynolds'){
+      print('045  REYNOLDS  FINE CARBURE',-h+50,'#52647f',3.6);
+    }else if(id==='glyde'){
+      bar(-h,-h+8,3,blue);bar(-h+14,-h+19,2.3,blue);
+      print('GLYDE',-h+67,'#ececf5',5);
+    }else{
+      band(-h+9,1.5);band(-h+76,2);print('TEN  Micro Point',-h+43,'#f7f5ed',5.2);
+    }
+    if(p.capless){
+      cone(nose-9,nose,w,id==='reynolds'?'#037db9':id==='safari'?'#26272c':'#a9b0ba');
+      stroke([[nose-6,0],[nose,0]],'#27272e',.7);
+    }else{
+      const shell=id==='reynolds'?cyan:ink?clear:body;
+      bar(left,h,W,shell,2.3);
+      if(ink){
+        bar(left+1,h-2,W*.69,body,2);
+        print('uni-ball  Signo',left+cap*.5,shade==='#b3b5ac'?'#444741':'#fff',4.3);
+      }
+      if(id==='safari'){
+        c.beginPath();c.roundRect(left+6,-r-2.6,cap-10,5.6,2.8);
+        c.strokeStyle='#080910';c.lineWidth=1.8;c.stroke();
+        c.strokeStyle='#9295a0';c.lineWidth=.5;c.stroke();
+      }else if(id==='akuru'){
+        band(h-3,2);band(left+2,1);
+        c.fillStyle=copper;c.beginPath();c.ellipse(left+10,0,3.6,2.5,0,0,Math.PI*2);c.fill();
+        c.fillRect(left+6,-1,2.5,5);c.fillRect(left+11,0,1,4);c.fillRect(left+8,0,1,4);
+        stroke([[left+6,0],[left+5,3],[left+4,2]],copper,.7);
+        clip(h-2,left+7,'#606267');
+      }else{
+        if(id==='glyde'){band(h-2,2,blue);bar(left+2,h-7,3.3,blue)}
+        if(id==='ten'){band(left,2);band(h-2,1.5)}
+        clip(h-4,left+2,id==='reynolds'?'#047fbe':ink?ink:id==='glyde'?'#15419a':'#121521');
+      }
+    }
+  }else if(heavy){
     if(!p.capless)bar(-h,-h+14,W*.62,['#b0c6d6','#fafcff','#c2d6df','#8295aa'],2);
     const rear=-h+(p.capless?0:12);
     bar(rear,h-10,W*.93,smoke,4);
@@ -1878,7 +2002,7 @@ function finishBarrel(p,L,W,c=ctx){
       c.fillStyle='#ef562c';c.fillRect(-h+43,-r*.78,1.4,W*.78);
     }
     if(!p.capless){
-      const left=h-(fast?34:40);
+      const left=h-cap;
       bar(left,h,W,fast?team:clear,2.6);
       bar(left,left+2,W,fast?team:steel);
       clip(h-4,left-8,fast?p.colorDark:'#b6c5d1');
@@ -2111,7 +2235,7 @@ function drawActiveFX(){
 }
 
       function drawPen(pen) {
-        const L = pen.spec.length - (pen.capless ? 12 : 0);
+        const L = pen.spec.length - (pen.capless ? pen.spec.loss : 0);
         const W = pen.spec.width;
         const baseScale = sizeOf(pen);
         const fallScale = pen.eliminated ? Math.max(0.2, (1 - pen.fallProgress * 0.75) * baseScale) : baseScale;
@@ -2224,6 +2348,9 @@ function drawActiveFX(){
         const dy = -(W/2 + Math.max(12,12/(scale*baseScale)));
         ctx.strokeStyle = '#28190f';ctx.lineWidth = 2.6/(scale*baseScale);
         ctx.strokeText(label,0,dy);ctx.fillText(label,0,dy);
+        const unit=1/(scale*baseScale);
+        ctx.beginPath();ctx.arc(-ctx.measureText(label).width/2-7*unit,dy,3.6*unit,0,Math.PI*2);
+        ctx.fillStyle=pen.colorPrimary;ctx.fill();ctx.lineWidth=unit;ctx.strokeStyle='#fff';ctx.stroke();
 
         ctx.restore();
       }
@@ -2495,7 +2622,7 @@ function previewPen(){
   c.clearRect(0,0,660,86);c.save();c.translate(330,47);c.scale(4,4);
   finishBarrel(p,spec.length,spec.width,c);c.restore();
   const speed=launchImpulse(p)/spec.mass*.06;
-  $('pen-note').textContent=spec.desc+' Game stats · '+speed.toFixed(2)+' m/s · '+spec.grip.toFixed(2)+'× grip';
+  $('pen-note').textContent=(spec.rear?'Retracted':'Capped')+' · '+spec.desc+' Game stats · '+speed.toFixed(2)+' m/s · '+spec.grip.toFixed(2)+'× grip';
 }
 function renderSetup(){
   for(const b of document.querySelectorAll('.human-btn'))b.setAttribute('aria-pressed',String(+b.dataset.humans===draft.humanCount));
