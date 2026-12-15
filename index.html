@@ -136,6 +136,65 @@ button,select{background:#263440}
 }
 @media(max-width:380px){.format{font-size:10px;gap:3px}#stage small{font-size:10px}#roster-bar{justify-content:start}}
 @media(min-width:761px) and (min-height:521px){#spell-panel:not(:empty){max-height:48px;flex-wrap:nowrap;justify-content:safe center}}
+[hidden]{display:none!important}
+button,select,summary{touch-action:manipulation}
+button,input,select,summary{outline-offset:2px}
+#power-dock{bottom:max(8px,env(safe-area-inset-bottom));width:fit-content;max-width:calc(100% - 16px)}
+#edit-box,#move-mode{pointer-events:auto;background:#17232df7;border:1px solid #41525f;box-shadow:0 4px 14px #06101755;border-radius:16px}
+#move-mode,.edit-row{display:flex;gap:6px;align-items:center;justify-content:center}
+#move-mode{padding:4px;margin:0 auto 5px;width:310px;max-width:100%}
+#move-mode button,.edit-row button{min-height:44px;min-width:48px;font-size:14px;padding:6px 11px}
+#move-mode button,.edit-row:last-child button{flex:1}
+#edit-box{padding:12px;width:min(430px,calc(100vw - 18px));margin:auto}
+#edit-help{font-size:13px;color:#bcefe8;min-height:20px}
+#edit-help.invalid{color:#ffaf98}
+.edit-row{margin-top:8px}
+#angle{min-width:0;flex:1;height:42px;touch-action:none}
+#angle-value{min-width:39px;font-variant-numeric:tabular-nums}
+#apply-place{background:#ffbd4c;border-color:#ffd180;color:#201500;font-weight:800}
+#apply-place:disabled{opacity:.5}
+#power-dock.placing #hint-bar{display:none}
+#power-dock #spell-panel:not(:empty){max-height:56px;flex-wrap:nowrap;justify-content:safe center;overflow:auto;max-width:calc(100vw - 18px);margin:0 auto 4px}
+#spell-panel button,#active-power-btn,#btn-cancel-action{min-height:42px}
+#power-bar{padding:3px 6px}
+#power-dock #hint-bar{font-size:12px}
+#power-bar-label{font-size:12px}
+@media(pointer:coarse),(max-width:760px){
+ button,select,summary,#spell-panel button,#active-power-btn,#btn-cancel-action{min-height:44px}
+ header button,#btn-close-setup{min-width:44px}
+ summary{padding-top:10px}
+ select{font-size:16px}
+ #power-bar{gap:4px}#active-power-btn{font-size:13px}
+ #power-dock{width:min(440px,calc(100% - 14px))}
+ #roster-bar{scrollbar-width:none}
+ #action-banner{font-size:12px}
+ #hint-bar{display:none}
+}
+@media(max-width:365px){#brand{display:none}header{grid-template-columns:1fr auto}#edit-help{font-size:12px}#stage small{font-size:10px}}
+@media(max-height:520px) and (min-width:600px){
+ #power-dock{left:auto;right:6px;bottom:0;top:0;width:202px;transform:none;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;pointer-events:auto;gap:4px;padding:4px 0}
+ #power-dock>*{flex:none;width:100%;margin:0}
+ #action-banner,#power-toast{left:calc(50% - 106px);max-width:calc(100% - 216px)}
+ #edit-box{padding:8px}
+ #move-mode button,.edit-row button{padding:4px;font-size:13px}
+ .edit-row{flex-wrap:wrap}
+ #angle{order:4;flex-basis:100%}
+ #power-dock #spell-panel:not(:empty){max-width:100%;max-height:105px;flex-wrap:wrap}
+ #active-power-btn{padding:4px;min-height:44px}
+ #power-dock #hint-bar{display:none}
+ #power-bar{flex-direction:column}
+}
+@media(max-height:520px) and (max-width:599px){
+ #power-dock{display:block;bottom:2px;pointer-events:auto;max-height:40%;overflow:auto}
+ #edit-box{padding:4px} .edit-row{margin-top:2px}
+ #move-mode{margin-bottom:1px}
+}
+.degrees{display:flex;align-items:center;gap:2px;color:#9fe4d8}
+#angle-value{width:46px;background:#101922;border:1px solid #527080;border-radius:8px;color:white;font-size:16px;height:44px;text-align:center;appearance:textfield; padding:0}
+#angle-value::-webkit-inner-spin-button,#angle-value::-webkit-outer-spin-button{appearance:none}
+#power-dock .edit-row button{padding:4px 8px}
+@media(max-height:520px) and (min-width:600px){#power-dock .edit-row button{padding:4px 3px}}
+@media(max-width:760px) and (min-height:521px){#roster-bar{min-height:48px}}
 </style></head>
 <body>
 
@@ -158,7 +217,7 @@ button,select{background:#263440}
         <div id="turn-status-sm" role="status">Shuffle to begin</div>
       </div>
 
-      <button id="btn-setup" title="Match Setup">
+      <button id="btn-setup" aria-label="Match setup" title="Match Setup">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -192,7 +251,21 @@ button,select{background:#263440}
 
     <!-- Bottom Power Bar & Hint -->
     <div id="power-dock">
-      <div id="spell-panel"></div><div id="power-bar">
+      <div id="move-mode" hidden role="group" aria-label="Choose your move">
+  <button id="flick-mode" aria-pressed="true">Flick</button>
+  <button id="move-pen">Relocate</button>
+</div>
+<div id="edit-box" hidden>
+  <div id="edit-help" role="status"></div>
+  <div class="edit-row">
+    <button id="ccw" aria-label="Rotate left 15 degrees">↶ 15°</button>
+    <input id="angle" aria-label="Pen angle in degrees" type="range" min="0" max="359" step="1" value="0">
+    <label class="degrees"><input id="angle-value" aria-label="Exact angle in degrees" type="number" inputmode="numeric" min="0" max="359" step="1">°</label>
+    <button id="cw" aria-label="Rotate right 15 degrees">15° ↷</button>
+  </div>
+  <div class="edit-row"><button id="undo-place">Cancel</button><button id="apply-place">Place pen</button></div>
+</div>
+<div id="spell-panel"></div><div id="power-bar">
         <span id="power-bar-label">Round 1 locked</span>
         <button id="active-power-btn">
           <span id="active-power-icon">🎲</span>
@@ -298,8 +371,8 @@ button,select{background:#263440}
 <label><input type="checkbox" id="reduce"> Reduce motion</label>
 <label><input type="checkbox" id="extended"> Extended Melter escape (12 seconds)</label>
 <details><summary>How to play &amp; keyboard controls</summary>
-<p>Each match draws five other pens at random and shuffles all six. Pens start capped or retracted. Mass and size use published figures where available and estimates elsewhere. Grip, rebound and speed are gameplay values. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Place on the desk, then pull back on your pen and release. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
-<p>Judge reach by eye. Nearby powers reach about one pen length. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible pens evade manual targeting but area powers still reach them. Ring Stealer stores unused powers in the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revivals give an immediate extra flick once motion settles. Setup pauses play.</p>
+<p>Each match draws five other pens at random and shuffles all six. Pens start capped or retracted. Mass and size use published figures where available and estimates elsewhere. Grip, rebound and speed are gameplay values. Your color keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Tap or drag to position your pen. Rotate with the buttons or slider, then confirm. Each move gives you a choice. Relocate to a clear spot and end the move, or flick by pulling back on your pen and releasing. Bonus moves are separate. Telesoul controls a flick only. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A center crossing the edge counts as out. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
+<p>Judge reach by eye. Nearby powers reach about one pen length. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for three turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. On return, place it freely before your regular move. Ring Stealer stores unused powers in the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revivals give an immediate extra move once motion settles. Setup pauses play.</p>
 <p><b>Telesoul</b> lets you flick the chosen pen, including off the desk. You may first use its unused active once at reduced strength. Its passive stays with it. The original power is preserved.</p><ul id="echo-list"></ul>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter move your pen well away from its glowing starting point.</p></details>
 <button id="btn-start-match">
@@ -485,18 +558,18 @@ function predictedPull(p,distance,angle){
       };
 
 const POWER_META={
- freezer:{icon:'❄️',name:'Freezer',desc:'Three consecutive flicks'},
+ freezer:{icon:'❄️',name:'Freezer',desc:'Three consecutive moves'},
  thunder:{icon:'⚡',name:'Thunder Crush',desc:'Three rounds. Eliminate any pen that strikes you.'},
  thunderburst:{icon:'🌩️',name:'Thunder Burst',desc:'Eliminate all opponents within one pen length.'},
- melter:{icon:'🌋',name:'Melter',desc:'Escape the heat, then the caster flicks twice. Sleeping pens cannot escape.'},
- timeturner:{icon:'⏳',name:'Time Turner',desc:'Passive • Revive once and flick immediately.'},
+ melter:{icon:'🌋',name:'Melter',desc:'Escape the heat, then the caster gets two moves. Sleeping pens cannot escape.'},
+ timeturner:{icon:'⏳',name:'Time Turner',desc:'Passive • Revive once and move immediately.'},
  shield:{icon:'🛡️',name:'Iron Shield',desc:'Passive • Block three incoming powers. Falls still count.'},
- invisible:{icon:'👻',name:'Invisible',desc:'Hidden for three turns. Still vulnerable to area powers.'},
+ invisible:{icon:'👻',name:'Invisible',desc:'Leave for three turns. Choose your return spot and angle.'},
  sleeper:{icon:'💤',name:'Sleeper',desc:'One or all within one pen length skip three turns.'},
  telesoul:{icon:'👁️',name:'Telesoul',desc:'Control a pen and optionally use a weaker copy of its unused active.'},
  ringstealer:{icon:'💍',name:'Ring Stealer',desc:'Steal from two pens anywhere or everyone within one pen length.'},
  headstealer:{icon:'🧢',name:'Head Stealer',desc:'Remove one cap anywhere or all nearby. Loose caps can collide.'},
- collaboration:{icon:'🤝',name:'Collaboration',desc:'Reposition two different pens before flicking.'}
+ collaboration:{icon:'🤝',name:'Collaboration',desc:'Reposition two different pens before your move.'}
 };
       const POWER_KEYS = Object.keys(POWER_META);
       class SoundFX {
@@ -660,7 +733,7 @@ const POWER_META={
       let DESK_W=OPEN.w;
       let DESK_H=OPEN.h;
       let scale = 1;
-      let offsetX = 0;
+      let offsetX = 0, vertical=false;
       let offsetY = 0;
 const $ = id => document.getElementById(id);
 const seats = Object.keys(PLAYER_COLORS).map(Number);
@@ -676,7 +749,8 @@ const MIN_PULL=10, MAX_PULL=140, DT=1000/120;
 let state, clock=0, lastFrame=null, accumulator=0, frame=0, paused=false;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, extended=false;
 let camera={x:0,y:0}, keyboard=null, hover=false;
-const living=()=>state.pens.filter(p=>!p.eliminated);
+const survivors=()=>state.pens.filter(p=>!p.eliminated);
+const living=()=>state.pens.filter(visible);
 const byID=id=>state.pens.find(p=>p.player===id && !p.eliminated);
 const owner=()=>byID(state.turn);
 const active=()=>byID(state.controlledPlayer || state.turn);
@@ -972,7 +1046,7 @@ function edges(p,world=state){
     if(world===state&&!p.loose)kill(p,'ringout');else p.eliminated=true;
   }
 }
-function bodies(world){return world.caps?.length?world.pens.concat(world.caps):world.pens}
+function bodies(world){const on=world.pens.filter(p=>!p.invisibleTurns);return world.caps?.length?on.concat(world.caps):on}
 function solve(world=state){
   const pens=bodies(world);
   for(let pass=0;pass<12;pass++){
@@ -1025,7 +1099,7 @@ function launchMultiplier(p){
 }
 function shoot(p,grab,dx,dy){
   const pull=Math.hypot(dx,dy);
-  if(!p || p!==active() || pull<MIN_PULL || !['aim','ai_thinking'].includes(state.phase))return;
+  if(!p || !visible(p) || p!==active() || pull<MIN_PULL || !['aim','ai_thinking'].includes(state.phase))return;
   if(state.phase==='ai_thinking'&&!state.releasing){
     state.plan={p,grab,dx,dy,start:clock};phase('ai_lineup',900);return;
   }
@@ -1083,7 +1157,7 @@ function finalDesk(left){
   setDesk(FINAL);state.compact=true;
   if(state.obstacle)Object.assign(state.obstacle,center);
   const placed=[];
-  for(const p of [...left,...state.caps.filter(c=>!c.eliminated)]){
+  for(const p of [...left.filter(visible),...state.caps.filter(c=>!c.eliminated)]){
     const x=p.x*ratio,y=p.y*ratio;
     const okay=()=>inside(p)&&!obstacleHit(p,1)&&placed.every(q=>!contact(p,q,1));
     const ends=getPenEndpoints(p),w=Math.abs(ends.dx)+ends.r,h=Math.abs(ends.dy)+ends.r;
@@ -1103,7 +1177,7 @@ function finalDesk(left){
   if(!reduced)canvas.classList.add('close-in');
 }
 function result(){
-  const left=living();
+  const left=survivors();
   if(left.length>1&&left.length<=3&&!state.compact)finalDesk(left);
   if(left.length>1)return false;
   state.controlledPlayer=null;state.melter=null;state.pendingPower=null;
@@ -1121,6 +1195,14 @@ function beginTurn(){
   const p=owner();
   if(p?.thunderRounds)p.thunderRounds--;
   if(!p)return finishTurn();
+  if(p.invisibleTurns){
+    if(p.invisibleTurns>1){
+      p.invisibleTurns--;phase('away',700);return;
+    }
+    if(!p.isCPU)return startEdit('returning',p);
+    cpuPlace(p);p.invisibleTurns=0;
+    showToast(tag(p.player)+' returned');castFX('invisible',p);
+  }
   if(p.sleepRounds){
     showToast('💤 '+tag(p.player)+' is asleep');phase('sleep',900);return;
   }
@@ -1134,7 +1216,7 @@ function interrupt(resume){
     const {turn,controlledPlayer,echo,limit,aiUsed}=state;
     state.bonus={turn,controlledPlayer,echo,limit,aiUsed,resume};
     Object.assign(state,{turn:q.player,controlledPlayer:null,echo:null,limit:1,aiUsed:true});
-    showToast('⏳ '+tag(q.player)+' • Revival flick');ready();return true;
+    showToast('⏳ '+tag(q.player)+' • Revival move');ready();return true;
   }
   return false;
 }
@@ -1154,18 +1236,18 @@ function finishTurn(){
   if(interrupt(finishTurn))return;
   const p=owner();
   if(p && active() && p.freezerShotsLeft){
-    p.freezerShotsLeft--;showToast('↻ '+tag(p.player)+' • '+(1+p.freezerShotsLeft)+' extra shot(s)');
+    p.freezerShotsLeft--;showToast('↻ '+tag(p.player)+' • '+(1+p.freezerShotsLeft)+' extra move(s)');
     return ready();
   }
   if(p){
     if(p.sleepRounds)p.sleepRounds--;
-    if(p.invisibleTurns)p.invisibleTurns--;
+    
     p.freezerShotsLeft=0;
   }
   state.echo=null;state.limit=1;
   state.controlledPlayer=null;state.remaining.delete(state.turn);
-  if(!living().some(q=>state.remaining.has(q.player))){
-    state.remaining=new Set(living().map(q=>q.player));state.round++;
+  if(!survivors().some(q=>state.remaining.has(q.player))){
+    state.remaining=new Set(survivors().map(q=>q.player));state.round++;
     if(state.round===2)showToast('Round 2 • Powers unlocked');
   }
   for(let i=1;i<=seats.length;i++){
@@ -1186,7 +1268,7 @@ function nextPlacement(){
     const id=state.placementQueue[0];
     if(id<=config.humanCount){
       state.placementPlayer=id;
-      phase('placement');banner(tag(id)+' · '+colorNames[id]+' • Place your '+PEN_TYPES[penForSeat(id)].name,false);return;
+      return startEdit('placement',createPen(id,center.x,center.y,0));
     }
     const p=createPen(id,0,0,0);
     Object.assign(p,placementFor(p));
@@ -1197,9 +1279,67 @@ function nextPlacement(){
   state.remaining=new Set(seats);
   showToast(tag(state.turn)+' starts • Round 1');beginTurn();
 }
-function placement(pt,preview=true){
-  return createPen(state.placementPlayer,pt.x,pt.y,Math.atan2(center.y-pt.y,center.x-pt.x),preview);
+// Keep the preview separate from the physics world until confirmed.
+function cpuPlace(p){
+  const spot=placementFor(p)||findSpot(p);
+  if(!spot)return;
+  const angle=Math.atan2(center.y-spot.y,center.x-spot.x);
+  if(legal({...p,...spot,angle}))p.angle=angle;
+  Object.assign(p,spot);
+  state.contacts.clear();
 }
+function startEdit(kind,p){
+  const pt=kind==='relocate'?{x:p.x,y:p.y}:findSpot(p,center,q=>dist(q,center)<180)||findSpot(p);
+  state.edit={p,pt,degrees:(Math.round(p.angle*180/Math.PI)%360+360)%360};
+  phase(kind);
+  const verb=kind==='placement'?'Place':kind==='returning'?'Return':'Move';
+  banner(tag(p.player)+' · '+verb+' '+p.spec.name,false);
+  canvas.focus({preventScroll:true});
+}
+function draftPen(){
+  const {p,pt,degrees}=state.edit;
+  return {...p,...pt,angle:degrees*Math.PI/180,invisibleTurns:0};
+}
+function movePreview(pt){
+  state.edit.pt={x:clamp(pt.x,0,DESK_W),y:clamp(pt.y,0,DESK_H)};
+  syncEdit();wake();
+}
+function syncEdit(){
+  const q=draftPen(),valid=legal(q),mode=state.phase;
+  const viewAngle=(state.edit.degrees+(vertical?90:0))%360;
+  $('angle').value=viewAngle;
+  $('angle-value').value=viewAngle;
+  $('apply-place').disabled=!valid;
+  $('apply-place').textContent=mode==='relocate'?'Use move':mode==='returning'?'Return to desk':'Place pen';
+  $('undo-place').hidden=mode!=='relocate';
+  $('edit-help').textContent=!valid?'Blocked · Choose a clear spot on the desk':mode==='relocate'?'Tap or drag · Uses one move without a flick':mode==='returning'?'Choose a spot · Your move follows':'Tap or drag on the desk, then set the angle';
+  $('edit-help').classList.toggle('invalid',!valid);
+}
+function commitEdit(){
+  if(!state.edit||paused||!legal(draftPen()))return;
+  const {p}=state.edit,{x,y,angle}=draftPen(),mode=state.phase;
+  Object.assign(p,{x,y,angle,invisibleTurns:0,vx:0,vy:0,omega:0});
+  state.edit=null;state.contacts.clear();clack(4);
+  spawnSparks(x,y,10,p.colorAccent);
+  canvas.focus({preventScroll:true});
+  if(mode==='placement'){state.pens.push(p);state.placementQueue.shift();return nextPlacement()}
+  if(mode==='returning'){castFX('invisible',p);return ready()}
+  showToast(tag(p.player)+' relocated');finishTurn();
+}
+function rotateTo(value){
+  if(!state.edit||paused)return;
+  state.edit.degrees=(value+360)%360;syncEdit();wake();
+}
+$('angle').oninput=e=>rotateTo(+e.target.value-(vertical?90:0));
+$('angle-value').onchange=e=>rotateTo(clamp(Math.round(+e.target.value),0,359)-(vertical?90:0));
+$('ccw').onclick=()=>rotateTo(state.edit.degrees-15);
+$('cw').onclick=()=>rotateTo(state.edit.degrees+15);
+$('apply-place').onclick=commitEdit;
+$('undo-place').onclick=cancelAction;
+$('flick-mode').onclick=()=>canvas.focus({preventScroll:true});
+$('move-pen').onclick=()=>{
+  if(!paused&&state.phase==='aim'&&!state.controlledPlayer&&!state.drag.active)startEdit('relocate',active());
+};
 function roll(){
   if(state.phase!=='dice_roll'||state.dice)return;
   sfx.init();$('another-desk').disabled=true;$('btn-roll-dice').disabled=true;$('btn-roll-dice').textContent='Shuffling…';
@@ -1242,7 +1382,7 @@ function step(){
   else if(state.phase==='melter_escape')lavaStep();
   else if(state.due!==null && clock>=state.due){
     state.due=null;
-    if(state.phase==='sleep')finishTurn();
+    if(['sleep','away'].includes(state.phase))finishTurn();
     else if(state.phase==='ai_thinking')cpu();
     else if(state.phase==='ai_lineup'){
       const {p,grab,dx,dy}=state.plan;state.plan=null;
@@ -1275,7 +1415,7 @@ const passive=k=>k==='timeturner'||k==='shield';
 const radial=['sleeper','thunderburst','ringstealer','headstealer'];
 const echoText={
  freezer:'Two controlled flicks',thunder:'Reactive until the next turn',
- invisible:'Hidden for one turn',melter:'54 mm pools, one flick',
+ invisible:'Off the desk for one turn',melter:'54 mm pools, one flick',
  thunderburst:'Half-radius burst',sleeper:'One nearby pen skips one turn',
  headstealer:'One nearby cap',collaboration:'Move one pen up to 70 mm',
  ringstealer:'Take one nearby unused active as a weaker copy',
@@ -1299,7 +1439,7 @@ function ward(q){
 }
 function options(){
   const p=owner();
-  if(!p||state.round<2||state.bonus)return [];
+  if(!p||p.invisibleTurns||state.round<2||state.bonus)return [];
   if(state.controlledPlayer)return state.echo?[state.echo]:[];
   return [...(!p.used&&!passive(p.assignedPower)?[{key:p.assignedPower}]:[]),...p.bank];
 }
@@ -1375,7 +1515,13 @@ function resolveCast(s,targets=[]){
   if(k!=='melter')for(const q of hits.slice(1))castFX(k,a,q);
   if(k==='freezer')p.freezerShotsLeft+=w?1:2;
   if(k==='thunder')a.thunderRounds=Math.max(a.thunderRounds,w?1:3);
-  if(k==='invisible')a.invisibleTurns=Math.max(a.invisibleTurns,w?1:3);
+  if(k==='invisible'){
+    a.invisibleTurns=w?1:3;
+    a.vx=a.vy=a.omega=0;
+    state.contacts.clear();p.freezerShotsLeft=0;
+    showToast(tag(a.player)+' off desk • '+a.invisibleTurns+' turn'+(w?'':'s'));
+    return finishTurn();
+  }
   if(k==='melter'){
     if(!w)p.freezerShotsLeft++;
     if(hits.length)return startLava(a,hits,w);
@@ -1424,6 +1570,7 @@ function pickTarget(q){
   resolveCast(s,[...state.picks,q]);
 }
 function cancelAction(){
+  if(state.phase==='relocate'){state.edit=null;phase('aim');canvas.focus({preventScroll:true});return}
   if(!['collab_move','select_target'].includes(state.phase))return;
   cancelDrag();
   if(state.snapshot)for(const {q,x,y} of state.snapshot)Object.assign(q,{x,y});
@@ -1589,7 +1736,7 @@ function placementFor(p){
   let best=null,cost=Infinity;
   for(let i=0;i<6;i++){
     const spot=findSpot(p);if(!spot)continue;
-    const gap=Math.min(420,...living().map(q=>dist(spot,q)));
+    const gap=Math.min(420,...living().filter(q=>q!==p).map(q=>dist(spot,q)));
     const score=Math.abs(edgeSpace(spot)-ideal)+.35*Math.abs(gap-(185+210*m.safety))+Math.random()*52;
     if(score<cost){cost=score;best=spot}
   }
@@ -1658,7 +1805,7 @@ function cpu(){
 
 
   const spells=options();
-  if(spells.length&&(!state.aiUsed||state.echo)){
+  if(living().length>1&&spells.length&&(!state.aiUsed||state.echo)){
     state.aiUsed=true;
     if((wantsCast(p,m))&&cpuPower(spells,p))return;
   }
@@ -1682,6 +1829,10 @@ function cpu(){
     (m.name==='Guardian'&&dist(p,center)>DESK_H*.48)||
     (m.name==='Patient'&&best&&best.d>440&&dist(p,center)>150));
   m.retreated=regroup;
+  if(shooter===p&&!state.controlledPlayer&&(!best||regroup||(!m.moved&&(best.blocked||best.danger)&&Math.random()<.3*m.safety))){
+    m.moved=true;cpuPlace(p);clack(4);showToast(tag(p.player)+' relocated');return finishTurn();
+  }
+  m.moved=false;
   if(regroup){
     angle=inward+m.side*.21;ratio=predictedPull(p,Math.min(235,dist(p,center)*.8),angle);
   }else if(shooter!==p){
@@ -1717,10 +1868,11 @@ function cpu(){
 
 function toDesk(e){
   const b=canvas.getBoundingClientRect();
-  return {x:(e.clientX-b.left-offsetX-camera.x)/scale,y:(e.clientY-b.top-offsetY-camera.y)/scale};
+  const x=(e.clientX-b.left-offsetX-camera.x)/scale,y=(e.clientY-b.top-offsetY-camera.y)/scale;
+  return vertical?{x:y,y:DESK_H-x}:{x,y};
 }
 function selectable(p){
-  if(!p||p.eliminated)return false;
+  if(!p||!visible(p))return false;
   switch(state.phase){
     case 'aim':return p===active()&&!owner()?.isCPU;
     case 'melter_escape':return !p.isCPU&&!p.sleepRounds&&state.melter.targets.some(t=>t.player===p.player);
@@ -1775,16 +1927,15 @@ function hit(pt){
     }
     const s=getPenEndpoints(p),cp=nearest(pt,s);
     return {p,cp,d:dist(pt,cp)-s.r};
-  }).filter(h=>h.d<=Math.min(32,10/scale)).sort((a,b)=>a.d-b.d)[0];
+  }).filter(h=>h.d<=(matchMedia('(pointer:coarse)').matches?22:10)/scale).sort((a,b)=>a.d-b.d)[0];
 }
 function begin(pt,id){
   if(paused||state.drag.active)return;
   sfx.init();wake();
-  if(state.phase==='placement'){
-    const p=placement(pt,false);
-    if(!legal(p))return showToast('Place fully inside the desk, clear of pens and eraser');
-    state.pens.push(p);state.placementQueue.shift();clack(4);
-    spawnSparks(p.x,p.y,10,p.colorAccent);nextPlacement();return;
+  if(state.edit){
+    if(pt.x<0||pt.y<0||pt.x>DESK_W||pt.y>DESK_H)return;
+    if(id!=='keys'){canvas.setPointerCapture(id);state.edit.pointer=id}
+    return movePreview(pt);
   }
   const h=hit(pt);if(!h)return;
   const {p,cp}=h;
@@ -1797,7 +1948,7 @@ function begin(pt,id){
 function dragTo(pt,id){
   const d=state.drag;if(paused)return;
   if(!d.active){
-    if(state.phase==='placement'){state.hoverDeskPt=pt;wake()}
+    if(state.edit&&(id==='keys'||state.edit.pointer===id))movePreview(pt)
     return;
   }
   if(d.id!==id)return;
@@ -1837,27 +1988,32 @@ canvas.addEventListener('pointerdown',e=>{
 });
 canvas.addEventListener('pointermove',e=>{if(e.isPrimary)dragTo(toDesk(e),e.pointerId)});
 canvas.addEventListener('pointerup',e=>{
+  if(state.edit?.pointer===e.pointerId){movePreview(toDesk(e));delete state.edit.pointer;return}
   if(state.drag.id===e.pointerId){dragTo(toDesk(e),e.pointerId);finishDrag()}
 });
 for(const ev of ['pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{
+  if(state.edit?.pointer===e.pointerId)delete state.edit.pointer;
   if(state.drag.id===e.pointerId)cancelDrag();
 });
 canvas.addEventListener('pointerleave',()=>{if(!keyboard){state.hoverDeskPt=null;wake()}});
 canvas.addEventListener('keydown',e=>{
   if(paused||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','n','N'].includes(e.key))return;
   e.preventDefault();
-  const choices=living().filter(selectable),first=choices[0]||center;
+  const choices=living().filter(selectable),first=state.edit?.pt||choices[0]||center;
   if(!keyboard)keyboard={x:first.x,y:first.y};
   if(e.key.toLowerCase()==='n'&&!state.drag.active&&choices.length){
     const next=choices[(choices.findIndex(p=>dist(p,keyboard)<1)+1)%choices.length];
     keyboard={x:next.x,y:next.y};
   }else if(e.key==='Enter'||e.key===' '){
     if(e.repeat)return;
+    if(state.edit)return commitEdit();
     if(state.drag.id==='keys')finishDrag();else begin({...keyboard},'keys');
   }else{
     const step=e.shiftKey?32:e.altKey?1:6;
-    keyboard.x=clamp(keyboard.x+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),-140,DESK_W+140);
-    keyboard.y=clamp(keyboard.y+step*((e.key==='ArrowDown')-(e.key==='ArrowUp')),-140,DESK_H+140);
+    const x=step*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));
+    const y=step*((e.key==='ArrowDown')-(e.key==='ArrowUp'));
+    keyboard.x=clamp(keyboard.x+(vertical?y:x),-140,DESK_W+140);
+    keyboard.y=clamp(keyboard.y+(vertical?-x:y),-140,DESK_H+140);
     dragTo(keyboard,'keys');
   }
   wake();
@@ -2269,7 +2425,7 @@ function drawActiveFX(){
       const tx=to?.x??x,ty=to?.y??y;
       ctx.globalAlpha=reduced?.85:1-age**3;
       ctx.font='bold 24px system-ui';ctx.textAlign='center';
-      ctx.fillStyle='#fff';ctx.fillText(POWER_META[key].icon,tx,ty<85?ty+40+25*t:ty-30-25*t);
+      ctx.fillStyle='#fff';ctx.save();ctx.translate(tx,ty<85?ty+40+25*t:ty-30-25*t);if(vertical)ctx.rotate(-Math.PI/2);ctx.fillText(POWER_META[key].icon,0,0);ctx.restore();
     }
   }
   for(const z of state.fxBolts){
@@ -2302,12 +2458,7 @@ function drawActiveFX(){
 
         const activeControlId = state.controlledPlayer || state.turn;
 
-        if (!pen.eliminated && pen.invisibleTurns > 0) {
-          const isOwnersAim = ((state.phase === 'aim' && activeControlId === pen.player) || (state.melter && !pen.isCPU));
-          if (isOwnersAim) alpha = 0.25;
-          else return;
-        }
-
+        if(pen.invisibleTurns)return;
         ctx.save();
         ctx.globalAlpha *= alpha;
         ctx.translate(pen.x, pen.y);
@@ -2394,7 +2545,7 @@ function drawActiveFX(){
 
         finishBarrel(pen,L,W);
         // Player ID tag
-        ctx.rotate(-pen.angle);
+        ctx.rotate(-pen.angle-(vertical?Math.PI/2:0));
         ctx.font = 'bold '+Math.max(11,11/(scale*baseScale))+'px system-ui';
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
@@ -2469,7 +2620,10 @@ function drawActiveFX(){
         ctx.font='bold '+Math.max(12,12/scale)+'px system-ui';
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
-        ctx.fillText(Math.round(powerRatio * 100) + '%', gx, gy - 16);
+        ctx.translate(gx,gy);if(vertical)ctx.rotate(-Math.PI/2);
+        ctx.strokeStyle='#152235';ctx.lineWidth=3/scale;
+        const pct=Math.round(powerRatio*100)+'%';
+        ctx.strokeText(pct,0,-25/scale);ctx.fillText(pct,0,-25/scale);
         ctx.restore();
       }
 
@@ -2514,6 +2668,7 @@ function drawActiveFX(){
         camera = {x:sx, y:sy}; ctx.translate(offsetX + sx, offsetY + sy);
         ctx.scale(scale, scale);
 
+        if(vertical){ctx.translate(DESK_H,0);ctx.rotate(Math.PI/2)}
         paintDesk();
         drawObstacle(state.obstacle);
         drawPowerPreviewsAndFX();
@@ -2538,9 +2693,8 @@ function drawActiveFX(){
         }
         drawActiveFX();
         const d=state.drag;
-        if(state.phase==='placement'&&state.hoverDeskPt){
-          const p=placement(state.hoverDeskPt);
-          ghost(p,legal(p));
+        if(state.edit){
+          const p=draftPen();ghost(p,legal(p));
         }
         if(d.active&&!d.aim)ghost({...d.pen,...d.point},d.valid);
         drawParticles();
@@ -2556,7 +2710,7 @@ function ghost(p,valid){
   ctx.save();ctx.globalAlpha=.65;drawPen(p);
   ctx.translate(p.x,p.y);ctx.rotate(p.angle);
   const l=lengthOf(p),w=p.spec.width*sizeOf(p);
-  ctx.strokeStyle=valid?'#fff':'#ff172a';ctx.lineWidth=3;
+  ctx.strokeStyle=valid?'#fff':'#ff172a';ctx.lineWidth=2/scale;
   roundRect(ctx,-l/2,-w/2,l,w,w/2);ctx.stroke();ctx.restore();
 }
 let cache=null,cacheRound=null;
@@ -2577,9 +2731,16 @@ function resizeCanvas(){
   const dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
   canvas.style.width=w+'px';canvas.style.height=h+'px';
-  const top=h<450?32:54,bottom=window.innerHeight<=520?55:Math.min(146,h*.29);
-  scale=Math.max(.001,Math.min((w-20)/DESK_W,(h-top-bottom)/DESK_H))*(state.compact?.91:1);
-  offsetX=(w-DESK_W*scale)/2;offsetY=top+(h-top-bottom-DESK_H*scale)/2;
+  const side=matchMedia('(max-height:520px) and (min-width:600px)').matches;
+  const top=h<450?46:60,bottom=side?8:Math.min(196,h*.39);
+  const available=w-(side?212:0);
+  const wide=Math.min((available-20)/DESK_W,(h-top-bottom)/DESK_H);
+  const tall=Math.min((available-20)/DESK_H,(h-top-bottom)/DESK_W);
+  vertical=tall>wide*1.05;
+  scale=Math.max(.001,vertical?tall:wide)*(state.compact?.91:1);
+  offsetX=(available-(vertical?DESK_H:DESK_W)*scale)/2;
+  offsetY=top+(h-top-bottom-(vertical?DESK_W:DESK_H)*scale)/2;
+  if(state.edit&&document.activeElement!==$('angle-value'))syncEdit();
   cancelDrag();wake();
 }
 
@@ -2604,6 +2765,10 @@ function hideBanner(){
   $('action-banner').classList.add('hidden');canvas.classList.remove('targeting');layoutToast();
 }
 function updateBar(){
+  $('edit-box').hidden=!state.edit;
+  $('move-mode').hidden=!!state.edit||state.phase!=='aim'||!!state.controlledPlayer;
+  $('move-mode').querySelectorAll('button').forEach(b=>b.disabled=state.drag.active);
+  if(state.edit)syncEdit();
   const p=owner(),spells=options(),s=spells[0],key=s?.key||p?.assignedPower,m=POWER_META[key];
   const panel=$('spell-panel');panel.replaceChildren();
   const aiming=p&&!p.isCPU&&state.phase==='aim'&&!state.drag.active;
@@ -2630,18 +2795,18 @@ function updateBar(){
   $('active-power-name').textContent=state.controlledPlayer&&!s?'Flick only':vault?'Stolen powers':(s?.weak?'Weak · ':'')+(m?.name||'Power')+(aiming&&s&&!s.weak&&['sleeper','headstealer','ringstealer'].includes(key)?key==='ringstealer'?' · Pick 2':' · Pick 1':'');
   $('active-power-desc').textContent=vault?' — Choose above':info&&(!state.controlledPlayer||s)?' — '+info:'';
   powerButton.title=info||'';
-  $('power-bar-label').textContent=!p?'':state.bonus?'Revival flick':state.controlledPlayer?'Control '+tag(active()?.player||state.controlledPlayer)+(state.limit<1?' · 40% max':''):
+  $('power-bar-label').textContent=!p?'':state.bonus?'Revival move':state.controlledPlayer?'Control '+tag(active()?.player||state.controlledPlayer)+(state.limit<1?' · 40% max':''):
     p.shieldRounds?'Passive · '+p.shieldRounds+' blocks':p.timeTurner?'Passive · '+p.timeTurner+' revive':
-    state.round===1?'Round 1 locked':p.freezerShotsLeft?(1+p.freezerShotsLeft)+' flicks':tag(p.player)+(s?' • Power':' • Used');
+    state.round===1?'Round 1 locked':p.freezerShotsLeft?(1+p.freezerShotsLeft)+' moves':tag(p.player)+(s?' • Power':' • Used');
 }
 function updateHUD(){
   const p=active(),id=p?.player;
   const phase=state.phase;
   const info={dice_roll:'Shuffle to begin',placement:'Place '+tag(state.placementPlayer),
-    moving:'Pens in motion',match_over:'Match complete',sleep:tag(state.turn)+' asleep',
+    away:tag(state.turn)+' off desk',relocate:'Relocate '+tag(id),returning:tag(id)+' returns',moving:'Pens in motion',match_over:'Match complete',sleep:tag(state.turn)+' asleep',
     ai_thinking:tag(state.turn)+' thinking',ai_lineup:tag(state.turn)+' lining up',melter_escape:'Escape the lava',
     select_target:'Choose a target',collab_move:'Reposition pens',
-    aim:state.bonus?tag(id)+' revival flick':state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to flick'};
+    aim:state.bonus?tag(id)+' revival move':state.controlledPlayer?'Controlling '+tag(id):tag(id)+' to flick'};
   for(const suffix of ['','-sm']){
     $('round-badge'+suffix).textContent=(suffix?'R':'Round ')+state.round+(state.round===1?' · No KOs':' · KOs on');
     $('turn-status'+suffix).textContent=info[phase];
@@ -2649,7 +2814,7 @@ function updateHUD(){
   canvas.tabIndex=['dice_roll','match_over'].includes(phase)?-1:0;
   const board=state.compact?'Final desk':'Open desk';
   $('stage-name').textContent=board;
-  $('survivors').textContent=(phase==='placement'||phase==='dice_roll'?6:living().length)+' / 6 in play';
+  $('survivors').textContent=(phase==='placement'||phase==='dice_roll'?6:survivors().length)+' / 6 in play';
   document.body.classList.toggle('compact',!!state.compact);
   const bar=$('roster-bar');
   for(const child of [...bar.children])if(!state.pens.some(q=>q.player===+child.dataset.player))child.remove();
@@ -2663,11 +2828,11 @@ function updateHUD(){
     const meta=POWER_META[q.assignedPower];
     pill.classList.toggle('out',q.eliminated);
     pill.setAttribute('aria-current',String(phase!=='placement'&&phase!=='match_over'&&q.player===id));
-    pill.lastChild.data=tag(q.player)+(q.eliminated?' ×':q.shieldRounds?' 🛡'+q.shieldRounds:q.timeTurner?' ⏳':q.sleepRounds?' 💤'+q.sleepRounds:q.thunderRounds?' ⚡'+q.thunderRounds:q.bank.length?' 💍'+q.bank.length:q.used?' ✓':' '+meta.icon);
+    pill.lastChild.data=tag(q.player)+(q.eliminated?' ×':q.invisibleTurns?' 👻'+q.invisibleTurns:q.shieldRounds?' 🛡'+q.shieldRounds:q.timeTurner?' ⏳':q.sleepRounds?' 💤'+q.sleepRounds:q.thunderRounds?' ⚡'+q.thunderRounds:q.bank.length?' 💍'+q.bank.length:q.used?' ✓':' '+meta.icon);
     const style=minds.get(q.player);
-    pill.dataset.style=style?.name||'Human';
+    pill.dataset.style=q.invisibleTurns?'Away · '+q.invisibleTurns:style?.name||'Human';
     pill.title=(style?style.name+' • '+style.desc+' • ':'')+colorNames[q.player]+' • '+q.spec.name+' • '+meta.name+' • '+meta.desc+(q.eliminated?' • Out':'');
-    pill.setAttribute('aria-label',tag(q.player)+' '+pill.title+(q.used?' used':''));
+    pill.setAttribute('aria-label',tag(q.player)+(q.invisibleTurns?' off desk '+q.invisibleTurns+' turns ':' ')+pill.title+(q.used?' used':''));
     if(q.player===id && phase!=='placement'){
       const rect=pill.getBoundingClientRect(),parent=bar.getBoundingClientRect();
       if(rect.right>parent.right||rect.left<parent.left)bar.scrollLeft+=rect.left-parent.left;
@@ -2676,7 +2841,7 @@ function updateHUD(){
   const style=minds.get(state.turn);
   $('hint-bar').textContent=[state.surface.name,p?.spec.name,style?.name,phase==='aim'?'Pull back to flick':null].filter(Boolean).join('   ·   ');
   $('hint-bar').title=state.surface.note;
-  $('power-dock').classList.toggle('placing',phase==='placement');
+  $('power-dock').classList.toggle('placing',!!state.edit);
   $('power-dock').classList.toggle('hidden',['dice_roll','match_over'].includes(phase));
   updateBar();
 }
