@@ -262,6 +262,50 @@ button,input,select,summary{outline-offset:2px}
 #studio #pen-trait{font-size:12px;color:#91e6d4;margin:5px 0}
 #studio #pen-preview{max-width:100%!important;width:100%!important}
 #studio #finishes button{margin:1px 0!important}
+</style><style>#overlay-dice .actions button{flex:1;min-width:0;padding-inline:6px}
+#academy{width:min(820px,96vw);max-width:none;max-height:95dvh;padding:0;color:#f4f8fd;background:#101a25;border:1px solid #3a5062;border-radius:21px;box-shadow:0 20px 100px #0009;text-align:left;overflow:hidden;line-height:1.45}
+#academy[open]{display:flex;flex-direction:column}
+#academy::backdrop{background:#050910df;backdrop-filter:blur(8px)}
+#academy button{font:600 14px system-ui;color:#edf7ff;background:#213141;padding:10px 15px;min-height:44px;border-radius:12px;border:1px solid #395064;box-shadow:none;white-space:normal;cursor:pointer}
+#academy button:focus-visible{outline:3px solid #ffcd76;outline-offset:-3px}
+#academy button:hover{border-color:#70dcc9}
+#academy button:disabled{opacity:.5;cursor:default}
+#academy .ga-top,#academy .ga-bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 22px;background:#15222f}
+#academy strong,#academy small,#progress{color:#86ebd4;font:bold 11px system-ui;letter-spacing:1.35px;text-transform:uppercase}
+#academy #leave{background:transparent;border:none;color:#c5d3de;padding:5px}
+#academy #advance{background:#87efd5;color:#092522;padding-inline:20px}
+#ga-body{padding:22px;overflow:auto;overscroll-behavior:contain}
+#academy h2{font:750 clamp(23px,4vw,32px)/1.1 system-ui;letter-spacing:-.8px;margin:0 0 10px;color:white}
+#academy h3{margin:6px 0;font-size:21px;color:white}
+#academy p{margin:6px 0 12px;color:#ccdae7;font-size:15px}
+#academy .ga-cols{display:grid;grid-template-columns:1fr 1.15fr;gap:20px}
+#academy .ga-info{padding:18px;background:linear-gradient(150deg,#223849,#172430);border-radius:14px;align-self:start}
+#academy .ga-tip{border-left:2px solid #efbd6d;padding-left:12px;color:#ffda96;margin:14px 0 0}
+#academy .ga-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;overflow:auto;max-height:min(54dvh,418px);padding-right:4px}
+#academy .ga-menu button{text-align:left;padding:8px 10px;line-height:1.3}
+#academy .ga-menu span{display:block;color:#aebfce;font-size:12px;font-weight:400}
+#academy button[aria-pressed=true]{background:#173f42;border-color:#79e6cf;color:#90f0d8}
+#academy canvas{max-width:100%;height:auto;border-radius:12px;margin:4px auto 12px}
+#academy #sample{background:radial-gradient(#f5ead0,#bba984);cursor:default;touch-action:pan-y}
+#academy #drill{width:100%;max-width:520px;background:#273948}
+#academy .trial{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+#academy #feedback{font-size:14px;text-align:center;color:#98f6dd}
+#academy #symbol{font-size:44px;padding:4px 0 12px}
+@media(max-width:670px){
+#academy .ga-cols{grid-template-columns:100%;gap:10px}
+#academy .ga-top,#academy .ga-bottom{padding:6px 12px}
+#ga-body{padding:13px}
+#academy .ga-info{padding:12px}
+#academy .ga-menu{max-height:30dvh}
+#academy #sample{max-width:250px;margin:0 auto 8px}
+#academy #symbol{float:right;font-size:26px;padding:0}
+#academy p{font-size:14px;margin:4px 0 8px}
+#academy h3{font-size:18px}
+#academy .ga-tip{margin-top:6px}
+#academy #advance{padding:9px}
+}
+@media(max-height:530px){#academy .ga-top,#academy .ga-bottom{padding:3px 12px}#academy .ga-menu{max-height:none}#academy #drill{max-width:280px}}
+#academy #lesson:focus{outline:none}
 </style></head>
 <body>
 
@@ -356,7 +400,7 @@ button,input,select,summary{outline-offset:2px}
           
           <div id="dice-face" aria-hidden="true"></div>
           <div id="dice-result-text" role="status"></div>
-          <div class="actions"><button id="btn-roll-dice">Play</button><button id="open-config">Setup</button></div>
+          <div class="actions"><button id="btn-roll-dice">Play</button><button id="learn">Guide</button><button id="open-config">Setup</button></div>
         </section>
       </div>
     </div>
@@ -447,6 +491,11 @@ button,input,select,summary{outline-offset:2px}
       </div>
     </div>
   </main>
+<dialog id="academy" aria-labelledby="lesson">
+<div class="ga-top"><strong> PEN FIGHT  /  FIRST MATCH</strong><button id="leave">Skip guide</button></div>
+<div id="ga-body"></div>
+<div class="ga-bottom"><button id="prev">Back</button><span id="progress"></span><button id="advance"></button></div>
+</dialog>
 <script>
 (() => {
 "use strict";
@@ -455,13 +504,13 @@ const chassis={length:145,width:10,mass:10,energy:20,grip:1,roll:.91,
   restitution:.50,inertiaFactor:1.06,capFraction:.18,loss:12};
 const PEN_TYPES={};
 for(const [id,name,cap,rear,ink,shade] of [
-  ['speed','Speedster',34],['normal','Normal',40],['heavy','Heavyweight',0,12],
-  ['jotter','Parker Jotter',0,8],['glyde','Atlas Glyde',42],
-  ['white','Signo Broad · White',51,0,'#fffbea','#b3b5ac'],
-  ['gold','Signo Broad · Gold',51,0,'#e1bb56','#826018'],
-  ['silver','Signo Broad · Silver',51,0,'#d7dae1','#696e7c'],
-  ['akuru','Innovate Akuru',49],['mesh','Black Mesh',0,7],
-  ['safari','LAMY Safari',63.5],['reynolds','Reynolds 045',45],['ten','TEN Micro Point',50]
+  ['speed','Jetstream',34],['normal','True North',40],['heavy','Bulwark',0,12],
+  ['jotter','Needlepoint',0,8],['glyde','Gyro',42],
+  ['white','Frostline',51,0,'#fffbea','#b3b5ac'],
+  ['gold','Midas',51,0,'#e1bb56','#826018'],
+  ['silver','Quicksilver',51,0,'#d7dae1','#696e7c'],
+  ['akuru','Ironwood',49],['mesh','Night Tread',0,7],
+  ['safari','Obsidian',63.5],['reynolds','Afterburn',45],['ten','Whisper',50]
 ]) PEN_TYPES[id]={...chassis,id,name,cap,rear,ink,shade};
 // Model traits are physical modifiers. They never enter the power deck.
 const traits={
@@ -2495,18 +2544,18 @@ function finishBarrel(p,L,W,c=ctx){
         for(let n=0;n<3;n++)stroke([[x+n*3,-4],[x+1.5+n*3,0],[x+n*3,4]],copper,.44);
         for(const u of [x-1,x+8])stroke([[u,-4],[u,4]],copper,.5);
       }
-      print('innovate',-h+45,copper,4.2);
+      print(p.spec.name.toUpperCase(),-h+45,copper,4.2);
     }else if(id==='safari'){
       bar(-h+3,-h+65,5,['#484952','#25252c','#464650']);
       bar(-h+34,-h+55,4,['#050811','#182439','#090d19'],2);
       bar(-h+67,-h+69,w,black);
     }else if(id==='reynolds'){
-      print('045  REYNOLDS  FINE CARBURE',-h+50,'#52647f',3.6);
+      print(p.spec.name.toUpperCase(),-h+50,'#52647f',3.6);
     }else if(id==='glyde'){
       bar(-h,-h+8,3,blue);bar(-h+14,-h+19,2.3,blue);
-      print('GLYDE',-h+67,'#ececf5',5);
+      print(p.spec.name.toUpperCase(),-h+67,'#ececf5',5);
     }else{
-      band(-h+9,1.5);band(-h+76,2);print('TEN  Micro Point',-h+43,'#f7f5ed',5.2);
+      band(-h+9,1.5);band(-h+76,2);print(p.spec.name.toUpperCase(),-h+43,'#f7f5ed',5.2);
     }
     if(p.capless){
       cone(nose-9,nose,w,id==='reynolds'?'#037db9':id==='safari'?'#26272c':'#a9b0ba');
@@ -2516,7 +2565,7 @@ function finishBarrel(p,L,W,c=ctx){
       bar(left,h,W,shell,2.3);
       if(ink){
         bar(left+1,h-2,W*.69,body,2);
-        print('uni-ball  Signo',left+cap*.5,shade==='#b3b5ac'?'#444741':'#fff',4.3);
+        print(p.spec.name.toUpperCase(),left+cap*.5,shade==='#b3b5ac'?'#444741':'#fff',4.3);
       }
       if(id==='safari'){
         c.beginPath();c.roundRect(left+6,-r-2.6,cap-10,5.6,2.8);
@@ -3327,6 +3376,7 @@ sound.onclick=()=>{
   if(sfx.failed)showToast('Sound unavailable • Play can continue');
 };
 document.addEventListener('keydown',e=>{
+  if($('academy').open)return;
   if(e.key==='Escape'){
     if(paused)closeSetup();
     else if(state.drag.active)cancelDrag();
@@ -3344,6 +3394,147 @@ window.addEventListener('blur',cancelDrag);
 window.addEventListener('resize',resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(container);
 startNewMatch();resizeCanvas();
+(()=>{
+ const dialog=$('academy'),body=$('ga-body'),next=$('advance'),back=$('prev'),key='penfight.guide.1';
+ let step,model,power,animation;
+ const tips={
+ normal:'Start here for straight shots. Grab just beside the centre to see the stabilizing effect.',
+ speed:'Line the tip up with your target. A sideways flick loses the glide bonus.',
+ heavy:'Hold a central position when you expect a heavy hit.',
+ jotter:'Turn the point toward a rival before a direct strike. A glancing blow wastes the bonus.',
+ glyde:'Try a flick near one end when you need to turn, then settle quickly.',
+ white:'This can save a near miss at the edge. Hard hits can still send you over.',
+ gold:'Drive through a cluster. Leave space beyond the last pen for your own momentum.',
+ silver:'Check the desk material before you commit. Shorten your pull on slippery glass.',
+ akuru:'Keep a useful angle through collisions, especially when rivals clip your ends.',
+ mesh:'Face a long side toward the edge so sideways braking helps you stop.',
+ safari:'Present your long side to an incoming attack to cushion the hit.',
+ reynolds:'Use long, fast shots across open ground. Ease off when the far edge is close.',
+ ten:'Try a half-strength tap to nudge a rival without drifting too far.'
+ };
+ const advice={
+ freezer:'Line up with a relocation, then flick twice. Falling off ends your sequence.',
+ thunder:'An incoming hit knocks out the attacker. Your own hits cannot trigger it. Stay where rivals need to pass.',
+ thunderburst:'Wait for a cluster. Judge the distance by eye. A miss spends the power.',
+ melter:'Move out of lava before time runs out or lose your pen. Sleeping pens cannot dodge. Be ready to play your two moves after the countdown.',
+ timeturner:'Your first knockout triggers this automatically. You can still be pushed off during recovery.',
+ shield:'Each incoming power spends one block. Physical hits can still push you off.',
+ invisible:'Activation counts as turn one. Choose a safe spot when you return. You cannot collide or be targeted while away.',
+ sleeper:'Select a close rival or sweep the group. Sleeping pens can still be pushed.',
+ telesoul:'Choose a rival near the edge. Their passive stays with them and their original active remains available.',
+ ringstealer:'Open the vault to use stolen active powers. Stolen passives work automatically. A blocked steal earns no bonus.',
+ headstealer:'Aim for a line of pens. The cap leaves the desk and the rolling barrel can push the next pen.',
+ collaboration:'Arrange two pens for a chain hit. A shield can block forced repositioning.'
+ };
+ function leave(){
+   cancelAnimationFrame(animation);dialog.close();
+   try{localStorage.setItem(key,'done')}catch{}
+ }
+ function open(){
+   if(paused||state.phase!=='dice_roll'||state.dice||dialog.open)return;
+   model=config.p1Pen;power=config.humanPowers[1]||['shield',...POWER_KEYS].find(k=>!seats.some(i=>i>1&&i<=config.humanCount&&config.humanPowers[i]===k));step=0;
+   dialog.showModal();render();
+ }
+ $('learn').onclick=open;
+ $('leave').onclick=leave;
+ dialog.oncancel=e=>{e.preventDefault();leave()};
+ back.onclick=()=>{if(step){step--;render()}};
+ next.onclick=()=>{
+   if(step<3){step++;render();return}
+   config.p1Pen=model;config.humanPowers[1]=power;
+   leave();startNewMatch(true);roll();
+ };
+ function render(){
+   cancelAnimationFrame(animation);
+   next.textContent=['Pick a pen','Pick a power','Review','Start match'][step];
+   back.disabled=!step;$('progress').textContent=(step+1)+' / 4';
+   body.innerHTML='<h2 id="lesson" tabindex="-1">'+['Last pen standing','Choose a pen','Choose a power','Ready to play?'][step]+'</h2>';
+   if(!step)practice();
+   else if(step===3){
+     body.insertAdjacentHTML('beforeend','<p>Blue · '+state.surface.name+' · '+config.humanCount+' human player'+(config.humanCount===1?'':'s')+'</p><div class="ga-cols"><div class="ga-info" id="modelInfo"></div><div class="ga-info" id="powerInfo"></div></div><p>Turn order is shuffled. On your placement turn, tap the desk, rotate and confirm. Pull back from the centre for accuracy or an end for spin. Then flick or relocate. Tap your roster icon to check effects.</p>');
+     showModel($('modelInfo'));showPower($('powerInfo'));
+   }else{
+     const pens=step===1;
+     body.insertAdjacentHTML('beforeend','<p>'+(pens?'All 13 pens share the same base stats. Scroll and tap a model to explore its permanent trait.':'Scroll through 12 unique powers. Use an active once per match on your turn. Passive powers trigger automatically. A missed area cast is spent.')+'</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>');
+     const menu=body.querySelector('.ga-menu');
+     for(const k of pens?['normal',...types.filter(t=>t!=='normal')]:[...POWER_KEYS,'random']){
+       const b=document.createElement('button'),m=POWER_META[k];
+       const taken=!pens&&k!=='random'&&seats.find(i=>i>1&&i<=config.humanCount&&config.humanPowers[i]===k);
+       b.dataset.key=k;b.disabled=!!taken;
+       b.innerHTML=(pens?PEN_TYPES[k].name:m?m.icon+' '+m.name:'Random')+'<span>'+(pens?traits[k][0]:taken?'Taken by '+colorNames[taken]:!m?'Surprise me':passive(k)?'Automatic':'Active')+'</span>';
+       b.onclick=()=>{if(pens)model=k;else power=k;refresh()};
+       menu.append(b);
+     }
+     function refresh(){
+       for(const b of menu.children)b.setAttribute('aria-pressed',b.dataset.key===(pens?model:power));
+       (pens?showModel:showPower)($('detail'));
+     }
+     refresh();
+     const chosen=menu.querySelector('[aria-pressed=true]');
+     if(chosen)menu.scrollTop=Math.max(0,chosen.offsetTop-menu.firstChild.offsetTop-menu.clientHeight/2);
+   }
+   body.scrollTop=0;$('lesson').focus({preventScroll:true});
+ }
+ function showModel(el){
+   const spec=PEN_TYPES[model],[trait,desc]=traits[model];
+   el.innerHTML='<canvas width="660" height="112" id="sample" aria-hidden="true"></canvas><small>'+spec.name+' · Always on</small><h3>'+trait+'</h3><p>'+desc+'</p><p class="ga-tip">'+tips[model]+'</p>';
+   const c=$('sample').getContext('2d');c.translate(330,60);c.scale(4,4);
+   finishBarrel({...createPen(1,0,0,0,true),spec},spec.length,spec.width,c);
+ }
+ function showPower(el){
+   const m=POWER_META[power];
+   el.innerHTML=m?'<div id="symbol" aria-hidden="true">'+m.icon+'</div><small>'+(passive(power)?'Automatic':'Active')+' power</small><h3>'+m.name+'</h3><p>'+m.desc+'</p><p class="ga-tip">'+advice[power]+'</p>':'<small>Power draw</small><h3>Random</h3><p>Get one of the unclaimed powers when the match begins. Check your roster icon to see what you drew.</p>';
+ }
+ function practice(){
+   body.insertAdjacentHTML('beforeend','<p>Knock the other five pens off the desk. At three survivors the desk shrinks. Each turn, flick or relocate. Moving and rotating into place uses the turn.</p><canvas id="drill" width="1200" height="750" aria-label="Practice desk. Pull left from blue and release, or use Try flick."></canvas><p id="feedback" role="status">Pull the blue pen left and release to hit red. A longer pull hits harder.</p><div class="trial"><button id="demo">Try flick</button><button id="retry">Reset</button></div>');
+   const board=$('drill'),c=board.getContext('2d'),msg=$('feedback');
+   let world,p,q,drag,frames;
+   function reset(){
+     cancelAnimationFrame(animation);drag=null;frames=0;
+     p=createPen(1,410,375,Math.PI/2,true);p.spec=PEN_TYPES[model];
+     q=createPen(2,850,375,Math.PI/2,true);
+     world={pens:[p,q],contacts:new Set()};
+     msg.textContent='Pull the blue pen left and release to hit red. A longer pull hits harder.';draw();
+   }
+   function draw(){
+     c.clearRect(0,0,1200,750);c.strokeStyle='#ffffff12';c.lineWidth=2;
+     for(let x=0;x<=1200;x+=75)c.strokeRect(x,0,75,750);
+     for(let y=0;y<=750;y+=75)c.strokeRect(0,y,1200,75);
+     for(const a of world.pens)if(!a.eliminated){
+       c.save();c.translate(a.x,a.y);c.fillStyle=a===p?'#80c7ff':'#ff8884';c.font='bold 40px system-ui';c.textAlign='center';c.fillText(a===p?'YOU':'RIVAL',0,-119);
+       c.rotate(a.angle);c.shadowBlur=22;c.shadowColor=c.fillStyle;c.fillRect(-73,-13,146,26);c.shadowBlur=0;finishBarrel(a,145,16,c);c.restore();
+     }
+     if(drag){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-drag.dx,p.y-drag.dy);c.strokeStyle='#8fe9db';c.lineWidth=10;c.stroke()}
+   }
+   function fire(dx,dy){
+     drag=null;if(Math.hypot(dx,dy)<MIN_PULL){draw();return}
+     launch(p,p,dx,dy,0);msg.textContent='Watch where both pens stop.';
+     function tick(){
+       for(let i=0;i<(reduced?900:2);i++){
+         integrate(world);frames++;
+         if(frames>=900||!world.pens.some(a=>!a.eliminated&&moving(a)))break;
+       }
+       draw();
+       if(frames<900&&world.pens.some(a=>!a.eliminated&&moving(a)))animation=requestAnimationFrame(tick);
+       else msg.textContent=q.eliminated?'Knockout! Delivering the final hit wins even if both pens fall.':p.eliminated?'Over the edge! Try a shorter pull.':q.x>860?'Contact! Try a stronger pull for a knockout.':'Try pulling straight left, then release.';
+     }
+     tick();
+   }
+   function pos(e){const r=board.getBoundingClientRect();return [(e.clientX-r.left)*1200/r.width,(e.clientY-r.top)*750/r.height]}
+   board.onpointerdown=e=>{
+     if(!e.isPrimary)return;
+     if(frames)reset();
+     const [x,y]=pos(e);if(Math.abs(x-p.x)>125||Math.abs(y-p.y)>165)return;
+     board.setPointerCapture(e.pointerId);drag={x,y,dx:0,dy:0};
+   };
+   board.onpointermove=e=>{if(!drag||!e.isPrimary)return;const [x,y]=pos(e);drag.dx=drag.x-x;drag.dy=drag.y-y;draw();msg.textContent=Math.min(100,Math.round(Math.hypot(drag.dx,drag.dy)/2.8))+'% strength'};
+   board.onpointerup=e=>{if(drag&&e.isPrimary){board.onpointermove(e);fire(drag.dx/2,drag.dy/2)}};
+   board.onpointercancel=reset;$('retry').onclick=reset;$('demo').onclick=()=>{reset();fire(136,0)};reset();
+ }
+ let first=true;try{first=!localStorage.getItem(key)}catch{}
+ if(first)open();
+})();
+
 
 
 })();
