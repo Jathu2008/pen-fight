@@ -16,6 +16,7 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 @media(max-height:520px){header{padding:2px 5px}header button{padding:5px}#hint-bar,#active-power-desc{display:none}#power-bar{padding:2px}#active-power-btn{padding:4px 8px}#power-dock{bottom:2px}#action-banner{top:1px;padding:2px 6px}#roster-bar span{padding:4px}#overlay-dice .glass-panel{padding:12px}#dice-face{margin:6px auto}#overlay-dice p{margin:3px}}
 @media(max-height:230px){body{overflow:auto}main{min-height:200px}}
 #modal-setup .choice-note{font-size:12px;line-height:1.3;color:#d8c8b8;margin:3px 0 6px 36px}
+#modal-setup #pen-preview{width:100%;max-width:330px;height:auto;cursor:default;touch-action:auto;margin:5px auto;background:#856c52;border-radius:8px}
 #modal-setup #pen-note{margin:3px 0 0}
 #modal-setup #human-powers-container>div{margin-top:10px}
 #modal-setup .glass-panel>div:nth-child(2){gap:10px}
@@ -215,7 +216,8 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
             </div>
             <div>
               <label for="select-p1-pen">Blue pen</label>
-              <select id="select-p1-pen"></select><p class="choice-note" id="pen-note"></p>
+              <select id="select-p1-pen"></select>
+              <canvas id="pen-preview" width="660" height="86" aria-hidden="true"></canvas><p class="choice-note" id="pen-note"></p>
             </div>
           </div>
 
@@ -248,18 +250,15 @@ main{position:relative;flex:1;overflow:hidden;min-height:0}canvas{display:block;
 // Lengths in mm, mass in g, launch energy in mJ. These are representative
 // stationery profiles, not measured specifications for a particular brand.
 const PEN_TYPES={
-  classic:{id:'classic',name:'Hex ballpoint',length:149,width:8.5,mass:6.2,energy:14.5,
-    grip:1.02,roll:.91,restitution:.51,inertiaFactor:1.06,capFraction:.13,
-    desc:'Faceted plastic • Quick flick, little lateral roll'},
-  heavy:{id:'heavy',name:'Steel rollerball',length:138,width:10.5,mass:20.8,energy:31.5,
-    grip:.89,roll:.76,restitution:.43,inertiaFactor:1.16,capFraction:.22,
-    desc:'Metal barrel • Strong follow-through, slow to spin'},
-  slim:{id:'slim',name:'Fine gel pen',length:144,width:10,mass:10.4,energy:22.5,
-    grip:.96,roll:.81,restitution:.47,inertiaFactor:.98,capFraction:.12,
-    desc:'Round barrel • Easy to roll, rubber grip at the tip'},
-  highlighter:{id:'highlighter',name:'Chisel highlighter',length:112,width:25,mass:17.2,energy:30.5,
-    grip:1.12,roll:1,restitution:.34,inertiaFactor:1.09,capFraction:.19,
-    desc:'Flat plastic • Wide contact, high sliding resistance'}
+  speed:{id:'speed',name:'Speedster',length:145,width:8,mass:5,energy:15,
+    grip:.85,roll:.86,restitution:.55,inertiaFactor:1.01,capFraction:.18,
+    desc:'Light, low drag. Fastest glide, weakest shove.'},
+  normal:{id:'normal',name:'Normal',length:149,width:9,mass:7.5,energy:17.5,
+    grip:1,roll:.91,restitution:.5,inertiaFactor:1.06,capFraction:.15,
+    desc:'Clear barrel. Balanced speed and impact.'},
+  heavy:{id:'heavy',name:'Heavyweight',length:141,width:11.5,mass:13,energy:23,
+    grip:1.11,roll:.97,restitution:.42,inertiaFactor:1.13,capFraction:.09,
+    desc:'Rubber grip. Hardest shove, shortest glide.'}
 };
 for(const p of Object.values(PEN_TYPES))p.desc=p.mass+' g · '+p.length+' × '+p.width+' mm · '+p.desc;
 const colorNames=['','Blue','Red','Green','Amber','Purple','Cyan'];
@@ -353,7 +352,7 @@ function surfaceDrag(p,dt){
     if(x<0||x>DESK_W||y<0||y>DESK_H)continue;
     const u=x/CELL,v=y/CELL,i=Math.min(COLS-2,Math.floor(u)),j=Math.min(ROWS-2,Math.floor(v));
     const k=j*COLS+i,fx=u-i,fy=v-j;
-    const weight=(Math.abs(n)===2?.72:1)*(p.spec.id==='slim'&&n===2?1.25:1);
+    const weight=(Math.abs(n)===2?.72:1)*(p.spec.id==='heavy'&&n===2?1.25:1);
     total+=weight;
     const vx=p.vx-p.omega*ry,vy=p.vy+p.omega*rx;
     const speed=Math.hypot(vx,vy);
@@ -394,14 +393,14 @@ function predictedPull(p,distance,angle){
       const THUNDER_BURST_RADIUS = 225;
 
       const POWER_META = {
-        freezer: { icon: '❄️', name: 'Freezer', desc: '3 continuous moves' },
+        freezer: { icon: '❄️', name: 'Freezer', desc: 'Take 3 consecutive flicks' },
         thunder: { icon: '⚡', name: 'Thunder Crush', desc: '2 turns, up to 2 contact KOs' },
         timeturner: { icon: '⏳', name: 'Time Turner', desc: '1x regeneration after death' },
         invisible: { icon: '👻', name: 'Invisible', desc: 'Hidden for 3 turns' },
         sleeper: { icon: '💤', name: 'Sleeper', desc: 'Disable 1 pen for 2 turns' },
         telesoul: { icon: '👁️', name: 'Telesoul', desc: 'Control any pen for 1 move' },
         ringstealer: { icon: '💍', name: 'Ring Stealer', desc: 'Steal one nearby power' },
-        headstealer: { icon: '🧢', name: 'Head Stealer', desc: 'Remove cap (weak & unstable)' },
+        headstealer: { icon: '🧢', name: 'Head Stealer', desc: 'Remove cap or clicker • weaker, unstable flicks' },
         collaboration: { icon: '🤝', name: 'Collaboration', desc: 'Reposition any 2 pens' },
         laser: { icon: '🔴', name: 'Laser', desc: 'Red beam from tip hits up to 2 pens' },
         melter: { icon: '🌋', name: 'Melter', desc: 'Escape lava before time runs out' },
@@ -409,8 +408,8 @@ function predictedPull(p,distance,angle){
         magnet: { icon: '🧲', name: 'Magnet', desc: 'Pull nearby pens toward you' },
         shockwave: { icon: '💣', name: 'Shockwave', desc: 'Blast nearby pens outward' },
         shield: { icon: '🛡️', name: 'Iron Shield', desc: '2 turns: edge, laser & lightning protection' },
-        feather: { icon: '🪶', name: 'Featherweight', desc: 'Make 1 pen ultra-light for 2 turns' },
-        iceglider: { icon: '🧊', name: 'Ice Glider', desc: 'Low friction for 2 turns (slide far)' },
+        feather: { icon: '🪶', name: 'Featherweight', desc: 'Reduce target mass by 55% for 2 turns' },
+        iceglider: { icon: '🧊', name: 'Ice Glider', desc: '74% less sliding friction for 2 turns' },
         swapper: { icon: '🔀', name: 'Swapper', desc: 'Swap positions with any opponent pen' },
         wrecking: { icon: '💥', name: 'Wrecking Ball', desc: '+40% power & high bounce for 2 turns' },
         shrink: { icon: '☠️', name: 'Shrink Curse', desc: 'Shrink & weaken 1 pen for 2 turns' },
@@ -588,7 +587,7 @@ function predictedPull(p,distance,angle){
         humanCount: 1,       // 1 to 6
         aiDifficulty: 'medium',
         obstacle: false,
-        p1Pen: 'classic',
+        p1Pen: 'normal',
         humanPowers: { 1: 'freezer', 2: 'thunder', 3: 'timeturner', 4: 'invisible', 5: 'sleeper', 6: 'laser' }
       };
 
@@ -600,6 +599,8 @@ function predictedPull(p,distance,angle){
 const $ = id => document.getElementById(id);
 const seats = Object.keys(PLAYER_COLORS).map(Number);
 const types = Object.keys(PEN_TYPES);
+// Keep two of each model on the six-pen desk for any blue selection.
+const penForSeat=id=>types[(types.indexOf(config.p1Pen)+id-1)%types.length];
 const pick = list => list[Math.floor(Math.random()*list.length)];
 const MIN_PULL=10, MAX_PULL=140, DT=1000/120;
 let state, clock=0, lastFrame=null, accumulator=0, frame=0, paused=false;
@@ -619,7 +620,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const center={x:DESK_W/2,y:DESK_H/2};
 function createPen(player,x,y,angle,preview=false){
   const color=PLAYER_COLORS[player], isCPU=player>config.humanCount;
-  const key=player===1?config.p1Pen:types[(player-1)%types.length];
+  const key=penForSeat(player);
   const forced=!isCPU && config.humanPowers[player];
   return {player,isCPU,spec:PEN_TYPES[key],x,y,angle,vx:0,vy:0,omega:0,
     eliminated:false,fallProgress:0,colorPrimary:color.primary,colorAccent:color.accent,colorDark:color.dark,
@@ -1084,7 +1085,7 @@ function nextPlacement(){
     const id=state.placementQueue[0];
     if(id<=config.humanCount){
       state.placementPlayer=id;
-      phase('placement');banner(tag(id)+' · '+colorNames[id]+' • Place your '+PEN_TYPES[id===1?config.p1Pen:types[(id-1)%types.length]].name,false);return;
+      phase('placement');banner(tag(id)+' · '+colorNames[id]+' • Place your '+PEN_TYPES[penForSeat(id)].name,false);return;
     }
     const p=createPen(id,0,0,0);
     Object.assign(p,placementFor(p));
@@ -1212,7 +1213,9 @@ function targetPower(p,q){
     [p.x,q.x]=[q.x,p.x];[p.y,q.y]=[q.y,p.y];
   }else if(field==='control')state.controlledPlayer=q.player;
   else if(field==='capless'){
-    q.hitBy=p;q.capless=true;q.x+=6*sizeOf(q)*Math.cos(q.angle);q.y+=6*sizeOf(q)*Math.sin(q.angle);
+    q.hitBy=p;q.capless=true;
+    const shift=(q.spec.id==='heavy'?6:-6)*sizeOf(q);
+    q.x+=shift*Math.cos(q.angle);q.y+=shift*Math.sin(q.angle);
     // The center of a shortened pen can cross the edge immediately.
     edges(q);
     if(!q.eliminated)fitAfterChange(q);
@@ -1582,20 +1585,18 @@ function strikePoint(p,pt){
     const u=clamp(x,left,right),v=clamp(y,top,bottom);
     candidates.push({u,v,d:Math.hypot(u-x,v-y)});
   }
-  box(-half+12,-r,half-16,r);
+  const heavy=p.spec.id==='heavy';
+  const capped=!heavy&&!p.capless;
+  box(-half+(heavy&&!p.capless?12:0),-r,half-(capped?0:10),r);
   if(!p.capless){
-    box(-half,1-r,16-half,r-1);
-    box(10-half,-r-2.5,44-half,1-r);
-  }else box(2-half,-2,14-half,2);
-  if(p.spec.id==='highlighter'){
-    box(half-18,-r,half-9,r);
-    box(half-9,-6,half,6);
-  }else{
-    const u=clamp(x,half-16,half);
-    const w=(half-u)*(r-1)/16;
-    box(half-16,-w,half,w);
-    const ex=x-half+1,d=Math.hypot(ex,y),k=d<=2.2?1:2.2/d;
-    candidates.push({u:half-1+ex*k,v:y*k,d:Math.max(0,d-2.2)});
+    if(heavy){
+      box(-half,-r*.31,12-half,r*.31);
+      box(17-half,-r-3.75,55-half,1-r);
+    }else box(half-(p.spec.id==='speed'?42:48),-r-3.75,half-4,1-r);
+  }
+  if(!capped){
+    const w=.55+(half-clamp(x,half-10,half))*(r-.55)/10;
+    box(half-10,-w,half,w);
   }
   const near=candidates.reduce((a,b)=>a.d<b.d?a:b);
   if(!near.d)return {x:pt.x,y:pt.y};
@@ -1827,29 +1828,64 @@ function drawDesk(){
   ctx.lineWidth=1.6;ctx.strokeStyle='#ffffff56';roundRect(ctx,4,4,872,542,13);ctx.stroke();
   ctx.restore();
 }
-function finishBarrel(p,L,W){
-  const kind=p.spec.id;
-  ctx.save();
-  if(kind==='heavy'){
-    const steel=ctx.createLinearGradient(0,-W/2,0,W/2);
-    ['#4d5665','#e9ebee','#919cab','#374452','#bbc3cc'].forEach((v,i)=>steel.addColorStop(i/4,v));
-    ctx.fillStyle=steel;ctx.fillRect(-L/2+19,-W/2,L*.44,W);
-    ctx.fillRect(L/2-22,-W/2,3,W);
-  }else if(kind==='slim'){
-    ctx.fillStyle='#0f172ac9';ctx.fillRect(L/2-48,-W/2,31,W);
-    for(let i=0;i<9;i++){ctx.fillStyle='#ffffff44';ctx.fillRect(L/2-46+i*3.4,-W/2,1,W)}
-  }else if(kind==='classic'){
-    ctx.fillStyle='#ffffff64';ctx.fillRect(-L/2+17,-W*.26,L-34,1.2);
-    ctx.fillStyle='#ffffff70';ctx.fillRect(L/2-25,-W/2,7,W);
-  }else{
-    ctx.fillStyle='#fffbe4e6';roundRect(ctx,-21,-6,43,12,2);ctx.fill();
-    ctx.fillStyle='#172334';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.fillText('MARKER',0,2.5);
-    ctx.fillStyle=p.colorDark;ctx.fillRect(L/2-18,-W/2,9,W);
-    ctx.fillStyle=p.colorAccent;ctx.beginPath();ctx.moveTo(L/2-9,-6);ctx.lineTo(L/2,-3);ctx.lineTo(L/2,6);ctx.lineTo(L/2-9,6);ctx.fill();
+// Same artwork for the desk and setup preview. Positive x is the laser end.
+function finishBarrel(p,L,W,c=ctx){
+  const h=L/2,r=W/2,heavy=p.spec.id==='heavy',fast=p.spec.id==='speed';
+  const team=[p.colorDark,p.colorAccent,p.colorPrimary,p.colorDark,p.colorPrimary];
+  const clear=['#374354a8','#ffffffec','#e6efff55','#c7d5e255','#ffffffc9','#293549bb'];
+  const smoke=['#11151f','#58616c','#343942','#191b24','#090c16','#424651'];
+  const steel=['#373e47','#ffffff','#a0abb9','#424858','#e8ebef'];
+  function bar(x,end,w,colors,curve=1,y=0){
+    const g=c.createLinearGradient(0,y-w/2,0,y+w/2);
+    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+    c.fillStyle=g;c.beginPath();c.roundRect(x,y-w/2,end-x,w,Math.min(curve,w/2,(end-x)/2));c.fill();
   }
-  ctx.restore();
+  function cone(x,tip,w,color){
+    c.fillStyle=color;c.beginPath();c.moveTo(x,-w/2);c.lineTo(tip,-.55);
+    c.lineTo(tip,.55);c.lineTo(x,w/2);c.closePath();c.fill();
+  }
+  function clip(x,end,paint){
+    c.beginPath();c.moveTo(x,-r+1);c.bezierCurveTo(x,-r-4,end-3,-r-1,end,-r-2.5);
+    c.lineCap='round';c.strokeStyle=paint;c.lineWidth=2.5;c.stroke();
+    c.strokeStyle='#ffffff88';c.lineWidth=.55;c.stroke();
+  }
+  c.save();
+  if(heavy){
+    if(!p.capless)bar(-h,-h+14,W*.62,['#b0c6d6','#fafcff','#c2d6df','#8295aa'],2);
+    const rear=-h+(p.capless?0:12);
+    bar(rear,h-10,W*.93,smoke,4);
+    bar(rear+6,rear+10,W*.98,team);
+    bar(rear+30,rear+31,W*.95,steel);
+    bar(rear+32,rear+33,W*.95,smoke);
+    if(!p.capless)clip(rear+5,rear+43,'#151720');
+    bar(h-46,h-10,W,['#151a24','#344151','#242f3b','#111723'],3);
+    c.fillStyle='#0002';
+    for(let i=0;i<12;i++)c.fillRect(h-43+i*2.6,-r+.5,.6,W-1);
+    bar(h-13,h-11,W*.93,team);
+    cone(h-11,h,W*.86,'#161d2b');cone(h-11,h-1,W*.42,'#434d5a');
+  }else{
+    const nose=h-(p.capless?0:12);
+    bar(-h,nose-8,W*.79,clear,2);
+    bar(-h+5,nose-4,2.4,['#585c68','#101422','#080c13']);
+    bar(-h+1,nose-11,W*.72,['#ffffff80','#e8effa18','#b3c9db44','#ffffff67']);
+    bar(-h,-h+(fast?19:9),W*.9,team,1.6);
+    bar(nose-22,nose-6,W*.66,steel);
+    bar(nose-10,nose-4,W*.49,team);
+    cone(nose-5,nose,W*.45,'#b0b7bf');
+    if(fast){
+      bar(-h+23,-h+45,W*.8,['#b4c0c5','#fffcf0','#eae8df','#adb8c9']);
+      c.fillStyle=p.colorDark;c.font='900 4px system-ui';c.textAlign='center';c.fillText('SPRINT',-h+33,1.45);
+      c.fillStyle='#ef562c';c.fillRect(-h+43,-r*.78,1.4,W*.78);
+    }
+    if(!p.capless){
+      const left=h-(fast?34:40);
+      bar(left,h,W,fast?team:clear,2.6);
+      bar(left,left+2,W,fast?team:steel);
+      clip(h-4,left-8,fast?p.colorDark:'#b6c5d1');
+    }
+  }
+  c.restore();
 }
-
 
       function drawObstacle(obs) {
         if (!obs) return;
@@ -2174,46 +2210,6 @@ function drawActiveFX(){
           ctx.fill();
         }
 
-        // Pen body
-        const bodyGrad = ctx.createLinearGradient(0, -W / 2, 0, W / 2);
-        bodyGrad.addColorStop(0, pen.colorAccent);
-        bodyGrad.addColorStop(0.35, pen.colorPrimary);
-        bodyGrad.addColorStop(1, pen.colorDark);
-
-        ctx.fillStyle = bodyGrad;
-        roundRect(ctx, -L / 2 + 12, -W / 2, L - 28, W, 4);
-        ctx.fill();
-
-        if (!pen.capless) {
-          ctx.fillStyle = pen.colorDark;
-          roundRect(ctx, -L / 2, -W / 2 + 1, 16, W - 2, 4);
-          ctx.fill();
-
-          ctx.fillStyle = '#e2e8f0';
-          roundRect(ctx, -L / 2 + 10, -W / 2 - 2.5, 34, 3.5, 1.5);
-          ctx.fill();
-        } else {
-          // Capless exposed inner ink tube!
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(-L / 2 + 2, -2, 12, 4);
-        }
-
-        if(pen.spec.id!=="highlighter"){
-        // Cone tip
-        ctx.fillStyle = '#e2e8f0';
-        ctx.beginPath();
-        ctx.moveTo(L / 2 - 16, -W / 2 + 1);
-        ctx.lineTo(L / 2, 0);
-        ctx.lineTo(L / 2 - 16, W / 2 - 1);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(L / 2 - 1, 0, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        }
         finishBarrel(pen,L,W);
         // Player ID tag
         ctx.rotate(-pen.angle);
@@ -2493,6 +2489,14 @@ function option(value,text){return new Option(text,value)}
 const modal=$('modal-setup'),penSelect=$('select-p1-pen'),sound=$('btn-sound');
 let draft,previous;
 for(const spec of Object.values(PEN_TYPES))penSelect.add(option(spec.id,spec.name));
+function previewPen(){
+  const spec=PEN_TYPES[draft.p1Pen],p={spec,colorPrimary:'#1644ac',colorAccent:'#7595e3',colorDark:'#102261'};
+  const c=$('pen-preview').getContext('2d');
+  c.clearRect(0,0,660,86);c.save();c.translate(330,47);c.scale(4,4);
+  finishBarrel(p,spec.length,spec.width,c);c.restore();
+  const speed=launchImpulse(p)/spec.mass*.06;
+  $('pen-note').textContent=spec.desc+' Game stats · '+speed.toFixed(2)+' m/s · '+spec.grip.toFixed(2)+'× grip';
+}
 function renderSetup(){
   for(const b of document.querySelectorAll('.human-btn'))b.setAttribute('aria-pressed',String(+b.dataset.humans===draft.humanCount));
   for(const b of document.querySelectorAll('.diff-btn'))b.setAttribute('aria-pressed',String(b.dataset.diff===draft.aiDifficulty));
@@ -2502,7 +2506,7 @@ function renderSetup(){
   $('btn-toggle-obstacle').textContent=draft.obstacle?'On • Center':'Off';
   $('btn-toggle-obstacle').setAttribute('aria-pressed',String(draft.obstacle));
   penSelect.value=draft.p1Pen;
-  $('pen-note').textContent=PEN_TYPES[draft.p1Pen].desc;
+  previewPen();
   const box=$('human-powers-container');box.replaceChildren();
   for(let i=1;i<=draft.humanCount;i++){
     const row=document.createElement('div'),label=document.createElement('label'),sel=document.createElement('select');
@@ -2545,7 +2549,7 @@ for(const b of document.querySelectorAll('.human-btn'))b.onclick=()=>{draft.huma
 for(const b of document.querySelectorAll('.diff-btn'))b.onclick=()=>{draft.aiDifficulty=b.dataset.diff;renderSetup()};
 $('btn-toggle-obstacle').onclick=()=>{draft.obstacle=!draft.obstacle;renderSetup()};
 penSelect.onchange=()=>{
-  draft.p1Pen=penSelect.value;$('pen-note').textContent=PEN_TYPES[draft.p1Pen].desc;
+  draft.p1Pen=penSelect.value;previewPen();
 };
 $('open-config').onclick=$('btn-setup').onclick=$('btn-open-setup-from-result').onclick=openSetup;
 $('btn-close-setup').onclick=()=>closeSetup();
