@@ -1,0 +1,247 @@
+#brand {
+  font-size: 32px;
+  color: var(--paper);
+}
+#brand span {
+  color: var(--bright);
+}
+#stage,
+.large {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#stage small,
+#round-badge,
+#round-badge-sm {
+  display: block;
+  color: #9cb2c4;
+  font-size: 11px;
+}
+header > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+header > div:last-child > div {
+  display: none;
+}
+header button,
+#power-dock button,
+#btn-cancel-action {
+  color: #fff;
+  border: 1px solid #476074;
+  background: #253849;
+  min-height: 42px;
+}
+header button {
+  padding: 10px;
+}
+#roster-bar {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+#roster-bar > span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 64px;
+  flex: 1;
+  cursor: pointer;
+  border: 1px solid #344756;
+  border-radius: 7px;
+  padding: 4px 7px;
+  transition:
+    background 0.3s,
+    opacity 0.3s;
+}
+#roster-bar > span[aria-current='true'] {
+  background: #344859;
+  border-color: var(--ice);
+}
+#roster-bar .out {
+  opacity: 0.43;
+}
+.who,
+.badges,
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 12px system-ui;
+  white-space: nowrap;
+}
+.who i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.mark svg {
+  width: 17px;
+  height: 17px;
+}
+#power-dock,
+#action-banner,
+#power-toast {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  color: #f9f9f5;
+  text-align: center;
+  font-size: 14px;
+}
+#power-toast,
+#action-banner {
+  background: #0b1726f7;
+  top: 5px;
+  border-radius: 9px;
+  padding: 9px 15px;
+  z-index: 3;
+  animation: appear 0.2s;
+}
+#power-toast {
+  pointer-events: none;
+  max-width: min(610px, 96%);
+}
+#action-banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 10px;
+}
+#btn-cancel-action {
+  min-height: 34px;
+}
+#power-dock {
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: min(710px, 97%);
+  pointer-events: none;
+}
+#power-dock > * {
+  pointer-events: auto;
+}
+#move-mode,
+#ability-row,
+#spell-panel {
+  flex-wrap: wrap;
+}
+#move-mode {
+  margin-bottom: 7px;
+}
+#power-dock button[aria-pressed='true'],
+#power-dock #apply-place {
+  background: #fcedd8;
+  border-color: #fcedd8;
+  color: var(--ink);
+}
+#power-dock button {
+  padding: 8px 14px;
+}
+#power-dock button:not(:disabled):hover {
+  border-color: var(--ice);
+}
+#ability-row {
+  gap: 5px;
+}
+#power-bar {
+  min-width: 0;
+}
+#power-bar-label {
+  font: 600 12px system-ui;
+  color: #fee2c7;
+}
+#power-bar-label:empty,
+#spell-panel:empty {
+  display: none;
+}
+#power-dock #active-power-btn:not(:disabled) {
+  background: #b33820;
+  border-color: #ff825f;
+}
+#active-power-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#active-power-desc {
+  font-size: 12px;
+  font-weight: 400;
+}
+#spell-panel {
+  max-height: 90px;
+  overflow: auto;
+}
+#hint-bar,
+#edit-help {
+  font-size: 13px;
+  color: #c2d3de;
+  margin-top: 7px;
+  pointer-events: none;
+}
+#edit-help.invalid {
+  color: #ffaf8d;
+}
+.edit-row {
+  margin-top: 7px;
+}
+#angle {
+  min-width: 40px;
+  max-width: 250px;
+  flex: 1;
+  accent-color: var(--bright);
+}
+#angle-value {
+  width: 64px;
+  background: #f8f5ef;
+  color: var(--ink);
+  padding: 6px;
+}
+#undo-place,
+#apply-place {
+  width: 135px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0.3;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#move-mode,
+#edit-box,
+#ability-row,
+#roster-bar > span,
+#pen-preview {
+  animation: drop 0.24s ease-out;
+}
+body:not(.lobby) #game-canvas {
+  animation: arrive 0.42s;
+}

@@ -1,0 +1,81 @@
+.deskPicker {
+  position: absolute;
+  z-index: 2;
+  top: 15px;
+  left: 15px;
+  max-width: calc(100% - 30px);
+}
+#venue {
+  width: 100%;
+  max-width: 240px;
+  color: #393755;
+  background: #fffef9f5;
+  border: none;
+  box-shadow: var(--shadow-3);
+  border-radius: 18px;
+  padding-inline: 14px;
+  font:
+    600 13px Montserrat,
+    system-ui;
+}
+#playback {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #34384efa;
+  color: #fff;
+  padding: 8px 9px 8px 21px;
+  border-radius: 22px;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: var(--shadow-3);
+}
+#stop-replay {
+  background: #f7f6ff;
+  color: #3d3859;
+}
+#prefs .film-opt {
+  display: block;
+  margin: 14px 0;
+}
+#prefs select {
+  margin-left: 8px;
+}
+#overlay-result .glass-panel > div:last-child {
+  flex-wrap: wrap;
+}
+#btn-replay {
+  background: var(--mist);
+  color: var(--violet);
+}
+@media (max-height: 520px) {
+  #venue {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .deskPicker {
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced) #game-canvas.close-in {
+    animation: contract 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+@keyframes contract {
+  from {
+    transform: scale(1.099);
+    opacity: 0.87;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

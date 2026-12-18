@@ -1,0 +1,56 @@
+import { $, canvas, container, game, lean, view } from '../runtime.js';
+import { wake } from '../game/loop.js';
+import { syncEdit } from '../game/placement.js';
+import { film } from '../game/replay.js';
+import { cancelDrag } from '../ui/input.js';
+
+function setTier(low) {
+  view.economy = low;
+  view.deskRatio = low ? 1.5 : 2;
+  view.cache = null;
+  film.load = film.fast = film.slow = 0;
+}
+function resolution(w, h) {
+  return Math.max(
+    1,
+    Math.min(
+      Math.max(window.devicePixelRatio || 1, view.economy ? 1.2 : 1.5),
+      view.economy ? 2 : 3,
+      Math.sqrt((view.economy ? 1900000 : 5600000) / Math.max(1, w * h)),
+    ),
+  );
+}
+function adapt(ms) {
+  if (view.quality !== 'auto' || ms <= 0 || ms > 150 || game.state.phase !== 'moving') return;
+  film.load = film.load ? 0.92 * film.load + 0.08 * ms : ms;
+  film.slow = film.load > 28 ? film.slow + 1 : 0;
+  film.fast = film.load < 19 ? film.fast + 1 : 0;
+  if ((!view.economy && film.slow > 22) || (view.economy && !lean && film.fast > 155)) {
+    setTier(!view.economy);
+    resizeCanvas();
+  }
+}
+function resizeCanvas() {
+  game.lastStatic = '';
+  const { width: w, height: h } = container.getBoundingClientRect();
+  const dpr = (view.pixelRatio = resolution(w, h));
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;
+  const top = h < 450 ? 44 : 56,
+    bottom = side ? 8 : Math.min(178, h * 0.36);
+  const available = w - (side ? 212 : 0);
+  const wide = Math.min((available - 20) / view.DESK_W, (h - top - bottom) / view.DESK_H);
+  const tall = Math.min((available - 20) / view.DESK_H, (h - top - bottom) / view.DESK_W);
+  view.vertical = tall > wide * 1.05;
+  view.scale = Math.max(0.001, view.vertical ? tall : wide) * (game.state.compact ? 0.91 : 1);
+  view.offsetX = (available - (view.vertical ? view.DESK_H : view.DESK_W) * view.scale) / 2;
+  view.offsetY = top + (h - top - bottom - (view.vertical ? view.DESK_W : view.DESK_H) * view.scale) / 2;
+  if (game.state.edit && document.activeElement !== $('angle-value')) syncEdit();
+  cancelDrag();
+  wake();
+}
+
+export { adapt, resizeCanvas, setTier };

@@ -1,0 +1,294 @@
+@media (max-width: 960px) {
+  #stage,
+  #brand {
+    display: none;
+  }
+  header {
+    padding: 7px 10px;
+    gap: 9px;
+  }
+  .intro {
+    padding: 25px;
+  }
+  .actions button {
+    padding: 8px 11px;
+  }
+  #active-power-desc {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  #overlay-dice,
+  #modal-setup,
+  #overlay-result {
+    padding: 9px;
+  }
+  #overlay-dice .glass-panel {
+    grid-template-columns: 1fr;
+    width: min(465px, 100%);
+  }
+  .desk-art {
+    min-height: 0;
+    height: clamp(125px, 32dvh, 320px);
+  }
+  #another-desk {
+    bottom: 12px;
+    right: 12px;
+  }
+  .intro {
+    padding: 20px;
+  }
+  .tagline {
+    font-size: 14px;
+    margin: 6px 0 18px;
+  }
+  .intro .row {
+    padding-top: 13px;
+    font-size: 11px;
+  }
+  #desk-note {
+    min-height: 0;
+  }
+  h1 {
+    font-size: 60px;
+  }
+  #modal-setup .glass-panel {
+    padding: 10px 13px 0;
+  }
+  #modal-setup select,
+  #modal-setup input[type='number'] {
+    font-size: 16px;
+  }
+  .ga-cols {
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
+  .ga-info {
+    padding: 12px;
+  }
+  .ga-info h3 {
+    font-size: 22px;
+  }
+  .ga-info .ga-tip {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+  .ga-top,
+  .ga-bottom {
+    padding: 5px 12px;
+  }
+  #ga-body {
+    padding: 13px;
+  }
+  .ga-menu {
+    max-height: 30dvh;
+  }
+  #sample {
+    max-width: min(240px, 100%);
+    margin-bottom: 6px;
+  }
+  #symbol {
+    float: right;
+    margin: 0;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 0;
+    padding: 5px 8px;
+  }
+  .large {
+    display: none;
+  }
+  header > div:last-child {
+    width: 100%;
+  }
+  header > div:last-child > div {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    font-size: 13px;
+  }
+  #roster-bar {
+    order: 2;
+    flex-basis: 100%;
+  }
+  #roster-bar:empty {
+    display: none;
+  }
+  #roster-bar > span {
+    min-width: max-content;
+    padding: 3px 6px;
+  }
+  #power-dock button {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  #hint-bar,
+  #edit-help {
+    font-size: 12px;
+  }
+  #action-banner,
+  #power-toast {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  #overlay-dice .glass-panel {
+    width: 100%;
+    max-width: 900px;
+    grid-template-columns: 40% 60%;
+  }
+  .desk-art {
+    height: auto;
+    min-height: 0;
+  }
+  .intro {
+    padding: 12px 18px;
+  }
+  h1 {
+    font-size: 44px;
+  }
+  .tagline {
+    display: none;
+  }
+  .intro .row {
+    margin-top: 9px;
+    padding-top: 7px;
+  }
+  .intro #dice-result-text {
+    margin: 6px 0;
+  }
+  #desk-note {
+    min-height: 0;
+    font-size: 12px;
+  }
+  .actions button {
+    min-height: 40px;
+  }
+  #stage,
+  #brand,
+  .large {
+    display: none;
+  }
+  header {
+    min-height: 0;
+    padding: 3px 7px;
+    flex-wrap: nowrap;
+  }
+  header > div:last-child {
+    width: auto;
+    margin-left: auto;
+  }
+  header > div:last-child > div {
+    display: block;
+    font-size: 12px;
+  }
+  #roster-bar {
+    order: 0;
+    flex-basis: auto;
+  }
+  #power-dock {
+    width: 202px;
+    max-height: 98%;
+    overflow: auto;
+    right: 7px;
+    left: auto;
+    transform: translateY(50%);
+    bottom: 50%;
+  }
+  #power-dock button {
+    font-size: 12px;
+    padding: 5px 8px;
+    min-height: 38px;
+  }
+  #angle {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .edit-row,
+  #power-bar {
+    flex-wrap: wrap;
+  }
+  #active-power-desc {
+    display: none;
+  }
+  #action-banner,
+  #power-toast {
+    left: calc(50% - 106px);
+    max-width: calc(100% - 220px);
+  }
+  #drill {
+    width: 295px;
+  }
+  .ga-menu {
+    max-height: none;
+  }
+}
+@media (max-width: 360px) {
+  .actions button,
+  #btn-roll-dice {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .intro {
+    padding: 14px;
+  }
+  .ga-menu button {
+    font-size: 12px;
+  }
+  .ga-top strong {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+body.reduced * {
+  animation: none !important;
+  transition: none !important;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes close-in {
+  from {
+    opacity: 0.6;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+body:not(.lobby) #game-canvas.close-in {
+  animation: close-in 0.44s ease-out;
+}
+#game-canvas.dragging {
+  cursor: grabbing;
+}
+body[data-phase='swapping'] #hint-bar {
+  color: #87e7d3;
+}
+#dice-face div {
+  font-size: clamp(10px, 2.6vw, 14px);
+}
+#dice-face small {
+  font-size: 10px;
+}
+@media (max-width: 360px) {
+  #power-bar-label {
+    max-width: 88px;
+  }
+  .edit-row {
+    gap: 4px;
+  }
+}

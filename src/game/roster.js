@@ -1,0 +1,73 @@
+import { config, game } from '../runtime.js';
+import { PEN_TYPES } from '../data/pens.js';
+import { PLAYER_COLORS } from '../data/players.js';
+import { visible } from '../physics/body.js';
+
+function shuffle() {
+  const ids = seats.slice();
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return ids;
+}
+function tag(id) {
+  const rank = game.state.order.indexOf(id) + 1;
+  return rank ? (id > config.humanCount ? 'CPU' : 'P') + rank : '—';
+}
+const seats = Object.keys(PLAYER_COLORS).map(Number);
+const types = Object.keys(PEN_TYPES);
+// Draw five different opponents once, keeping previews and placement consistent.
+function dealModels() {
+  const chosen = seats.map((id) =>
+    id === 1
+      ? config.p1Pen
+      : id <= config.humanCount
+        ? config.looks[id]?.model || types[(id + 12) % types.length]
+        : null,
+  );
+  const pool = types.filter((key) => !chosen.includes(key));
+  return chosen.map((id) => id || pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+}
+const penForSeat = (id) => game.state.models[id - 1];
+const survivors = () => game.state.pens.filter((p) => !p.eliminated);
+const living = () => game.state.pens.filter(visible);
+const byID = (id) => game.state.pens.find((p) => p.player === id && !p.eliminated);
+const owner = () => byID(game.state.turn);
+const active = () => byID(game.state.controlledPlayer || game.state.turn);
+function createPen(player, x, y, angle, preview = false) {
+  const color = PLAYER_COLORS[player],
+    isCPU = player > config.humanCount;
+  const key = penForSeat(player);
+  const assignedPower = preview ? null : game.state.hand[player];
+  return {
+    player,
+    isCPU,
+    spec: PEN_TYPES[key],
+    x,
+    y,
+    angle,
+    vx: 0,
+    vy: 0,
+    omega: 0,
+    eliminated: false,
+    fallProgress: 0,
+    colorPrimary: color.primary,
+    colorAccent: color.accent,
+    colorDark: color.dark,
+    freezerShotsLeft: 0,
+    thunderRounds: 0,
+    bank: [],
+    timeTurner: assignedPower === 'timeturner' ? 1 : 0,
+    shieldRounds: assignedPower === 'shield' ? 3 : 0,
+    invisibleTurns: 0,
+    sleepRounds: 0,
+    silence: 0,
+    overdrive: false,
+    capless: false,
+    used: false,
+    assignedPower,
+  };
+}
+
+export { active, byID, createPen, dealModels, living, owner, seats, shuffle, survivors, tag, types };

@@ -1,0 +1,235 @@
+import { $, canvas, config, game } from '../runtime.js';
+import { minds } from '../ai/strategy.js';
+import { PLAYER_COLORS, colorNames } from '../data/players.js';
+import { POWER_META, echoText, radial } from '../data/powers.js';
+import { wake } from '../game/loop.js';
+import { syncEdit } from '../game/placement.js';
+import { options, usePower } from '../game/powers.js';
+import { active, owner, survivors, tag } from '../game/roster.js';
+import { iconHTML, rosterChip } from './status.js';
+
+const powerButton = $('active-power-btn');
+function showToast(msg) {
+  if (
+    !game.state.toastUntil ||
+    game.state.toastUntil - game.clock < 1500 ||
+    game.state.toastUntil - game.clock > 1900
+  )
+    game.state.messages = [];
+  game.state.messages.push(msg);
+  game.state.messages = game.state.messages.slice(-2);
+  game.state.toastUntil = game.clock + 1900;
+  const toast = $('power-toast');
+  toast.textContent = game.state.messages.join(' · ');
+  toast.classList.remove('hidden');
+  layoutToast();
+  wake();
+}
+function layoutToast() {
+  $('power-toast').style.top = $('action-banner').offsetHeight + 10 + 'px';
+}
+function banner(text, cancel) {
+  $('action-banner-text').textContent = text;
+  $('btn-cancel-action').classList.toggle('hidden', !cancel);
+  $('action-banner').classList.remove('hidden');
+  canvas.classList.add('targeting');
+  layoutToast();
+}
+function hideBanner() {
+  $('action-banner').classList.add('hidden');
+  canvas.classList.remove('targeting');
+  layoutToast();
+}
+function updateBar() {
+  $('edit-box').hidden = !game.state.edit;
+  $('move-mode').hidden =
+    !!game.state.edit || game.state.phase !== 'aim' || !!game.state.controlledPlayer;
+  $('move-mode')
+    .querySelectorAll('button')
+    .forEach((b) => (b.disabled = game.state.drag.active));
+  if (game.state.edit) syncEdit();
+  const p = owner(),
+    spells = options(),
+    s = spells[0],
+    key = s?.key || p?.assignedPower,
+    m = POWER_META[key];
+  const panel = $('spell-panel');
+  panel.replaceChildren();
+  const aiming = p && !p.isCPU && game.state.phase === 'aim' && !game.state.drag.active;
+  const label = (t) => {
+    const n = document.createElement('strong');
+    n.textContent = t;
+    panel.append(n);
+  };
+  function button(title, fn) {
+    const b = document.createElement('button');
+    b.textContent = title;
+    b.onclick = fn;
+    panel.append(b);
+  }
+  const vault = aiming && !game.state.controlledPlayer && p.bank.length > 0;
+  function choices(spell) {
+    const k = spell.key,
+      meta = POWER_META[k];
+    const area = !spell.weak && ['ringstealer', 'sleeper', 'headstealer'].includes(k);
+    if (vault)
+      button(meta.name + (spell.weak ? ' · Weak' : area ? ' · Pick 1' : ''), () => usePower(spell));
+    if (area)
+      button((vault ? meta.name + ' · ' : '') + (k === 'ringstealer' ? 'Sweep all' : 'All nearby'), () =>
+        usePower(spell, true),
+      );
+  }
+  panel.classList.toggle('vault', !!vault);
+  $('ability-row').classList.toggle(
+    'dual',
+    !!(aiming && s && !s.weak && radial.includes(key) && key !== 'thunderburst' && !vault),
+  );
+  panel.classList.toggle(
+    'paired',
+    !!(aiming && !vault && s && !s.weak && ['ringstealer', 'sleeper', 'headstealer'].includes(s.key)),
+  );
+  if (vault) {
+    label('Vault  /  ' + p.bank.length);
+    spells.forEach(choices);
+  } else if (aiming && s) choices(s);
+  const info = p?.silence
+    ? 'Active powers locked. You can flick or relocate.'
+    : s?.weak
+      ? echoText[key]
+      : m?.desc;
+  powerButton.disabled = !aiming || !s || !!vault;
+  $('active-power-icon').innerHTML = key ? iconHTML(key) : '';
+  $('active-power-name').textContent =
+    game.state.controlledPlayer && !s
+      ? 'Flick only'
+      : vault
+        ? 'Stolen powers'
+        : (s?.weak ? 'Weak · ' : '') +
+          (m?.name || 'Power') +
+          (aiming && s && !s.weak && ['sleeper', 'headstealer', 'ringstealer'].includes(key)
+            ? ' · Pick one'
+            : '');
+  $('active-power-desc').textContent = vault
+    ? ' — Choose above'
+    : info && (!game.state.controlledPlayer || s)
+      ? ' — ' + info
+      : '';
+  powerButton.title = info || '';
+  $('power-bar-label').textContent = !p
+    ? ''
+    : game.state.controlledPlayer
+      ? 'Control ' +
+        tag(active()?.player || game.state.controlledPlayer) +
+        (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
+      : p.silence
+        ? 'Silenced · ' + p.silence
+        : p.overdrive
+          ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
+          : p.shieldRounds
+            ? 'Passive · ' + p.shieldRounds + ' blocks'
+            : p.timeTurner
+              ? 'Passive · ' + p.timeTurner + ' revive'
+              : game.state.round === 1
+                ? 'Locked'
+                : p.freezerShotsLeft
+                  ? 1 + p.freezerShotsLeft + ' moves'
+                  : s
+                    ? ''
+                    : 'Used';
+  $('power-bar').hidden =
+    game.state.phase !== 'aim' ||
+    vault ||
+    (!s && p?.used && !p.silence && !p.overdrive && !game.state.controlledPlayer);
+  if (game.state.controlledPlayer && !s) powerButton.hidden = true;
+  else powerButton.hidden = false;
+}
+function updateHUD() {
+  const p = active(),
+    id = p?.player;
+  const phase = game.state.phase;
+  const info = {
+    dice_roll: 'Shuffle to begin',
+    placement: 'Place ' + tag(game.state.placementPlayer),
+    swapping: 'Trading places',
+    recover: tag(game.state.turn) + ' recovering',
+    away: tag(game.state.turn) + ' off desk',
+    relocate: 'Relocate ' + tag(id),
+    returning: tag(id) + ' returns',
+    moving: 'Pens in motion',
+    match_over: 'Match complete',
+    sleep: tag(game.state.turn) + ' asleep',
+    ai_move: tag(game.state.turn) + ' relocating',
+    ai_thinking: tag(game.state.turn) + ' thinking',
+    ai_lineup: tag(game.state.turn) + ' lining up',
+    melter_escape: 'Escape the lava',
+    select_target: 'Choose a target',
+    collab_move: 'Reposition pens',
+    aim: game.state.controlledPlayer ? 'Controlling ' + tag(id) : tag(id) + ' to move',
+  };
+  for (const suffix of ['', '-sm']) {
+    $('round-badge' + suffix).textContent =
+      (suffix ? 'R' : 'Round ') + game.state.round + (game.state.round === 1 ? ' · No KOs' : '');
+    $('turn-status' + suffix).textContent = info[phase];
+  }
+  canvas.tabIndex = ['dice_roll', 'match_over'].includes(phase) ? -1 : 0;
+  const board = game.state.compact ? 'Final desk' : 'Open desk';
+  $('stage-name').textContent = board;
+  $('survivors').textContent =
+    (phase === 'placement' || phase === 'dice_roll' ? 6 : survivors().length) + ' / 6';
+  document.body.classList.toggle('compact', !!game.state.compact);
+  const bar = $('roster-bar');
+  for (const child of [...bar.children])
+    if (!game.state.pens.some((q) => q.player === +child.dataset.player)) child.remove();
+  for (const q of game.state.pens) {
+    let pill = bar.querySelector('[data-player="' + q.player + '"]');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.dataset.player = q.player;
+      bar.append(pill);
+    }
+    rosterChip(pill, q);
+    pill.classList.toggle('out', q.eliminated);
+    pill.setAttribute(
+      'aria-current',
+      String(phase !== 'placement' && phase !== 'match_over' && q.player === id),
+    );
+    if (q.player === id && phase !== 'placement') {
+      const rect = pill.getBoundingClientRect(),
+        parent = bar.getBoundingClientRect();
+      if (rect.right > parent.right || rect.left < parent.left)
+        bar.scrollLeft += rect.left - parent.left;
+    }
+  }
+  const style = minds.get(game.state.turn);
+  $('hint-bar').textContent = [
+    game.state.surface.name,
+    p?.spec.name,
+    style?.name,
+    phase === 'aim' ? 'Pull back to flick' : null,
+  ]
+    .filter(Boolean)
+    .join('   ·   ');
+  $('hint-bar').title = game.state.surface.note;
+  $('power-dock').classList.toggle('placing', !!game.state.edit);
+  $('power-dock').classList.toggle('hidden', ['dice_roll', 'match_over'].includes(phase));
+  updateBar();
+}
+function humanSlots() {
+  if (config.humanCount === 1) return 'You are ' + tag(1) + ' (blue)';
+  return 'Follow your pen color';
+}
+function displayOrder(ids) {
+  const row = $('dice-face');
+  row.replaceChildren();
+  ids.forEach((id, i) => {
+    const cell = document.createElement('div');
+    cell.style.setProperty('--ink', PLAYER_COLORS[id].accent);
+    cell.textContent = tag(id);
+    const small = document.createElement('small');
+    small.textContent = colorNames[id];
+    cell.append(small);
+    row.append(cell);
+  });
+}
+
+export { banner, displayOrder, hideBanner, humanSlots, powerButton, showToast, updateBar, updateHUD };
