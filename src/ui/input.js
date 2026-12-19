@@ -12,8 +12,8 @@ import { banner, showToast, updateBar } from './hud.js';
 
 function toDesk(e) {
   const b = canvas.getBoundingClientRect();
-  const x = (e.clientX - b.left - view.offsetX - view.camera.x) / view.scale,
-    y = (e.clientY - b.top - view.offsetY - view.camera.y) / view.scale;
+  const x = (e.clientX - b.left - view.offsetX) / view.scale,
+    y = (e.clientY - b.top - view.offsetY) / view.scale;
   return view.vertical ? { x: y, y: view.DESK_H - x } : { x, y };
 }
 function selectable(p) {
@@ -116,6 +116,7 @@ function begin(pt, id) {
     id,
     pen: p,
     start: pt,
+    gain: view.sensitivity,
     origin: { x: p.x, y: p.y },
     grabWorldX: cp.x,
     grabWorldY: cp.y,
@@ -137,8 +138,8 @@ function dragTo(pt, id) {
   if (d.id !== id) return;
   const dx = pt.x - d.start.x,
     dy = pt.y - d.start.y;
-  d.currX = d.grabWorldX + dx;
-  d.currY = d.grabWorldY + dy;
+  d.currX = d.grabWorldX + dx * d.gain;
+  d.currY = d.grabWorldY + dy * d.gain;
   d.point = { x: d.origin.x + dx, y: d.origin.y + dy };
   if (!d.aim) d.valid = legal({ ...d.pen, ...d.point });
   wake();
@@ -157,6 +158,7 @@ function finishDrag() {
   const d = game.state.drag;
   if (!d.active) return;
   cancelDrag();
+  if (d.aim && d.id !== 'keys' && dist(d.origin, d.point) * view.scale < 3) return;
   if (d.aim)
     return shoot(
       d.pen,
@@ -171,16 +173,16 @@ function finishDrag() {
   clack(4);
   if (game.state.phase === 'collab_move') {
     const s = game.state.pendingPower;
+    (game.state.proposals ??= []).push({ id: d.pen.player, x: d.pen.x, y: d.pen.y });
     if (d.pen !== owner() && d.pen.shieldRounds) Object.assign(d.pen, d.origin);
     game.state.collabMovedIds.push(d.pen.player);
     if (game.state.collabMovedIds.length === (s.weak ? 1 : 2)) {
-      const qs = game.state.collabMovedIds.map(byID);
+      const moves = game.state.proposals;
+      for (const { q, x, y } of game.state.snapshot) Object.assign(q, { x, y });
+      game.state.proposals = [];
       game.state.snapshot = null;
       game.state.collabMovedIds = [];
-      resolveCast(
-        s,
-        qs.filter((q) => q !== owner()),
-      );
+      resolveCast(s, [], moves);
     } else banner('Move one more pen', true);
   }
 }

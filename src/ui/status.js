@@ -3,10 +3,10 @@ import { minds } from '../ai/strategy.js';
 import { traits } from '../data/pens.js';
 import { POWER_META } from '../data/powers.js';
 import { tag } from '../game/roster.js';
-import { lengthOf, visible } from '../physics/body.js';
+import { massOf, lengthOf, visible } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
 import { roundRect } from '../render/scene.js';
-import { showToast } from './hud.js';
+const labelWidths = new Map();
 
 const glyphs = {
   balance: ['#ffdf92', 'M2 18H22M12 5L6 16H18Z'],
@@ -98,7 +98,8 @@ function paintLabels() {
   for (const { p, x, y, dx, dy } of points) {
     const a = conditions(p),
       label = tag(p.player);
-    const width = view.ctx.measureText(label).width + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
+    if (!labelWidths.has(label)) labelWidths.set(label, view.ctx.measureText(label).width);
+    const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
     const bias = Math.abs(dy) > Math.abs(dx) ? -1 : 1;
     let best;
     for (const gap of [17, 39, 61, 83]) {
@@ -158,7 +159,7 @@ function paintLabels() {
     view.ctx.fillStyle = '#fff';
     view.ctx.textAlign = 'left';
     view.ctx.fillText(label, 13, 0.5);
-    let cursor = 16 + view.ctx.measureText(label).width;
+    let cursor = 16 + labelWidths.get(label);
     for (const { key, n } of a) {
       symbol(key, cursor + 7, 0, 14);
       cursor += 16;
@@ -196,7 +197,7 @@ function rosterChip(el, p) {
     p.spec.name,
     meta.name + (p.used ? ' (used)' : ''),
     p.eliminated ? 'Out' : '',
-    p.bank.map((s) => POWER_META[s.key].name).join(', '),
+
     ...e.map((v) => v.label + ' ' + v.n),
   ]
     .filter(Boolean)
@@ -206,9 +207,76 @@ function rosterChip(el, p) {
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
   el.onclick = () => {
-    game.state.toastUntil = 0;
-    showToast(el.title);
-    game.state.toastUntil = game.clock + 6500;
+    const dialog = document.getElementById('inspect');
+    if (dialog.open) return;
+    const state = game.state;
+    const refresh = () => {
+      if (game.state !== state || state.phase === 'match_over') {
+        dialog.close();
+        return;
+      }
+      const rows = document.getElementById('readout');
+      document.getElementById('inspect-title').textContent = tag(p.player) + ' · ' + p.spec.name;
+      const details = [
+        [
+          style?.name || 'Human',
+          massOf(p).toFixed(1) +
+            ' g · ' +
+            lengthOf(p) +
+            ' × ' +
+            p.spec.width +
+            ' mm · ' +
+            (p.capless ? 'Uncapped' : 'Intact'),
+        ],
+        traits[p.spec.id],
+        [
+          meta.name +
+            (p.used
+              ? ' · Spent'
+              : state.round === 1 && !['shield', 'timeturner'].includes(p.assignedPower)
+                ? ' · Locked'
+                : ''),
+          meta.desc,
+        ],
+        [
+          'Current effects',
+          conditions(p)
+            .map(
+              ({ key, label, n }) =>
+                label +
+                (n ? ' · ' + n : '') +
+                (['sleeper', 'silencer', 'invisible'].includes(key)
+                  ? ' turns'
+                  : key === 'melter'
+                    ? ' · ' + Math.max(0, (state.melter.end - game.clock) / 1000).toFixed(1) + ' s'
+                    : key === 'timeturner' && !n
+                      ? ' · next turn'
+                      : key === 'telesoul' || key === 'collaboration' || key === 'freezer'
+                        ? ' · this turn'
+                        : ''),
+            )
+            .join('  /  ') || (p.eliminated ? 'Eliminated' : 'None'),
+        ],
+      ];
+      const hash = JSON.stringify(details);
+      if (rows.dataset.state === hash) return;
+      rows.dataset.state = hash;
+      rows.replaceChildren(
+        ...details.map(([title, desc]) => {
+          const section = document.createElement('section'),
+            b = document.createElement('strong'),
+            body = document.createElement('p');
+          b.textContent = title;
+          body.textContent = desc;
+          section.append(b, body);
+          return section;
+        }),
+      );
+    };
+    dialog.showModal();
+    const timer = setInterval(refresh, 150);
+    dialog.onclose = () => clearInterval(timer);
+    refresh();
   };
   el.onkeydown = (ev) => {
     if (['Enter', ' '].includes(ev.key)) {

@@ -42,14 +42,15 @@ function hideBanner() {
 }
 function updateBar() {
   $('edit-box').hidden = !game.state.edit;
-  $('move-mode').hidden =
-    !!game.state.edit || game.state.phase !== 'aim' || !!game.state.controlledPlayer;
+  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim';
+  $('move-pen').hidden = !!game.state.controlledPlayer;
+  $('gain').disabled = game.state.drag.active;
   $('move-mode')
     .querySelectorAll('button')
     .forEach((b) => (b.disabled = game.state.drag.active));
   if (game.state.edit) syncEdit();
   const p = owner(),
-    spells = options(),
+    spells = p?.isCPU ? [] : options(),
     s = spells[0],
     key = s?.key || p?.assignedPower,
     m = POWER_META[key];

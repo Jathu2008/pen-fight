@@ -5,6 +5,7 @@ import { createPen, seats } from '../game/roster.js';
 import { prepareDesk } from '../render/desk.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 
+let paper, paperKey;
 function showDeskInfo() {
   document.body.classList.add('lobby');
   $('learn').disabled = false;
@@ -49,21 +50,43 @@ function showDeskInfo() {
       : config.humanCount + ' human pens · ' + (seats.length - config.humanCount) + ' CPUs';
   $('btn-roll-dice').textContent = 'Play match   →';
   const preview = $('desk-sample').getContext('2d');
-  prepareDesk();
-  preview.setTransform(1.5, 0, 0, 1.5, 0, 0);
-  preview.imageSmoothingQuality = 'high';
-  preview.drawImage(
-    view.cache,
-    view.deskRatio * 205,
-    view.deskRatio * 12,
-    view.deskRatio * 755,
-    view.deskRatio * 724,
-    0,
-    0,
-    960,
-    920,
-  );
-  const c = preview;
+  if (!view.economy) prepareDesk();
+  const ratio = view.economy ? 0.75 : 1.5;
+  if (preview.canvas.width !== 960 * ratio) {
+    preview.canvas.width = 960 * ratio;
+    preview.canvas.height = 920 * ratio;
+  }
+  preview.setTransform(ratio, 0, 0, ratio, 0, 0);
+  preview.imageSmoothingQuality = view.economy ? 'low' : 'high';
+  if (view.economy) {
+    const g = preview.createLinearGradient(0, 0, 800, 880);
+    g.addColorStop(0, s.light);
+    g.addColorStop(1, s.base);
+    preview.fillStyle = g;
+    preview.fillRect(0, 0, 960, 920);
+  } else
+    preview.drawImage(
+      view.cache,
+      view.deskRatio * 205,
+      view.deskRatio * 12,
+      view.deskRatio * 755,
+      view.deskRatio * 724,
+      0,
+      0,
+      960,
+      920,
+    );
+  const key = config.p1Pen + '-' + ratio;
+  if (paperKey === key) {
+    preview.drawImage(paper, 0, 0, 960, 920);
+    return;
+  }
+  paperKey = key;
+  paper = document.createElement('canvas');
+  paper.width = 960 * ratio;
+  paper.height = 920 * ratio;
+  const c = paper.getContext('2d');
+  c.scale(ratio, ratio);
   c.save();
   c.save();
   c.translate(-102, 207);
@@ -71,7 +94,7 @@ function showDeskInfo() {
   c.shadowColor = '#34293832';
   c.shadowOffsetY = 12;
   c.shadowOffsetX = 3;
-  c.shadowBlur = 18;
+  c.shadowBlur = view.economy ? 0 : 18;
   c.fillStyle = '#e6e4de';
   c.fillRect(0, 12, 727, 995);
   c.shadowBlur = 0;
@@ -165,6 +188,7 @@ function showDeskInfo() {
   hero(3, 'heavy', 791, 537, -1.18, 4.85);
   hero(1, config.p1Pen, 356, 551, -0.7, 5.1);
   c.restore();
+  preview.drawImage(paper, 0, 0, 960, 920);
 }
 
 export { showDeskInfo };

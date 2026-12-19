@@ -1,3 +1,7 @@
+import { support } from '../physics/support.js';
+import { definitions as D } from '../abilities/definitions.js';
+import { nextRandom } from './random.js';
+import { remember } from '../ai/memory.js';
 import { $, canvas, center, game, pick, view } from '../runtime.js';
 import { dealPowers, minds, resetMinds } from '../ai/strategy.js';
 import { sfx } from '../audio.js';
@@ -9,8 +13,9 @@ import { captureFrame, endPlayback, film, resetFilm, showResult } from './replay
 import { active, byID, dealModels, owner, seats, shuffle, survivors, tag } from './roster.js';
 import { edgeSpace, visible } from '../physics/body.js';
 import { clack } from '../physics/collisions.js';
-import { clamp, contact, getPenEndpoints, inside } from '../physics/geometry.js';
+import { contact } from '../physics/geometry.js';
 import { makeSurface } from '../physics/terrain.js';
+import { prepareDesk } from '../render/desk.js';
 import { spawnSparks } from '../render/effects.js';
 import { resizeCanvas } from '../render/viewport.js';
 import { displayOrder, hideBanner, humanSlots, showToast, updateHUD } from '../ui/hud.js';
@@ -42,6 +47,9 @@ function startNewMatch(keepPreview = false) {
   game.keyboard = null;
   game.hover = false;
   game.state = {
+    randomState: Math.floor(Math.random() * 4294967296),
+    bounds: { ...OPEN },
+    revision: 0,
     hand: dealPowers(),
     picks: [],
     limit: 1,
@@ -58,7 +66,7 @@ function startNewMatch(keepPreview = false) {
     particles: [],
     fxBolts: [],
     casts: [],
-    shake: 0,
+
     lastClackTime: -100,
     placementQueue: [],
     placementPlayer: null,
@@ -98,6 +106,7 @@ function startNewMatch(keepPreview = false) {
 function phase(name, delay = null) {
   cancelDrag();
   game.keyboard = null;
+  game.state.revision++;
   game.state.phase = name;
   document.body.dataset.phase = name;
   game.state.due = delay === null ? null : game.clock + delay;
@@ -121,8 +130,8 @@ function kill(p, cause, source = p.hitBy) {
   }
   if (p.timeTurner) {
     p.hitBy = null;
-    p.timeTurner--;
-    if (!p.timeTurner && p.assignedPower === 'timeturner') p.used = true;
+    D.timeturner.apply({ p });
+    remember('cast', p.player, [], 'timeturner');
     respawn(p);
     const edgeReturn = findSpot(p, p, (v) => edgeSpace(v) < 105);
     if (edgeReturn) Object.assign(p, edgeReturn);
@@ -138,9 +147,10 @@ function kill(p, cause, source = p.hitBy) {
     game.state.finisher = source;
     source.knockouts = (source.knockouts || 0) + 1;
   }
+  remember('out', source?.player, [p.player], cause);
   p.eliminated = true;
   p.fallProgress = view.reduced ? 1 : 0;
-  p.fallSpin = clamp(p.omega, -0.23, 0.23) + (p.x > view.DESK_W / 2 ? 1 : -1) * 0.045;
+  p.fall = { vx: p.vx, vy: p.vy, spin: p.omega, rate: p.tip?.rate || 0, pitch: p.tip?.pitch || 0 };
   if (cause === 'thunder') sfx.playThunder();
   else sfx.playFall();
   spawnSparks(p.x, p.y, 16, '#d57e87');
@@ -170,22 +180,18 @@ function finalDesk(left) {
     dot.x *= ratio;
     dot.y *= ratio;
   }
+  game.state.bounds = { ...FINAL };
   setDesk(FINAL);
   game.state.compact = true;
   film.frames = [];
-  film.focus = null;
+
   const placed = [];
   for (const p of left.filter(visible)) {
     const x = p.x * ratio,
       y = p.y * ratio;
-    const okay = () => inside(p) && placed.every((q) => !contact(p, q, 1));
-    const ends = getPenEndpoints(p),
-      w = Math.abs(ends.dx) + ends.r,
-      h = Math.abs(ends.dy) + ends.r;
-    const ox = ends.x - p.x,
-      oy = ends.y - p.y;
-    p.x = clamp(x + ox, w, view.DESK_W - w) - ox;
-    p.y = clamp(y + oy, h, view.DESK_H - h) - oy;
+    const okay = () => support(p).stable && placed.every((q) => !contact(p, q, 1));
+    p.x = x;
+    p.y = y;
     if (!okay()) {
       search: for (let radius = 4; radius <= 1000; radius += 4)
         for (let i = 0; i < 48; i++) {
@@ -200,8 +206,6 @@ function finalDesk(left) {
   game.state.contacts.clear();
   resizeCanvas();
   showToast('Final desk • ' + left.length + ' pens left');
-  canvas.classList.remove('close-in');
-  if (!view.reduced) canvas.classList.add('close-in');
 }
 function result() {
   const left = survivors();
@@ -229,6 +233,7 @@ function result() {
 }
 function beginTurn() {
   resetCredit();
+  game.state.skipEcho = false;
   game.state.aiUsed = false;
   const p = owner();
   if (p?.thunderRounds) p.thunderRounds--;
@@ -264,7 +269,7 @@ function ready() {
   if (!owner() || !active()) return finishTurn();
   if (owner().isCPU) {
     const m = minds.get(owner().player);
-    phase('ai_thinking', 1250 + 590 * m.safety + Math.random() * 500);
+    phase('ai_thinking', 1250 + 590 * m.safety + nextRandom(game.state) * 500);
   } else phase('aim');
 }
 function finishTurn() {
@@ -305,6 +310,13 @@ function finishTurn() {
 function roll() {
   if (game.paused || game.state.phase !== 'dice_roll' || game.state.dice) return;
   sfx.init();
+  const state = game.state;
+  // Prepare static art while the order is shuffled, before the first playable frame.
+  const warm = () => {
+    if (game.state === state && state.phase === 'dice_roll' && !view.cache) prepareDesk();
+  };
+  if (globalThis.requestIdleCallback) requestIdleCallback(warm, { timeout: 500 });
+  else setTimeout(warm, 80);
   $('venue').disabled = true;
   $('learn').disabled = true;
   $('another-desk').disabled = true;

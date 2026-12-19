@@ -1,0 +1,26 @@
+"""Build offline edition and portable source. Requires esbuild in PATH."""
+from pathlib import Path
+from subprocess import check_output
+from zipfile import ZipFile, ZIP_DEFLATED
+import base64,json,re,os
+os.chdir(Path(__file__).resolve().parent)
+release=Path('release')
+release.mkdir(exist_ok=True)
+def bundle(file):
+    return check_output(['esbuild',file,'--bundle','--target=es2022','--minify'],text=True)
+html=Path('index.html').read_text()
+html=re.sub(r'<link rel="preload".*?>','',html)
+html=re.sub(r'<link rel="stylesheet" href="(.*?)">',lambda m:'<style>'+Path(m[1]).read_text()+'</style>',html)
+html=html.replace('../assets/montserrat.woff2','data:font/woff2;base64,'+base64.b64encode(Path('assets/montserrat.woff2').read_bytes()).decode())
+worker=json.dumps(bundle('src/ai/worker.js'))
+main=bundle('src/main.js')
+script=f'globalThis.PFWorker=URL.createObjectURL(new Blob([{worker}],{{type:"text/javascript"}}));\n{main}'
+html=html.replace('<script type="module" src="./src/main.js"></script>','<script>'+script.replace('</script','<\\/script')+'</script>')
+(release/'Pen-Fight-Tactics.html').write_text(html)
+with ZipFile(release/'Pen-Fight-Tactics.zip','w',ZIP_DEFLATED) as z:
+    for f in ('README.md','index.html','build.py'):
+        z.write(f)
+    for d in ('assets','src','styles','tests'):
+        for f in sorted(Path(d).rglob('*')):
+            if f.is_file() and '__pycache__' not in f.parts:
+                z.write(f)

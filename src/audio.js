@@ -85,17 +85,17 @@ class SoundFX {
     osc.start(t);
     osc.stop(t + 0.36);
   }
-  playPower() {
+  playPower(hz = 440) {
     if (this.muted) return;
     this.init();
     if (!this.ctx || this.ctx.state !== 'running') return;
-    [440, 554.37, 659.25].forEach((freq, i) => {
+    [hz, hz * 1.25].forEach((freq, i) => {
       const t = this.ctx.currentTime + i * 0.055;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.setValueAtTime(0.075, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
       osc.connect(gain);
       gain.connect(this.output);

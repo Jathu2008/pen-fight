@@ -1,4 +1,4 @@
-import { center, game, view } from '../runtime.js';
+import { canvas, center, game, view } from '../runtime.js';
 import { OPEN } from '../data/desks.js';
 import { randomStream } from '../physics/terrain.js';
 import { roundRect } from './scene.js';
@@ -26,7 +26,7 @@ function drawDesk() {
   };
   view.ctx.save();
   view.ctx.shadowColor = '#2425384d';
-  view.ctx.shadowBlur = 11 * view.deskRatio;
+  view.ctx.shadowBlur = (view.economy ? 0 : 11) * view.deskRatio;
   view.ctx.shadowOffsetY = 5 * view.deskRatio;
   view.ctx.fillStyle = '#504955b8';
   roundRect(view.ctx, 2, 5, view.DESK_W, view.DESK_H, 16);
@@ -41,8 +41,8 @@ function drawDesk() {
   view.ctx.fillStyle = bg;
   view.ctx.fillRect(0, 0, view.DESK_W, view.DESK_H);
   if (wood) {
-    for (let i = 0; i < 54; i++) {
-      const y = ((i + 0.4 * r()) * view.DESK_H) / 54,
+    for (let i = 0; i < (view.economy ? 16 : 54); i++) {
+      const y = ((i + 0.4 * r()) * view.DESK_H) / (view.economy ? 16 : 54),
         x = r() * view.DESK_W,
         sway = 8 + r() * 26;
       const swatch = view.ctx.createLinearGradient(0, y, view.DESK_W, y);
@@ -96,80 +96,6 @@ function drawDesk() {
     glaze.addColorStop(1, '#7381ab18');
     view.ctx.fillStyle = glaze;
     view.ctx.fillRect(0, 0, view.DESK_W, view.DESK_H);
-  }
-  for (const f of s.features) {
-    view.ctx.save();
-    view.ctx.translate(f.x, f.y);
-    view.ctx.rotate(f.angle);
-    const w = f.rx,
-      h = f.ry;
-    if (f.style === 'cut') oval(0, 0, w, h, '#45200824');
-    if (f.style === 'bead') {
-      view.ctx.save();
-      view.ctx.scale(w, h);
-      const g = view.ctx.createRadialGradient(0.35, 0.45, 0.01, 0.1, 0.13, 1.2);
-      for (const [t, c] of [
-        [0, '#edffffcb'],
-        [0.5, '#88c3dc6b'],
-        [0.82, '#45729066'],
-        [1, '#1e35497a'],
-      ])
-        g.addColorStop(t, c);
-      oval(0.06, 0.13, 1, 1, '#26475d49');
-      oval(0, 0, 1, 1, g);
-      oval(-0.32, -0.41, 0.24, 0.13, '#ffffffd9');
-      oval(0.82, -0.95, 0.18, 0.17, '#e6f7ffbd');
-      view.ctx.restore();
-    } else if (f.style === 'seam') {
-      for (const [dy, ink, weight] of [
-        [0, '#38180770', 6],
-        [-1, '#261405c4', 2],
-        [3, '#ffe6bb75', 1.5],
-      ])
-        line(-OPEN.w, dy, OPEN.w, dy, ink, weight);
-    } else if (f.style === 'ring') {
-      oval(0, 0, w, h, '#8238113b');
-      for (let i = 0; i < 6; i++) {
-        view.ctx.beginPath();
-        view.ctx.arc(r(), r(), w * (0.84 + r() * 0.1), i * 1.1, i * 1.1 + 3);
-        view.ctx.strokeStyle = '#70301775';
-        view.ctx.lineWidth = 0.7 + 2 * r();
-        view.ctx.stroke();
-      }
-      for (let i = 0; i < 9; i++) oval((r() - 0.5) * w * 1.8, r() * h, r() * 2, r() * 2, '#6e301642');
-    } else if (f.style === 'knot' || f.style === 'chip') {
-      oval(1, 2, w * 0.93, h * 0.86, '#5a301544');
-      if (f.style === 'knot') {
-        for (let i = 1; i <= 6; i++) {
-          view.ctx.beginPath();
-          view.ctx.ellipse(i * 0.5, 0, (w * i) / 7, (h * i) / 7, 0, 0, Math.PI * 2);
-          view.ctx.strokeStyle = '#4c210c60';
-          view.ctx.lineWidth = 1;
-          view.ctx.stroke();
-        }
-        oval(-1, 0, w * 0.25, h * 0.39, '#3d2114bb');
-      } else {
-        for (let i = 0; i < 32; i++) {
-          const y = (r() * 2 - 1) * h * 0.85,
-            x = Math.sqrt(1 - (y * y) / (h * h)) * w;
-          line(-x * r(), y, x * r(), y + r(), i % 3 ? '#ffdc9380' : '#53280e80', 0.75 + r() * 1.5);
-        }
-      }
-      line(-w * 0.8, -h * 0.35, w * 0.4, -h * 0.5, '#ffebba9c', 1.3);
-      line(-w * 0.3, h * 0.38, w, h * 0.3, '#48210dbb', 1.5);
-    } else if (f.style === 'cut') {
-      line(-w, 0, w, 0, '#140e0970', 1.7);
-      line(-w, 1.35, w, 1.35, '#fff5da83', 1);
-    } else {
-      view.ctx.scale(w, h);
-      const g = view.ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, '#fff6df85');
-      g.addColorStop(1, '#fff6df00');
-      oval(0, 0, 1, 1, g);
-      for (let i = 0; i < 26; i++)
-        line(-r() * 0.85, r() - 0.5, r() * 0.86, r() - 0.5, '#fffcf01a', 0.018);
-    }
-    view.ctx.restore();
   }
   if (kind === 'exam' || kind === 'worn') {
     view.ctx.save();
@@ -247,7 +173,7 @@ function drawDesk() {
     for (let i = 0; i < 5; i++)
       for (let j = 0; j < 3; j++) view.ctx.fillRect(38 + i * 202, 30 + j * 226, lab ? 27 : 189, 210);
     if (rain)
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < (view.economy ? 30 : 90); i++) {
         const x = r() * view.DESK_W,
           y = r() * view.DESK_H;
         line(x, y, x, y + 8 + r() * 28, '#f1faff36', 0.7 + r());
@@ -256,19 +182,21 @@ function drawDesk() {
   view.ctx.restore();
 
   // Vignette and edge bevel.
-  const light = view.ctx.createRadialGradient(
-    center.x - 40,
-    center.y - 30,
-    80,
-    center.x,
-    center.y,
-    view.DESK_W * 0.62,
-  );
-  light.addColorStop(0, '#fffcdf06');
-  light.addColorStop(0.8, '#241c0f0c');
-  light.addColorStop(1, '#352b461a');
-  view.ctx.fillStyle = light;
-  view.ctx.fillRect(0, 0, view.DESK_W, view.DESK_H);
+  if (!view.economy) {
+    const light = view.ctx.createRadialGradient(
+      center.x - 40,
+      center.y - 30,
+      80,
+      center.x,
+      center.y,
+      view.DESK_W * 0.62,
+    );
+    light.addColorStop(0, '#fffcdf06');
+    light.addColorStop(0.8, '#241c0f0c');
+    light.addColorStop(1, '#352b461a');
+    view.ctx.fillStyle = light;
+    view.ctx.fillRect(0, 0, view.DESK_W, view.DESK_H);
+  }
   view.ctx.lineWidth = 5;
   view.ctx.strokeStyle = '#46384833';
   roundRect(view.ctx, 1, 1, view.DESK_W - 2, view.DESK_H - 2, 15);
@@ -280,8 +208,35 @@ function drawDesk() {
   view.ctx.restore();
 }
 function prepareDesk() {
-  const first = game.state.round === 1;
+  const { kind, base, light } = game.state.surface;
+  const first = kind + ':' + view.economy;
   if (!view.cache || first !== view.cacheRound) {
+    if (view.economy) {
+      // Render static materials directly at display resolution on small devices.
+      const layer = document.createElement('div');
+      const texture =
+        {
+          mat: 'repeating-linear-gradient(90deg,#ffffff24 0 1px,transparent 1px 17px),repeating-linear-gradient(0deg,#ffffff24 0 1px,transparent 1px 17px)',
+          rain: 'repeating-linear-gradient(120deg,#ffffff12 0 1px,transparent 1px 24px)',
+          glass: 'linear-gradient(145deg,transparent 24%,#ffffff50 25% 32%,transparent 33%)',
+          night: 'radial-gradient(ellipse at 29% 22%,#ffeab8b0,transparent 58%)',
+          lab: 'linear-gradient(112deg,transparent 33%,#ffffff42 34% 40%,transparent 41%)',
+          formica: 'linear-gradient(45deg,#28333a23,transparent 60%)',
+        }[kind] || 'repeating-linear-gradient(1deg,#7a432414 0 1px,transparent 1px 21px)';
+      const face = document.createElement('div');
+      face.style.cssText =
+        'position:absolute;border-radius:6px;box-shadow:inset 0 0 0 2px #30253930,0 3px 5px #1b22322b;background:' +
+        texture +
+        ',linear-gradient(145deg,' +
+        light +
+        ',' +
+        base +
+        ')';
+      layer.append(face);
+      view.cache = layer;
+      view.cacheRound = first;
+      return;
+    }
     const layer = document.createElement('canvas');
     layer.width = (view.DESK_W + 20) * view.deskRatio;
     layer.height = (view.DESK_H + 20) * view.deskRatio;
@@ -297,7 +252,31 @@ function prepareDesk() {
 }
 function paintDesk() {
   prepareDesk();
-  view.ctx.drawImage(view.cache, -4, -4, view.DESK_W + 20, view.DESK_H + 20);
+  // Keep the static material on its own layer. Only redraw moving objects.
+  const layer = view.cache;
+  if (!layer.isConnected) {
+    document.getElementById('material')?.remove();
+    layer.id = 'material';
+    layer.setAttribute('aria-hidden', 'true');
+    canvas.before(layer);
+  }
+  const { vertical, offsetX, offsetY, scale, DESK_W: w, DESK_H: h } = view;
+  const key = [vertical, offsetX, offsetY, scale, w, h].join('/');
+  if (layer.positionKey === key) return;
+  layer.positionKey = key;
+  if (layer.firstChild)
+    layer.firstChild.style.inset =
+      4 * scale + 'px ' + 16 * scale + 'px ' + 16 * scale + 'px ' + 4 * scale + 'px';
+  layer.style.width = (w + 20) * scale + 'px';
+  layer.style.height = (h + 20) * scale + 'px';
+  layer.style.transform =
+    'translate(' +
+    (offsetX + (vertical ? h + 4 : -4) * scale) +
+    'px,' +
+    (offsetY - 4 * scale) +
+    'px) rotate(' +
+    (vertical ? 90 : 0) +
+    'deg)';
 }
 
 export { paintDesk, prepareDesk };

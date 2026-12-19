@@ -6,7 +6,7 @@ import { cancelDrag } from '../ui/input.js';
 
 function setTier(low) {
   view.economy = low;
-  view.deskRatio = low ? 1.5 : 2;
+  view.deskRatio = low ? 1 : 2;
   view.cache = null;
   film.load = film.fast = film.slow = 0;
 }
@@ -34,8 +34,10 @@ function resizeCanvas() {
   game.lastStatic = '';
   const { width: w, height: h } = container.getBoundingClientRect();
   const dpr = (view.pixelRatio = resolution(w, h));
-  canvas.width = Math.max(1, Math.round(w * dpr));
-  canvas.height = Math.max(1, Math.round(h * dpr));
+  const pw = Math.max(1, Math.round(w * dpr)),
+    ph = Math.max(1, Math.round(h * dpr));
+  if (canvas.width !== pw) canvas.width = pw;
+  if (canvas.height !== ph) canvas.height = ph;
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
   const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;

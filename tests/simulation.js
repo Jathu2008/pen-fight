@@ -10,6 +10,7 @@ export async function simulate(rounds = 1) {
   const { sfx } = await import('../src/audio.js');
   const results = [];
   const random = Math.random;
+  globalThis.PF_SYNC = true;
   try {
     config.humanCount = 0;
     sfx.muted = true;
@@ -49,6 +50,7 @@ export async function simulate(rounds = 1) {
       ]);
     }
   } finally {
+    delete globalThis.PF_SYNC;
     Math.random = random;
     freeze();
   }

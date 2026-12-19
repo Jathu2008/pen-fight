@@ -312,17 +312,16 @@ function finishBarrel(p, L, W, c = view.ctx) {
     }
   }
   c.restore();
-  coat(c, p, L, W);
+  if (!p.cacheBase) coat(c, p, L, W);
 }
 
 function drawPen(pen) {
   const L = pen.spec.length - (pen.capless ? pen.spec.loss : 0);
   const W = pen.spec.width;
   const baseScale = sizeOf(pen);
-  const fallScale = pen.eliminated
-    ? Math.max(0.2, (1 - pen.fallProgress * 0.75) * baseScale)
-    : baseScale;
-  let alpha = pen.eliminated ? Math.max(0, 1 - pen.fallProgress) : 1;
+  const u = pen.eliminated ? pen.fallProgress : 0,
+    t = u * 32;
+  const alpha = 1 - u * u * (3 - 2 * u);
   if (pen.eliminated && pen.fallProgress >= 1) return;
 
   const activeControlId = game.state.controlledPlayer || game.state.turn;
@@ -330,16 +329,24 @@ function drawPen(pen) {
   if (pen.invisibleTurns) return;
   view.ctx.save();
   view.ctx.globalAlpha *= alpha;
-  view.ctx.translate(pen.x, pen.y);
-  if (pen.eliminated) {
-    const drop = pen.fallProgress ** 2 * 54;
-    view.ctx.translate(view.vertical ? drop : 0, view.vertical ? 0 : drop);
-  }
-  view.ctx.rotate(pen.angle);
-  view.ctx.scale(
-    fallScale,
-    fallScale * (pen.eliminated ? Math.max(0.08, Math.cos(pen.fallProgress * 1.56)) : 1),
+  const drop = 0.5 * (9810 / 3600) * t * t * 0.23;
+  const fall = pen.fall;
+  const spin = (fall?.spin || 0) * t;
+  view.ctx.translate(
+    pen.x + (fall?.vx || 0) * t + (view.vertical ? drop : 0),
+    pen.y + (fall?.vy || 0) * t + (view.vertical ? 0 : drop),
   );
+  if (pen.tip) {
+    const { x, y, nx, ny, pitch, rate } = pen.tip;
+    const axis = Math.atan2(ny, nx);
+    view.ctx.translate(x - pen.x, y - pen.y);
+    view.ctx.rotate(axis);
+    view.ctx.scale(Math.max(0.055, Math.cos(Math.min(Math.PI / 2, pitch + rate * t))), 1);
+    view.ctx.rotate(-axis);
+    view.ctx.translate(pen.x - x, pen.y - y);
+  }
+  view.ctx.rotate(pen.angle + spin);
+  view.ctx.scale(baseScale / (1 + u * u * 0.6), baseScale / (1 + u * u * 0.6));
   view.ctx.translate(bodyOffset(pen), 0);
 
   // Active turn or target highlight
@@ -376,9 +383,9 @@ function drawPen(pen) {
     view.ctx.restore();
   }
 
-  if (!pen.eliminated) {
-    const a = pen.angle + (view.vertical ? Math.PI / 2 : 0);
+  if (!pen.eliminated || u < 0.25) {
     view.ctx.save();
+    view.ctx.globalAlpha *= Math.max(0, 1 - u * 4) * Math.max(0, Math.cos(pen.tip?.pitch || 0));
     if (!inside(pen)) {
       view.ctx.translate(-bodyOffset(pen), 0);
       view.ctx.rotate(-pen.angle);
@@ -391,6 +398,8 @@ function drawPen(pen) {
     castShadow(view.ctx, L, W, pen.angle, pen.capless, pen);
     view.ctx.restore();
   }
+  // Keep the removable end on the same physics axis for every model.
+  if (pen.spec.rear) view.ctx.rotate(Math.PI);
   drawBarrel(pen, L, W);
   finishLight(pen, L, W);
   // Player ID tag
@@ -401,7 +410,7 @@ function drawPen(pen) {
 
 // A damped axial ink displacement reacts to accelerations, not absolute speed.
 function updateInk(p, dt) {
-  const axial = p.vx * Math.cos(p.angle) + p.vy * Math.sin(p.angle);
+  const axial = (p.spec.rear ? -1 : 1) * (p.vx * Math.cos(p.angle) + p.vy * Math.sin(p.angle));
   const drive = clamp((p.lastFlow || 0) - axial, -24, 24);
   p.lastFlow = axial;
   p.flowV = ((p.flowV || 0) + drive * 0.13 - (p.flow || 0) * 0.23 * dt) * Math.exp(-0.22 * dt);
@@ -414,13 +423,14 @@ function updateInk(p, dt) {
 function finishLight(p, L, W) {
   const id = p.spec.id,
     h = L / 2,
-    screen = p.angle + (view.vertical ? Math.PI / 2 : 0);
+    artAngle = p.angle + (p.spec.rear ? Math.PI : 0),
+    screen = artAngle + (view.vertical ? Math.PI / 2 : 0);
   const clear = ['normal', 'speed', 'heavy', 'white', 'gold', 'silver'].includes(id);
   const metal = ['jotter', 'mesh', 'ten'].includes(id);
   const lamp = game.state.surface.kind === 'night';
   const dx = view.DESK_W * (lamp ? 0.29 : 0.12) - p.x,
     dy = view.DESK_H * (lamp ? 0.22 : -0.4) - p.y;
-  const incidence = Math.sin(Math.atan2(dy, dx) - p.angle);
+  const incidence = Math.sin(Math.atan2(dy, dx) - artAngle);
   const y = incidence * W * 0.29;
   view.ctx.save();
   view.ctx.beginPath();
@@ -473,7 +483,7 @@ function finishLight(p, L, W) {
   }
 }
 
-const sprites = new WeakMap();
+const sprites = new Map();
 const shadows = new Map();
 // Cache contact and cast shadows separately. Offsets are fixed to screen light.
 function castShadow(c, L, W, angle, bare = false, pen = null) {
@@ -510,8 +520,7 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
 }
 
 function drawBarrel(p, L, W) {
-  if (p.capless || !game.state.pens.includes(p)) return finishBarrel(p, L, W);
-  const key = p.spriteOwner || p;
+  const key = p.spec.id + '-' + p.player + '-' + L;
   let layer = sprites.get(key);
   if (!layer || layer.width / 160 < Math.min(6, view.pixelRatio * view.scale)) {
     layer = document.createElement('canvas');
@@ -521,10 +530,12 @@ function drawBarrel(p, L, W) {
     const c = layer.getContext('2d');
     c.scale(ratio, ratio);
     c.translate(80, 16);
-    finishBarrel(p, L, W, c);
+    finishBarrel({ ...p, cacheBase: true }, L, W, c);
+    if (sprites.size >= 32) sprites.delete(sprites.keys().next().value);
     sprites.set(key, layer);
   }
   view.ctx.drawImage(layer, -80, -16, 160, 32);
+  if (p.capless) coat(view.ctx, p, L, W);
 }
 
 export { castShadow, drawPen, finishBarrel, updateInk };

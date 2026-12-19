@@ -17,13 +17,16 @@ import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/
 import { showDeskInfo } from './ui/lobby.js';
 import { initSetup, closeSetup, modal, option, sound } from './ui/setup.js';
 
+import { initControls } from './ui/controls.js';
+import { initPreferences } from './ui/preferences.js';
 initSetup();
+initControls();
+initPreferences();
 
 $('angle').oninput = (e) => rotateTo(+e.target.value - (view.vertical ? 90 : 0));
 $('angle-value').onchange = (e) =>
   rotateTo(clamp(Math.round(+e.target.value), 0, 359) - (view.vertical ? 90 : 0));
-$('ccw').onclick = () => rotateTo(game.state.edit.degrees - 15);
-$('cw').onclick = () => rotateTo(game.state.edit.degrees + 15);
+
 $('apply-place').onclick = commitEdit;
 $('undo-place').onclick = cancelAction;
 $('flick-mode').onclick = () => canvas.focus({ preventScroll: true });
@@ -151,7 +154,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') endPlayback(true);
     return;
   }
-  if ($('academy').open) return;
+  if ($('inspect').open || $('academy').open) return;
   if (e.key === 'Escape') {
     if (game.paused) closeSetup();
     else if (game.state.drag.active) cancelDrag();

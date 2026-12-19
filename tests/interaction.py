@@ -1,0 +1,104 @@
+from check import *
+def interact(browser,url):
+    page=browser.new_page(has_touch=True, viewport={'width':390,'height':844},color_scheme='dark')
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(e.stack))
+    page.set_default_timeout(6000)
+    page.goto(url)
+    page.wait_for_timeout(550)
+    def snap(name):
+        if os.getenv('PF_SCREENSHOTS'):
+            page.screenshot(path='/tmp/'+name+'.png')
+    snap('guide')
+    page.tap('#leave')
+    page.wait_for_timeout(520)
+    snap('lobby')
+    page.tap('#open-config')
+    page.wait_for_timeout(520)
+    snap('setup')
+    page.tap('#tabs button:last-child')
+    assert page.evaluate('document.documentElement.dataset.theme')=='dark'
+    page.select_option('#theme','light')
+    page.reload()
+    assert page.evaluate('document.documentElement.dataset.theme')=='light'
+    page.evaluate("""async()=>{
+    const {game,view,config}=await import('./src/runtime.js');
+    const {startPlacement}=await import('./src/game/placement.js');
+    const {startNewMatch}=await import('./src/game/match.js');
+    const {step}=await import('./src/game/loop.js');
+    const {snapshot}=await import('./src/ai/strategy.js');
+    Object.assign(window,{game,view,config,startPlacement,startNewMatch,step,snapshot});
+    document.getElementById('academy').close();
+    const theme=document.getElementById('theme');theme.value='system';theme.dispatchEvent(new Event('change'));
+    config.humanCount=1;view.economy=true;startNewMatch();startPlacement(1)
+    }""")
+    assert page.evaluate("""async()=>{
+      let saved;
+      await PenFightPreferences.connect({read:async()=>({theme:'dark'}),write:async p=>{saved=p.theme}});
+      const el=document.getElementById('theme');
+      if(el.value!=='dark')return false;
+      el.value='system';el.dispatchEvent(new Event('change'));await new Promise(resolve=>setTimeout(resolve,5));
+      await PenFightPreferences.connect(null);
+      return saved==='system'
+    }""")
+    page.wait_for_timeout(350)
+    snap('edit')
+    page.select_option('#snap',label='15°')
+    page.tap('#cw')
+    assert int(page.input_value('#angle-value'))%15==0
+    start=page.evaluate('[game.state.edit.degrees,game.state.edit.pt]')
+    cdp=page.context.new_cdp_session(page)
+    def touch(kind,pts):
+        cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i+1} for i,(x,y) in enumerate(pts)]})
+    touch('touchStart',[(120,320),(200,320)])
+    touch('touchMove',[(120,320),(120,400)])
+    touch('touchEnd',[])
+    end=page.evaluate('[game.state.edit.degrees,game.state.edit.pt]')
+    assert (end[0]-start[0])%360==90 and start[1]==end[1],(start,end)
+    page.select_option('#snap','0')
+    box=page.locator('#cw').bounding_box()
+    page.mouse.move(box['x']+12,box['y']+12)
+    page.mouse.down();page.wait_for_timeout(650);page.mouse.up()
+    assert (page.evaluate('game.state.edit.degrees')-end[0])%360>15
+    page.tap('#apply-place')
+    page.wait_for_selector('#gain',state='visible')
+    page.wait_for_timeout(450)
+    snap('aim')
+    assert page.evaluate("""()=>{const r=document.querySelector('#material').getBoundingClientRect();return Math.abs(r.height-(view.vertical?view.DESK_W+20:view.DESK_H+20)*view.scale)<1 && Math.abs(r.width-(view.vertical?view.DESK_H+20:view.DESK_W+20)*view.scale)<1}""")
+    page.tap('#roster-bar [data-player="2"]')
+    assert page.locator('#inspect').is_visible()
+    snap('inspect')
+    page.tap('#inspect button')
+    x,y=page.evaluate("""()=>{const g=document.getElementById('gain');g.value=20;g.dispatchEvent(new Event('input'));const p=game.state.pens[0],rect=document.getElementById('game-canvas').getBoundingClientRect();return [rect.x+view.offsetX+view.scale*(view.vertical?view.DESK_H-p.y:p.x),rect.y+view.offsetY+view.scale*(view.vertical?p.x:p.y)]}""")
+    for mouse in [False,True]:
+        if mouse:
+            page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+45,y)
+        else:
+            touch('touchStart',[(x,y)]);touch('touchMove',[(x+45,y)])
+        assert abs(page.evaluate('Math.hypot(game.state.drag.currX-game.state.drag.grabWorldX,game.state.drag.currY-game.state.drag.grabWorldY)*view.scale')-9)<.4
+        if mouse:page.mouse.up()
+        else:touch('touchCancel',[])
+    page.evaluate("""async()=>{
+    const {freeze}=await import('./src/game/loop.js');
+    config.humanCount=0;config.aiDifficulty='grandmaster';startNewMatch();startPlacement(1);freeze();
+    game.state.pens[1].invisibleTurns=2;
+    game.state.pens[2].bank.push({key:'secret'});
+    const data=snapshot();
+    if(data.pens.some(q=>q.player===2)||JSON.stringify(data).includes('secret')||'randomState' in data)throw Error('hidden data leaked');
+    game.clock=game.state.due;step();
+    }""")
+    page.wait_for_function("game.state.phase==='ai_lineup'||game.state.phase==='ai_move'")
+    assert page.workers and page.workers[0].evaluate("typeof onmessage")== 'function'
+    assert not errors,errors
+    print('Theme, twist, continuous rotation, mouse and touch gain, inspection, privacy and worker passed.')
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(QuietHandler, directory=str(root))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        try:
+            interact(browser, f"http://127.0.0.1:{server.server_port}/")
+        finally:
+            browser.close()
+            server.shutdown()

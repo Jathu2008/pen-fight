@@ -1,26 +1,26 @@
 import { game, view } from '../runtime.js';
-import { CELL, COLS, ROWS } from '../data/desks.js';
+import { support } from './support.js';
 import { bodyOffset, edgeSpace, invI, lengthOf, massOf, moving, sizeOf } from './body.js';
 import { clamp } from './geometry.js';
-import { launchImpulse, launchMultiplier } from './motion.js';
-import { lookup } from './terrain.js';
+import { launchImpulse, launchMultiplier } from './kernel.js';
+import { neutral } from './terrain.js';
 
 // Velocities use mm per 1/60 s, independent of display refresh rate.
 function dragFactor(p, c, s) {
   const v = Math.hypot(p.vx, p.vy),
     side = Math.abs(p.vy * c - p.vx * s);
-  switch (p.spec.id) {
-    case 'silver':
-      return ['glass', 'formica', 'rain', 'night'].includes(game.state.surface.kind) ? 0.95 : 1;
-    case 'speed':
+  switch (p.spec.passive) {
+    case 'mirrorFinish':
+      return v > 0 && side < v * 0.75 ? 0.95 : 1;
+    case 'slipstream':
       return side < v * 0.36 ? 0.94 : 1;
-    case 'white':
+    case 'edgeGrip':
       return edgeSpace(p) < 85 ? 1.06 : 1;
-    case 'mesh':
+    case 'traction':
       return side > v * 0.76 ? 1.05 : 1;
-    case 'reynolds':
+    case 'secondWind':
       return v > 25 ? 0.94 : 1;
-    case 'ten':
+    case 'fineTouch':
       return p.precise ? 1.05 : 1;
     default:
       return 1;
@@ -30,7 +30,7 @@ function dragFactor(p, c, s) {
 const GRAVITY = 9810 / 3600;
 function surfaceDrag(p, dt) {
   if (!moving(p)) return;
-  const s = game.state.surface,
+  const s = neutral,
     c = Math.cos(p.angle),
     sn = Math.sin(p.angle);
   const half = (lengthOf(p) - p.spec.width * sizeOf(p)) / 2;
@@ -41,31 +41,21 @@ function surfaceDrag(p, dt) {
     dvy = 0,
     dw = 0,
     total = 0;
-  // Five pressure samples along the barrel. Local velocity includes spin.
-  // Different loads, slope and grip at each end produce turning moments.
+  const region = support(p);
+  if (region.lost) return;
+  const lo = region.whole ? bodyOffset(p) - half : region.lo,
+    hi = region.whole ? bodyOffset(p) + half : region.hi;
   for (let n = -2; n <= 2; n++) {
-    const t = bodyOffset(p) + n * half * 0.48,
+    const t = (lo + hi) / 2 + n * (hi - lo) * 0.24,
       rx = t * c,
-      ry = t * sn,
-      x = p.x + rx,
-      y = p.y + ry;
-    if (x < 0 || x > view.DESK_W || y < 0 || y > view.DESK_H) continue;
-    const u = x / CELL,
-      v = y / CELL,
-      i = Math.min(COLS - 2, Math.floor(u)),
-      j = Math.min(ROWS - 2, Math.floor(v));
-    const k = j * COLS + i,
-      fx = u - i,
-      fy = v - j;
-    // Shift support pressure toward the balance point on an overhang.
-    const support = Math.min(x, view.DESK_W - x, y, view.DESK_H - y);
-    const weight = (Math.abs(n) === 2 ? 0.72 : 1) * (1 + 0.55 * clamp(1 - support / 24, 0, 1));
+      ry = t * sn;
+    const weight = Math.abs(n) === 2 ? 0.72 : 1;
     total += weight;
     const vx = p.vx - p.omega * ry,
       vy = p.vy + p.omega * rx;
     const speed = Math.hypot(vx, vy);
     if (speed < 0.000001) continue;
-    const local = lookup(s.friction, k, fx, fy);
+    const local = s.mu;
     const mu = local * factor * p.spec.grip * (p.capless ? 0.8 : 1);
     const lateral = -vx * sn + vy * c;
     const rolling = p.capless ? 0.24 : p.spec.roll;
@@ -73,8 +63,8 @@ function surfaceDrag(p, dt) {
     const resistanceX = (vx + roll * sn) * (1 - s.grain);
     const resistanceY = (vy - roll * c) * (1 + s.grain);
     const damp = Math.min((mu * GRAVITY * dt) / speed, 0.72 / (1 + s.grain));
-    const ax = GRAVITY * dt * lookup(s.sx, k, fx, fy) - resistanceX * damp;
-    const ay = GRAVITY * dt * lookup(s.sy, k, fx, fy) - resistanceY * damp;
+    const ax = -resistanceX * damp;
+    const ay = -resistanceY * damp;
     dvx += weight * ax;
     dvy += weight * ay;
     dw += weight * (rx * ay - ry * ax) * inertia;
@@ -83,14 +73,14 @@ function surfaceDrag(p, dt) {
   p.vx += dvx / total;
   p.vy += dvy / total;
   p.omega += dw / total;
-  if (p.spec.id === 'glyde') p.omega *= 0.975 ** dt;
+  if (p.spec.passive === 'stabilizer') p.omega *= 0.975 ** dt;
   // Static contact arrests small residual movement at the barrel ends.
   const slip = Math.hypot(p.vx, p.vy) + Math.abs(p.omega) * half;
   const grip = s.mu * factor * p.spec.grip * (p.capless ? 0.42 : 1);
   if (slip < clamp(1.14 * grip * GRAVITY * 0.13, 0.043, 0.16)) p.vx = p.vy = p.omega = 0;
 }
 function predictedPull(p, distance, angle) {
-  const s = game.state.surface;
+  const s = neutral;
   const transverse = Math.sin(angle - p.angle) ** 2;
   const mu =
     s.mu *

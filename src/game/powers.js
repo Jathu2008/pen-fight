@@ -1,15 +1,18 @@
+import { definitions as D } from '../abilities/definitions.js';
+import { inventory, transition, eligible } from '../abilities/engine.js';
+import { nextRandom } from './random.js';
+import { remember } from '../ai/memory.js';
 import { $, canvas, config, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
-import { POWER_META, passive } from '../data/powers.js';
+import { POWER_META } from '../data/powers.js';
 import { wake } from './loop.js';
 import { finishTurn, kill, phase, ready } from './match.js';
 import { placeAt } from './placement.js';
 import { captureFrame, startClip } from './replay.js';
 import { active, byID, living, owner, tag } from './roster.js';
-import { dist, lengthOf, visible } from '../physics/body.js';
+import { dist, lengthOf } from '../physics/body.js';
 import { edges } from '../physics/collisions.js';
-import { contact, getPenEndpoints, nearest } from '../physics/geometry.js';
-import { spawnSparks } from '../render/effects.js';
+
 import { banner, showToast } from '../ui/hud.js';
 import { cancelDrag, finishDrag } from '../ui/input.js';
 
@@ -22,239 +25,77 @@ function castFX(key, p, q = null) {
     length: lengthOf(p),
     to: q && { x: q.x, y: q.y },
     start: game.clock,
-    duration: view.reduced ? 180 : 960,
+    duration: view.reduced ? 150 : 560,
   });
   wake();
 }
 function ward(q) {
   if (!q.shieldRounds) return false;
-  q.shieldRounds--;
-  if (!q.shieldRounds && q.assignedPower === 'shield') q.used = true;
+  remember('cast', q.player, [], 'shield');
+  D.shield.apply({ p: q });
+  sfx.playPower(D.shield.audio);
   castFX('shield', q);
   showToast('🛡 ' + tag(q.player) + ' blocked • ' + q.shieldRounds + ' left');
   return true;
 }
+
 function options() {
-  const p = owner();
-  if (!p || p.silence || p.invisibleTurns || game.state.round < 2) return [];
-  if (game.state.controlledPlayer) return game.state.echo ? [game.state.echo] : [];
-  return [...(!p.used && !passive(p.assignedPower) ? [{ key: p.assignedPower }] : []), ...p.bank];
+  return inventory(game.state);
 }
-function consume(spell) {
-  const p = owner(),
-    k = spell.key;
-  if (spell === game.state.echo) game.state.echo = null;
-  else if (p.bank.includes(spell)) p.bank.splice(p.bank.indexOf(spell), 1);
-  else p.used = true;
-  sfx.playPower();
-  spawnSparks(active().x, active().y, 12, p.colorAccent);
-  showToast(POWER_META[k].icon + ' ' + tag(p.player) + ' • ' + POWER_META[k].name);
-  game.state.pendingPower = null;
-  game.state.picks = [];
+function candidates(s) {
+  return eligible(game.state, s.key, !!s.weak);
 }
-function stealable(q, weak) {
-  return (
-    q.shieldRounds ||
-    (!q.used && (!weak || !passive(q.assignedPower))) ||
-    q.bank.length ||
-    (!weak && (q.thunderRounds || q.invisibleTurns || q.timeTurner))
-  );
-}
-function inCircle(q, s) {
-  if (s.key === 'ringstealer' && s.area && !s.weak) {
-    const caster = active(),
-      segment = getPenEndpoints(q);
-    return dist(caster, nearest(caster, segment)) <= lengthOf(caster) + segment.r + 1e-7;
-  }
-  return dist(active(), q) <= lengthOf(active()) * (s.key === 'thunderburst' ? (s.weak ? 0.5 : 1.3) : 1);
-}
-const canSilence = (q) => !q.silence && (q.bank.length || (!q.used && !passive(q.assignedPower)));
-function canSwap(a, b) {
-  if (a.capless === b.capless) return true;
-  const longer = a.capless ? b : a,
-    shorter = a.capless ? a : b;
-  const dest = { ...longer, x: shorter.x, y: shorter.y, angle: shorter.angle };
-  return living().every((p) => p === a || p === b || !contact(dest, p, -0.001));
-}
-function candidates(s, area = false) {
-  const k = s.key;
-  return living()
-    .filter(
-      (q) =>
-        q !== owner() &&
-        q !== active() &&
-        (area || visible(q)) &&
-        (k !== 'silencer' || canSilence(q)) &&
-        (k !== 'switcheroo' || canSwap(active(), q)) &&
-        (k !== 'headstealer' || !q.capless) &&
-        (k !== 'ringstealer' || stealable(q, s.weak)),
-    )
-    .sort((a, b) => dist(active(), a) - dist(active(), b));
-}
-function sweepPowers(p, q) {
-  // Drain every usable power without recharging spent abilities.
-  const taken = q.bank.splice(0);
-  p.bank.push(...taken);
-  let count = taken.length;
-  if (q.timeTurner) {
-    p.timeTurner += q.timeTurner;
-    q.timeTurner = 0;
-    count++;
-  }
-  if (q.thunderRounds) {
-    p.thunderRounds = Math.max(p.thunderRounds, q.thunderRounds);
-    q.thunderRounds = 0;
-    count++;
-  }
-  if (!q.used && !passive(q.assignedPower)) {
-    p.bank.push({ key: q.assignedPower });
-    count++;
-  }
-  q.used = true;
-  return count;
-}
-function steal(p, q, weak) {
-  if (weak) {
-    if (q.bank.length) p.bank.push({ ...q.bank.shift(), weak: true });
-    else {
-      q.used = true;
-      p.bank.push({ key: q.assignedPower, weak: true });
-    }
-    return;
-  }
-  if (q.bank.length) {
-    p.bank.push(q.bank.shift());
-    return;
-  }
-  if (q.timeTurner) {
-    p.timeTurner++;
-    q.timeTurner--;
-    q.used = true;
-    return;
-  }
-  if (q.thunderRounds) {
-    p.thunderRounds = Math.max(p.thunderRounds, q.thunderRounds);
-    q.thunderRounds = 0;
-    return;
-  }
-  p.bank.push({ key: q.assignedPower });
-  q.used = true;
-}
-function detach(q, p, weak) {
-  const spec = q.spec,
-    dir = spec.rear ? -1 : 1,
-    dx = dir * Math.cos(q.angle),
-    dy = dir * Math.sin(q.angle);
-  q.capless = true;
-  q.hitBy = p;
-  const shift = (spec.capFraction * 46) / (1 - spec.capFraction);
-  q.x -= dx * shift;
-  q.y -= dy * shift;
-  // A sideways tug starts the exposed barrel rolling away from the thief.
-  const side = Math.sign((q.y - p.y) * dx - (q.x - p.x) * dy) || 1;
-  const impulse = side * (weak ? 3.4 : 6.5);
-  q.vx = -dy * impulse;
-  q.vy = dx * impulse;
-  q.rollAngle = 0;
-  game.state.contacts.clear();
-  edges(q);
-}
-function resolveCast(s, targets = []) {
-  const p = owner(),
+function resolveCast(spell, targets = [], moves = []) {
+  const s = game.state,
+    p = owner(),
     a = active(),
-    k = s.key,
-    w = s.weak;
+    key = spell.key,
+    d = D[key];
+  const list = options(),
+    slot = list.includes(spell)
+      ? list.indexOf(spell)
+      : list.findIndex((o) => o.key === key && !!o.weak === !!spell.weak);
+  const area = !!spell.area || d.target === 'area';
+  const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
+  const origin = { ...a };
   startClip();
-  consume(s);
-  // Only the resolver knows the actual reach. A miss costs the cast.
-  const limited =
-    s.area ||
-    k === 'sleeper' ||
-    k === 'thunderburst' ||
-    (w && ['switcheroo', 'silencer', 'headstealer', 'ringstealer', 'telesoul'].includes(k));
-  const reached = limited ? targets.filter((q) => inCircle(q, s)) : targets;
-  if (limited && !reached.length) showToast('Missed • No pen in reach');
-  const hits = reached.filter((q) => !ward(q));
-  if (!hits.length && ['freezer', 'thunder', 'invisible', 'collaboration'].includes(k)) castFX(k, a);
-  for (const q of hits) castFX(k, a, q);
-  if (k === 'switcheroo') {
-    const q = hits[0];
-    if (q) {
-      if (!view.reduced)
-        for (const pen of [a, q])
-          pen.swapFrom = { x: pen.x, y: pen.y, angle: pen.angle, time: game.clock };
-      for (const axis of ['x', 'y', 'angle']) [a[axis], q[axis]] = [q[axis], a[axis]];
-      game.state.contacts.clear();
-      if (!view.reduced) return phase('swapping', 440);
+  const outcome = transition(s, { revision: s.revision, slot, area, ids, moves }, s.turn);
+  if (!outcome) {
+    if (p?.isCPU) ready();
+    else cancelAction();
+    return false;
+  }
+  const { hits, blocked, events, next, weak } = outcome;
+  remember(
+    'cast',
+    p.player,
+    hits.map((q) => q.player),
+    key,
+  );
+  sfx.playPower(d.audio);
+  castFX(d.feedback, origin);
+  for (const q of hits) castFX(key, origin, q);
+  if (blocked.length) {
+    for (const id of blocked) {
+      remember('cast', id, [], 'shield');
+      castFX('shield', byID(id));
     }
-    return finishTurn();
+    sfx.playPower(D.shield.audio);
+    showToast('Blocked · ' + blocked.map(tag).join(', '));
+  } else if (!hits.length && (area || ids.length)) showToast('Missed · No target in reach');
+  else showToast(tag(p.player) + ' · ' + POWER_META[key].name);
+  for (const e of events) {
+    if (e.type === 'knockout') kill(byID(e.id), 'thunder', p);
+    if (e.type === 'theft' && e.count) showToast(e.count + ' stolen' + (weak ? '' : ' · +1 move'));
   }
-  if (k === 'silencer' && hits.length) hits[0].silence = w ? 1 : 3;
-  if (k === 'ringstealer' && !w && s.area) {
-    let count = 0;
-    for (const q of hits) count += sweepPowers(p, q);
-    if (count) p.freezerShotsLeft++;
-    const blocked = reached.length - hits.length;
-    game.state.toastUntil = 0;
-    showToast(
-      count +
-        ' power' +
-        (count === 1 ? '' : 's') +
-        ' stolen' +
-        (blocked ? ' · ' + blocked + ' blocked' : '') +
-        (count ? ' · +1 move' : blocked ? '' : ' · No available powers in reach'),
-    );
-    return ready();
-  }
-  if (!w && ((k === 'ringstealer' && hits.length) || k === 'collaboration')) p.freezerShotsLeft++;
-  if (!w && k === 'collaboration') {
-    p.linked = true;
-    p.shieldRounds++;
-  }
-  if (k === 'freezer') {
-    p.freezerShotsLeft += w ? 1 : 2;
-    if (!w) p.overdrive = true;
-  }
-  if (k === 'thunder') a.thunderRounds = Math.max(a.thunderRounds, w ? 1 : 2);
-  if (k === 'invisible') {
-    a.invisibleTurns = w ? 1 : 2;
-    a.vx = a.vy = a.omega = 0;
-    game.state.contacts.clear();
-    p.freezerShotsLeft = 0;
-    showToast(tag(a.player) + ' off desk • ' + a.invisibleTurns + ' turn' + (w ? '' : 's'));
-    return finishTurn();
-  }
-  if (k === 'melter') {
-    if (!w) p.freezerShotsLeft++;
-    if (hits.length) return startLava(a, hits, w);
-  }
-  for (const q of hits) {
-    if (k === 'sleeper') q.sleepRounds = Math.max(q.sleepRounds, w ? 1 : 3);
-    if (k === 'thunderburst') {
-      bolt(a, q);
-      kill(q, 'thunder', p);
-    }
-    if (k === 'headstealer') detach(q, p, w);
-    if (k === 'ringstealer') steal(p, q, w);
-    if (k === 'telesoul') {
-      if (!w) p.shieldRounds++;
-      game.state.controlledPlayer = q.player;
-      game.state.limit = w ? 0.4 : 0.5;
-      game.state.echo =
-        !w && !q.silence && !q.used && !passive(q.assignedPower)
-          ? { key: q.assignedPower, weak: true }
-          : null;
-      showToast(
-        'Control ' + tag(q.player) + (game.state.echo ? ' • Optional weaker power' : ' • Flick only'),
-      );
-    }
-  }
-  if (k === 'headstealer' && hits.length) {
-    game.state.rolling = true;
+  if (next === 'roll') {
+    for (const q of hits) edges(q);
+    s.rolling = true;
     phase('moving');
-    return;
-  }
-  ready();
+  } else if (next === 'heat') startLava(a, hits, weak);
+  else if (next === 'finish') finishTurn();
+  else ready();
+  return true;
 }
 function bolt(a, b) {
   game.state.fxBolts.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 1 });
@@ -276,6 +117,7 @@ function usePower(s = options()[0], area = false) {
     if (!s.weak && living().length < 2) return showToast('Wait for a second pen to return');
     game.state.pendingPower = s;
     game.state.snapshot = living().map((q) => ({ q, x: q.x, y: q.y }));
+    game.state.proposals = [];
     game.state.collabMovedIds = [];
     phase('collab_move');
     banner(s.weak ? 'Move one pen up to 70 mm' : 'Move two different pens', true);
@@ -289,8 +131,7 @@ function usePower(s = options()[0], area = false) {
     );
   const qs = candidates(s, area || k === 'thunderburst');
   if (area || k === 'thunderburst') {
-    s.area = true;
-    return resolveCast(s, qs);
+    return resolveCast({ ...s, area: true }, qs);
   }
   if (!qs.length) return showToast('No eligible pen • Power kept');
 
@@ -315,6 +156,7 @@ function cancelAction() {
   cancelDrag();
   if (game.state.snapshot) for (const { q, x, y } of game.state.snapshot) Object.assign(q, { x, y });
   game.state.snapshot = null;
+  game.state.proposals = [];
   game.state.collabMovedIds = [];
   game.state.pendingPower = null;
   game.state.picks = [];
@@ -322,15 +164,17 @@ function cancelAction() {
   canvas.focus({ preventScroll: true });
 }
 function startLava(p, targets, weak) {
-  const delay = { hard: 1050, medium: 1550, easy: 2000 }[config.aiDifficulty];
+  const delay = { beginner: 2400, easy: 2000, medium: 1550, hard: 1050, expert: 900, grandmaster: 800 }[
+    config.aiDifficulty
+  ];
   game.state.melter = {
     casterId: p.player,
-    end: game.clock + 3000,
+    end: game.clock + D.melter.duration,
     targets: targets.map((q) => ({
       player: q.player,
       x: q.x,
       y: q.y,
-      r: weak ? 54 : 90,
+      r: weak ? D.melter.weakRadius : D.melter.radius,
       react: q.isCPU && !q.sleepRounds ? game.clock + delay : null,
     })),
   };
@@ -347,8 +191,12 @@ function lavaStep() {
     t.react = null;
     const q = byID(t.player);
     if (!q) continue;
-    const d = { easy: 55, medium: 72, hard: 81 }[config.aiDifficulty] + Math.random() * 68;
-    const start = Math.random() * Math.PI * 2;
+    const d =
+      { beginner: 48, easy: 55, medium: 72, hard: 81, expert: 85, grandmaster: 88 }[
+        config.aiDifficulty
+      ] +
+      nextRandom(game.state) * 68;
+    const start = nextRandom(game.state) * Math.PI * 2;
     for (let i = 0; i < 24; i++) {
       const a = start + (i * Math.PI) / 12;
       if (placeAt(q, { x: t.x + d * Math.cos(a), y: t.y + d * Math.sin(a) })) break;
@@ -367,7 +215,6 @@ function lavaStep() {
 
 export {
   bolt,
-  canSilence,
   cancelAction,
   candidates,
   castFX,
@@ -375,7 +222,6 @@ export {
   options,
   pickTarget,
   resolveCast,
-  stealable,
   usePower,
   ward,
 };

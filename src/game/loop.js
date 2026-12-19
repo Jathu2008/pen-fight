@@ -2,7 +2,7 @@ import { $, DT, game, view } from '../runtime.js';
 import { cpu } from '../ai/strategy.js';
 import { diceStep, finishTurn } from './match.js';
 import { lavaStep } from './powers.js';
-import { advanceFall, film, pace, playFrame, showResult } from './replay.js';
+import { advanceFall, film, playFrame, showResult } from './replay.js';
 import { clack } from '../physics/collisions.js';
 import { physics, shoot } from '../physics/motion.js';
 import { render } from '../render/scene.js';
@@ -27,7 +27,6 @@ function effects() {
     game.state.casts = game.state.casts.filter((f) => game.clock - f.start < f.duration);
   for (const k of ['particles', 'fxBolts'])
     if (game.state[k].length) game.state[k] = game.state[k].filter((f) => f.life > 0);
-  game.state.shake = game.state.shake > 0.1 ? game.state.shake * 0.85 : 0;
 }
 function step() {
   game.clock += DT;
@@ -64,7 +63,6 @@ function step() {
 }
 function needsFrame() {
   return (
-    (!view.reduced && game.state.surface.features.some((f) => f.pulse > game.clock)) ||
     game.state.dice ||
     game.state.due !== null ||
     game.state.melter ||
@@ -88,7 +86,7 @@ function loop(t) {
   }
   const elapsed = game.lastFrame === null ? 0 : Math.min(250, Math.max(0, t - game.lastFrame));
   adapt(elapsed);
-  game.accumulator += elapsed * pace();
+  game.accumulator += elapsed;
   game.lastFrame = t;
   while (game.accumulator >= DT) {
     game.accumulator -= DT;
@@ -101,8 +99,7 @@ function loop(t) {
     !game.state.particles.length &&
     !game.state.fxBolts.length &&
     !game.state.pens.some((p) => p.eliminated && p.fallProgress < 1) &&
-    ['ai_thinking', 'sleep', 'away', 'recover'].includes(game.state.phase) &&
-    !game.state.surface.features.some((f) => f.pulse > game.clock);
+    ['ai_thinking', 'sleep', 'away', 'recover'].includes(game.state.phase);
   const stamp = idle ? game.state.phase + '-' + game.state.turn + '-' + game.state.due : '';
   if (
     game.state.phase !== 'dice_roll' &&

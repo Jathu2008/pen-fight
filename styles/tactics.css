@@ -1,0 +1,363 @@
+:root {
+  color-scheme: light;
+  --page: #e7e9ee;
+  --surface: #fffefa;
+  --raised: #f2f3f9;
+  --text: #303749;
+  --secondary: #515b71;
+  --border: #c7cad7;
+  --action: #534f72;
+  --on-action: white;
+  --focus: #57469c;
+  --warning: #914358;
+  --scrim: #15162488;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #12151d;
+  --surface: #1e222e;
+  --raised: #2c3241;
+  --text: #f1f2fa;
+  --secondary: #c2c8da;
+  --border: #474e61;
+  --action: #c5b9ee;
+  --on-action: #211a35;
+  --focus: #a9d9fd;
+  --warning: #ffb0c4;
+  --scrim: #070a12bd;
+  --ink: var(--text);
+  --paper: var(--surface);
+  --dim: var(--secondary);
+  --line: var(--border);
+  --mist: var(--raised);
+  --navy: var(--raised);
+  --violet: var(--action);
+}
+html,
+body {
+  background: var(--page);
+  color: var(--text);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+#inspect,
+dialog,
+[data-panel] {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+#inspect {
+  margin: auto;
+  width: min(92vw, 420px);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 22px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#inspect form {
+  float: right;
+}
+#inspect h2 {
+  font-size: 18px;
+  margin: 6px 0 18px;
+}
+#inspect section {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+#inspect p {
+  margin: 4px 0;
+  color: var(--secondary);
+}
+#inspect button,
+#snap {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-height: 40px;
+}
+dialog::backdrop {
+  background: var(--scrim);
+}
+#ai-diff-section [role='group'] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#ai-diff-section button.diff-btn {
+  min-width: 0;
+  padding: 9px 2px;
+  font-size: clamp(10px, 2.8vw, 13px);
+}
+#power-dock #move-mode {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+}
+.gain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+#percent {
+  min-width: 42px;
+}
+#gain {
+  width: clamp(64px, 21vw, 134px);
+  height: 38px;
+  accent-color: var(--focus);
+  margin: 0;
+}
+#ccw,
+#cw,
+#gain,
+#angle {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#power-dock #move-mode button {
+  padding: 8px 10px;
+}
+#edit-box .edit-row {
+  align-items: center;
+  gap: 5px;
+}
+#angle {
+  min-width: 32px;
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  #power-dock #move-mode,
+  #edit-box .edit-row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .gain {
+    order: 3;
+  }
+  #gain {
+    width: 105px;
+  }
+  #angle {
+    order: 4;
+    flex-basis: 100%;
+  }
+  #power-dock #edit-box button {
+    padding: 5px 7px;
+  }
+  #snap {
+    padding: 4px;
+  }
+}
+:root[data-theme='dark']
+  :is(
+    #arena-container,
+    #overlay-dice,
+    main,
+    body,
+    .ga-top,
+    .ga-bottom,
+    #ga-body,
+    #ruleset,
+    #human-powers-container
+  ) {
+  background: var(--page) !important;
+  color: var(--text);
+}
+:root[data-theme='dark']
+  :is(
+    header,
+    .glass-panel,
+    .intro,
+    #academy,
+    .ga-info,
+    #prefs,
+    details,
+    #power-dock #edit-box,
+    #edit-help,
+    #power-bar,
+    #persona,
+    #ai-diff-section,
+    #pen-trait,
+    #power-dock #hint-bar,
+    #spell-panel.vault,
+    #stage,
+    #ruleset section,
+    #player-config
+  ) {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+  box-shadow: none;
+}
+:root[data-theme='dark'] :is(#modal-setup, #overlay-result, #academy::backdrop) {
+  background: var(--scrim) !important;
+}
+:root[data-theme='dark']
+  :is(
+    button,
+    select,
+    option,
+    input[type='number'],
+    #tabs,
+    #move-mode,
+    #power-toast,
+    #action-banner,
+    #roster-bar > span,
+    #active-power-btn:disabled,
+    #dice-face div,
+    .ga-tip,
+    #feedback,
+    .ga-menu span,
+    #playback
+  ) {
+  background: var(--raised) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+  box-shadow: none !important;
+}
+:root[data-theme='dark']
+  :is(
+    button:hover,
+    button[aria-pressed='true'],
+    #btn-roll-dice,
+    #btn-play-again,
+    #btn-start-match,
+    #apply-place:not(:disabled),
+    #advance,
+    #active-power-btn:not(:disabled),
+    #roster-bar > [aria-current='true']
+  ) {
+  color: var(--on-action) !important;
+  background: var(--action) !important;
+}
+:root[data-theme='dark']
+  :is(
+    #brand,
+    h1,
+    h2,
+    h3,
+    h4,
+    summary,
+    label,
+    legend,
+    small,
+    .who,
+    #desk-name,
+    #turn-status,
+    #turn-status-sm,
+    #result-title,
+    .ga-top strong,
+    #progress,
+    .ga-info h3,
+    #pen-name,
+    #power-bar-label,
+    #edit-help
+  ) {
+  color: var(--text) !important;
+  text-shadow: none;
+}
+:root[data-theme='dark']
+  :is(
+    h1 span,
+    #brand span,
+    #result-badge,
+    .intro .row,
+    #round-badge,
+    #round-badge-sm,
+    #dice-result-text,
+    #desk-grip
+  ) {
+  color: var(--action) !important;
+  animation: none;
+}
+:root[data-theme='dark']
+  :is(
+    p,
+    li,
+    .tagline,
+    #desk-note,
+    #result-subtitle,
+    #hint-bar,
+    .ga-info p,
+    .ga-info small,
+    #modal-setup p
+  ) {
+  color: var(--secondary) !important;
+}
+:root[data-theme='dark'] #roster-bar > [aria-current='true'] .who {
+  color: var(--on-action) !important;
+}
+:root[data-theme='dark'] :is(#roster-bar .mark, #power-dock button:disabled .mark) {
+  color: var(--secondary) !important;
+}
+:root[data-theme='dark']
+  :is(#roster-bar > [aria-current='true'] .mark, #power-dock button:not(:disabled) .mark) {
+  color: var(--on-action) !important;
+}
+:root[data-theme='dark'] #edit-help.invalid {
+  color: var(--warning) !important;
+}
+:root[data-theme='dark'] :is(#game-canvas, #desk-sample, #drill, #sample, #pen-preview) {
+  filter: brightness(0.83);
+}
+:root[data-theme='dark'] :is(button, select, input) {
+  transition-property: transform, opacity;
+}
+[hidden],
+#power-dock #move-mode[hidden] {
+  display: none !important;
+}
+:root[data-theme='dark'] #desk-grip {
+  background: #2c4142 !important;
+  color: #bdecdc !important;
+}
+:root[data-theme='dark'] #drill {
+  background: #263044 !important;
+}
+:root[data-theme='dark'] #academy::backdrop {
+  background: var(--scrim);
+}
+:root[data-theme='dark'] .ga-menu button[aria-pressed='true'] span {
+  background: transparent !important;
+  color: var(--on-action) !important;
+}
+:root[data-theme='dark'] #roster-bar > span:not([aria-current='true']) .who {
+  color: var(--text) !important;
+}
+#material {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.lobby #material {
+  display: none;
+}
+body:not(.lobby) #game-canvas {
+  position: relative;
+  display: block;
+  animation: none;
+}
+:root[data-theme='dark'] #game-canvas {
+  filter: none;
+}
+:root[data-theme='dark'] #material {
+  filter: brightness(0.79);
+}
+#material {
+  max-width: none;
+  max-height: none;
+}

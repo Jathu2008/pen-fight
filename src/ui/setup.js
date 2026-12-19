@@ -44,13 +44,17 @@ function previewPen() {
   c.save();
   c.translate(330, 47);
   c.scale(4, 4);
-  castShadow(c, 145, 10, 0);
+  castShadow(c, spec.length, spec.width, 0);
   finishBarrel(p, spec.length, spec.width, c);
   c.restore();
   const speed = (launchImpulse(p) / spec.mass) * 0.06;
   $('pen-trait').textContent = traits[spec.id].join(' · ');
   $('pen-note').textContent =
-    (spec.rear ? 'Retracted' : 'Capped') +
+    'All pens · ' +
+    spec.length +
+    ' × ' +
+    spec.width +
+    ' mm' +
     ' · ' +
     spec.mass +
     ' g · ' +
@@ -175,7 +179,7 @@ function openSetup() {
   };
   $('btn-start-match').textContent = game.state.phase === 'dice_roll' ? 'Apply' : 'Restart match';
   $('quality').value = view.quality;
-  $('cinema').checked = view.cinema;
+
   $('reduce').checked = view.reduced;
   $('volume').value = sfx.volume * 100;
   selectSection(0);
@@ -190,7 +194,7 @@ function closeSetup(commit = false) {
   if (commit) {
     Object.assign(config, draft);
     view.quality = $('quality').value;
-    view.cinema = $('cinema').checked;
+
     setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
     view.reduced = $('reduce').checked;
     document.body.classList.toggle('reduced', view.reduced);

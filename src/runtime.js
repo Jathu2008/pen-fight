@@ -1,9 +1,11 @@
 import { OPEN } from './data/desks.js';
 
-const lean = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
-const canvas = document.getElementById('game-canvas');
+const lean =
+  (globalThis.navigator?.deviceMemory || 8) <= 4 ||
+  (globalThis.navigator?.hardwareConcurrency || 8) <= 4;
+const canvas = globalThis.document?.getElementById('game-canvas');
 
-const container = document.getElementById('arena-container');
+const container = globalThis.document?.getElementById('arena-container');
 
 const config = {
   humanCount: 1, // 1 to 6
@@ -14,9 +16,9 @@ const config = {
   humanPowers: {},
 };
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => globalThis.document?.getElementById(id);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const MIN_PULL = 10,
+const MIN_PULL = 1.4,
   MAX_PULL = 140,
   DT = 1000 / 120;
 
@@ -35,19 +37,20 @@ const game = {
   lastStatic: '',
 };
 const view = {
-  ctx: canvas.getContext('2d'),
+  ctx: canvas?.getContext('2d'),
   DESK_W: OPEN.w,
   DESK_H: OPEN.h,
   scale: 1,
   offsetX: 0,
   vertical: false,
   offsetY: 0,
-  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-  camera: { x: 0, y: 0 },
+  reduced: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+
   quality: 'auto',
-  cinema: true,
+  sensitivity: 1,
+  snap: 0,
   economy: lean,
-  deskRatio: lean ? 1.5 : 2,
+  deskRatio: lean ? 1 : 2,
   pixelRatio: 1,
   cache: null,
   cacheRound: null,

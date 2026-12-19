@@ -1,3 +1,4 @@
+import { definitions as D } from '../abilities/definitions.js';
 import { config, game } from '../runtime.js';
 import { PEN_TYPES } from '../data/pens.js';
 import { PLAYER_COLORS } from '../data/players.js';
@@ -58,8 +59,8 @@ function createPen(player, x, y, angle, preview = false) {
     freezerShotsLeft: 0,
     thunderRounds: 0,
     bank: [],
-    timeTurner: assignedPower === 'timeturner' ? 1 : 0,
-    shieldRounds: assignedPower === 'shield' ? 3 : 0,
+    timeTurner: assignedPower === 'timeturner' ? D.timeturner.uses : 0,
+    shieldRounds: assignedPower === 'shield' ? D.shield.uses : 0,
     invisibleTurns: 0,
     sleepRounds: 0,
     silence: 0,

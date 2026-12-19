@@ -1,6 +1,6 @@
-# Pen Fight
+# Pen Fight · Tactics
 
-[Play Pen Fight](https://jathu2008.github.io/pen-fight/) · Six pens, one desk, last pen standing.
+[Play Pen Fight](https://jathu2008.github.io/pen-fight/). Run build.py to create an offline HTML edition.
 
 ## Run locally
 
@@ -17,12 +17,12 @@ The browser loads native JavaScript modules over HTTP. Opening index.html direct
 | Change | Start here | Also check |
 | --- | --- | --- |
 | Names, shapes and traits | [Pen catalogue](src/data/pens.js) | [Pen rendering](src/render/pens.js), [friction](src/physics/friction.js), [collisions](src/physics/collisions.js) and [motion](src/physics/motion.js) |
-| Abilities and descriptions | [Power catalogue](src/data/powers.js) and [rules](src/game/powers.js) | [CPU decisions](src/ai/abilities.js), [icons](src/ui/status.js), [effects](src/render/effects.js) and [guide](src/ui/guide.js) |
-| Table size, materials and obstacles | [Desk profiles](src/data/desks.js) | [Terrain generation](src/physics/terrain.js) and [desk artwork](src/render/desk.js) |
+| Abilities and descriptions | [Definitions](src/abilities/definitions.js) and [command engine](src/abilities/engine.js) | [CPU decisions](src/ai/abilities.js), [icons](src/ui/status.js), [effects](src/render/effects.js) and [guide](src/ui/guide.js) |
+| Table size and materials | [Desk profiles](src/data/desks.js) | [Terrain generation](src/physics/terrain.js) and [desk artwork](src/render/desk.js) |
 | CPU personalities and shot selection | [Personality profiles](src/data/personalities.js) | [Strategy](src/ai/strategy.js) |
 | Turns, scoring and endgame | [Match rules](src/game/match.js) | [Placement](src/game/placement.js), [roster](src/game/roster.js) and [simulation loop](src/game/loop.js) |
-| Pen mass, overhang and contact | [Body properties](src/physics/body.js) | [Geometry](src/physics/geometry.js) and [collision response](src/physics/collisions.js) |
-| Camera, quality and replay | [Viewport](src/render/viewport.js) and [replay](src/game/replay.js) | [Scene](src/render/scene.js) |
+| Pen mass, overhang and contact | [Body properties](src/physics/body.js) | [Geometry](src/physics/geometry.js) and [solver](src/physics/kernel.js) |
+| Quality and replay | [Viewport](src/render/viewport.js) and [replay](src/game/replay.js) | [Scene](src/render/scene.js) |
 | Player controls and menus | [Input](src/ui/input.js), [setup](src/ui/setup.js) and [lobby](src/ui/lobby.js) | [HUD](src/ui/hud.js), [player colours](src/data/players.js) and [sound](src/audio.js) |
 | Layout and styling | [HTML](index.html) and [styles](styles/) | Preserve stylesheet order. Theme and responsive rules override the base layout. |
 
@@ -46,8 +46,64 @@ python3 tests/check.py
 
 To use an existing Chromium installation, set CHROMIUM_PATH to its executable. The test exercises the guide, touch placement, setup, one seeded CPU match per desk, replay and restart. [simulation.js](tests/simulation.js) runs the actual game loop with a fixed seed and a step limit. CPU delays are skipped during these checks.
 
-## Publishing
+## Controls
 
-GitHub Pages serves the repository root from main. Publish HTML, modules, styles and assets in the same commit. Keep relative URLs so the site works under /pen-fight/. After deployment, check the guide and play a turn with the browser console open.
+During a turn, the slider between Flick and Relocate scales drag distance from 10% to 100%. A pointer must move at least three screen pixels, and the scaled impulse must reach 1% of a full pull. Aim from the barrel centre to minimize spin. The force readout gains a decimal place at reduced sensitivity.
+
+Tap to place or hold a rotation button to turn continuously. Twist two fingers around the pen to rotate without shifting its original position. Free mode uses one-degree input and 15° button taps. The alternative snap intervals are 5°, 15°, 30° and 45°. Placement, relocation and return use the same editor. Select any roster chip for a live status summary. Match time continues during inspection.
+
+## Rules and privacy
+
+Each definition in src/abilities/definitions.js declares the activation, targeting, range, duration, charge limit, status, turn effects, stacking, responses, CPU policy, command shape, audiovisual identity and transition. The engine receives a trusted match state, command and authenticated seat. Commands contain a revision, inventory slot, area choice, target IDs and proposed moves. Tests reject forged effects, malformed moves, stale revisions and wrong seats. The host must still authenticate seats, isolate matches and serialize commands if multiplayer is introduced. No online server ships here.
+
+The authoritative transition mutates the supplied state after validation and returns events for resolution. The match controller handles the turn, revive and elimination rules. Fixed simulation time controls deadlines. Animations, sound and replay are consumers. Match setup is randomized. From the same initialized match, identical timed inputs use a reproducible gameplay stream. CPU planning uses a separate estimate stream. CPU snapshot fields are whitelisted. The HUD and planner can use assigned powers, visible statuses and vault counts. No away coordinates, vault contents of rivals, private choices, circle tests or future rolls are provided to the planner. Local browser code cannot enforce secrecy against someone inspecting the game source.
+
+## Temporary physics
+
+All 13 pens start at 10 g, 145 mm long, 10 mm wide. For contact with another pen, the temporary shape is a capsule. The bearing surface is a narrow flat strip between rounded ends, 22% of barrel width while capped and 7% when uncapped. Losing the end removes 18% of mass and 12 mm of length. The lost mass was centred 46 mm from the initial mass centre. The graphics include retracted designs that use the same detachable-end rule for parity.
+
+The solver clips the oriented strip to the current rectangular desk. It checks the centre-of-mass projection against the convex support polygon. A separating edge or corner supplies the pivot. Pitch evolves from the normal contact velocity including yaw, the projected moment of inertia and gravity acting through the changing lever arm. The pen can regain support. Loss of all contact or the mass centre dropping below the pivot ends support. This is a reduced rigid-body model with planar collisions and one tipping axis with simplified 3D contact. A fall uses the final velocity and spin and projects gravity downward on screen. The winner is decided before disappearance.
+
+The desk contracts from 1200 × 750 to 800 × 500 mm after a resolved action leaves two or three survivors. Positions remap proportionally. Overlaps are resolved against the new footprint. All 12 selectable themes use one uniform sliding coefficient of 0.23. Desk art has no physical effects. Pen traits and cap state still matter. Future environment parameters belong in src/physics/terrain.js and src/data/desks.js.
+
+## CPU and performance
+
+All planners use the same fixed 120 Hz solver with adaptive collision substeps. Each shot prediction has a 180-tick horizon. The six difficulties consider up to 1, 2, 5, 7, 10 and 13 flicks respectively, plus up to five relocations. Hard explores one reply. Expert explores two plies of replies. Grandmaster uses two reply branches. Replies use estimated targets and force. Ability utility is estimated separately to avoid exposing hidden hit tests. The planner uses public event history capped at 64 entries, recent aggression changes, KO counts, turn order and expected retaliation. Team IDs are respected when present. The current match is free-for-all.
+
+The worker receives a fresh snapshot and returns a proposed action. Stale work is ignored. If the platform blocks workers or the worker exceeds 2.5 seconds, the game uses a single-candidate fallback. Low graphics settings reduce candidate counts, visual detail and replay sampling. The simulation rate stays fixed. The static desk uses an independent layer.
+
+### Chromium measurements
+
+The test used a 390 × 844 touch viewport, 2× pixel ratio, software rendering, 4× CPU throttling and the economy setting. Numbers are JS timings in milliseconds. They do not measure physical phone GPU performance, input latency or full worker completion time. The original and final runs used the same test scripts. Shared host performance varies.
+
+| Work | Original median | Tactics median | Original over 50 ms | Tactics over 50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Restart into lobby | 1477.2 | 80.4 | 12/12 | 11/12 |
+| Hard CPU main-thread work | 53.7 | 3.8 | 8/12 | 0/12 |
+| Three cold draws per match | 10.7 | 24.3 | 6/36 | 14/36 |
+| Warm six-pen update and draw | 11.45 | 9.35 | 9/120 | 4/120 |
+
+Cold draws regressed in this run. Loading a desk, creating sprites and fonts and initial browser work can still hitch. The warm test discards ten iterations and measures two simulation ticks plus a draw with six moving pens. Its 95th percentile went from 57.6 to 43.1 ms. Tests used synthetic motion and seeded games. No physical low-end phone was tested.
+
+## Theme and service boundary
+
+Setup → Options → Theme applies immediately. System follows the OS, including changes during a match. The initial document resolves the local preference before style paint. Tokens live in styles/tactics.css. Use the same surface, text, secondary, border, action, focus and warning tokens for future screens.
+
+The project has no account backend or profile screens. The optional preference adapter is tested with a mock. A signed-in host may supply window.PFAccount before initialization or call window.PenFightPreferences.connect(adapter) at sign-in. Provide user-scoped async read() returning an object with a theme property, async write({theme}) for a partial update and an optional onError callback. Pass null on logout. Only the theme is synchronized. Local play requires no account or credentials.
+
+## Further checks and build
+
+Run with Node 24 and Python with Playwright. The optional bundle script requires esbuild on PATH. The JS simulations exercise game logic synchronously and skip real waiting time. Browser interaction tests also verify the actual worker. The 72 matches cover each difficulty on each desk once. These checks cover regressions. Win rates require larger samples.
+
+```sh
+node tests/parity.mjs
+node tests/tactics.mjs
+node tests/victory.mjs
+node tests/balance.mjs 0 72 random
+python3 tests/interaction.py
+python3 tests/benchmark.py
+python3 tests/motion_benchmark.py
+python3 build.py
+```
 
 The bundled [Montserrat font](assets/montserrat.woff2) and Open Props styles retain their licence notices in [vendor.css](styles/vendor.css).

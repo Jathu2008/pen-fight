@@ -18,7 +18,7 @@ const POWER_META = {
   thunderburst: {
     icon: '🌩️',
     name: 'Thunder Burst',
-    desc: 'Eliminate all opponents within 1.3 pen lengths.',
+    desc: 'Eliminate all opponents near your pen.',
   },
   melter: {
     icon: '🌋',
@@ -36,7 +36,7 @@ const POWER_META = {
     desc: 'Passive • Block three powers. While charged, resist 27% of knockback and reflect 20% back.',
   },
   invisible: { icon: '👻', name: 'Invisible', desc: 'Leave for two turns. Returning uses your move.' },
-  sleeper: { icon: '💤', name: 'Sleeper', desc: 'One or all within one pen length skip three turns.' },
+  sleeper: { icon: '💤', name: 'Sleeper', desc: 'One or all nearby skip three turns.' },
   telesoul: {
     icon: '👁️',
     name: 'Telesoul',
@@ -45,7 +45,7 @@ const POWER_META = {
   ringstealer: {
     icon: '💍',
     name: 'Ring Stealer',
-    desc: 'Pick one anywhere or sweep all pens touching your one-pen-length circle. A successful theft grants one extra move.',
+    desc: 'Pick one anywhere or sweep all pens near you. A successful theft grants one extra move.',
   },
   headstealer: {
     icon: '🧢',
@@ -67,8 +67,8 @@ const echoText = {
   freezer: 'Two controlled flicks',
   thunder: 'Reactive until the next turn',
   invisible: 'Off the desk for one turn',
-  melter: '54 mm pools, one flick',
-  thunderburst: 'Half-radius burst',
+  melter: 'Smaller pools, one flick',
+  thunderburst: 'Smaller burst',
   sleeper: 'One nearby pen skips one turn',
   headstealer: 'Remove one nearby cap for a smaller roll',
   collaboration: 'Move one pen up to 70 mm',

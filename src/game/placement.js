@@ -1,3 +1,4 @@
+import { nextRandom } from './random.js';
 import { $, canvas, center, config, game, view } from '../runtime.js';
 import { placementFor } from '../ai/strategy.js';
 import { wake } from './loop.js';
@@ -27,8 +28,8 @@ function placeAt(p, pt) {
 }
 function findSpot(p, preferred = center, test = () => true) {
   for (let i = 0; i < 60; i++) {
-    const x = 80 + Math.random() * (view.DESK_W - 160),
-      y = 76 + Math.random() * (view.DESK_H - 152);
+    const x = 80 + nextRandom(game.state) * (view.DESK_W - 160),
+      y = 76 + nextRandom(game.state) * (view.DESK_H - 152);
     const q = { ...p, x, y };
     if (legal(q, [], 9) && test(q)) return { x, y };
   }
@@ -43,7 +44,7 @@ function findSpot(p, preferred = center, test = () => true) {
 function respawn(p) {
   const spot = findSpot(p);
   if (!spot) throw Error('No free position on the desk');
-  Object.assign(p, spot, { vx: 0, vy: 0, omega: 0 });
+  Object.assign(p, spot, { tip: null, vx: 0, vy: 0, omega: 0 });
 }
 function startPlacement(first) {
   document.body.classList.remove('lobby');
@@ -64,7 +65,7 @@ function nextPlacement() {
     }
     const p = createPen(id, 0, 0, 0);
     Object.assign(p, placementFor(p));
-    const angle = Math.atan2(center.y - p.y, center.x - p.x) + (Math.random() - 0.5) * 0.4;
+    const angle = Math.atan2(center.y - p.y, center.x - p.x) + (nextRandom(game.state) - 0.5) * 0.4;
     if (legal({ ...p, angle })) p.angle = angle;
     game.state.pens.push(p);
     game.state.placementQueue.shift();
@@ -89,6 +90,7 @@ function startEdit(kind, p) {
       : findSpot(p, center, (q) => dist(q, center) < 180) || findSpot(p);
   game.state.edit = { p, pt, degrees: ((Math.round((p.angle * 180) / Math.PI) % 360) + 360) % 360 };
   phase(kind);
+  if (view.snap) rotateTo(game.state.edit.degrees);
   const verb = kind === 'placement' ? 'Place' : kind === 'returning' ? 'Return' : 'Move';
   banner(tag(p.player) + ' · ' + verb + ' ' + p.spec.name, false);
   canvas.focus({ preventScroll: true });
@@ -148,7 +150,12 @@ function commitEdit() {
 }
 function rotateTo(value) {
   if (!game.state.edit || game.paused) return;
-  game.state.edit.degrees = (value + 360) % 360;
+  if (!Number.isFinite(value)) return;
+  const offset = view.vertical ? 90 : 0;
+  const angle = view.snap
+    ? Math.round((value + offset) / view.snap) * view.snap - offset
+    : Math.round(value);
+  game.state.edit.degrees = ((angle % 360) + 360) % 360;
   syncEdit();
   wake();
 }

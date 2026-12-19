@@ -1,11 +1,11 @@
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
-import { applyCamera } from '../game/replay.js';
+
 import { lengthOf, moving, sizeOf, visible } from '../physics/body.js';
 import { clamp } from '../physics/geometry.js';
 import { randomStream } from '../physics/terrain.js';
 import { paintDesk } from './desk.js';
-import { drawActiveFX, drawPowerPreviewsAndFX, drawTerrainCues, ribbon } from './effects.js';
+import { drawActiveFX, drawPowerPreviewsAndFX, ribbon } from './effects.js';
 import { drawPen } from './pens.js';
 import { contactMark } from '../ui/input.js';
 import { labels, paintLabels } from '../ui/status.js';
@@ -73,7 +73,10 @@ function drawAimGuide() {
   if (view.vertical) view.ctx.rotate(-Math.PI / 2);
   view.ctx.strokeStyle = '#152235';
   view.ctx.lineWidth = 3 / view.scale;
-  const pct = Math.round(powerRatio * (game.state.drag.pen.overdrive ? 125 : 100)) + '%';
+  const pct =
+    (powerRatio * (game.state.drag.pen.overdrive ? 125 : 100)).toFixed(
+      game.state.drag.gain < 1 ? 1 : 0,
+    ) + '%';
   view.ctx.strokeText(pct, 0, -25 / view.scale);
   view.ctx.fillText(pct, 0, -25 / view.scale);
   view.ctx.restore();
@@ -112,32 +115,22 @@ function render() {
   const dpr = view.pixelRatio;
   view.ctx.save();
   view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  view.ctx.imageSmoothingQuality = 'high';
+  view.ctx.imageSmoothingQuality = view.economy ? 'low' : 'high';
 
   const w = canvas.width / dpr;
   const h = canvas.height / dpr;
   view.ctx.clearRect(0, 0, w, h);
 
-  const sx =
-    !view.reduced && game.state.phase === 'moving' && game.state.shake
-      ? (cosmeticRandom() - 0.5) * game.state.shake
-      : 0;
-  const sy =
-    !view.reduced && game.state.phase === 'moving' && game.state.shake
-      ? (cosmeticRandom() - 0.5) * game.state.shake
-      : 0;
-
-  view.camera = { x: sx, y: sy };
-  view.ctx.translate(view.offsetX + sx, view.offsetY + sy);
+  view.ctx.translate(view.offsetX, view.offsetY);
   view.ctx.scale(view.scale, view.scale);
 
   if (view.vertical) {
     view.ctx.translate(view.DESK_H, 0);
     view.ctx.rotate(Math.PI / 2);
   }
-  applyCamera();
+
   paintDesk();
-  drawTerrainCues();
+
   drawPowerPreviewsAndFX();
   labels.length = 0;
   for (const pen of game.state.pens) {

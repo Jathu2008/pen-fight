@@ -24,7 +24,7 @@ function initGuide() {
     glyde: 'Try a flick near one end when you need to turn, then settle quickly.',
     white: 'This can save a near miss at the edge. Hard hits can still send you over.',
     gold: 'Drive through a cluster. Leave space beyond the last pen for your own momentum.',
-    silver: 'Check the desk material before you commit. Shorten your pull on slippery glass.',
+    silver: 'Aim along the barrel to preserve momentum.',
     akuru: 'Keep a useful angle through collisions, especially when rivals clip your ends.',
     mesh: 'Face a long side toward the edge so sideways braking helps you stop.',
     safari: 'Present your long side to an incoming attack to cushion the hit.',
@@ -117,7 +117,7 @@ function initGuide() {
           config.humanCount +
           ' human player' +
           (config.humanCount === 1 ? '' : 's') +
-          '</p><div class="ga-cols"><div class="ga-info" id="modelInfo"></div><div class="ga-info" id="powerInfo"></div></div><p>Turn order is shuffled. On your placement turn, tap the desk, rotate and confirm. Pull back from the centre for accuracy or an end for spin. Then flick or relocate. Tap your roster icon to check effects.</p>',
+          '</p><div class="ga-cols"><div class="ga-info" id="modelInfo"></div><div class="ga-info" id="powerInfo"></div></div><p>Turn order is shuffled. Tap to place. Twist with two fingers or hold a rotation button. Choose Free or a snap angle, then confirm. Reduce the flick slider for a gentler shot. Pull back from the centre for accuracy or an end for spin. Then flick or relocate. Tap your roster icon to check effects.</p>',
       );
       showModel($('modelInfo'));
       showPower($('powerInfo'));

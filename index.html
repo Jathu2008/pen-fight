@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pen Fight — 6-Pen Battle Royale</title>
+  <script>
+(()=>{let mode='system';try{mode=localStorage.getItem('pf.theme')||mode}catch{}
+document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()
+</script>
+<title>Pen Fight — 6-Pen Battle Royale</title>
 <link rel="preload" href="./assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./styles/vendor.css">
 <link rel="stylesheet" href="./styles/base.css">
@@ -12,6 +16,7 @@
 <link rel="stylesheet" href="./styles/theme.css">
 <link rel="stylesheet" href="./styles/responsive.css">
 <link rel="stylesheet" href="./styles/cinema.css">
+<link rel="stylesheet" href="./styles/tactics.css">
 </head>
 <body class="lobby">
 
@@ -70,7 +75,7 @@
     <div id="power-dock">
       <div id="move-mode" hidden role="group" aria-label="Choose your move">
   <button id="flick-mode" aria-pressed="true">Flick</button>
-  <button id="move-pen">Relocate</button>
+  <label class="gain" title="Flick sensitivity"><input type="range" min="10" max="100" step="1" value="100" id="gain" aria-label="Flick sensitivity"><output for="gain" id="percent">100%</output></label><button id="move-pen">Relocate</button>
 </div>
 <div id="edit-box" hidden>
   <div id="edit-help" role="status"></div>
@@ -80,7 +85,7 @@
     <label class="degrees"><input id="angle-value" aria-label="Exact angle in degrees" type="number" inputmode="numeric" min="0" max="359" step="1">°</label>
     <button id="cw" aria-label="Rotate right 15 degrees">15° ↷</button>
   </div>
-  <div class="edit-row"><button id="undo-place">Cancel</button><button id="apply-place">Place pen</button></div>
+  <div class="edit-row"><select id="snap" aria-label="Rotation snapping"><option value="0">Free</option><option>5°</option><option>15°</option><option>30°</option><option>45°</option></select><button id="undo-place">Cancel</button><button id="apply-place">Place pen</button></div>
 </div>
 <div id="ability-row"><div id="spell-panel" role="group" aria-label="Power actions"></div><div id="power-bar">
         <span id="power-bar-label">Round 1 locked</span>
@@ -158,9 +163,9 @@
           <div id="ai-diff-section">
             <label id="diff-label">CPU Difficulty</label>
             <div role="group" aria-labelledby="diff-label">
-              <button data-diff="easy" class="diff-btn">Easy</button>
-              <button data-diff="medium" class="diff-btn">Medium</button>
-              <button data-diff="hard" class="diff-btn">Hard</button>
+              <button data-diff="beginner" class="diff-btn">Beginner</button><button data-diff="easy" class="diff-btn">Easy</button>
+              <button data-diff="medium" class="diff-btn">Normal</button>
+              <button data-diff="hard" class="diff-btn">Hard</button><button data-diff="expert" class="diff-btn">Expert</button><button data-diff="grandmaster" class="diff-btn">Grandmaster</button>
             </div>
           </div>
 
@@ -182,11 +187,11 @@
           </section>
           <section id="prefs"><label for="volume">Sound volume</label><input type="range" min="0" max="100" value="80" id="volume">
 <label><input type="checkbox" id="reduce"> Reduce motion</label>
-<label class="film-opt"><input type="checkbox" id="cinema" checked> Camera tracking and slow motion</label>
+<label class="film-opt">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <label class="film-opt">Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
 <details><summary>How to play &amp; keyboard controls</summary>
-<p>Choose a model for each player. CPU models are random. Pens start capped or retracted. All models share 10 g mass, 145 × 10 mm dimensions and the same base physics. Your seat keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>μ shows estimated sliding friction. Higher values stop shots sooner. The surface preview shows the same marks you play on. Flicks and rebounds are exaggerated. Try a half pull on wood and a quarter pull on glass.</p><p>Tap or drag to position your pen. Rotate with the buttons or slider, then confirm. Each move gives you a choice. Relocate to a clear spot and end the move, or flick by pulling back on your pen and releasing. Bonus moves are separate. Telesoul controls a flick only. Each design has the same hitbox. Removing a cap starts a sideways roll. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A pen can hang over the edge until its centre of mass crosses it. Removing a cap shifts that balance point toward the opposite end. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
-<p>Tap a roster icon for its power, trait and effects. Each pen keeps its trait even if its power is stolen. Amber highlights show added grip and mint highlights show faster patches. Judge reach by eye. Nearby powers reach about one pen length. Thunder Burst reaches slightly farther. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for two turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. Return placement consumes that turn. Ring Stealer can take one power anywhere. Sweep all steals every available power from each unshielded pen touching a circle centred on yours with a radius of your current pen length. Active powers go to the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revival places you near an edge and costs your next turn. Setup pauses play.</p>
+<p>Choose a model for each player. CPU models are random. Pens start capped or retracted. All models share 10 g mass, 145 × 10 mm dimensions and the same base physics. Your seat keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>All desks use the same friction. Lower flick sensitivity for precise shots. Hold either rotation button or twist with two fingers. Choose a snap interval to align the pen.</p><p>Tap or drag to position your pen. Rotate with the buttons or slider, then confirm. Each move gives you a choice. Relocate to a clear spot and end the move, or flick by pulling back on your pen and releasing. Bonus moves are separate. Telesoul controls a flick only. Each design has the same hitbox. Removing a cap starts a sideways roll. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A pen can hang over the edge until its centre of mass crosses it. Removing a cap shifts that balance point toward the opposite end. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
+<p>Tap a roster icon for its power, trait and effects. Each pen keeps its trait even if its power is stolen. Judge nearby powers by eye. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for two turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. Return placement consumes that turn. Ring Stealer can take one power anywhere. Sweep all steals every available power from each unshielded pen near you. Active powers go to the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revival places you near an edge and costs your next turn. Setup pauses play.</p>
 <p><b>Telesoul</b> lets you flick the chosen pen at up to 50% strength, including off the desk. You may first use its unused active once at reduced strength. Its passive stays with it. Successful control grants your pen one block. The original power is preserved.</p><ul id="echo-list"></ul>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter move your pen well away from its glowing starting point.</p></details>
 </section><button id="btn-start-match">
@@ -201,5 +206,6 @@
 <div id="ga-body"></div>
 <div class="ga-bottom"><button id="prev">Back</button><span id="progress"></span><button id="advance"></button></div>
 </dialog>
+<dialog id="inspect" aria-labelledby="inspect-title"><form method="dialog"><button aria-label="Close inspection">Close</button></form><h2 id="inspect-title"></h2><div id="readout"></div></dialog>
 <script type="module" src="./src/main.js"></script>
 </body></html>
