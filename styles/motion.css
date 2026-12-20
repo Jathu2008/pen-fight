@@ -19,7 +19,7 @@
   border-radius: 15px;
 }
 .testfx canvas {
-  width: min(60%, 150px);
+  width: min(74%, 260px);
   height: auto;
   display: block;
   background: #283341;
@@ -217,7 +217,9 @@ body[data-phase='select_target'] #action-banner button {
 .victory-cup {display:none}
 #overlay-result.victory .victory-cup {
   display:block;
-  height:clamp(52px,14vh,126px);
+  width:min(92%,40vh,350px);
+  height:auto;
+  aspect-ratio:160/114;
   margin:0 auto 12px;
   filter:drop-shadow(0 5px 8px #cd832632);
 }
@@ -233,6 +235,19 @@ body[data-phase='select_target'] #action-banner button {
 @media (prefers-reduced-motion:no-preference) {
   #overlay-result.victory.reveal::before,
   #overlay-result.victory.reveal::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+  }
+  #overlay-result.victory.reveal::before {
+    background:repeating-conic-gradient(from 10deg,#ffdb7b66 0deg 9deg,transparent 10deg 22deg);
+    mask-image:radial-gradient(ellipse,black 20%,transparent 80%);
+    animation:champion-light 3s ease-out both;
+  }
+  #overlay-result.victory.reveal::after {
+    z-index:2;
+    mask-image:radial-gradient(ellipse,transparent 15%,#000b 48%,black 70%);
     background:
       radial-gradient(ellipse 4px 7px at 16% 44%,#ffda7b 85%,transparent) 0 0/223px 183px,
       radial-gradient(ellipse 5px 3px at 69% 14%,#95fff5 85%,transparent) 0 0/137px 219px,
@@ -245,8 +260,8 @@ body[data-phase='select_target'] #action-banner button {
   #overlay-result.victory.reveal .glass-panel {animation:podium 580ms cubic-bezier(.17,.79,.29,1.18) both}
 }
 @keyframes lift-cup {
-  0%,15% {transform:translateY(20px) scale(.1) rotate(-20deg);opacity:0}
-  54% {transform:translateY(-11px) scale(1.18) rotate(6deg);opacity:1}
+  0%,15% {transform:translateY(20px) scale(.62) rotate(-16deg);opacity:0}
+  54% {transform:translateY(-11px) scale(1.14) rotate(6deg);opacity:1}
   78% {transform:translateY(3px) scale(.95) rotate(-4deg)}
   100% {transform:none}
 }
@@ -256,4 +271,11 @@ body[data-phase='select_target'] #action-banner button {
  from {opacity:0;background-position:0 -210px,0 -130px,0 -180px,0 -190px,0 -180px}
  16%, 60% {opacity:1}
  to {opacity:0;background-position:102px 440px,-62px 300px,55px 440px,-114px 390px,80px 514px}
+}
+
+@media (max-height:540px) {
+ #overlay-result.victory .glass-panel {padding:14px 16px}
+ #overlay-result.victory .victory-cup {width:min(36vh,200px);margin-bottom:4px}
+ #overlay-result.victory #result-badge {margin-bottom:4px}
+ #overlay-result.victory #result-subtitle {margin:6px auto 12px}
 }

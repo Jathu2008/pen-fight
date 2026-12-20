@@ -301,10 +301,17 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   if (vertical) c.rotate(-pi / 2);
   c.scale(1 / scale, 1 / scale);
   const u = reduced ? 1 : Math.sin(pi * t);
+  // Keep target markers compact. The main burst scales with the visible desk.
+  if (c === view.ctx && !reduced && !game.state.drag.active) {
+    const size = Math.min(view.DESK_W, view.DESK_H) * scale;
+    const zoom = to ? 1.22 : Math.max(1.65, Math.min(size / 180, 3.4));
+    c.scale(zoom, zoom);
+  }
   if (!cap && !reduced && (!to || key !== 'switcheroo') && !(key === 'headstealer' && !to))
     flourish(c, key, t, col);
   if (!to || key !== 'switcheroo') {
-    const y = -26 - u * 9;
+    const above = vertical ? pos.x : pos.y;
+    const y = (above * scale < 96 && c === view.ctx ? 1 : -1) * (26 + u * 9);
     oval(c, 0, y + 1, 14 + 2 * u, 14 + 2 * u, '#19263bea');
     symbol(key, 0, y, 21 + 4 * u, c);
   }

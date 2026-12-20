@@ -47,7 +47,7 @@ function ice(c, w, h, source, progress) {
     const span = edge % 2 ? h : w;
     for (let i = 0; i < span; i += 34) {
       const n = hash(i + edge),
-        l = 18 + 70 * n;
+        l = 26 + 99 * n;
       line(c, [i - 24, 0, i + 14, l, i + 31, 0], '#abedffbb', 1, true);
       line(c, [i - 24, 0, i + 14, l, i, 0], '#f1ffffda', 1, true);
       if (n > 0.77) line(c, [i, 0, i + 14, l, i + 6, l * 1.35, i + 60, l * 2.2], '#ffffff88', 1.7);
@@ -111,14 +111,14 @@ function field(c, w, h, f, t) {
   if (shape === 'clock') {
     const dir = f.key === 'timeturner' ? -1 : 1;
     for (const [x, y, r] of [
-      [0.12, 0.19, 0.2],
-      [0.84, 0.77, 0.28],
-      [0.74, 0.12, 0.14],
-      [0.2, 0.86, 0.12],
-      [0.5, 0.5, 0.45],
+      [0.12, 0.19, 0.275],
+      [0.84, 0.77, 0.36],
+      [0.74, 0.12, 0.21],
+      [0.2, 0.86, 0.19],
+      [0.5, 0.5, 0.495],
     ])
       clock(c, w * x, h * y, h * r, t, dir);
-    ring(c, f.x, f.y, 90 + 30 * t, col, 5);
+    ring(c, f.x, f.y, 128 + 70 * t, col, 5);
     return;
   }
   const pull = ['blackhole', 'ringstealer', 'telesoul'].includes(f.key);
@@ -137,7 +137,7 @@ function field(c, w, h, f, t) {
     c.globalAlpha *= Math.sin(u * Math.PI);
     line(
       c,
-      [0, -2, shape === 'moon' ? 6 : 14 + hash(i + 70) * 48, 0, 0, 2, -5, 0],
+      [0, -4, shape === 'moon' ? 14 : 24 + hash(i + 70) * 87, 0, 0, 4, -9, 0],
       i % 3 ? col : '#fff',
       1,
       true,
@@ -146,7 +146,7 @@ function field(c, w, h, f, t) {
   }
   c.save();
   c.translate(f.x, f.y);
-  const k = (h / 300) * (0.4 + 1.15 * (pull ? 1 - t : t));
+  const k = (h / 215) * (0.54 + 1.29 * (pull ? 1 - t : t));
   c.scale(k, k);
   crest(c, shape, count, t, col, view.economy);
   if (shape === 'void') {
@@ -161,7 +161,7 @@ function field(c, w, h, f, t) {
     for (let i = 0; i < 5; i++) {
       c.save();
       c.translate((w * (i + 0.5)) / 5, h * (0.5 + 0.31 * Math.sin(i * 4 + t * 3)));
-      c.scale(0.72, 0.72);
+      c.scale(h / 470, h / 470);
       crest(c, shape, Math.min(count, 5), t, col, true);
       c.restore();
     }
