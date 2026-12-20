@@ -52,9 +52,9 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
 {
   const s = setup('thunderburst'),
     [p, q, r] = s.pens;
-  q.x = p.x + 260;
+  q.x = p.x + 333.5;
   r.x = p.x;
-  r.y = p.y + 262;
+  r.y = p.y + 266.000001;
   usePower();
   assert.ok(q.eliminated && !r.eliminated);
   approx(hitFactor(p), 1.25);
@@ -267,3 +267,31 @@ for (const finalContact of [false, true]) {
   assert.equal(shields(), 1);
 }
 console.log('Quiet relocation, physical shield impacts and last-charge effects passed.');
+
+const { touchesCircle } = await import('../src/abilities/engine.js');
+for (const key of ['sleeper', 'thunderburst', 'polarity', 'headstealer', 'ringstealer']) {
+  const s = setup(key),
+    [p, q] = s.pens;
+  const r = lengthOf(p) * (key === 'thunderburst' ? 1.8 : key === 'polarity' ? 1.5 : 1);
+  q.x = p.x + r + lengthOf(q) / 2;
+  assert.ok(touchesCircle(p, r, q));
+  q.x += 1e-6;
+  assert.ok(!touchesCircle(p, r, q));
+  q.x -= 2e-6;
+  assert.equal(s.casts.length, 0);
+  usePower(options()[0], true);
+  assert.ok(s.casts.some((f) => f.radius === r));
+  assert.ok(
+    s.casts.some((f) => f.to && f.to.x === q.x),
+    key,
+  );
+}
+{
+  const s = setup('sleeper'),
+    [p, q] = s.pens;
+  p.isCPU = true;
+  minds.set(1, { name: 'Guardian', safety: 1 });
+  resolveCast({ ...options()[0], area: true });
+  assert.ok(!s.casts.some((f) => f.radius));
+}
+console.log('Power circle tangency, one-nanometre overlap and gap, and hidden CPU casts passed.');

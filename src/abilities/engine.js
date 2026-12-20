@@ -42,17 +42,22 @@ export function eligible(s, key, weak = false) {
         )),
   );
 }
+// Desk units are millimetres. Allow only floating point rounding at tangency.
+export function touchesCircle(center, radius, pen) {
+  const body = getPenEndpoints(pen);
+  return dist(center, nearest(center, body)) <= radius + body.r + 1e-10;
+}
+export function powerRadius(a, d, weak) {
+  return lengthOf(a) * (weak && d.key === 'thunderburst' ? 0.5 : d.reach || 1);
+}
 function reaches(a, q, d, weak, area) {
-  if (d.key === 'ringstealer' && area) {
-    const line = getPenEndpoints(q);
-    return dist(a, nearest(a, line)) <= lengthOf(a) + line.r + 1e-7;
-  }
+  if (area || d.key === 'sleeper') return touchesCircle(a, powerRadius(a, d, weak), q);
   return (
     (!area && !weak && d.range === 'any') ||
     d.target === 'all' ||
     d.target === 'point' ||
     d.target === 'placement' ||
-    dist(a, q) <= lengthOf(a) * (weak && d.key === 'thunderburst' ? 0.5 : d.reach || 1)
+    dist(a, q) <= powerRadius(a, d, weak)
   );
 }
 // Trusted caller supplies authenticated seat. Clients submit IDs and inventory slots only.

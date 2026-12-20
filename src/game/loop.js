@@ -25,7 +25,9 @@ function effects() {
   }
   for (const fx of game.state.fxBolts) fx.life -= view.reduced ? 0.08 : 0.028;
   if (game.state.casts.length)
-    game.state.casts = game.state.casts.filter((f) => game.clock - f.start < f.duration);
+    game.state.casts = game.state.casts.filter(
+      (f) => game.clock - f.start < f.duration || game.clock < f.showUntil,
+    );
   for (const k of ['particles', 'fxBolts'])
     if (game.state[k].length) game.state[k] = game.state[k].filter((f) => f.life > 0);
 }

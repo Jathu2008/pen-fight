@@ -1,5 +1,5 @@
 import { definitions as D } from '../abilities/definitions.js';
-import { inventory, transition, eligible } from '../abilities/engine.js';
+import { inventory, transition, eligible, powerRadius, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
 import { remember } from '../ai/memory.js';
 import { $, canvas, config, game, view } from '../runtime.js';
@@ -10,7 +10,7 @@ import { finishTurn, kill, phase, ready } from './match.js';
 import { placeAt } from './placement.js';
 import { captureFrame, startClip } from './replay.js';
 import { active, byID, living, owner, tag } from './roster.js';
-import { dist, lengthOf } from '../physics/body.js';
+import { lengthOf } from '../physics/body.js';
 import { edges } from '../physics/collisions.js';
 
 import { banner, showToast } from '../ui/hud.js';
@@ -77,6 +77,12 @@ function resolveCast(spell, targets = [], moves = []) {
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   castFX(d.feedback, focus);
+  if (!p.isCPU && (area || key === 'sleeper')) {
+    const fx = s.casts.at(-1);
+    fx.radius = powerRadius(origin, d, weak);
+    fx.showUntil = game.clock + 2200;
+    fx.turnSerial = s.turnSerial;
+  }
   if (key !== 'hypnosis') for (const q of hits) castFX(key, focus, key === 'switcheroo' ? a : q);
   if (blocked.length) {
     for (const id of blocked) shieldFeedback(byID(id));
@@ -198,6 +204,7 @@ function startLava(p, targets, weak) {
   ];
   game.state.melter = {
     casterId: p.player,
+    showCircles: !owner().isCPU,
     end: game.clock + D.melter.duration,
     targets: targets.map((q) => ({
       player: q.player,
@@ -237,7 +244,7 @@ function lavaStep() {
   game.state.melter = null;
   for (const t of m.targets) {
     const p = byID(t.player);
-    if (p && dist(p, t) < t.r) kill(p, 'lava', byID(m.casterId));
+    if (p && m.targets.some((pool) => touchesCircle(pool, pool.r, p))) kill(p, 'lava', byID(m.casterId));
   }
   ready();
 }

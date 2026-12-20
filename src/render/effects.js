@@ -2,7 +2,7 @@ import { ultimate } from './ultimate.js';
 import { POWER_META } from '../data/powers.js';
 import { active } from '../game/roster.js';
 import { lengthOf } from '../physics/body.js';
-// Presentation only. Cast records contain resolved points, never a hit radius.
+// Only committed human casts carry a reveal radius.
 import { game, view } from '../runtime.js';
 import { glyphs, symbol } from '../ui/icons.js';
 import { cosmeticRandom } from './scene.js';
@@ -62,6 +62,26 @@ export function drawParticles() {
   }
   c.restore();
 }
+function powerCircle(c, x, y, radius, key, opacity = 1) {
+  const color = glyphs[key][0];
+  c.save();
+  c.globalAlpha *= opacity;
+  const glow = c.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, color + '12');
+  glow.addColorStop(0.9, color + '30');
+  glow.addColorStop(1, color + '72');
+  c.beginPath();
+  c.arc(x, y, radius, 0, tau);
+  c.fillStyle = glow;
+  c.fill();
+  c.strokeStyle = '#11192fde';
+  c.lineWidth = 4 / view.scale;
+  c.stroke();
+  c.strokeStyle = color;
+  c.lineWidth = 2 / view.scale;
+  c.stroke();
+  c.restore();
+}
 export function drawPowerPreviewsAndFX() {
   const c = view.ctx;
   if (game.state.phase === 'gravity_pick' && active()) {
@@ -81,7 +101,14 @@ export function drawPowerPreviewsAndFX() {
     c.stroke();
     c.restore();
   }
+  for (const f of game.state.casts) {
+    if (f.radius && game.clock < f.showUntil && f.turnSerial === game.state.turnSerial) {
+      const alpha = view.reduced ? 1 : Math.min(1, (f.showUntil - game.clock) / 350);
+      powerCircle(c, f.x, f.y, f.radius, f.key, alpha);
+    }
+  }
   for (const t of game.state.melter?.targets || []) {
+    if (game.state.melter.showCircles) powerCircle(c, t.x, t.y, t.r, 'melter');
     const time = view.reduced ? 0 : game.clock * 0.003;
     c.save();
     c.translate(t.x, t.y);
@@ -276,12 +303,7 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   if (vertical) c.rotate(-pi / 2);
   c.scale(1 / scale, 1 / scale);
   const u = reduced ? 1 : Math.sin(pi * t);
-  if (
-    !cap &&
-    !reduced &&
-    (!to || key !== 'switcheroo') &&
-    !(key === 'headstealer' && !to)
-  )
+  if (!cap && !reduced && (!to || key !== 'switcheroo') && !(key === 'headstealer' && !to))
     flourish(c, key, t, col);
   if (!to || key !== 'switcheroo') {
     const y = -26 - u * 9;
@@ -308,11 +330,11 @@ export function drawActiveFX() {
   c.save();
   c.setTransform(d, 0, 0, d, 0, 0);
   const timed = f.key === 'melter' || game.state.phase === 'melter_escape';
-  if (timed) c.globalAlpha *= 0.56;
+  if (timed || f.radius) c.globalAlpha *= 0.56;
   ultimate(
     c,
     f.key,
-    (game.clock - f.start) / (timed ? 580 : f.duration),
+    (game.clock - f.start) / (timed ? 580 : f.radius ? 750 : f.duration),
     c.canvas.width / d,
     c.canvas.height / d,
     view.economy,
