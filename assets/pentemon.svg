@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Pentémon</title>
+  <rect width="64" height="64" rx="15" fill="#27243e"/>
+  <path d="M17 6c1 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11Z" fill="#ffda83"/>
+  <g transform="rotate(45 32 32)">
+    <path d="M23 12h18v32l-9 16-9-16Z" fill="#fff9ed"/>
+    <path d="M23 42V10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v32Z" fill="#bca8ff"/>
+    <path d="M23 15h18v5H23z" fill="#564293"/>
+    <path d="M26 22h4v18h-4z" fill="#eee8ff"/>
+    <path d="M29 55l3-6 3 6-3 5Z" fill="#ffcc6f"/>
+  </g>
+  <path d="M36 51h16" stroke="#77dfc5" stroke-width="6" stroke-linecap="round"/>
+</svg>

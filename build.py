@@ -12,6 +12,9 @@ html=Path('index.html').read_text()
 html=re.sub(r'<link rel="preload".*?>','',html)
 html=re.sub(r'<link rel="stylesheet" href="(.*?)">',lambda m:'<style>'+Path(m[1]).read_text()+'</style>',html)
 html=html.replace('../assets/montserrat.woff2','data:font/woff2;base64,'+base64.b64encode(Path('assets/montserrat.woff2').read_bytes()).decode())
+for name,mime in [('pentemon.svg','image/svg+xml'),('pentemon-32.png','image/png'),('pentemon-180.png','image/png')]:
+    asset=Path('assets')/name
+    html=html.replace('./'+asset.as_posix(),'data:'+mime+';base64,'+base64.b64encode(asset.read_bytes()).decode())
 worker=json.dumps(bundle('src/ai/worker.js'))
 main=bundle('src/main.js')
 script=f'globalThis.PFWorker=URL.createObjectURL(new Blob([{worker}],{{type:"text/javascript"}}));\n{main}'

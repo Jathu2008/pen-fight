@@ -64,6 +64,15 @@ def interact(browser,url):
     page.wait_for_selector('#gain',state='visible')
     page.wait_for_timeout(450)
     snap('aim')
+    board=page.locator('#game-canvas')
+    board.press('Enter')
+    for _ in range(3):
+        board.press('Shift+ArrowRight')
+    board.press('Escape')
+    assert page.evaluate('!game.state.drag.active && !game.keyboard'), 'Cancelled aim left a stale cursor'
+    board.press('Enter')
+    assert page.evaluate("game.state.drag.id==='keys'"), 'Keyboard aim did not resume on the active pen'
+    board.press('Escape')
     assert page.evaluate("""()=>{const r=document.querySelector('#material').getBoundingClientRect();return Math.abs(r.height-(view.vertical?view.DESK_W+20:view.DESK_H+20)*view.scale)<1 && Math.abs(r.width-(view.vertical?view.DESK_H+20:view.DESK_W+20)*view.scale)<1}""")
     page.tap('#roster-bar [data-player="2"]')
     assert page.locator('#inspect').is_visible()
@@ -78,6 +87,13 @@ def interact(browser,url):
         assert abs(page.evaluate('Math.hypot(game.state.drag.currX-game.state.drag.grabWorldX,game.state.drag.currY-game.state.drag.grabWorldY)*view.scale')-9)<.4
         if mouse:page.mouse.up()
         else:touch('touchCancel',[])
+    # A single touch must not confirm the next human's placement as well.
+    page.evaluate('config.humanCount=6;startNewMatch();startPlacement(1)')
+    page.tap('#apply-place')
+    page.wait_for_timeout(400)
+    assert page.evaluate('game.state.pens.length===1 && game.state.placementPlayer===2')
+    page.locator('#apply-place').press('Enter')
+    assert page.evaluate('game.state.pens.length===2 && game.state.placementPlayer===3')
     page.evaluate("""async()=>{
     const {freeze}=await import('./src/game/loop.js');
     config.humanCount=0;config.aiDifficulty='grandmaster';startNewMatch();startPlacement(1);freeze();

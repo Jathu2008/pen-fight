@@ -1,4 +1,4 @@
-import { $, canvas, center, container, game, view } from './runtime.js';
+import { $, canvas, container, game, view } from './runtime.js';
 import { sfx } from './audio.js';
 import { surfaces } from './data/desks.js';
 import { freeze, wake } from './game/loop.js';
@@ -43,7 +43,37 @@ $('angle').oninput = (e) => rotateTo(+e.target.value - (view.vertical ? 90 : 0))
 $('angle-value').onchange = (e) =>
   rotateTo(clamp(Math.round(+e.target.value), 0, 359) - (view.vertical ? 90 : 0));
 
-$('apply-place').onclick = commitEdit;
+// Some touch browsers omit the compatibility click after a two-finger rotation.
+// Confirm on touch release and suppress its click so a second seat cannot be placed.
+const placeButton = $('apply-place');
+let placementTouch;
+placeButton.addEventListener(
+  'touchstart',
+  (e) => {
+    placementTouch =
+      !placeButton.disabled && e.touches.length === 1
+        ? { id: e.changedTouches[0].identifier, edit: game.state.edit }
+        : null;
+  },
+  { passive: true },
+);
+placeButton.addEventListener('touchcancel', () => {
+  placementTouch = null;
+});
+placeButton.addEventListener(
+  'touchend',
+  (e) => {
+    const pending = placementTouch;
+    placementTouch = null;
+    if (!e.cancelable) return;
+    e.preventDefault();
+    if (!pending || pending.edit !== game.state.edit || e.touches.length || placeButton.disabled) return;
+    const touch = Array.from(e.changedTouches).find((t) => t.identifier === pending.id);
+    if (touch && placeButton.contains(document.elementFromPoint(touch.clientX, touch.clientY))) commitEdit();
+  },
+  { passive: false },
+);
+placeButton.onclick = commitEdit;
 $('undo-place').onclick = cancelAction;
 $('flick-mode').onclick = () => canvas.focus({ preventScroll: true });
 $('move-pen').onclick = () => {
@@ -88,13 +118,19 @@ canvas.addEventListener('keydown', (e) => {
   )
     return;
   e.preventDefault();
-  const choices = living().filter(selectable),
-    first = game.state.edit?.pt || choices[0] || center;
-  if (!game.keyboard) game.keyboard = { x: first.x, y: first.y };
-  if (e.key.toLowerCase() === 'n' && !game.state.drag.active && choices.length) {
-    const next = choices[(choices.findIndex((p) => dist(p, game.keyboard) < 1) + 1) % choices.length];
+  const choices = living().filter(selectable);
+  const first = game.state.edit?.pt || choices[0];
+  if (!first || (game.state.drag.active && game.state.drag.id !== 'keys')) return;
+  if (e.key.toLowerCase() === 'n') {
+    if (game.state.drag.active || !choices.length) return;
+    const current = game.keyboard ? choices.findIndex((p) => dist(p, game.keyboard) < 1) : -1;
+    const next = choices[(current + 1) % choices.length];
     game.keyboard = { x: next.x, y: next.y };
-  } else if (e.key === 'Enter' || e.key === ' ') {
+    wake();
+    return;
+  }
+  if (!game.keyboard) game.keyboard = { x: first.x, y: first.y };
+  if (e.key === 'Enter' || e.key === ' ') {
     if (e.repeat) return;
     if (game.state.edit) return commitEdit();
     if (game.state.drag.id === 'keys') finishDrag();

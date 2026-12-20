@@ -145,6 +145,7 @@ function dragTo(pt, id) {
 function cancelDrag() {
   const d = game.state.drag;
   game.state.drag = { active: false };
+  if (d.id === 'keys') game.keyboard = null;
   if (d.active && d.id !== 'keys' && canvas.hasPointerCapture(d.id)) canvas.releasePointerCapture(d.id);
   canvas.classList.remove('dragging');
   if (d.active) {

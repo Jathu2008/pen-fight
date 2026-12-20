@@ -7,6 +7,10 @@ def feedback(browser,url,bundle=False):
     page.on('pageerror',lambda e: errors.append(e.stack))
     page.set_default_timeout(5000)
     page.goto(url)
+    icons=page.evaluate('''async()=>Promise.all([...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]')].map(async el=>{
+      const image=new Image();image.src=el.href;await image.decode();return [image.naturalWidth,image.naturalHeight,el.href.startsWith("data:")];
+    }))''')
+    assert icons==[[n,n,bundle] for n in (32,64,180)],icons
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
@@ -51,6 +55,12 @@ def feedback(browser,url,bundle=False):
             return [b.left+view.offsetX+view.scale*(view.vertical?view.DESK_H-p.y:p.x), b.top+view.offsetY+view.scale*(view.vertical?p.x:p.y)]
         }""",i)
         page.touchscreen.tap(x,y)
+    page.tap('#active-power-btn')
+    board=page.locator('#game-canvas')
+    for idx in [1,2,3,4,5,1]:
+        board.press('n')
+        assert page.evaluate('i=>game.keyboard.x===game.state.pens[i].x && game.keyboard.y===game.state.pens[i].y',idx),idx
+    board.press('Escape')
     for single in [True,False]:
         page.evaluate('silenceTest()')
         page.tap('#active-power-btn')
