@@ -41,7 +41,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. -->
-<link rel="stylesheet" href="./styles/motion.css">
+<link rel="stylesheet" href="./styles/motion.css?v=4b354e7">
+<link rel="stylesheet" href="./styles/victory.css">
 </head>
 <body class="lobby">
 
@@ -139,7 +140,7 @@ SOFTWARE. -->
     <div id="playback" hidden><span>Winning play</span><button id="stop-replay">Back to result</button></div>
     <div id="overlay-result"  role="dialog" aria-label="Result" class="hidden">
       <div class="glass-panel">
-        <svg class="victory-cup" aria-hidden="true" viewBox="0 0 160 114">
+        <svg class="victory-cup" style="width:var(--trophy-width,min(82vw,46vh,460px));height:auto" aria-hidden="true" viewBox="0 0 160 114">
           <defs><linearGradient id="victory-gold"><stop stop-color="#c27a21"/><stop offset=".32" stop-color="#fff3a3"/><stop offset=".65" stop-color="#ffce47"/><stop offset="1" stop-color="#de8523"/></linearGradient></defs>
           <g fill="none" stroke="url(#victory-gold)" stroke-width="7"><path d="M54 24H28Q28 56 62 56M106 24H132Q132 56 98 56"/></g>
           <path fill="url(#victory-gold)" d="M46 14H114Q113 65 86 69V79L101 86V91H59V86L74 79V69Q47 65 46 14"/>

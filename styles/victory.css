@@ -1,0 +1,87 @@
+/* A full arena stage. Draws keep the regular results dialog. */
+:root body div#overlay-result.victory {
+  padding: 8px;
+  background: radial-gradient(ellipse at 50% 40%,#834a22 0,#29203d 43%,#0c1025 88%) !important;
+}
+:root body div#overlay-result.victory .glass-panel {
+  width: 100%;
+  max-width: none;
+  padding: 12px 0;
+  border: none;
+  background: transparent !important;
+  box-shadow: none;
+  color: #fff;
+  backdrop-filter: none;
+}
+#overlay-result.victory .victory-cup {
+  --trophy-width: min(86vw, 48vh, 490px);
+  margin: 0 auto 6px;
+  filter: drop-shadow(0 9px 5px #140d27aa) drop-shadow(0 0 22px #ffbc3977);
+}
+:root body #overlay-result.victory #result-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 6px;
+  font: 800 clamp(12px,2vh,18px) system-ui;
+  color: #ffe094 !important;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+}
+:root body #overlay-result.victory #result-badge::before,
+:root body #overlay-result.victory #result-badge::after {
+  content:"";
+  height: 2px;
+  width: min(12vw,94px);
+  background: linear-gradient(90deg,transparent,#ffd558);
+}
+:root body #overlay-result.victory #result-badge::after {transform: rotate(180deg)}
+:root body #overlay-result.victory #result-title {
+  font-size: clamp(34px,min(10vw,7vh),78px);
+  line-height: 1.12;
+  color: #fff9ee !important;
+  text-shadow: 0 4px 12px #160c28;
+}
+:root body #overlay-result.victory #result-subtitle {
+  color: #eeeafa !important;
+  margin: 8px auto 20px;
+}
+#overlay-result.victory .glass-panel > div:last-child {justify-content:center}
+#overlay-result.victory.reveal::after {z-index:0}
+@media (prefers-reduced-motion:no-preference) {
+  #overlay-result.victory.reveal::before {
+    background: repeating-conic-gradient(from 5deg at 50% 40%,#ffce633d 0deg 8deg,transparent 9deg 20deg);
+    animation: victory-rays 4s ease-out both;
+  }
+  #overlay-result.victory.reveal .victory-cup {
+    animation: trophy-flight 1.65s cubic-bezier(.17,.74,.25,1) both;
+  }
+}
+@keyframes victory-rays {
+  0% {opacity:0;transform:scale(.35)}
+  26% {opacity:1}
+  100% {opacity:.6;transform:scale(1)}
+}
+@keyframes trophy-flight {
+  0% {transform:translateY(14vh) scale(.76) rotate(-16deg);opacity:0}
+  32% {transform:translateY(-1vh) scale(1.15) rotate(5deg);opacity:1}
+  56% {transform:translateY(0) scale(.96) rotate(-3deg)}
+  82% {transform:translateY(-.7vh) scale(1.03) rotate(1deg)}
+  100% {transform:none}
+}
+@media (max-height:540px) {
+  #overlay-result.victory .victory-cup {--trophy-width:min(65vw,44vh)}
+  #overlay-result.victory #result-subtitle {margin:4px auto 10px}
+  #overlay-result.victory .glass-panel {padding:2px 0}
+}
+@media (max-height:430px) and (min-width:640px) {
+  #overlay-result.victory .glass-panel {
+    display:grid;
+    grid-template-columns:40% 60%;
+    align-items:center;
+    max-width:940px;
+  }
+  #overlay-result.victory .victory-cup {grid-row:1/5;--trophy-width:min(38vw,70vh)}
+  #overlay-result.victory #result-badge {grid-column:2}
+}
