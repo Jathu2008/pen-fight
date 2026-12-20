@@ -58,12 +58,14 @@ for (const d of Object.values(D)) {
       area: d.target === 'area',
       ids: ['one', 'choice'].includes(d.target) ? [2] : [],
       moves:
-        d.target === 'placement'
-          ? [
-              { id: 1, x: 200, y: 530 },
-              { id: 2, x: 300, y: 410 },
-            ]
-          : [],
+        d.target === 'point'
+          ? [{ x: 250, y: 240 }]
+          : d.target === 'placement'
+            ? [
+                { id: 1, x: 200, y: 530 },
+                { id: 2, x: 300, y: 410 },
+              ]
+            : [],
       revision: 10,
     };
   assert.equal(validate(s, cmd, 2), null);
@@ -81,7 +83,7 @@ for (const d of Object.values(D)) {
     p.shieldRounds = 3;
     p.timeTurner = 1;
     d.apply({ p });
-    assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.deathPenalty === 2 && p.used);
+    assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.penalty === 2 && p.used);
     continue;
   }
   assert.equal(validate({ ...s, round: 1 }, cmd, 1), null);
@@ -143,5 +145,5 @@ for (const [style] of profiles)
     assert.deepEqual(plan(structuredClone(test)), plan(structuredClone(test)));
   }
 console.log(
-  'Passed 14 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
+  'Passed 21 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
 );

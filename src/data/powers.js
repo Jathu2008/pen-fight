@@ -1,76 +1,93 @@
 const POWER_META = {
   switcheroo: {
-    icon: '⇄',
     name: 'Switcheroo',
-    desc: 'Swap positions and angles, then take a move. A block ends your turn.',
+    desc: 'Swap positions and angles. Your follow-up move has 125% Overdrive. A block ends your turn.',
   },
   silencer: {
-    icon: '⊘',
     name: 'Silencer',
-    desc: 'Mute up to two rivals’ powers for two rounds. Traits stay active. Shields block the cast.',
+    desc: 'Suppress up to two rivals’ powers for two turns each. Traits stay active. Shields block independently.',
   },
-  freezer: { icon: '❄️', name: 'Freezer', desc: 'Three moves with 125% flick force' },
+  freezer: { name: 'Freezer', desc: 'Take three moves at 125%, 125% and 100%. Penalty next turn.' },
   thunder: {
-    icon: '⚡',
     name: 'Thunder Crush',
-    desc: 'Two rounds of contact retaliation. Your flick impulse drops 54% while charged.',
+    desc: 'For two rounds, eliminate incoming strikers, even from chain hits. Your own attacks cannot trigger it. Flicks cap at 30%.',
   },
   thunderburst: {
-    icon: '🌩️',
     name: 'Thunder Burst',
-    desc: 'Eliminate all opponents near your pen.',
+    desc: 'Knock out every rival within 1.8 pen lengths. Paralyzed until your next turn, you take 25% stronger direct hits.',
   },
   melter: {
-    icon: '🌋',
     name: 'Melter',
-    desc: 'Escape larger lava pools in 3 seconds. The caster gets two moves.',
+    desc: 'Each lava pool has the radius of its target’s pen length. Rivals have 3 seconds to escape. Take two moves.',
   },
   timeturner: {
-    icon: '⏳',
     name: 'Time Turner',
-    desc: 'Revive once. Death Penalty limits your next two turns to 30% flicks and prevents relocation.',
+    desc: 'Revive once. Penalty limits your next two turns to 30% flicks with no relocation.',
   },
   shield: {
-    icon: '🛡️',
     name: 'Iron Shield',
-    desc: 'Passive • Block three powers. While charged, resist 27% of knockback and reflect 20% back.',
+    desc: 'Block three powers. While charged, resist 35% of knockback and reflect 25%.',
   },
   invisible: {
-    icon: '👻',
     name: 'Invisible',
-    desc: 'Leave for two turns. Place on return, then flick at up to 30%.',
+    desc: 'Leave for two turns. Return placement ends your turn. Spirit Realm Protection halves hits until your next turn. Powers still work.',
   },
-  sleeper: { icon: '💤', name: 'Sleeper', desc: 'One or all nearby skip three turns.' },
+  sleeper: { name: 'Sleeper', desc: 'One or all rivals within a pen length skip three turns.' },
   telesoul: {
-    icon: '👁️',
     name: 'Telesoul',
-    desc: 'Control at up to 50% force. Gain one block on success and optionally borrow a weaker active.',
+    desc: 'Control a pen within two pen lengths at up to 50% force, or bind instead. Both get Penalty next turn. No shield.',
   },
   ringstealer: {
-    icon: '💍',
     name: 'Ring Stealer',
-    desc: 'Pick one anywhere or sweep all pens near you. A successful theft grants one extra move.',
+    desc: 'Steal one power anywhere or sweep all nearby. Success grants an extra move and Penalty next turn.',
   },
   headstealer: {
-    icon: '🧢',
     name: 'Head Stealer',
     desc: 'Remove one cap anywhere or all nearby. Exposed barrels roll sideways.',
   },
   collaboration: {
-    icon: '🤝',
     name: 'Collaboration',
-    desc: 'Reposition two pens, gain one block and take two moves with 14% extra impulse.',
+    desc: 'Reposition two pens. Take three moves with 125% Overdrive on the last. No shield.',
+  },
+  polarity: {
+    name: 'Polarity',
+    desc: 'Repel rivals within 1.5 pen lengths. Gain 10% hit resistance for the rest of the match.',
+  },
+  anchor: {
+    name: 'Anchor',
+    desc: 'Resist 85% of hits and hold the edge for two turns, including this one. You cannot act. Powers still work.',
+  },
+  hypnosis: {
+    name: 'Hypnosis',
+    desc: 'Secretly reverse a rival’s flicks for one turn. Relocation scatters them near the centre or a pen. Penalty next turn.',
+  },
+  blackhole: {
+    name: 'Blackhole',
+    desc: 'Pull everyone toward a point at least one pen length from every edge. Holding this power adds 15% mass.',
+  },
+  quickclaw: { name: 'Quick Claw', desc: 'Go first next round with 125% Overdrive for that turn.' },
+  borrowed: { name: 'Borrowed Time', desc: 'Take one extra move now. Skip your next turn.' },
+  roulette: {
+    name: 'Russian Roulette',
+    desc: 'Flip once per turn, twice per match. Heads gives three moves, tails gives one Penalty flick capped at 30%.',
   },
 };
 const POWER_KEYS = Object.keys(POWER_META);
 const passive = (k) => k === 'timeturner' || k === 'shield';
 const radial = ['sleeper', 'thunderburst', 'ringstealer', 'headstealer'];
 const echoText = {
+  polarity: 'Smaller shove without resistance',
+  anchor: 'Anchor for one turn',
+  hypnosis: 'Reverse flicks only',
+  blackhole: 'Weaker pull',
+  quickclaw: 'First without Overdrive',
+  borrowed: 'Two capped moves, then skip',
+  roulette: 'Two moves or one Penalty flick',
   switcheroo: 'Swap with a nearby rival, then flick',
   silencer: 'Silence one nearby rival for one turn',
   freezer: 'Two controlled flicks',
   thunder: 'Reactive until the next turn',
-  invisible: 'Leave for one turn, then return with a 30% flick',
+  invisible: 'Leave for one turn and return protected',
   melter: 'Smaller pools, one flick',
   thunderburst: 'Smaller burst',
   sleeper: 'One nearby pen skips one turn',

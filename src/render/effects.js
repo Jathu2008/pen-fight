@@ -1,3 +1,7 @@
+import { ultimate } from './ultimate.js';
+import { POWER_META } from '../data/powers.js';
+import { active } from '../game/roster.js';
+import { lengthOf } from '../physics/body.js';
 // Presentation only. Cast records contain resolved points, never a hit radius.
 import { game, view } from '../runtime.js';
 import { glyphs, symbol } from '../ui/icons.js';
@@ -60,6 +64,23 @@ export function drawParticles() {
 }
 export function drawPowerPreviewsAndFX() {
   const c = view.ctx;
+  if (game.state.phase === 'gravity_pick' && active()) {
+    const { w, h } = game.state.bounds,
+      m = lengthOf(active());
+    c.save();
+    c.beginPath();
+    c.rect(m, m, w - 2 * m, h - 2 * m);
+    c.fillStyle = '#5751de38';
+    c.fill();
+    c.lineWidth = 5;
+    c.strokeStyle = '#382669';
+    c.stroke();
+    c.lineWidth = 3;
+    c.strokeStyle = '#fff3ad';
+    c.setLineDash([15, 6]);
+    c.stroke();
+    c.restore();
+  }
   for (const t of game.state.melter?.targets || []) {
     const time = view.reduced ? 0 : game.clock * 0.003;
     c.save();
@@ -279,4 +300,22 @@ export function drawActiveFX() {
   }
   for (const f of game.state.casts)
     drawCast(c, f, (game.clock - f.start) / f.duration, view.scale, view.vertical, view.reduced);
+
+  if (view.reduced || game.state.drag.active) return;
+  const f = game.state.casts.findLast((e) => !e.to && POWER_META[e.key] && !e.block);
+  if (!f) return;
+  const d = view.pixelRatio || 1;
+  c.save();
+  c.setTransform(d, 0, 0, d, 0, 0);
+  const timed = f.key === 'melter' || game.state.phase === 'melter_escape';
+  if (timed) c.globalAlpha *= 0.56;
+  ultimate(
+    c,
+    f.key,
+    (game.clock - f.start) / (timed ? 580 : f.duration),
+    c.canvas.width / d,
+    c.canvas.height / d,
+    view.economy,
+  );
+  c.restore();
 }

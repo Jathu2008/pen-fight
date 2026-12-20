@@ -2,7 +2,7 @@ import { $, canvas, container, game, view } from './runtime.js';
 import { sfx } from './audio.js';
 import { surfaces } from './data/desks.js';
 import { freeze, wake } from './game/loop.js';
-import { randomDesk, roll, startNewMatch } from './game/match.js';
+import { bindSoul, randomDesk, roll, startNewMatch } from './game/match.js';
 import { commitEdit, movePreview, rotateTo, startEdit } from './game/placement.js';
 import { cancelAction, usePower, resolveCast } from './game/powers.js';
 import { endPlayback, film } from './game/replay.js';
@@ -76,6 +76,7 @@ placeButton.addEventListener(
 placeButton.onclick = commitEdit;
 $('undo-place').onclick = cancelAction;
 $('flick-mode').onclick = () => canvas.focus({ preventScroll: true });
+$('bind-soul').onclick = bindSoul;
 $('move-pen').onclick = () => {
   if (!game.paused && game.state.phase === 'aim' && !game.state.controlledPlayer && !game.state.drag.active)
     startEdit('relocate', active());
@@ -124,7 +125,9 @@ canvas.addEventListener('keydown', (e) => {
     return;
   e.preventDefault();
   const choices = living().filter(selectable);
-  const first = game.state.edit?.pt || choices[0];
+  const first =
+    game.state.edit?.pt ||
+    (game.state.phase === 'gravity_pick' ? { x: view.DESK_W / 2, y: view.DESK_H / 2 } : choices[0]);
   if (!first || (game.state.drag.active && game.state.drag.id !== 'keys')) return;
   if (e.key.toLowerCase() === 'n') {
     if (game.state.drag.active || !choices.length) return;

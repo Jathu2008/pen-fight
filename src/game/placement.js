@@ -84,7 +84,7 @@ function cpuPlace(p) {
   game.state.contacts.clear();
 }
 function startEdit(kind, p) {
-  if (kind === 'relocate' && (p.deathPenalty || p.returnFlick || game.state.controlledPlayer)) return;
+  if (kind === 'relocate' && (p.penalty || p.badLuck || p.anchored || game.state.controlledPlayer)) return;
   const pt =
     kind === 'relocate'
       ? { x: p.x, y: p.y }
@@ -121,21 +121,36 @@ function syncEdit() {
     : mode === 'relocate'
       ? 'Costs one move'
       : mode === 'returning'
-        ? 'Place, then flick at up to 30%'
+        ? 'Place to gain Spirit Realm Protection and end your turn'
         : 'Tap or drag to place';
   $('edit-help').classList.toggle('invalid', !valid);
+}
+export function relocate(p, pt) {
+  if (p.hypnosis === 'full') {
+    const s = game.state,
+      others = s.pens.filter((q) => q !== p && !q.eliminated && !q.invisibleTurns);
+    const anchor =
+      others.length && nextRandom(s) < 0.5 ? others[Math.floor(nextRandom(s) * others.length)] : center;
+    const spot = findSpot(p, anchor, (q) => dist(anchor, q) < 180);
+    if (spot) {
+      pt = { ...spot, angle: p.angle };
+      showToast('Hypnosis · Relocation redirected');
+    }
+  }
+  castFX('relocate', p, pt);
+  Object.assign(p, pt, { vx: 0, vy: 0, omega: 0, tip: null });
 }
 function commitEdit() {
   if (!game.state.edit || game.paused || !legal(draftPen())) return;
   const { p } = game.state.edit,
     { x, y, angle } = draftPen(),
     mode = game.state.phase;
-  if (mode === 'relocate') castFX('relocate', p, { x, y });
-  Object.assign(p, { x, y, angle, invisibleTurns: 0, vx: 0, vy: 0, omega: 0 });
+  if (mode === 'relocate') relocate(p, { x, y, angle });
+  else Object.assign(p, { x, y, angle, invisibleTurns: 0, vx: 0, vy: 0, omega: 0 });
   game.state.edit = null;
   game.state.contacts.clear();
   clack(4);
-  spawnSparks(x, y, 10, p.colorAccent);
+  spawnSparks(p.x, p.y, 10, p.colorAccent);
   canvas.focus({ preventScroll: true });
   if (mode === 'placement') {
     game.state.pens.push(p);

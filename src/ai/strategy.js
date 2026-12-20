@@ -2,11 +2,11 @@ import { config, game, view, pick, center } from '../runtime.js';
 import { profiles, favorites } from '../data/personalities.js';
 import { POWER_KEYS, passive } from '../data/powers.js';
 import { definitions } from '../abilities/definitions.js';
-import { finishTurn, phase } from '../game/match.js';
+import { bindSoul, finishTurn, phase } from '../game/match.js';
 import { findSpot, legal } from '../game/placement.js';
 import { options, resolveCast } from '../game/powers.js';
 import { active, byID, living, owner, seats, shuffle } from '../game/roster.js';
-import { dist, edgeSpace } from '../physics/body.js';
+import { dist, edgeSpace, lengthOf } from '../physics/body.js';
 import { shoot } from '../physics/motion.js';
 import { wake } from '../game/loop.js';
 import { history, remember } from './memory.js';
@@ -65,13 +65,16 @@ export function snapshot() {
   const s = game.state,
     me = s.turn,
     m = minds.get(me),
-    i = s.order.indexOf(me);
-  const order = [...s.order.slice(i), ...s.order.slice(0, i)],
+    init = s.initiative || s.order,
+    i = init.indexOf(me);
+  const order = [...init.slice(i), ...init.slice(0, i)],
     pens = living();
   const next = order.slice(1).find((id) => pens.some((q) => q.player === id && !q.sleepRounds));
   const team = owner().team;
   return {
     me,
+    canBind: !!s.canBind,
+    remainingThisRound: s.pens.filter((q) => !q.eliminated && s.remaining.has(q.player)).length,
     order,
     active: active().player,
     limit: s.limit,
@@ -79,8 +82,8 @@ export function snapshot() {
       !s.controlledPlayer &&
       !owner().silence &&
       !owner().used &&
-      ['sleeper', 'thunderburst'].includes(owner().assignedPower),
-    restricted: !!(active().deathPenalty || active().returnFlick),
+      ['sleeper', 'thunderburst', 'polarity', 'telesoul'].includes(owner().assignedPower),
+    restricted: !!(active().penalty || active().badLuck),
     round: s.round,
     revision: s.revision,
     bounds: s.bounds,
@@ -113,14 +116,21 @@ export function snapshot() {
         thunderRounds,
         shieldRounds,
         sleepRounds,
-        deathPenalty,
-        returnFlick,
+        penalty,
+        badLuck,
+        paralyzed,
+        anchored,
+        anchorTail,
+        dense,
+        spirit,
+        magnetic,
+        debt,
         silence,
         assignedPower,
         used,
         capless,
         timeTurner,
-        linked,
+
         overdrive,
         knockouts = 0,
       } = q;
@@ -136,14 +146,21 @@ export function snapshot() {
         thunderRounds: silence ? 0 : thunderRounds,
         shieldRounds,
         sleepRounds,
-        deathPenalty,
-        returnFlick,
+        penalty,
+        badLuck,
+        paralyzed,
+        anchored,
+        anchorTail,
+        dense,
+        spirit,
+        magnetic,
+        debt,
         silence,
         assignedPower,
         used,
         capless,
         timeTurner: silence ? 0 : timeTurner,
-        linked,
+
         overdrive,
         knockouts,
         stored: q.bank.length,
@@ -151,7 +168,9 @@ export function snapshot() {
         ally: team != null && q.team === team,
         next: player === next,
         ready: !silence && ((!used && !passive(assignedPower)) || q.bank.length > 0),
-        zone: ['thunderburst', 'sleeper', 'headstealer', 'ringstealer'].includes(assignedPower),
+        zone: ['thunderburst', 'sleeper', 'headstealer', 'ringstealer', 'polarity', 'telesoul'].includes(
+          assignedPower,
+        ),
         ...history(s, player, me),
       };
     }),
@@ -161,6 +180,7 @@ function execute(move) {
   const s = game.state,
     p = active(),
     m = minds.get(s.turn);
+  if (move.kind === 'bind') return bindSoul();
   if (move.kind === 'cast') {
     const spell = options()[move.slot],
       q = byID(move.id);
@@ -171,6 +191,14 @@ function execute(move) {
     }
     if (spell.weak) s.skipEcho = true;
     const moves = [];
+    if (spell.key === 'blackhole') {
+      const min = lengthOf(p);
+      const bound = (x, max) => Math.max(min, Math.min(max - min, x));
+      moves.push({
+        x: bound(q.x + (center.x - q.x) * 0.64, s.bounds.w),
+        y: bound(q.y + (center.y - q.y) * 0.64, s.bounds.h),
+      });
+    }
     if (spell.key === 'collaboration') {
       for (const t of spell.weak ? [q] : [q, owner()]) {
         const pt = findSpot(t, center, (v) =>
@@ -186,7 +214,7 @@ function execute(move) {
     return resolveCast({ ...spell, area: move.area }, move.ids ? move.ids.map(byID) : [q], moves);
   }
   m.lastMove = move.kind === 'move';
-  if (m.lastMove && !p.deathPenalty && !p.returnFlick && legal({ ...p, ...move.pt })) {
+  if (m.lastMove && !p.penalty && !p.badLuck && legal({ ...p, ...move.pt })) {
     s.shift = { p, ...move.pt, start: game.clock };
     return phase('ai_move', 620);
   }

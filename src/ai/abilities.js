@@ -17,12 +17,36 @@ export function consider(s, p, rivals, random, threshold) {
             ? q.ready || q.stored || q.thunderRounds || q.timeTurner || q.shieldRounds
             : true,
     );
+    if (['collaboration', 'switcheroo', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
     if (!pool.length) continue;
-    const nearby = pool.filter((q) => dist(p, q) < 85 + random() * 105);
+    const nearby = pool.filter(
+      (q) =>
+        dist(p, q) <
+        (key === 'thunderburst' || key === 'polarity' ? 140 + random() * 115 : 85 + random() * 105),
+    );
     let q = pool.find((q) => !q.shieldRounds) || pool[0],
       area = false;
     let score = 35 + (s.compact ? 24 : 0) + (edgeSpace(p) < 100 ? 30 : 0);
     switch (policy) {
+      case 'brace':
+        score += pressure + (edgeSpace(p) < 80 ? 55 : -20);
+        break;
+      case 'gravity':
+        score += pressure + (edgeSpace(p) < 140 ? 40 : 12);
+        break;
+      case 'deceive':
+        q = pool.find((t) => t.next && !t.shieldRounds) || q;
+        score += q.next ? 55 : 12;
+        break;
+      case 'priority':
+        score += pressure + 18;
+        break;
+      case 'borrow':
+        score += nearby.length * 32 + (rivals.length === 1 ? 52 : 12);
+        break;
+      case 'gamble':
+        score += pressure + 15;
+        break;
       case 'sequence':
         score += p.thunderRounds ? -80 : 10;
         break;
@@ -60,6 +84,8 @@ export function consider(s, p, rivals, random, threshold) {
         score += pressure + urgency(q) * 0.6;
         break;
       case 'control':
+        pool = pool.filter((t) => !t.shieldRounds && dist(p, t) < (weak ? 115 : 205) + random() * 95);
+        if (!pool.length) continue;
         q = pool.reduce((a, b) => (edgeSpace(a) < edgeSpace(b) ? a : b));
         score += edgeSpace(q) < 110 ? 32 : 4;
         break;

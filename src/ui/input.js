@@ -3,7 +3,7 @@ import { $, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { wake } from '../game/loop.js';
 import { legal, movePreview, placeAt } from '../game/placement.js';
-import { candidates, pickTarget, resolveCast } from '../game/powers.js';
+import { pickGravity, candidates, pickTarget, resolveCast } from '../game/powers.js';
 import { active, byID, living, owner } from '../game/roster.js';
 import { bodyOffset, dist, lengthOf, sizeOf, visible } from '../physics/body.js';
 import { clack } from '../physics/collisions.js';
@@ -23,11 +23,16 @@ function selectable(p) {
     case 'aim':
       return p === active() && !owner()?.isCPU;
     case 'melter_escape':
-      return !p.isCPU && !p.sleepRounds && game.state.melter.targets.some((t) => t.player === p.player);
+      return (
+        !p.isCPU &&
+        !p.sleepRounds &&
+        !p.anchored &&
+        game.state.melter.targets.some((t) => t.player === p.player)
+      );
     case 'select_target':
       return !game.state.picks.includes(p) && candidates(game.state.pendingPower).includes(p);
     case 'collab_move':
-      return visible(p) && !game.state.collabMovedIds.includes(p.player);
+      return visible(p) && !p.anchored && !game.state.collabMovedIds.includes(p.player);
     default:
       return false;
   }
@@ -108,6 +113,7 @@ function begin(pt, id, pointerType) {
     }
     return movePreview(pt);
   }
+  if (game.state.phase === 'gravity_pick') return pickGravity(pt);
   const h = hit(pt);
   if (!h) return;
   const { p, cp } = h;

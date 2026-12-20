@@ -1,3 +1,4 @@
+import { restricted } from '../physics/kernel.js';
 import { support } from '../physics/support.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { nextRandom } from './random.js';
@@ -130,6 +131,23 @@ function kill(p, cause, source = p.hitBy) {
     if (shooter) kill(shooter, 'penalty');
     return 'saved';
   }
+  const host = p.hostRound === game.state.round && byID(p.host);
+  if (host && visible(host) && !p.silence) {
+    p.host = null;
+    const { x, y, angle } = host;
+    host.eliminated = true;
+    host.fallProgress = 1;
+    host.hitBy = null;
+    Object.assign(p, { x, y, angle, tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
+    if (game.state.pens.some((q) => q !== p && visible(q) && contact(p, q, 0))) respawn(p);
+    p.knockouts = (p.knockouts || 0) + 1;
+    game.state.finisher = p;
+    remember('out', p.player, [host.player], 'telesoul');
+    castFX('telesoul', p);
+    sfx.playPower('telesoul');
+    showToast(tag(p.player) + ' took ' + tag(host.player) + '’s place');
+    return 'saved';
+  }
   if (p.timeTurner && !p.silence) {
     p.hitBy = null;
     D.timeturner.apply({ p });
@@ -142,7 +160,7 @@ function kill(p, cause, source = p.hitBy) {
     p.overdrive = false;
     castFX('timeturner', p);
     sfx.playRegen();
-    showToast('⏳ ' + tag(p.player) + ' revived · Death Penalty · 2 turns');
+    showToast('⏳ ' + tag(p.player) + ' revived · Penalty · 2 turns');
     return 'saved';
   }
   if (game.state.round > 1 && source && source !== p) {
@@ -241,7 +259,28 @@ function beginTurn() {
   const p = owner();
   if (p?.thunderRounds) p.thunderRounds--;
   if (!p) return finishTurn();
-  game.state.servingPenalty = !!p.deathPenalty;
+  const s = game.state;
+  if (p.pendingPenalty) {
+    p.penalty = Math.max(p.penalty || 0, p.pendingPenalty);
+    p.pendingPenalty = 0;
+  }
+  s.servingPenalty = !!p.penalty;
+  p.anchorTail = false;
+  s.canBind = false;
+  p.paralyzed = false;
+  p.spirit = false;
+  if (p.clawBoost) {
+    p.overdrive = true;
+    p.clawBoost = false;
+  }
+
+  if (p.anchored || p.debt) {
+    const note = p.anchored ? 'Anchored' : 'Borrowed Time';
+    p.debt = false;
+    showToast(tag(p.player) + ' · ' + note);
+    phase('skip', 850);
+    return;
+  }
   if (p.invisibleTurns) {
     if (p.invisibleTurns > 1) {
       p.invisibleTurns--;
@@ -262,17 +301,41 @@ function beginTurn() {
   ready();
 }
 export function returnToDesk(p) {
-  p.returnFlick = true;
+  p.spirit = true;
   castFX('return', p);
   sfx.playPower('return');
-  showToast(tag(p.player) + ' · Return flick · 30% max');
-  ready();
+  showToast(tag(p.player) + ' · Spirit Realm Protection');
+  p.freezerShotsLeft = 0;
+  finishTurn();
+}
+export function bindSoul() {
+  const s = game.state,
+    p = owner(),
+    q = active();
+  if (
+    !s.canBind ||
+    game.paused ||
+    !p ||
+    !q ||
+    !s.controlledPlayer ||
+    s.drag.active ||
+    !['aim', 'ai_thinking'].includes(s.phase)
+  )
+    return;
+  p.host = q.player;
+  p.hostRound = s.round;
+  s.canBind = false;
+  p.freezerShotsLeft = 0;
+  castFX('telesoul', p, q);
+  showToast('Soul bound until round end');
+  finishTurn();
 }
 function ready() {
   if (result()) return;
   if (!owner() || !active()) return finishTurn();
-  if (owner().deathPenalty || owner().returnFlick || active().deathPenalty)
-    game.state.limit = Math.min(0.3, game.state.limit);
+  const s = game.state;
+  s.limit = s.controlledPlayer ? s.controlLimit || 0.5 : 1;
+  if (restricted(active()) || restricted(owner())) s.limit = Math.min(0.3, s.limit);
   if (owner().isCPU) {
     const m = minds.get(owner().player);
     phase('ai_thinking', 1250 + 590 * m.safety + nextRandom(game.state) * 500);
@@ -283,38 +346,57 @@ function finishTurn() {
   const p = owner();
   if (p && active() && p.freezerShotsLeft) {
     p.freezerShotsLeft--;
+    if (p.freezeCount && --p.freezeCount === 1) p.overdrive = false;
+    if (p.finalBoost && !p.freezerShotsLeft) p.overdrive = true;
+    if (p.swapBoost) {
+      p.overdrive = false;
+      p.swapBoost = false;
+    }
     showToast('↻ ' + tag(p.player) + ' • ' + (1 + p.freezerShotsLeft) + ' extra move(s)');
     return ready();
   }
   if (p) {
     if (p.sleepRounds) p.sleepRounds--;
-    if (game.state.servingPenalty && p.deathPenalty) p.deathPenalty--;
-    p.returnFlick = false;
+    if (game.state.servingPenalty && p.penalty) p.penalty--;
+    if (p.pendingPenalty) {
+      p.penalty = Math.max(p.penalty || 0, p.pendingPenalty);
+      p.pendingPenalty = 0;
+    }
+    if (p.silence) p.silence--;
+    if (p.hypnosis) p.hypnosis = null;
+    if (p.anchored && --p.anchored === 0) p.anchorTail = true;
+    p.badLuck = p.flipped = p.finalBoost = p.swapBoost = p.weakBorrow = false;
+    p.freezeCount = 0;
     p.overdrive = false;
 
     p.freezerShotsLeft = 0;
-    p.linked = false;
   }
+  game.state.canBind = false;
+  game.state.controlLimit = null;
   game.state.echo = null;
   game.state.limit = 1;
   game.state.controlledPlayer = null;
   game.state.remaining.delete(game.state.turn);
-  if (!survivors().some((q) => game.state.remaining.has(q.player))) {
-    game.state.remaining = new Set(survivors().map((q) => q.player));
-    game.state.round++;
-    if (game.state.round === 2) showToast('Round 2 • Powers unlocked');
-  }
-  for (let i = 1; i <= seats.length; i++) {
-    const next = game.state.order[(game.state.order.indexOf(game.state.turn) + i) % game.state.order.length];
-    if (game.state.remaining.has(next) && byID(next)) {
-      const s = game.state;
-      s.turnSerial = (s.turnSerial || 0) + i;
-      for (const q of s.pens)
-        if (q.silence) q.silence = Math.max(0, Math.ceil((q.silenceUntil - s.turnSerial) / s.order.length));
-      game.state.turn = next;
-      break;
+  const s = game.state;
+  if (!survivors().some((q) => s.remaining.has(q.player))) {
+    s.round++;
+    s.remaining = new Set(survivors().map((q) => q.player));
+    if (s.round === 2) showToast('Round 2 • Powers unlocked');
+    s.initiative = [...s.order].sort((a, b) => Number(!!byID(b)?.priority) - Number(!!byID(a)?.priority));
+    for (const q of survivors()) {
+      q.host = null;
+      if (q.priority) {
+        q.clawBoost = q.priority === 'boost';
+        q.priority = null;
+      }
     }
+    s.turn = s.initiative.find((id) => s.remaining.has(id));
+  } else {
+    const order = s.initiative || s.order,
+      i = order.indexOf(s.turn);
+    s.turn = [...order.slice(i + 1), ...order.slice(0, i + 1)].find((id) => s.remaining.has(id) && byID(id));
   }
+  s.turnSerial++;
   beginTurn();
 }
 function roll() {

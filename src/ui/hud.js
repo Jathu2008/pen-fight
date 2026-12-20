@@ -44,7 +44,14 @@ function hideBanner() {
 function updateBar() {
   $('edit-box').hidden = !game.state.edit;
   $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim';
-  $('move-pen').hidden = !!game.state.controlledPlayer || !!owner()?.deathPenalty || !!owner()?.returnFlick;
+  $('move-pen').hidden = !!game.state.controlledPlayer || !!owner()?.penalty || !!owner()?.badLuck;
+  $('bind-soul').hidden = !(
+    game.state.canBind &&
+    game.state.controlledPlayer &&
+    game.state.phase === 'aim' &&
+    !game.state.drag.active &&
+    !owner()?.isCPU
+  );
   $('gain').disabled = game.state.drag.active;
   $('move-mode')
     .querySelectorAll('button')
@@ -69,7 +76,7 @@ function updateBar() {
     b.onclick = fn;
     panel.append(b);
   }
-  const vault = aiming && !game.state.controlledPlayer && p.bank.length > 0;
+  const vault = aiming && !game.state.controlledPlayer && p.bank.length > 0 && !!s;
   function choices(spell) {
     const k = spell.key,
       meta = POWER_META[k];
@@ -124,21 +131,25 @@ function updateBar() {
         (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
       : p.silence
         ? 'Silenced · ' + p.silence
-        : p.deathPenalty
-          ? 'Death Penalty · 30% max'
+        : p.penalty || p.badLuck
+          ? 'Penalty · 30% max'
           : p.overdrive
             ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
-            : p.shieldRounds
-              ? 'Passive · ' + p.shieldRounds + ' blocks'
-              : p.timeTurner
-                ? 'Passive · ' + p.timeTurner + ' revive'
-                : game.state.round === 1
-                  ? 'Locked'
-                  : p.freezerShotsLeft
-                    ? 1 + p.freezerShotsLeft + ' moves'
-                    : s
-                      ? ''
-                      : 'Used';
+            : p.thunderRounds && !p.silence
+              ? '30% max'
+              : p.assignedPower === 'roulette' && !p.used && !p.flipped
+                ? 2 - (p.flips || 0) + (p.flips ? ' flip left' : ' flips left')
+                : p.shieldRounds
+                  ? 'Passive · ' + p.shieldRounds + ' blocks'
+                  : p.timeTurner
+                    ? 'Passive · ' + p.timeTurner + ' revive'
+                    : game.state.round === 1
+                      ? 'Locked'
+                      : p.freezerShotsLeft
+                        ? 1 + p.freezerShotsLeft + ' moves'
+                        : s
+                          ? ''
+                          : 'Used';
   $('power-bar').hidden =
     game.state.phase !== 'aim' ||
     vault ||
@@ -165,9 +176,11 @@ function updateHUD() {
     melter_escape: 'Escape the lava',
     select_target: 'Choose a target',
     collab_move: 'Reposition pens',
+    skip: 'Turn skipped',
+    gravity_pick: 'Choose a gravity point',
     aim: game.state.controlledPlayer
       ? 'Controlling ' + tag(id)
-      : tag(id) + (p?.returnFlick ? ' · Return 30%' : p?.deathPenalty ? ' · Death Penalty 30%' : ' to move'),
+      : tag(id) + (p?.penalty || p?.badLuck ? ' · Penalty 30%' : ' to move'),
   };
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
@@ -190,6 +203,7 @@ function updateHUD() {
       pill.dataset.player = q.player;
       bar.append(pill);
     }
+    pill.style.order = String((game.state.initiative || game.state.order).indexOf(q.player));
     rosterChip(pill, q);
     pill.classList.toggle('out', q.eliminated);
     pill.setAttribute(
@@ -208,10 +222,10 @@ function updateHUD() {
     p?.spec.name,
     style?.name,
     phase === 'aim'
-      ? p?.returnFlick
-        ? 'Return flick · 30% max'
-        : p?.deathPenalty
-          ? 'Death Penalty · 30% max · ' + p.deathPenalty + ' left'
+      ? p?.badLuck
+        ? 'Penalty · 30% max'
+        : p?.penalty
+          ? 'Penalty · 30% max · ' + p.penalty + ' left'
           : 'Pull back to flick'
       : null,
   ]

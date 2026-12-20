@@ -2,15 +2,21 @@
 
 Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentémon](https://jathu2008.github.io/pen-fight/).
 
-## Changes in this edition
+## Power update
 
-- Time Turner replaces the recovery skip with Death Penalty. The next two scheduled turns have a 30% maximum flick and no normal relocation. A revival during the user's own shot does not immediately spend a penalty turn.
-- Invisible allows one flick at up to 30% after return placement. Switcheroo grants one normal move on a successful trade. A shield block ends the swap attempt.
-- Silencer targets one or two rivals for two full rotations. Pick a second rival or choose Cast on one. Each shield blocks independently. Passive pen traits continue. A borrowed weak Silencer affects one nearby pen for one rotation.
-- CPUs consider early survival, nearby threats and safe positions near groups before using Sleeper and Thunder Burst. Planning uses noisy proximity estimates.
-- All 14 powers have guide previews and individual sound cues. The offline build embeds the Microsoft Fluent Emoji Flat artwork under the [MIT license](assets/fluent-emoji-LICENSE.txt). Sound is generated on demand in the browser.
+Pentémon has 21 selectable powers. The field guide includes the rules, tips and previews. The new additions are Polarity, Anchor, Hypnosis, Blackhole, Quick Claw, Borrowed Time and Russian Roulette.
 
-## Simulation check
+- Penalty caps flicks at 30% and disables normal relocation on the next scheduled turn. Time Turner applies two turns. A losing Roulette flip affects the current move immediately. One flip is allowed per turn and two per match.
+- Freezer provides three moves at 125%, 125% and 100%. Collaboration provides three moves with Overdrive on the third. Switcheroo grants one boosted move. Successful theft and Freezer apply Penalty.
+- Thunder Burst reaches 1.8 pen lengths. Its caster takes 25% stronger hits until the next turn. Thunder Crush only eliminates incoming strikers, including chain impacts. Its owner flicks at up to 30% while charged.
+- Iron Shield blocks three hostile casts and reduces physical knockback by 35%, reflecting 25%. Invisible ends the return turn on placement. Spirit Realm Protection halves hit strength until the next turn without blocking powers.
+- Telesoul can control a rival within two pen lengths at up to 50% force. Both pens receive Penalty. Bind & pass forfeits the action. If the caster is eliminated before round end, the caster replaces the surviving host on the desk.
+- Blackhole highlights legal destinations. Other powers keep their exact boundaries hidden. Melter uses each target’s own length as its pool radius. Polarity’s hit resistance lasts for the match.
+- The cut-ins in src/render/ultimate.js use projected orbits, layered silhouettes and screen-space type. Reduced motion keeps compact cues. They use no match randomness or gameplay timers. Icons use Microsoft Fluent Emoji Flat under the [MIT license](assets/fluent-emoji-LICENSE.txt).
+
+Use Node 24 to run `node tests/expansion.mjs` for the new interactions and `node tests/tactics.mjs` for command, collision and planner cases. Run `python tests/feedback.py` with Playwright after building to check previews, touch input and the offline game.
+
+## Historical simulation check · before the 21-power update
 
 Node 24 runs `node tests/rate.mjs 0 1 1` for a balanced 1,092-match batch across six difficulties. Each JSON line records the match ID, desk, level, round count, completion flag and six seat records. Seat records contain power, model, personality, win, first activation round, targets affected on that activation and knockouts. A zero activation round means unused.
 

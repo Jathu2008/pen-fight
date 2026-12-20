@@ -21,7 +21,9 @@ function priority(s, p, q, all, rnd) {
     q.aggression * 7 +
     (q.next ? 22 : 0) +
     (q.ready ? 10 : 0) -
-    (q.thunderRounds ? 140 : 0);
+    (q.thunderRounds ? 140 : 0) -
+    (q.anchored || q.anchorTail ? 110 : q.spirit ? 45 : 0) +
+    (q.paralyzed ? 45 : 0);
   switch (s.style) {
     case 'Guardian':
       score += all.some((t) => t.ally && dist(t, q) < 210) ? 120 : 0;
@@ -66,7 +68,12 @@ function flick(p, q, power, error, arm) {
   };
 }
 function trial(pens, id, move) {
-  const world = { pens: pens.map((p) => ({ ...p })), contacts: new Set() },
+  const world = {
+      turn: id,
+      bounds: { w: view.DESK_W, h: view.DESK_H },
+      pens: pens.map((p) => ({ ...p })),
+      contacts: new Set(),
+    },
     p = world.pens.find((q) => q.player === id);
   if (move.kind === 'move') Object.assign(p, move.pt);
   else {
@@ -147,6 +154,11 @@ export function plan(s) {
   for (const q of rivals) q.rank = priority(s, p, q, s.pens, rnd);
   rivals.sort((a, b) => b.rank - a.rank);
   const mistake = s.level === 'beginner' && rnd() < 0.4;
+  if (s.canBind && !mistake && p.player !== s.me) {
+    const self = s.pens.find((q) => q.player === s.me);
+    if (self && edgeSpace(self) < 100 && edgeSpace(p) > 150 && s.remainingThisRound > 1)
+      return { kind: 'bind' };
+  }
   const cast = !mistake && consider(s, p, rivals, rnd, threshold - (s.round > 4 ? 35 : 0));
   if (cast && (p.player !== s.me || s.spells.find((t) => t.slot === cast.slot)?.policy === 'cluster'))
     return cast;

@@ -31,6 +31,6 @@ for (const reduced of [true, false]) {
   const [q] = setup();
   q.timeTurner = 1;
   kill(q, 'ringout');
-  assert.ok(!q.eliminated && q.deathPenalty === 2 && !q.timeTurner);
+  assert.ok(!q.eliminated && q.penalty === 2 && !q.timeTurner);
 }
-console.log('Final blow, round-one protection, Death Penalty and reduced-motion outcomes passed.');
+console.log('Final blow, round-one protection, Penalty and reduced-motion outcomes passed.');

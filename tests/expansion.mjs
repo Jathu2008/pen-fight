@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict';
+process.argv = [process.execPath, import.meta.filename, '0', '0'];
+await import('./balance.mjs');
+const { config, game, MAX_PULL } = await import('../src/runtime.js');
+const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
+const { createPen, seats } = await import('../src/game/roster.js');
+const { usePower, pickTarget, options } = await import('../src/game/powers.js');
+const { startEdit, commitEdit } = await import('../src/game/placement.js');
+const { validate } = await import('../src/abilities/engine.js');
+const { launch } = await import('../src/physics/kernel.js');
+const { instrument } = await import('../src/audio.js');
+const { POWER_KEYS } = await import('../src/data/powers.js');
+config.humanCount = 6;
+function setup(key) {
+  startNewMatch();
+  const s = game.state;
+  Object.assign(s, {
+    turn: 1,
+    round: 2,
+    remaining: new Set(seats),
+    hand: { 1: key, 2: 'freezer', 3: 'timeturner', 4: 'shield', 5: 'melter', 6: 'sleeper' },
+  });
+  s.pens = seats.map((id, i) => createPen(id, 180 + 310 * (i % 3), 160 + 300 * Math.floor(i / 3), 0));
+  beginTurn();
+  return s;
+}
+function advance(n) {
+  while (n--) finishTurn();
+}
+const { bindSoul } = await import('../src/game/match.js');
+const { pickGravity, resolveCast } = await import('../src/game/powers.js');
+const { hitFactor, edges, solve } = await import('../src/physics/kernel.js');
+const { shoot } = await import('../src/physics/motion.js');
+const { massOf, lengthOf } = await import('../src/physics/body.js');
+const { snapshot, minds } = await import('../src/ai/strategy.js');
+const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
+{
+  const s = setup('freezer'),
+    p = s.pens[0];
+  usePower();
+  for (const boost of [true, true, false]) {
+    assert.equal(p.overdrive, boost);
+    assert.equal(s.turn, 1);
+    finishTurn();
+  }
+  assert.equal(s.turn, 2);
+  advance(5);
+  assert.equal(s.limit, 0.3);
+  advance(6);
+  assert.equal(s.limit, 1);
+}
+{
+  const s = setup('thunderburst'),
+    [p, q, r] = s.pens;
+  q.x = p.x + 260;
+  r.x = p.x;
+  r.y = p.y + 262;
+  usePower();
+  assert.ok(q.eliminated && !r.eliminated);
+  approx(hitFactor(p), 1.25);
+  advance(5);
+  approx(hitFactor(p), 1);
+}
+{
+  const s = setup('melter');
+  usePower();
+  assert.equal(s.pens[0].freezerShotsLeft, 1);
+  assert.ok(s.melter.targets.every((t) => t.r === lengthOf(s.pens[t.player - 1])));
+}
+{
+  const s = setup('polarity'),
+    [p, q] = s.pens;
+  q.x = p.x + 210;
+  usePower();
+  assert.ok(q.vx > 0);
+  approx(hitFactor(p), 0.9);
+  assert.equal(s.pens[2].vx, 0);
+}
+{
+  const s = setup('blackhole'),
+    [p, q] = s.pens;
+  approx(massOf(p), 11.5);
+  usePower();
+  pickGravity({ x: 144, y: 200 });
+  assert.equal(s.phase, 'gravity_pick');
+  pickGravity({ x: 300, y: 200 });
+  assert.ok(p.vx > 0 && q.vx < 0);
+  assert.equal(s.pens[3].vx, 0);
+}
+{
+  const s = setup('anchor'),
+    p = s.pens[0];
+  usePower();
+  assert.equal(s.turn, 2);
+  approx(hitFactor(p), 0.15);
+  p.x = -10;
+  edges(p);
+  assert.ok(!p.eliminated);
+  assert.ok(p.x >= 0);
+  advance(5);
+  assert.equal(s.phase, 'skip');
+  advance(6);
+  assert.equal(s.phase, 'aim');
+  approx(hitFactor(p), 1);
+}
+{
+  const s = setup('quickclaw');
+  s.pens[1].assignedPower = 'quickclaw';
+  finishTurn();
+  usePower();
+  advance(5);
+  assert.equal(s.turn, 2);
+  assert.ok(s.pens[1].overdrive);
+  advance(6);
+  assert.equal(s.turn, 1);
+  assert.ok(!s.pens[1].overdrive);
+}
+{
+  const s = setup('borrowed');
+  usePower();
+  finishTurn();
+  assert.equal(s.turn, 1);
+  advance(6);
+  assert.equal(s.phase, 'skip');
+  advance(6);
+  assert.equal(s.phase, 'aim');
+}
+{
+  const s = setup('roulette');
+  s.randomState = 0;
+  usePower();
+  assert.equal(options().length, 0);
+  assert.equal(s.pens[0].freezerShotsLeft, 2);
+  advance(8);
+  s.randomState = 1000;
+  usePower();
+  assert.equal(s.limit, 0.3);
+  advance(6);
+  assert.equal(options().length, 0);
+  assert.equal(s.limit, 1);
+}
+{
+  const s = setup('hypnosis'),
+    [p, q] = s.pens;
+  usePower();
+  pickTarget(q);
+  assert.ok(q.hypnosis);
+  assert.ok(s.casts.every((f) => !f.to));
+  finishTurn();
+  minds.set(2, { name: 'Guardian' });
+  assert.ok(!JSON.stringify(snapshot().pens).includes('hypnosis":'));
+  shoot(q, q, MAX_PULL, 0);
+  assert.ok(q.vx < 0);
+  assert.equal(p.penalty, 1);
+}
+{
+  const s = setup('telesoul'),
+    [p, q] = s.pens;
+  q.x = p.x + 289;
+  usePower();
+  pickTarget(q);
+  assert.equal(s.limit, 0.5);
+  assert.equal(p.shieldRounds, 0);
+  bindSoul();
+  assert.equal(s.turn, 2);
+  assert.equal(s.limit, 0.3);
+  assert.equal(kill(p, 'ringout'), 'saved');
+  assert.ok(q.eliminated && !p.eliminated);
+  assert.equal(p.x, q.x);
+  assert.equal(p.penalty, 1);
+}
+{
+  const s = setup('telesoul'),
+    [p, q] = s.pens;
+  usePower();
+  pickTarget(q);
+  assert.ok(!s.controlledPlayer && !p.pendingPenalty);
+}
+{
+  const s = setup('ringstealer'),
+    [p, q] = s.pens;
+  usePower();
+  pickTarget(q);
+  assert.equal(p.bank.length, 1);
+  finishTurn();
+  assert.equal(s.turn, 1);
+  finishTurn();
+  assert.equal(p.penalty, 1);
+}
+{
+  const s = setup('collaboration'),
+    [p, q] = s.pens;
+  resolveCast(
+    options()[0],
+    [],
+    [
+      { id: 1, x: 190, y: 180 },
+      { id: 2, x: 420, y: 180 },
+    ],
+  );
+  assert.equal(p.shieldRounds, 0);
+  for (const boost of [false, false, true]) {
+    assert.equal(p.overdrive, boost);
+    assert.equal(s.turn, 1);
+    finishTurn();
+  }
+}
+{
+  const s = setup('thunder'),
+    [p, q] = s.pens;
+  usePower();
+  assert.equal(s.limit, 0.3);
+  q.y = p.y + 9;
+  q.x = p.x;
+  p.vy = 4;
+  solve(s);
+  assert.ok(!q.eliminated);
+  finishTurn();
+  s.contacts.clear();
+  s.turn = 3;
+  q.y = p.y + 9;
+  q.vy = -5;
+  p.vy = 0;
+  solve(s);
+  assert.ok(q.eliminated);
+}
+console.log(
+  'Power sequences, status duration, control, gravity, stealth, initiative and reactive contact passed.',
+);

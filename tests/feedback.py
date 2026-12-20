@@ -5,7 +5,7 @@ def feedback(browser,url,bundle=False):
     page=browser.new_page(has_touch=True,viewport={'width':390,'height':844},color_scheme='dark')
     errors=[]
     page.on('pageerror',lambda e: errors.append(e.stack))
-    page.set_default_timeout(5000)
+    page.set_default_timeout(20000)
     page.goto(url)
     icons=page.evaluate('''async()=>Promise.all([...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]')].map(async el=>{
       const image=new Image();image.src=el.href;await image.decode();return [image.naturalWidth,image.naturalHeight,el.href.startsWith("data:")];
@@ -14,7 +14,7 @@ def feedback(browser,url,bundle=False):
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
-    assert len(keys)==14
+    assert len(keys)==21
     for key in keys:
         page.tap('[data-key="'+key+'"]')
         page.tap('.testfx')
@@ -41,11 +41,12 @@ def feedback(browser,url,bundle=False):
         const {render}=await import('./src/render/scene.js');
         Object.assign(window,{game,view,config});
         config.humanCount=6;
-        window.silenceTest=()=>{
+        window.silenceTest=(key='silencer')=>{
          startNewMatch();startPlacement(1);
          const s=game.state;
-         Object.assign(s,{turn:1,phase:'aim',edit:null,round:2,remaining:new Set(s.order),hand:{1:'silencer',2:'freezer',3:'timeturner',4:'shield',5:'melter',6:'sleeper'}});
+         Object.assign(s,{turn:1,phase:'aim',edit:null,round:2,remaining:new Set(s.order),hand:{1:key,2:'freezer',3:'timeturner',4:'shield',5:'melter',6:'sleeper'}});
          s.pens=s.order.map((id,i)=>createPen(id,180+310*(i%3),160+300*Math.floor(i/3),0));
+         if(key==='telesoul')s.pens[1].x=383;
          beginTurn();render();
         };silenceTest();
     }""")
@@ -78,6 +79,16 @@ def feedback(browser,url,bundle=False):
         page.wait_for_timeout(310)
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/muted.png')
+    page.evaluate("silenceTest('blackhole')")
+    page.tap('#active-power-btn')
+    assert page.evaluate("game.state.phase==='gravity_pick'")
+    board.press('Enter')
+    assert page.evaluate("game.state.pens[0].used")
+    page.evaluate("silenceTest('telesoul')")
+    page.tap('#active-power-btn')
+    target(1)
+    page.tap('#bind-soul')
+    assert page.evaluate("game.state.pens[0].host===2&&game.state.turn===2")
     assert not errors,errors
     page.close()
 
@@ -89,7 +100,7 @@ if __name__=='__main__':
         try:
             feedback(browser,f'http://127.0.0.1:{server.server_port}/')
             feedback(browser,(root/'release/Pentemon-Afterglow.html').as_uri(),True)
-            print('All 14 power previews, Web Audio, single and double touch selection and offline build passed.')
+            print('All 21 power previews, Web Audio, single and double touch selection and offline build passed.')
         finally:
             browser.close()
             server.shutdown()

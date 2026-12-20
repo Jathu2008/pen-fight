@@ -182,8 +182,8 @@ function render() {
       true,
     );
   }
-  drawActiveFX();
   paintLabels();
+  drawActiveFX();
   const d = game.state.drag;
   if (game.state.edit) {
     const p = draftPen();

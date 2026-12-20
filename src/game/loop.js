@@ -1,4 +1,5 @@
 import { $, DT, game, view } from '../runtime.js';
+import { relocate } from './placement.js';
 import { cpu } from '../ai/strategy.js';
 import { diceStep, finishTurn } from './match.js';
 import { lavaStep } from './powers.js';
@@ -42,12 +43,12 @@ function step() {
   else if (game.state.due !== null && game.clock >= game.state.due) {
     game.state.due = null;
     if (game.state.phase === 'match_over') showResult();
-    else if (['sleep', 'away'].includes(game.state.phase)) finishTurn();
+    else if (['sleep', 'skip', 'away'].includes(game.state.phase)) finishTurn();
     else if (game.state.phase === 'ai_thinking') cpu();
     else if (game.state.phase === 'ai_move') {
       const { p, x, y, angle } = game.state.shift;
       game.state.shift = null;
-      Object.assign(p, { x, y, angle });
+      relocate(p, { x, y, angle });
       game.state.contacts.clear();
       clack(4);
       finishTurn();

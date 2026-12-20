@@ -5,6 +5,18 @@ import { clamp, contact } from './geometry.js';
 import { surfaceDrag } from './friction.js';
 import { tipping } from './support.js';
 export const events = {};
+export function hitFactor(q) {
+  return (
+    (q.paralyzed ? 1.25 : 1) *
+    (q.spirit ? 0.5 : 1) *
+    (q.magnetic ? 0.9 : 1) *
+    (q.anchored || q.anchorTail ? 0.15 : 1)
+  );
+}
+export function restricted(p) {
+  return !!(p.penalty || p.badLuck || p.weakBorrow || (p.thunderRounds && !p.silence));
+}
+
 function impact(a, b, c, world) {
   const { x, y, nx, ny, depth } = c;
   const ma = 1 / massOf(a),
@@ -59,6 +71,8 @@ function impact(a, b, c, world) {
   // Compare closing speeds before the contact impulse changes either velocity.
   const approach = (p, x, y) => nx * (p.vx - p.omega * y) + ny * (p.vy + p.omega * x);
   const fromA = b && approach(a, ax, ay) >= -approach(b, bx, by);
+  const recipient = fromA ? b : a;
+  const before = recipient && [recipient.vx, recipient.vy, recipient.omega];
   const [j, speed] = impulse(nx, ny, bounce, Infinity);
   if (b && j > 0 && speed > 0.1) {
     const striker = fromA ? a : b,
@@ -99,6 +113,13 @@ function impact(a, b, c, world) {
     target.hitBy = hitter;
   }
   if (j > 0) impulse(-ny, nx, 0, j * 0.25);
+  if (b && j > 0 && speed > 0.1) {
+    const q = recipient,
+      factor = hitFactor(q);
+    q.vx = before[0] + (q.vx - before[0]) * factor;
+    q.vy = before[1] + (q.vy - before[1]) * factor;
+    q.omega = before[2] + (q.omega - before[2]) * factor;
+  }
   if (world === game.state && soft && speed > 1) {
     for (const p of [a, b]) if (p && material(p) === 'rubber') p.compression = clamp(speed / 32, 0.15, 1);
   }
@@ -124,7 +145,10 @@ function collide(a, b, world = game.state) {
       const va = approach(a),
         vb = -approach(b);
       const [striker, guard] = va > vb ? [a, b] : [b, a];
-      if (D.thunder.retaliates(guard, Math.max(va, vb), Math.min(va, vb))) {
+      if (
+        guard.player !== (world.controlledPlayer || world.turn) &&
+        D.thunder.retaliates(guard, Math.max(va, vb), Math.min(va, vb))
+      ) {
         if (world !== game.state) {
           if (striker.shieldRounds) striker.shieldRounds--;
           else {
@@ -143,6 +167,18 @@ function collide(a, b, world = game.state) {
   return c.depth;
 }
 function edges(p, world = game.state, dt = 0) {
+  if (p.anchored || p.anchorTail) {
+    p.tip = null;
+    if (world.bounds) {
+      const x = clamp(p.x, 0, world.bounds.w),
+        y = clamp(p.y, 0, world.bounds.h);
+      if (x !== p.x) p.vx = 0;
+      if (y !== p.y) p.vy = 0;
+      p.x = x;
+      p.y = y;
+    }
+    return;
+  }
   if (!p.eliminated && tipping(p, dt)) {
     if (world === game.state) events.kill(p, 'ringout');
     else p.eliminated = true;
@@ -202,16 +238,11 @@ function launchImpulse(p) {
   return (1.48 * Math.sqrt(2 * p.spec.energy * p.spec.mass) * 1000) / 60;
 }
 function launchMultiplier(p) {
-  return (
-    (p.overdrive ? 1.25 : 1) *
-    (p.capless ? 0.58 : 1) *
-    (p.linked ? 1.14 : 1) *
-    (p.thunderRounds && !p.silence ? 0.46 : 1)
-  );
+  return (p.overdrive && !restricted(p) ? 1.25 : 1) * (p.capless ? 0.58 : 1);
 }
 function launch(p, grab, dx, dy, wobble) {
   const pull = Math.hypot(dx, dy),
-    ratio = Math.min(p.deathPenalty || p.returnFlick ? 0.3 : 1, pull / MAX_PULL);
+    ratio = Math.min(restricted(p) ? 0.3 : 1, pull / MAX_PULL);
   // A finite flick budget is split between translation and spin.
   // The effective inverse mass at the strike point is 1/m + rCrossN²/I.
   let arm = ((grab.x - p.x) * dy - (grab.y - p.y) * dx) / pull;
@@ -219,11 +250,7 @@ function launch(p, grab, dx, dy, wobble) {
   if (p.precise) arm *= 0.6;
   if (p.spec.passive === 'steadyHand' && Math.abs(arm) < lengthOf(p) * 0.14) arm *= 0.4;
   const factor = Math.sqrt(1 + massOf(p) * invI(p) * arm * arm);
-  const impulse =
-    (launchImpulse(p) *
-      ratio *
-      Math.min(p.deathPenalty || p.returnFlick ? 1 : Infinity, launchMultiplier(p))) /
-    factor;
+  const impulse = (launchImpulse(p) * ratio * launchMultiplier(p)) / factor;
   p.vx += ((dx / pull) * impulse) / massOf(p);
   p.vy += ((dy / pull) * impulse) / massOf(p);
   p.omega += arm * impulse * invI(p) + wobble;

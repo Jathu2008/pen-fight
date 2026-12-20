@@ -1,5 +1,6 @@
 import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
+import { ultimate } from '../render/ultimate.js';
 import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
@@ -35,6 +36,13 @@ function initGuide() {
     ten: 'Try a half-strength tap to nudge a rival without drifting too far.',
   };
   const advice = {
+    polarity: 'Get between a cluster and the centre so the wave pushes them toward the edge.',
+    anchor: 'Brace against incoming hits, but watch for Thunder Burst. It can still eliminate you.',
+    hypnosis: 'Pick a pen that needs a precise escape. Only the cast is announced.',
+    blackhole: 'Tap inside the highlighted region. The pull also moves you, so leave room for a follow-up.',
+    quickclaw: 'Use this late in the round to act twice in quick succession.',
+    borrowed: 'Finish the last opponent before the skipped turn comes due.',
+    roulette: 'Try this from a safe spot where even a weak flick can help.',
     switcheroo:
       'Trade an exposed edge for a central position. Then flick or relocate. Each pen keeps its traits and effects.',
     silencer:
@@ -49,10 +57,10 @@ function initGuide() {
       'Your first knockout triggers this automatically. For the next two turns, aim carefully. You cannot relocate and force is capped at 30%.',
     shield: 'Each incoming power spends one block. Physical hits can still push you off.',
     invisible:
-      'Activation counts as turn one. Return near a rival to make your 30% flick count. You cannot collide or be targeted while away.',
+      'Activation counts as turn one. Pick a safe return spot. Protection softens hits but leaves you vulnerable to powers. You cannot collide or be targeted while away.',
     sleeper: 'Select a close rival or sweep the group. Sleeping pens can still be pushed.',
     telesoul:
-      'Choose a rival near the edge. Their passive stays with them and their original active remains available.',
+      'Bind and pass instead of flicking to replace your host if you fall this round. Otherwise choose a rival near the edge. Their passive stays with them and their original active remains available.',
     ringstealer:
       'Sweep counts even a tip in reach. Shields block theft. Spent powers and off-desk pens are excluded. Use stolen actives in the vault. Passives apply automatically.',
     headstealer:
@@ -132,7 +140,7 @@ function initGuide() {
         '<p>' +
           (pens
             ? 'All 13 pens share the same base stats. Scroll and tap a model to explore its permanent trait.'
-            : 'Choose one of 14 powers. Use an active once on your turn from round two. Passive powers trigger automatically. Missed area casts are spent.') +
+            : 'Choose one of 21 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Missed area casts are spent.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
@@ -248,6 +256,10 @@ function initGuide() {
         false,
         view.reduced,
       );
+      if (!view.reduced) {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        ultimate(c, selected, t, 300, 176, true);
+      }
     }
     frame(0.35);
     button.onclick = () => {
@@ -260,7 +272,7 @@ function initGuide() {
       else play();
       const start = performance.now();
       function tick(now) {
-        const t = Math.max(0, (now - start) / 860);
+        const t = Math.max(0, (now - start) / 1180);
         if (!button.isConnected) return;
         if (t >= 1 || view.reduced) {
           frame(0.35);
@@ -290,7 +302,8 @@ function initGuide() {
       q = createPen(2, 850, 375, Math.PI / 2, true);
       world = { pens: [p, q], contacts: new Set() };
       msg.style.minHeight = '';
-      msg.textContent = 'Pull blue left to hit red. On touch, lift inside the ring to cancel, or tap the desk with a second finger.';
+      msg.textContent =
+        'Pull blue left to hit red. On touch, lift inside the ring to cancel, or tap the desk with a second finger.';
       draw();
     }
     function draw() {
@@ -365,7 +378,13 @@ function initGuide() {
       board.setPointerCapture(e.pointerId);
       const touch = e.pointerType === 'touch';
       drag = {
-        x, y, start: { x, y }, dx: 0, dy: 0, touch, cancel: touch,
+        x,
+        y,
+        start: { x, y },
+        dx: 0,
+        dy: 0,
+        touch,
+        cancel: touch,
         scale: board.getBoundingClientRect().width / 1200,
       };
       // Keep the practice desk still when its instructions shorten during a pull.
@@ -375,7 +394,8 @@ function initGuide() {
     board.onpointermove = (e) => {
       if (!drag || !e.isPrimary) return;
       const [x, y] = pos(e);
-      const dx = drag.x - x, dy = drag.y - y;
+      const dx = drag.x - x,
+        dy = drag.y - y;
       const gain = drag.touch ? touchPull(drag, dx, dy, drag.scale, MIN_PULL * 2) : 1;
       drag.dx = dx * gain;
       drag.dy = dy * gain;

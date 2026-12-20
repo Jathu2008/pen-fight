@@ -33,7 +33,7 @@ function checkLimited(s, p) {
   startEdit('relocate', p);
   assert.equal(s.phase, 'aim');
   const sim = { ...p, overdrive: true },
-    normal = { ...p, deathPenalty: 0, returnFlick: false };
+    normal = { ...p, penalty: 0 };
   assert.equal(launch(sim, p, 2 * MAX_PULL, 0, 0), 0.3);
   launch(normal, p, MAX_PULL, 0, 0);
   assert.ok(Math.abs(sim.vx / normal.vx - 0.3) < 1e-6);
@@ -43,14 +43,14 @@ function checkLimited(s, p) {
   const s = setup('timeturner'),
     p = s.pens[0];
   kill(p, 'ringout');
-  assert.equal(p.deathPenalty, 2);
+  assert.equal(p.penalty, 2);
   for (let i = 2; i; i--) {
     advance(6);
-    assert.equal(p.deathPenalty, i);
+    assert.equal(p.penalty, i);
     checkLimited(s, p);
   }
   advance(6);
-  assert.equal(p.deathPenalty, 0);
+  assert.equal(p.penalty, 0);
   assert.equal(s.limit, 1);
   startEdit('relocate', p);
   assert.equal(s.phase, 'relocate');
@@ -65,11 +65,11 @@ function checkLimited(s, p) {
   assert.equal(s.phase, 'returning');
   commitEdit();
   assert.equal(p.invisibleTurns, 0);
-  checkLimited(s, p);
-  assert.equal(options().length, 0);
-  advance(6);
+  assert.equal(p.spirit, true);
+  assert.equal(s.turn, 2);
+  advance(5);
+  assert.equal(p.spirit, false);
   assert.equal(s.limit, 1);
-  assert.equal(p.returnFlick, false);
 }
 {
   const s = setup('switcheroo'),
@@ -149,4 +149,4 @@ for (const rate of [44100, 48000]) {
     seen.add(signature);
   }
 }
-console.log('Death Penalty, return, swap, multi-target silence, shielding and 24 sound cues passed.');
+console.log('Penalty, return, swap, multi-target silence, shielding and 31 sound cues passed.');

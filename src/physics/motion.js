@@ -34,6 +34,12 @@ function shoot(p, grab, dx, dy) {
     phase('ai_lineup', 900);
     return;
   }
+  if (p.hypnosis) {
+    dx = -dx;
+    dy = -dy;
+    sfx.playPower('hypnosis');
+  }
+  game.state.canBind = false;
   resetCredit();
   startClip();
   const powerScale = Math.min(1, (MAX_PULL * game.state.limit) / pull);

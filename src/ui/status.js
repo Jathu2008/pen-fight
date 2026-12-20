@@ -18,15 +18,25 @@ function conditions(p) {
   if (game.state.melter?.targets.some((t) => t.player === p.player)) add('melter', '', 'Lava');
   if (game.state.controlledPlayer === p.player) add('telesoul', '', 'Controlled');
   if (p.silence) add('silencer', p.silence, 'Silenced');
-  if (p.overdrive && !p.deathPenalty && !p.returnFlick) add('freezer', '', '125% force');
+  if (p.overdrive && !p.penalty && !p.badLuck && !p.thunderRounds) add('boost', '', 'Overdrive · 125% force');
   if (p.sleepRounds) add('sleeper', p.sleepRounds, 'Asleep');
-  if (p.thunderRounds && !p.silence) add('thunder', p.thunderRounds, 'Thunder Crush · 46% impulse · turns');
+  if (p.thunderRounds && !p.silence) add('thunder', p.thunderRounds, 'Thunder Crush · 30% maximum · turns');
   if (p.shieldRounds) add('shield', p.shieldRounds, 'Blocks');
-  if (p.deathPenalty) add('penalty', p.deathPenalty, 'Death Penalty · 30% max, no relocation · turns');
-  if (p.returnFlick) add('invisible', '', 'Return flick · 30% max');
+  if (p.penalty) add('penalty', p.penalty, 'Penalty · 30% max, no relocation · turns');
+  if (p.spirit) add('spirit', '', 'Spirit Realm Protection · 50% resistance until next turn');
+  if (p.paralyzed) add('paralyzed', '', 'Paralyzed · 25% stronger direct hits until next turn');
+  if (p.anchored || p.anchorTail) add('anchor', p.anchored || '', 'Anchored · 85% resistance, edge locked');
+  if (p.debt) add('borrowed', '', 'Next turn skipped');
+  if (p.priority || p.clawBoost) add('quickclaw', '', 'Next round priority');
+  if (p.magnetic) add('polarity', '', '10% hit resistance');
+  if (p.dense) add('blackhole', '', '15% extra mass');
+  if (p.host) add('telesoul', '', 'Bound until round end');
+  if (p.pendingPenalty) add('penalty', 1, 'Penalty next turn');
+  if (p.badLuck) add('penalty', '', 'Penalty flick · 30% max');
+
   if (p.timeTurner && !p.silence) add('timeturner', p.timeTurner, 'Revives');
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
-  if (p.linked) add('collaboration', '', 'Boosted');
+
   if (p.capless) add('uncapped', '', 'Uncapped');
   if (p.bank.length) add('ringstealer', p.bank.length, 'Stored powers');
   return a;

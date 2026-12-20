@@ -25,7 +25,7 @@ function castFX(key, p, q = null) {
     length: lengthOf(p),
     to: q && { x: q.x, y: q.y, angle: q.angle || 0 },
     start: game.clock,
-    duration: view.reduced ? 210 : 720,
+    duration: view.reduced ? 260 : q ? 850 : 1180,
   });
   wake();
 }
@@ -66,25 +66,24 @@ function resolveCast(spell, targets = [], moves = []) {
     return false;
   }
   const { hits, blocked, events, next, weak } = outcome;
-  remember(
-    'cast',
-    p.player,
-    hits.map((q) => q.player),
-    key,
-  );
+  remember('cast', p.player, key === 'hypnosis' ? [] : hits.map((q) => q.player), key);
   sfx.playPower(d.audio);
-  castFX(d.feedback, origin);
-  for (const q of hits) castFX(key, origin, key === 'switcheroo' ? a : q);
+  if (key !== 'telesoul') s.canBind = false;
+  const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
+  castFX(d.feedback, focus);
+  if (key !== 'hypnosis') for (const q of hits) castFX(key, focus, key === 'switcheroo' ? a : q);
   if (blocked.length) {
     for (const id of blocked) {
       remember('cast', id, [], 'shield');
       castFX('shield', byID(id));
+      game.state.casts.at(-1).block = true;
     }
     sfx.playPower(D.shield.audio);
     showToast('Blocked · ' + blocked.map(tag).join(', '));
   } else if (!hits.length && (area || ids.length)) showToast('Missed · No target in reach');
   else showToast(tag(p.player) + ' · ' + POWER_META[key].name);
   for (const e of events) {
+    if (e.type === 'flip') showToast(e.win ? 'Heads · Three moves' : 'Tails · Penalty flick');
     if (e.type === 'knockout') kill(byID(e.id), 'thunder', p);
     if (e.type === 'theft' && e.count) showToast(e.count + ' stolen' + (weak ? '' : ' · +1 move'));
   }
@@ -113,8 +112,16 @@ function usePower(s = options()[0], area = false) {
   )
     return;
   const k = s.key;
+  if (k === 'blackhole') {
+    game.state.pendingPower = s;
+    phase('gravity_pick');
+    banner('Choose a point in the highlighted area', true);
+    canvas.focus({ preventScroll: true });
+    return;
+  }
   if (k === 'collaboration') {
-    if (!s.weak && living().length < 2) return showToast('Wait for a second pen to return');
+    if (living().filter((q) => !q.anchored).length < (s.weak ? 1 : 2))
+      return showToast('Wait for a second pen to return');
     game.state.pendingPower = s;
     game.state.snapshot = living().map((q) => ({ q, x: q.x, y: q.y }));
     game.state.proposals = [];
@@ -123,14 +130,14 @@ function usePower(s = options()[0], area = false) {
     banner(s.weak ? 'Move one pen up to 70 mm' : 'Move two different pens', true);
     return;
   }
-  if (['freezer', 'thunder', 'invisible'].includes(k)) return resolveCast(s);
+  if (D[k].target === 'self') return resolveCast(s);
   if (k === 'melter')
     return resolveCast(
       s,
       living().filter((q) => q !== active() && q !== p),
     );
   const qs = candidates(s, area || k === 'thunderburst');
-  if (area || k === 'thunderburst') {
+  if (area || D[k].target === 'area') {
     return resolveCast({ ...s, area: true }, qs);
   }
   if (!qs.length) return showToast('No eligible pen • Power kept');
@@ -144,6 +151,14 @@ function usePower(s = options()[0], area = false) {
     true,
   );
   canvas.focus({ preventScroll: true });
+}
+export function pickGravity({ x, y }) {
+  const s = game.state,
+    a = active();
+  if (!a || s.phase !== 'gravity_pick') return;
+  if (Math.min(x, y, s.bounds.w - x, s.bounds.h - y) < lengthOf(a))
+    return showToast('Choose inside the highlighted area');
+  resolveCast(s.pendingPower, [], [{ x, y }]);
 }
 function pickTarget(q) {
   const s = game.state.pendingPower;
@@ -165,7 +180,7 @@ function cancelAction() {
     canvas.focus({ preventScroll: true });
     return;
   }
-  if (!['collab_move', 'select_target'].includes(game.state.phase)) return;
+  if (!['collab_move', 'gravity_pick', 'select_target'].includes(game.state.phase)) return;
   cancelDrag();
   if (game.state.snapshot) for (const { q, x, y } of game.state.snapshot) Object.assign(q, { x, y });
   game.state.snapshot = null;
@@ -187,8 +202,8 @@ function startLava(p, targets, weak) {
       player: q.player,
       x: q.x,
       y: q.y,
-      r: weak ? D.melter.weakRadius : D.melter.radius,
-      react: q.isCPU && !q.sleepRounds ? game.clock + delay : null,
+      r: weak ? D.melter.weakRadius : D.melter.radius(q),
+      react: q.isCPU && !q.sleepRounds && !q.anchored ? game.clock + delay : null,
     })),
   };
   phase('melter_escape');
@@ -205,7 +220,9 @@ function lavaStep() {
     const q = byID(t.player);
     if (!q) continue;
     const d =
-      { beginner: 48, easy: 55, medium: 72, hard: 81, expert: 85, grandmaster: 88 }[config.aiDifficulty] +
+      { beginner: 107, easy: 115, medium: 127, hard: 136, expert: 141, grandmaster: 149 }[
+        config.aiDifficulty
+      ] +
       nextRandom(game.state) * 68;
     const start = nextRandom(game.state) * Math.PI * 2;
     for (let i = 0; i < 24; i++) {

@@ -135,6 +135,34 @@ export function instrument(key, rate) {
       air(0, 0.24, 5100, 220, 0.17);
       [0, 0.112].forEach((t) => layer(t, 0.094, 412, 65, 0.22));
       break;
+    case 'polarity':
+      layer(0, 0.52, 95, 480, 0.24);
+      layer(0.12, 0.61, 620, 83, 0.19);
+      break;
+    case 'anchor':
+      tap(70, 0.28);
+      air(0.05, 0.4, 320, 50, 0.23);
+      ping(0.16, 210, 0.55);
+      break;
+    case 'hypnosis':
+      notes([523, 554, 659, 554, 523, 494, 523], 0.095);
+      break;
+    case 'blackhole':
+      layer(0, 0.93, 440, 32, 0.27, 0.15);
+      air(0.1, 0.8, 940, 110, 0.17);
+      break;
+    case 'quickclaw':
+      for (let i = 0; i < 3; i++) air(i * 0.09, 0.24, 450 + i * 330, 2900, 0.13);
+      ping(0.24, 1320);
+      break;
+    case 'borrowed':
+      notes([880, 440, 880, 440, 220], 0.14, 0.12);
+      layer(0.39, 0.48, 128, 310, 0.17);
+      break;
+    case 'roulette':
+      for (let i = 0; i < 7; i++) ping(0.013 * i * i, 820 + 70 * i, 0.09, 0.11);
+      tap(188);
+      break;
     case 'ui':
       ping(0, 740, 0.065, 0.067);
       break;

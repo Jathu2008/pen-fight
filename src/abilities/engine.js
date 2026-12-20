@@ -5,9 +5,15 @@ import { passive } from '../data/powers.js';
 export const actor = (s, id) => s.pens.find((q) => q.player === id && !q.eliminated);
 export function inventory(s) {
   const p = actor(s, s.turn);
-  if (!p || p.silence || p.invisibleTurns || p.sleepRounds || p.returnFlick || s.round < 2) return [];
+  if (!p || p.silence || p.invisibleTurns || p.sleepRounds || p.anchored || p.badLuck || s.round < 2)
+    return [];
   if (s.controlledPlayer) return s.echo ? [s.echo] : [];
-  return [...(!p.used && !passive(p.assignedPower) ? [{ key: p.assignedPower }] : []), ...p.bank];
+  return [
+    ...(!p.used && !passive(p.assignedPower) && !(p.assignedPower === 'roulette' && p.flipped)
+      ? [{ key: p.assignedPower }]
+      : []),
+    ...p.bank.filter((item) => item.key !== 'roulette' || !p.flipped),
+  ];
 }
 export function eligible(s, key, weak = false) {
   const d = D[key],
@@ -18,6 +24,7 @@ export function eligible(s, key, weak = false) {
       visible(q) &&
       q.player !== s.turn &&
       q !== a &&
+      !(key === 'switcheroo' && q.anchored) &&
       (!d.eligible || d.eligible(q, weak)) &&
       (key !== 'switcheroo' ||
         a.capless === q.capless ||
@@ -43,6 +50,7 @@ function reaches(a, q, d, weak, area) {
   return (
     (!area && !weak && d.range === 'any') ||
     d.target === 'all' ||
+    d.target === 'point' ||
     d.target === 'placement' ||
     dist(a, q) <= lengthOf(a) * (weak && d.key === 'thunderburst' ? 0.5 : d.reach || 1)
   );
@@ -56,7 +64,7 @@ export function validate(s, cmd, seat) {
     seat !== s.turn ||
     cmd.revision !== s.revision ||
     !Number.isSafeInteger(s.revision) ||
-    !['aim', 'select_target', 'collab_move', 'ai_thinking'].includes(s.phase) ||
+    !['aim', 'select_target', 'collab_move', 'gravity_pick', 'ai_thinking'].includes(s.phase) ||
     s.drag?.active ||
     !Number.isInteger(cmd.slot) ||
     typeof cmd.area !== 'boolean' ||
@@ -76,7 +84,20 @@ export function validate(s, cmd, seat) {
   if (s.pendingPower && (s.pendingPower.key !== spell.key || !!s.pendingPower.weak !== weak)) return null;
   const pool = eligible(s, spell.key, weak);
   let targets = [];
-  if (d.target === 'placement') {
+  if (d.target === 'point') {
+    const point = cmd.moves[0],
+      margin = lengthOf(a);
+    if (
+      !s.bounds ||
+      !point ||
+      Object.keys(point).length !== 2 ||
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y) ||
+      Math.min(point.x, point.y, s.bounds.w - point.x, s.bounds.h - point.y) < margin
+    )
+      return null;
+    targets = pool;
+  } else if (d.target === 'placement') {
     if (
       cmd.ids.length ||
       cmd.moves.length !== (weak ? 1 : 2) ||
@@ -88,6 +109,7 @@ export function validate(s, cmd, seat) {
       const q = occupied.find((t) => t.player === m?.id);
       if (
         !q ||
+        q.anchored ||
         Object.keys(m).some((k) => !['x', 'y', 'id'].includes(k)) ||
         !Number.isFinite(m.x) ||
         !Number.isFinite(m.y) ||
@@ -126,8 +148,14 @@ export function transition(s, cmd, seat) {
     blocked = [],
     hits = [];
   if (s.echo === spell) s.echo = null;
-  else if (p.bank.includes(spell)) p.bank.splice(p.bank.indexOf(spell), 1);
-  else p.used = true;
+  else if (p.bank.includes(spell)) {
+    p.bank.splice(p.bank.indexOf(spell), 1);
+    if (d.key === 'roulette') p.flipped = true;
+  } else if (d.key === 'roulette') {
+    p.flips = (p.flips || 0) + 1;
+    p.flipped = true;
+    p.used = p.flips >= 2;
+  } else p.used = true;
   for (const q of targets) {
     if (!reaches(a, q, d, weak, area)) continue;
     if (q.shieldRounds) {
