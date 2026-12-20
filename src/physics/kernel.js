@@ -94,10 +94,6 @@ function impact(a, b, c, world) {
       const rebound = (sign * D.shield.reflect * j) / massOf(striker);
       striker.vx -= nx * rebound;
       striker.vy -= ny * rebound;
-      if (world === game.state && speed > 2 && (!victim.flashUntil || game.clock >= victim.flashUntil)) {
-        victim.flashUntil = game.clock + 400;
-        events.castFX('shield', victim, striker);
-      }
     }
     victim.precise = false;
     if (victim.spec.passive === 'carvedBarrel')

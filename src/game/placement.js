@@ -3,7 +3,6 @@ import { $, canvas, center, config, game, view } from '../runtime.js';
 import { placementFor } from '../ai/strategy.js';
 import { wake } from './loop.js';
 import { returnToDesk, beginTurn, finishTurn, phase } from './match.js';
-import { castFX } from './powers.js';
 import { createPen, seats, tag } from './roster.js';
 import { dist } from '../physics/body.js';
 import { bodies, clack } from '../physics/collisions.js';
@@ -137,7 +136,6 @@ export function relocate(p, pt) {
       showToast('Hypnosis · Relocation redirected');
     }
   }
-  castFX('relocate', p, pt);
   Object.assign(p, pt, { vx: 0, vy: 0, omega: 0, tip: null });
 }
 function commitEdit() {
@@ -150,7 +148,7 @@ function commitEdit() {
   game.state.edit = null;
   game.state.contacts.clear();
   clack(4);
-  spawnSparks(p.x, p.y, 10, p.colorAccent);
+  if (mode !== 'relocate') spawnSparks(p.x, p.y, 10, p.colorAccent);
   canvas.focus({ preventScroll: true });
   if (mode === 'placement') {
     game.state.pens.push(p);
@@ -160,7 +158,6 @@ function commitEdit() {
   if (mode === 'returning') {
     return returnToDesk(p);
   }
-  showToast(tag(p.player) + ' relocated');
   finishTurn();
 }
 function rotateTo(value) {

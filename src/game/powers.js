@@ -29,12 +29,18 @@ function castFX(key, p, q = null) {
   });
   wake();
 }
+// Both contact retaliation and targeted casts consume the charge before feedback.
+function shieldFeedback(q) {
+  remember('cast', q.player, [], 'shield');
+  if (q.shieldRounds === 0) {
+    sfx.playPower(D.shield.audio);
+    castFX('shield', q);
+  }
+}
 function ward(q) {
   if (!q.shieldRounds) return false;
-  remember('cast', q.player, [], 'shield');
   D.shield.apply({ p: q });
-  sfx.playPower(D.shield.audio);
-  castFX('shield', q);
+  shieldFeedback(q);
   showToast('🛡 ' + tag(q.player) + ' blocked • ' + q.shieldRounds + ' left');
   return true;
 }
@@ -73,12 +79,7 @@ function resolveCast(spell, targets = [], moves = []) {
   castFX(d.feedback, focus);
   if (key !== 'hypnosis') for (const q of hits) castFX(key, focus, key === 'switcheroo' ? a : q);
   if (blocked.length) {
-    for (const id of blocked) {
-      remember('cast', id, [], 'shield');
-      castFX('shield', byID(id));
-      game.state.casts.at(-1).block = true;
-    }
-    sfx.playPower(D.shield.audio);
+    for (const id of blocked) shieldFeedback(byID(id));
     showToast('Blocked · ' + blocked.map(tag).join(', '));
   } else if (!hits.length && (area || ids.length)) showToast('Missed · No target in reach');
   else showToast(tag(p.player) + ' · ' + POWER_META[key].name);

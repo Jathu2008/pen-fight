@@ -4,7 +4,7 @@ import { game } from '../runtime.js';
 import { observeHit } from '../ai/strategy.js';
 import { sfx } from '../audio.js';
 import { kill } from '../game/match.js';
-import { bolt, castFX, ward } from '../game/powers.js';
+import { bolt, ward } from '../game/powers.js';
 import { living } from '../game/roster.js';
 
 import { contact } from './geometry.js';
@@ -16,7 +16,7 @@ function clack(speed, timbre) {
     sfx.playClack(speed, timbre);
   }
 }
-Object.assign(events, { observeHit, clack, spawnSparks, castFX, ward, bolt, kill, updateInk });
+Object.assign(events, { observeHit, clack, spawnSparks, ward, bolt, kill, updateInk });
 function separated() {
   return living().every((p, i, list) => list.slice(i + 1).every((q) => !contact(p, q, -0.001)));
 }

@@ -279,7 +279,7 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   if (
     !cap &&
     !reduced &&
-    (!to || !['switcheroo', 'relocate'].includes(key)) &&
+    (!to || key !== 'switcheroo') &&
     !(key === 'headstealer' && !to)
   )
     flourish(c, key, t, col);
@@ -302,7 +302,7 @@ export function drawActiveFX() {
     drawCast(c, f, (game.clock - f.start) / f.duration, view.scale, view.vertical, view.reduced);
 
   if (view.reduced || game.state.drag.active) return;
-  const f = game.state.casts.findLast((e) => !e.to && POWER_META[e.key] && !e.block);
+  const f = game.state.casts.findLast((e) => !e.to && POWER_META[e.key]);
   if (!f) return;
   const d = view.pixelRatio || 1;
   c.save();

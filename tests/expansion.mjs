@@ -227,3 +227,43 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
 console.log(
   'Power sequences, status duration, control, gravity, stealth, initiative and reactive contact passed.',
 );
+
+{
+  const s = setup('freezer');
+  const p = s.pens[0];
+  startEdit('relocate', p);
+  s.edit.pt = { x: 230, y: 210 };
+  commitEdit();
+  assert.equal(p.x, 230);
+  assert.equal(s.turn, 2);
+  assert.equal(s.casts.length, 0);
+  assert.equal(s.particles.length, 0);
+}
+for (const finalContact of [false, true]) {
+  const { ward } = await import('../src/game/powers.js');
+  const s = setup('switcheroo');
+  const [a, , , guard] = s.pens;
+  const shields = () => s.casts.filter((f) => f.key === 'shield').length;
+  a.y = guard.y - 9;
+  a.vy = 6;
+  solve(s);
+  assert.equal(guard.shieldRounds, 3);
+  assert.equal(shields(), 0);
+  ward(guard);
+  if (finalContact) {
+    usePower();
+    pickTarget(guard);
+  } else ward(guard);
+  assert.equal(guard.shieldRounds, 1);
+  assert.equal(shields(), 0);
+  if (finalContact) ward(guard);
+  else {
+    usePower();
+    pickTarget(guard);
+  }
+  assert.equal(guard.shieldRounds, 0);
+  assert.equal(shields(), 1);
+  assert.equal(ward(guard), false);
+  assert.equal(shields(), 1);
+}
+console.log('Quiet relocation, physical shield impacts and last-charge effects passed.');
