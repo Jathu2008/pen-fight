@@ -7,6 +7,7 @@ import { randomStream } from '../physics/terrain.js';
 import { paintDesk } from './desk.js';
 import { drawActiveFX, drawParticles, drawPowerPreviewsAndFX, ribbon } from './effects.js';
 import { drawPen } from './pens.js';
+import { drawCancelZone } from '../ui/touch-flick.js';
 import { contactMark } from '../ui/input.js';
 import { labels, paintLabels } from '../ui/status.js';
 
@@ -43,7 +44,9 @@ function vector(x, y, angle, length, power, cpu = false) {
 }
 function drawAimGuide() {
   if (!game.state.drag.active || !game.state.drag.pen) return;
-  const gx = game.state.drag.grabWorldX;
+  const drag = game.state.drag;
+  if (drag.touch) drawCancelZone(view.ctx, drag, view.scale);
+  const gx = drag.grabWorldX;
   const gy = game.state.drag.grabWorldY;
   const pullX = gx - game.state.drag.currX;
   const pullY = gy - game.state.drag.currY;
@@ -78,6 +81,10 @@ function drawAimGuide() {
   c.font = '700 12px system-ui';
   c.textAlign = 'center';
   c.fillStyle = '#1c2c42f2';
+  if (drag.touch) {
+    const top = view.offsetY + (view.vertical ? gx : gy) * view.scale;
+    c.translate(0, top < 128 ? 98 : -32);
+  }
   roundRect(c, -26, -46, 52, 22, 10);
   c.fill();
   c.fillStyle = '#fff';

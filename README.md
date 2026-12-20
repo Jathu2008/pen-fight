@@ -68,7 +68,7 @@ To use an existing Chromium installation, set CHROMIUM_PATH to its executable. T
 
 ## Controls
 
-During a turn, the slider between Flick and Relocate scales drag distance from 10% to 100%. A pointer must move at least three screen pixels, and the scaled impulse must reach 1% of a full pull. Aim from the barrel centre to minimize spin. The force readout gains a decimal place at reduced sensitivity.
+During a turn, the slider between Flick and Relocate scales drag distance from 10% to 100%. Mouse drags start at three screen pixels. Touch starts with a safe ring around the finger. Drag beyond 34 CSS pixels to arm a shot. The first 28 pixels do not add force, so the sensitivity slider still supports gentle shots. Return within 28 pixels and lift when “Release to cancel” appears, or tap the desk with a second finger. The scaled impulse must reach 1% of a full pull. Aim from the barrel centre to minimize spin. The force readout gains a decimal place at reduced sensitivity.
 
 Tap to place or hold a rotation button to turn continuously. Twist two fingers around the pen to rotate without shifting its original position. Free mode uses one-degree input and 15° button taps. The alternative snap intervals are 5°, 15°, 30° and 45°. Placement, relocation and return use the same editor. Select any roster chip for a live status summary. Match time continues during inspection.
 

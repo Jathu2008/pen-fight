@@ -79,14 +79,44 @@ def interact(browser,url):
     snap('inspect')
     page.tap('#inspect button')
     x,y=page.evaluate("""()=>{const g=document.getElementById('gain');g.value=20;g.dispatchEvent(new Event('input'));const p=game.state.pens[0],rect=document.getElementById('game-canvas').getBoundingClientRect();return [rect.x+view.offsetX+view.scale*(view.vertical?view.DESK_H-p.y:p.x),rect.y+view.offsetY+view.scale*(view.vertical?p.x:p.y)]}""")
+    before=page.evaluate('[game.state.turn,game.state.revision,game.state.round,game.state.pens[0].x,game.state.pens[0].y]')
+    for method in ['return','second','tap']:
+        touch('touchStart',[(x,y)])
+        assert page.inner_text('#touch-aim')=='Release to cancel'
+        if method!='tap':
+            touch('touchMove',[(x+76,y)])
+            page.wait_for_function('game.state.drag.cancel===false')
+            if method=='return':
+                touch('touchMove',[(x+15,y+19)])
+                page.wait_for_function('game.state.drag.cancel===true')
+                snap('safe')
+                touch('touchMove',[(x+31,y)])
+                assert page.inner_text('#touch-aim')=='Release to cancel'
+            else:
+                touch('touchStart',[(x+76,y),(x-56,y+35)])
+                assert not page.evaluate('game.state.drag.active')
+        touch('touchEnd',[])
+        assert page.is_hidden('#touch-aim')
+        assert page.evaluate("game.state.phase==='aim' && !game.state.drag.active")
+        assert before==page.evaluate('[game.state.turn,game.state.revision,game.state.round,game.state.pens[0].x,game.state.pens[0].y]')
     for mouse in [False,True]:
         if mouse:
             page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+45,y)
         else:
             touch('touchStart',[(x,y)]);touch('touchMove',[(x+45,y)])
-        assert abs(page.evaluate('Math.hypot(game.state.drag.currX-game.state.drag.grabWorldX,game.state.drag.currY-game.state.drag.grabWorldY)*view.scale')-9)<.4
+        assert abs(page.evaluate('Math.hypot(game.state.drag.currX-game.state.drag.grabWorldX,game.state.drag.currY-game.state.drag.grabWorldY)*view.scale')-(9 if mouse else 3.4))<.4
         if mouse:page.mouse.up()
         else:touch('touchCancel',[])
+    page.evaluate('config.humanCount=1;startNewMatch();startPlacement(1)')
+    page.tap('#apply-place')
+    x,y=page.evaluate('''()=>{const p=game.state.pens[0],r=document.getElementById('game-canvas').getBoundingClientRect();return [r.x+view.offsetX+view.scale*(view.vertical?view.DESK_H-p.y:p.x),r.y+view.offsetY+view.scale*(view.vertical?p.x:p.y)]}''')
+    touch('touchStart',[(x,y)])
+    touch('touchMove',[(x+75,y)])
+    touch('touchMove',[(x+12,y)])
+    touch('touchMove',[(x+42,y)])
+    page.wait_for_function('game.state.drag.cancel===false')
+    touch('touchEnd',[])
+    assert page.evaluate("game.state.phase!=='aim' && !game.state.drag.active")
     # A single touch must not confirm the next human's placement as well.
     page.evaluate('config.humanCount=6;startNewMatch();startPlacement(1)')
     page.tap('#apply-place')

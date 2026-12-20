@@ -1,4 +1,5 @@
-import { canvas, game, view } from '../runtime.js';
+import { touchPull } from './touch-flick.js';
+import { $, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { wake } from '../game/loop.js';
 import { legal, movePreview, placeAt } from '../game/placement.js';
@@ -89,7 +90,13 @@ function hit(pt) {
     .filter((h) => h.d <= (matchMedia('(pointer:coarse)').matches ? 22 : 10) / view.scale)
     .sort((a, b) => a.d - b.d)[0];
 }
-function begin(pt, id) {
+function touchCue(d) {
+  const cue = $('touch-aim');
+  cue.hidden = false;
+  cue.dataset.safe = String(d.cancel);
+  cue.textContent = d.cancel ? 'Release to cancel' : 'Pull back into the ring to cancel';
+}
+function begin(pt, id, pointerType) {
   if (game.paused || game.state.drag.active) return;
   sfx.init();
   wake();
@@ -109,8 +116,11 @@ function begin(pt, id) {
     return;
   }
   if (id !== 'keys') canvas.setPointerCapture(id);
+  const touch = pointerType === 'touch' && game.state.phase === 'aim';
   game.state.drag = {
     active: true,
+    touch,
+    cancel: touch,
     id,
     pen: p,
     start: pt,
@@ -123,6 +133,7 @@ function begin(pt, id) {
     aim: game.state.phase === 'aim',
     point: { x: p.x, y: p.y },
   };
+  if (touch) touchCue(game.state.drag);
   canvas.classList.add('dragging');
   updateBar();
 }
@@ -136,8 +147,11 @@ function dragTo(pt, id) {
   if (d.id !== id) return;
   const dx = pt.x - d.start.x,
     dy = pt.y - d.start.y;
-  d.currX = d.grabWorldX + dx * d.gain;
-  d.currY = d.grabWorldY + dy * d.gain;
+  const wasSafe = d.cancel;
+  const gain = d.touch ? touchPull(d, dx, dy, view.scale, MIN_PULL) : d.gain;
+  if (d.touch && wasSafe !== d.cancel) touchCue(d);
+  d.currX = d.grabWorldX + dx * gain;
+  d.currY = d.grabWorldY + dy * gain;
   d.point = { x: d.origin.x + dx, y: d.origin.y + dy };
   if (!d.aim) d.valid = legal({ ...d.pen, ...d.point });
   wake();
@@ -146,6 +160,7 @@ function cancelDrag() {
   const d = game.state.drag;
   game.state.drag = { active: false };
   if (d.id === 'keys') game.keyboard = null;
+  if (d.touch) $('touch-aim').hidden = true;
   if (d.active && d.id !== 'keys' && canvas.hasPointerCapture(d.id)) canvas.releasePointerCapture(d.id);
   canvas.classList.remove('dragging');
   if (d.active) {
@@ -157,6 +172,7 @@ function finishDrag() {
   const d = game.state.drag;
   if (!d.active) return;
   cancelDrag();
+  if (d.touch && d.cancel) return;
   if (d.aim && d.id !== 'keys' && dist(d.origin, d.point) * view.scale < 3) return;
   if (d.aim)
     return shoot(d.pen, { x: d.grabWorldX, y: d.grabWorldY }, d.grabWorldX - d.currX, d.grabWorldY - d.currY);

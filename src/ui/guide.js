@@ -1,3 +1,4 @@
+import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
 import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
@@ -274,7 +275,7 @@ function initGuide() {
   function practice() {
     body.insertAdjacentHTML(
       'beforeend',
-      '<p>In round one, knocking another pen off eliminates you. From round two, use powers and clear the desk. At three survivors it shrinks. Each turn, flick or relocate. Moving and rotating into place uses the turn.</p><canvas id="drill" width="1200" height="750" aria-label="Practice desk. Pull left from blue and release, or use Try flick."></canvas><p id="feedback" role="status">Pull the blue pen left and release to hit red. A longer pull hits harder.</p><div class="trial"><button id="demo">Try flick</button><button id="retry">Reset</button></div>',
+      '<p>In round one, knocking another pen off eliminates you. From round two, use powers and clear the desk. At three survivors it shrinks. Each turn, flick or relocate. Moving and rotating into place uses the turn.</p><canvas id="drill" width="1200" height="750" aria-label="Practice desk. Pull left from blue and release, or use Try flick."></canvas><p id="feedback" role="status">Pull blue left to hit red. On touch, lift inside the ring to cancel, or tap the desk with a second finger.</p><div class="trial"><button id="demo">Try flick</button><button id="retry">Reset</button></div>',
     );
     const board = $('drill'),
       c = board.getContext('2d'),
@@ -288,7 +289,8 @@ function initGuide() {
       p.spec = PEN_TYPES[model];
       q = createPen(2, 850, 375, Math.PI / 2, true);
       world = { pens: [p, q], contacts: new Set() };
-      msg.textContent = 'Pull the blue pen left and release to hit red. A longer pull hits harder.';
+      msg.style.minHeight = '';
+      msg.textContent = 'Pull blue left to hit red. On touch, lift inside the ring to cancel, or tap the desk with a second finger.';
       draw();
     }
     function draw() {
@@ -311,6 +313,7 @@ function initGuide() {
           c.restore();
         }
       if (drag) {
+        if (drag.touch) drawCancelZone(c, drag, drag.scale);
         c.beginPath();
         c.moveTo(p.x, p.y);
         c.lineTo(p.x - drag.dx, p.y - drag.dy);
@@ -352,24 +355,39 @@ function initGuide() {
       return [((e.clientX - r.left) * 1200) / r.width, ((e.clientY - r.top) * 750) / r.height];
     }
     board.onpointerdown = (e) => {
-      if (!e.isPrimary) return;
+      if (!e.isPrimary) {
+        if (drag?.touch) reset();
+        return;
+      }
       if (frames) reset();
       const [x, y] = pos(e);
       if (Math.abs(x - p.x) > 125 || Math.abs(y - p.y) > 165) return;
       board.setPointerCapture(e.pointerId);
-      drag = { x, y, dx: 0, dy: 0 };
+      const touch = e.pointerType === 'touch';
+      drag = {
+        x, y, start: { x, y }, dx: 0, dy: 0, touch, cancel: touch,
+        scale: board.getBoundingClientRect().width / 1200,
+      };
+      // Keep the practice desk still when its instructions shorten during a pull.
+      msg.style.minHeight = msg.offsetHeight + 'px';
+      if (touch) board.onpointermove(e);
     };
     board.onpointermove = (e) => {
       if (!drag || !e.isPrimary) return;
       const [x, y] = pos(e);
-      drag.dx = drag.x - x;
-      drag.dy = drag.y - y;
+      const dx = drag.x - x, dy = drag.y - y;
+      const gain = drag.touch ? touchPull(drag, dx, dy, drag.scale, MIN_PULL * 2) : 1;
+      drag.dx = dx * gain;
+      drag.dy = dy * gain;
       draw();
-      msg.textContent = Math.min(100, Math.round(Math.hypot(drag.dx, drag.dy) / 2.8)) + '% strength';
+      msg.textContent = drag.cancel
+        ? 'Release to cancel'
+        : Math.min(100, Math.round(Math.hypot(drag.dx, drag.dy) / 2.8)) + '% strength';
     };
     board.onpointerup = (e) => {
       if (drag && e.isPrimary) {
         board.onpointermove(e);
+        if (drag.cancel) return reset();
         fire(drag.dx / 2, drag.dy / 2);
       }
     };

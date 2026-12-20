@@ -77,8 +77,9 @@ SOFTWARE. -->
 
   <!-- Main Canvas Arena -->
   <main id="arena-container">
-    <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pentémon desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens.</div>
+    <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pentémon desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens. On touch, return to the ring and lift to cancel, or tap the desk with another finger.</div>
 
+    <div id="touch-aim" role="status" aria-atomic="true" hidden></div>
     <!-- Power Event Toast -->
     <div id="power-toast" role="status" class="hidden"></div>
 

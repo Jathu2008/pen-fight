@@ -81,10 +81,15 @@ $('move-pen').onclick = () => {
     startEdit('relocate', active());
 };
 canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' && !e.isPrimary && game.state.drag.touch) {
+    cancelDrag();
+    showToast('Flick cancelled');
+    return;
+  }
   if (e.button !== 0 || !e.isPrimary || game.paused || game.state.drag.active) return;
   game.keyboard = null;
   canvas.focus({ preventScroll: true });
-  begin(toDesk(e), e.pointerId);
+  begin(toDesk(e), e.pointerId, e.pointerType);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (e.isPrimary) dragTo(toDesk(e), e.pointerId);
