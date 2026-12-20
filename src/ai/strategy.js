@@ -68,15 +68,19 @@ export function snapshot() {
     i = s.order.indexOf(me);
   const order = [...s.order.slice(i), ...s.order.slice(0, i)],
     pens = living();
-  const next = order
-    .slice(1)
-    .find((id) => pens.some((q) => q.player === id && !q.sleepRounds && !q.recovering));
+  const next = order.slice(1).find((id) => pens.some((q) => q.player === id && !q.sleepRounds));
   const team = owner().team;
   return {
     me,
     order,
     active: active().player,
     limit: s.limit,
+    setupZone:
+      !s.controlledPlayer &&
+      !owner().silence &&
+      !owner().used &&
+      ['sleeper', 'thunderburst'].includes(owner().assignedPower),
+    restricted: !!(active().deathPenalty || active().returnFlick),
     round: s.round,
     revision: s.revision,
     bounds: s.bounds,
@@ -109,7 +113,8 @@ export function snapshot() {
         thunderRounds,
         shieldRounds,
         sleepRounds,
-        recovering,
+        deathPenalty,
+        returnFlick,
         silence,
         assignedPower,
         used,
@@ -128,15 +133,16 @@ export function snapshot() {
         vy,
         omega,
         spec,
-        thunderRounds,
+        thunderRounds: silence ? 0 : thunderRounds,
         shieldRounds,
         sleepRounds,
-        recovering,
+        deathPenalty,
+        returnFlick,
         silence,
         assignedPower,
         used,
         capless,
-        timeTurner,
+        timeTurner: silence ? 0 : timeTurner,
         linked,
         overdrive,
         knockouts,
@@ -177,10 +183,10 @@ function execute(move) {
         moves.push({ id: t.player, ...pt });
       }
     }
-    return resolveCast({ ...spell, area: move.area }, [q], moves);
+    return resolveCast({ ...spell, area: move.area }, move.ids ? move.ids.map(byID) : [q], moves);
   }
   m.lastMove = move.kind === 'move';
-  if (m.lastMove && legal({ ...p, ...move.pt })) {
+  if (m.lastMove && !p.deathPenalty && !p.returnFlick && legal({ ...p, ...move.pt })) {
     s.shift = { p, ...move.pt, start: game.clock };
     return phase('ai_move', 620);
   }

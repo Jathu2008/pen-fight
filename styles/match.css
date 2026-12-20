@@ -104,7 +104,6 @@ header button {
   border-radius: 9px;
   padding: 9px 15px;
   z-index: 3;
-  animation: appear 0.2s;
 }
 #power-toast {
   pointer-events: none;
@@ -206,42 +205,4 @@ header button {
 #undo-place,
 #apply-place {
   width: 135px;
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes drop {
-  from {
-    opacity: 0.3;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-#move-mode,
-#edit-box,
-#ability-row,
-#roster-bar > span,
-#pen-preview {
-  animation: drop 0.24s ease-out;
-}
-body:not(.lobby) #game-canvas {
-  animation: arrive 0.42s;
 }

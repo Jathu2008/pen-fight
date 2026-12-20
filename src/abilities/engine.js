@@ -5,7 +5,7 @@ import { passive } from '../data/powers.js';
 export const actor = (s, id) => s.pens.find((q) => q.player === id && !q.eliminated);
 export function inventory(s) {
   const p = actor(s, s.turn);
-  if (!p || p.silence || p.invisibleTurns || p.sleepRounds || p.recovering || s.round < 2) return [];
+  if (!p || p.silence || p.invisibleTurns || p.sleepRounds || p.returnFlick || s.round < 2) return [];
   if (s.controlledPlayer) return s.echo ? [s.echo] : [];
   return [...(!p.used && !passive(p.assignedPower) ? [{ key: p.assignedPower }] : []), ...p.bank];
 }
@@ -73,8 +73,7 @@ export function validate(s, cmd, seat) {
     p = actor(s, seat),
     a = actor(s, s.controlledPlayer || seat);
   if (!a || !visible(a) || !d.network({ ...cmd, weak })) return null;
-  if (s.pendingPower && (s.pendingPower.key !== spell.key || !!s.pendingPower.weak !== weak))
-    return null;
+  if (s.pendingPower && (s.pendingPower.key !== spell.key || !!s.pendingPower.weak !== weak)) return null;
   const pool = eligible(s, spell.key, weak);
   let targets = [];
   if (d.target === 'placement') {
@@ -110,10 +109,8 @@ export function validate(s, cmd, seat) {
   } else {
     if (cmd.moves.length) return null;
     if (!area && ['one', 'choice'].includes(d.target)) {
-      if (cmd.ids.length !== 1) return null;
-      const q = pool.find((q) => q.player === cmd.ids[0]);
-      if (!q) return null;
-      targets = [q];
+      targets = cmd.ids.map((id) => pool.find((q) => q.player === id));
+      if (targets.some((q) => !q)) return null;
     } else {
       if (cmd.ids.length) return null;
       if (area || d.target === 'all') targets = pool;

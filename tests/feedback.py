@@ -1,0 +1,85 @@
+"""Exercise every guide cue, touch targets and the standalone bundle."""
+from check import *
+
+def feedback(browser,url,bundle=False):
+    page=browser.new_page(has_touch=True,viewport={'width':390,'height':844},color_scheme='dark')
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(e.stack))
+    page.set_default_timeout(5000)
+    page.goto(url)
+    page.tap('#advance')
+    page.tap('#advance')
+    keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
+    assert len(keys)==14
+    for key in keys:
+        page.tap('[data-key="'+key+'"]')
+        page.tap('.testfx')
+        if key=='sleeper' and os.getenv('PF_SCREENSHOTS'):
+            page.wait_for_timeout(300)
+            page.screenshot(path='/tmp/demo.png')
+        if not bundle:
+            page.wait_for_function("""async key=>{
+              const {sfx}=await import('./src/audio.js');
+              return sfx.ctx.state==='running'&&sfx.cache.has(key)&&!sfx.failed;
+            }""",arg=key)
+    page.tap('#leave')
+    if bundle:
+        page.tap('#btn-roll-dice')
+        page.wait_for_selector('#apply-place',state='visible')
+        assert not errors,errors
+        page.close()
+        return
+    page.evaluate("""async()=>{
+        const {game,view,config}=await import('./src/runtime.js');
+        const {startPlacement}=await import('./src/game/placement.js');
+        const {startNewMatch,beginTurn}=await import('./src/game/match.js');
+        const {createPen}=await import('./src/game/roster.js');
+        const {render}=await import('./src/render/scene.js');
+        Object.assign(window,{game,view,config});
+        config.humanCount=6;
+        window.silenceTest=()=>{
+         startNewMatch();startPlacement(1);
+         const s=game.state;
+         Object.assign(s,{turn:1,phase:'aim',edit:null,round:2,remaining:new Set(s.order),hand:{1:'silencer',2:'freezer',3:'timeturner',4:'shield',5:'melter',6:'sleeper'}});
+         s.pens=s.order.map((id,i)=>createPen(id,180+310*(i%3),160+300*Math.floor(i/3),0));
+         beginTurn();render();
+        };silenceTest();
+    }""")
+    def target(i):
+        x,y=page.evaluate("""i=>{
+            const p=game.state.pens[i],b=document.getElementById('game-canvas').getBoundingClientRect();
+            return [b.left+view.offsetX+view.scale*(view.vertical?view.DESK_H-p.y:p.x), b.top+view.offsetY+view.scale*(view.vertical?p.x:p.y)]
+        }""",i)
+        page.touchscreen.tap(x,y)
+    for single in [True,False]:
+        page.evaluate('silenceTest()')
+        page.tap('#active-power-btn')
+        target(1)
+        page.wait_for_selector('#cast-one',state='visible')
+        if os.getenv('PF_SCREENSHOTS'):
+            page.wait_for_timeout(220)
+            page.screenshot(path='/tmp/pick.png')
+        if single:
+            page.tap('#cast-one')
+        else:
+            target(2)
+        assert page.evaluate('game.state.pens.map(q=>q.silence)')==[0,2,0 if single else 2,0,0,0]
+        assert page.is_hidden('#cast-one')
+        page.wait_for_timeout(310)
+        if os.getenv('PF_SCREENSHOTS'):
+            page.screenshot(path='/tmp/muted.png')
+    assert not errors,errors
+    page.close()
+
+if __name__=='__main__':
+    root=Path(__file__).resolve().parents[1]
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(root))) as server,sync_playwright() as pw:
+        Thread(target=server.serve_forever,daemon=True).start()
+        browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+        try:
+            feedback(browser,f'http://127.0.0.1:{server.server_port}/')
+            feedback(browser,(root/'release/Pentemon-Afterglow.html').as_uri(),True)
+            print('All 14 power previews, Web Audio, single and double touch selection and offline build passed.')
+        finally:
+            browser.close()
+            server.shutdown()

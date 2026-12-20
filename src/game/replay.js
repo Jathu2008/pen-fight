@@ -23,7 +23,8 @@ function captureFrame(final = false) {
     pens,
     melter: game.state.melter,
     time: game.clock,
-    casts: game.state.casts.map((e) => ({ ...e })),
+    casts: game.state.casts.map((e) => ({ ...e, to: e.to && { ...e.to } })),
+    particles: view.economy ? [] : game.state.particles.map((e) => ({ ...e })),
     fxBolts: game.state.fxBolts.map((e) => ({ ...e })),
   });
   if (film.frames.length > 300) film.frames.shift();
@@ -65,7 +66,7 @@ function playFrame(t) {
       pens,
       casts: f.casts.filter((e) => game.clock - e.start < e.duration),
       fxBolts: extra > 12 ? [] : f.fxBolts,
-      particles: [],
+      particles: extra ? [] : f.particles,
       drag: { active: false },
       plan: null,
       shift: null,

@@ -93,19 +93,22 @@ function utility(s, pens, safety, attack) {
     if (q.ally) continue;
     const d = dist(q, me);
     score += Math.max(0, 150 - edgeSpace(q)) * 0.42 * attack;
-    if (!q.sleepRounds && !q.recovering) {
+    if (!q.sleepRounds) {
       const risk = (q.next ? 1.65 : 1) * (q.ready ? 1.25 : 1) * (1 + q.revenge * 0.16);
       score -= risk * safety * Math.max(0, 340 - d) * 0.17;
       if (q.ready && q.zone) score -= Math.max(0, 225 - d) * 0.55 * safety;
     }
-    if (s.style === 'Specialist' && s.spells.some((a) => a.policy === 'cluster'))
-      score += Math.max(0, 260 - d) * 0.5;
+    if (s.setupZone && !q.shieldRounds) {
+      // Prefer an approachable cluster with room to escape. This is a visual estimate.
+      const closeness = Math.max(0, 1 - d / s.approach);
+      score += closeness * (s.round === 1 ? 215 : 152) * (q.next && q.ready ? 0.65 : 1);
+      if (q.thunderRounds || (q.zone && q.ready)) score -= closeness * 140;
+    }
     if (s.style === 'Coward') score += Math.min(350, d) * 0.18;
   }
   const shrink = !s.compact && alive.length <= 4;
   const margin = edgeSpace(me) * (shrink ? 0.73 : 1);
-  score +=
-    Math.min(215, margin) * safety * (s.style === 'Guardian' || s.style === 'Survivor' ? 0.61 : 0.32);
+  score += Math.min(215, margin) * safety * (s.style === 'Guardian' || s.style === 'Survivor' ? 0.61 : 0.32);
   if (me.tip) score -= 170;
   return score;
 }
@@ -114,13 +117,11 @@ function future(s, pens, depth, branch, safety, attack) {
     order = s.order.slice(1);
   for (let i = 0; i < depth; i++) {
     const q = order
-      .map((id) => pens.find((t) => t.player === id && !t.eliminated && !t.sleepRounds && !t.recovering))
+      .map((id) => pens.find((t) => t.player === id && !t.eliminated && !t.sleepRounds))
       .find(Boolean);
     if (!q) break;
     order = order.slice(order.indexOf(q.player) + 1);
-    const targets = pens.filter(
-      (t) => !t.eliminated && t !== q && !(q.team != null && q.team === t.team),
-    );
+    const targets = pens.filter((t) => !t.eliminated && t !== q && !(q.team != null && q.team === t.team));
     if (!targets.length) break;
     const cost = (t) =>
       dist(q, t) -
@@ -140,13 +141,15 @@ export function plan(s) {
   let [count, depth, branches, spread] = budgets[s.level] || budgets.medium;
   if (s.lean) count = Math.max(1, Math.ceil(count * 0.65));
   const [, , safety, attack, threshold] = profiles.find((r) => r[0] === s.style) || profiles[2];
+  s.approach = 245 + rnd() * 85;
   const p = s.pens.find((q) => q.player === s.active);
   const rivals = s.pens.filter((q) => q !== p && !q.ally && q.player !== s.me);
   for (const q of rivals) q.rank = priority(s, p, q, s.pens, rnd);
   rivals.sort((a, b) => b.rank - a.rank);
   const mistake = s.level === 'beginner' && rnd() < 0.4;
   const cast = !mistake && consider(s, p, rivals, rnd, threshold - (s.round > 4 ? 35 : 0));
-  if (cast && p.player !== s.me) return cast;
+  if (cast && (p.player !== s.me || s.spells.find((t) => t.slot === cast.slot)?.policy === 'cluster'))
+    return cast;
   if (p.player !== s.me) {
     const exits = [
       { x: 0, y: p.y },
@@ -169,7 +172,7 @@ export function plan(s) {
         : i < rivals.length
           ? 1
           : 0.52 + 0.46 * rnd();
-    const move = flick(p, q, power, (rnd() - 0.5) * 2 * spread, arm);
+    const move = flick(p, q, Math.min(s.limit ?? 1, power), (rnd() - 0.5) * 2 * spread, arm);
     const pens = trial(s.pens, p.player, move);
     const indirect = pens.some((t) => t.eliminated && t.player !== q.player && t.player !== p.player);
     let value =
@@ -178,7 +181,30 @@ export function plan(s) {
     if (s.style === 'Gambler') value += rnd() * 95;
     choices.push({ move, pens, value });
   }
-  if (!s.lastMove && !mistake && s.round < 12)
+  if (s.setupZone && !s.lastMove && !s.restricted && !mistake) {
+    const pool = rivals.filter((q) => !q.shieldRounds && !q.thunderRounds);
+    const budget = Math.min(s.lean ? 6 : 12, count + 4);
+    for (let i = 0; i < budget && pool.length; i++) {
+      const q = pool[i % pool.length],
+        r = pool.find((a) => a !== q && dist(q, a) < s.approach);
+      const a =
+        (r ? Math.atan2(r.y - q.y, r.x - q.x) : Math.atan2(view.DESK_H / 2 - q.y, view.DESK_W / 2 - q.x)) +
+        (rnd() - 0.5) * 1.45;
+      const span = 65 + rnd() * 65;
+      const pt = {
+        x: q.x + Math.cos(a) * span,
+        y: q.y + Math.sin(a) * span,
+        angle: q.angle + (rnd() - 0.5) * 0.6,
+      };
+      const dest = { ...p, ...pt };
+      if (edgeSpace(dest) < 65 || !inside(dest) || s.pens.some((q) => q !== p && contact(dest, q, 5)))
+        continue;
+      const move = { kind: 'move', pt },
+        pens = trial(s.pens, p.player, move);
+      choices.push({ move, pens, value: utility(s, pens, safety, attack) - 8 });
+    }
+  }
+  if (!s.restricted && !s.lastMove && !mistake && s.round < 12)
     for (let i = 0; i < Math.min(count, 5); i++) {
       const pt = {
         x: 80 + rnd() * (view.DESK_W - 160),
@@ -199,14 +225,13 @@ export function plan(s) {
   const top = choices.slice(0, depth ? (s.lean ? 2 : 3) : 1);
   if (depth)
     for (const c of top)
-      for (let k = 0; k < branches; k++)
-        c.value += future(s, c.pens, depth, k, safety, attack) / branches;
+      for (let k = 0; k < branches; k++) c.value += future(s, c.pens, depth, k, safety, attack) / branches;
   const best = top.sort((a, b) => b.value - a.value)[0];
   // Keep a single-use power when an ordinary flick can safely finish a rival.
   if (cast) {
     const survives = best.pens.some((q) => q.player === s.me && !q.eliminated);
     const finish = best.pens.some((q) => q.player !== s.me && !q.ally && q.eliminated && !q.timeTurner);
-    if (!survives || !finish || cast.score > 95 || s.style === 'Specialist') return cast;
+    if (!survives || !finish || cast.score > 95 || s.style === 'Specialist' || edgeSpace(p) < 85) return cast;
   }
   return best.move;
 }

@@ -16,8 +16,8 @@ worker=json.dumps(bundle('src/ai/worker.js'))
 main=bundle('src/main.js')
 script=f'globalThis.PFWorker=URL.createObjectURL(new Blob([{worker}],{{type:"text/javascript"}}));\n{main}'
 html=html.replace('<script type="module" src="./src/main.js"></script>','<script>'+script.replace('</script','<\\/script')+'</script>')
-(release/'Pen-Fight-Tactics.html').write_text(html)
-with ZipFile(release/'Pen-Fight-Tactics.zip','w',ZIP_DEFLATED) as z:
+(release/'Pentemon-Afterglow.html').write_text(html)
+with ZipFile(release/'Pentemon-Afterglow.zip','w',ZIP_DEFLATED) as z:
     for f in ('README.md','index.html','build.py'):
         z.write(f)
     for d in ('assets','src','styles','tests'):

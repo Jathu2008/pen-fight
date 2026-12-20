@@ -1,6 +1,26 @@
-# Pen Fight · Tactics
+# Pentémon · Afterglow
 
-[Play Pen Fight](https://jathu2008.github.io/pen-fight/). Run build.py to create an offline HTML edition.
+Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentémon](https://jathu2008.github.io/pen-fight/).
+
+## Changes in this edition
+
+- Time Turner replaces the recovery skip with Death Penalty. The next two scheduled turns have a 30% maximum flick and no normal relocation. A revival during the user's own shot does not immediately spend a penalty turn.
+- Invisible allows one flick at up to 30% after return placement. Switcheroo grants one normal move on a successful trade. A shield block ends the swap attempt.
+- Silencer targets one or two rivals for two full rotations. Pick a second rival or choose Cast on one. Each shield blocks independently. Passive pen traits continue. A borrowed weak Silencer affects one nearby pen for one rotation.
+- CPUs consider early survival, nearby threats and safe positions near groups before using Sleeper and Thunder Burst. Planning uses noisy proximity estimates.
+- All 14 powers have guide previews and individual sound cues. The offline build embeds the Microsoft Fluent Emoji Flat artwork under the [MIT license](assets/fluent-emoji-LICENSE.txt). Sound is generated on demand in the browser.
+
+## Simulation check
+
+Node 24 runs `node tests/rate.mjs 0 1 1` for a balanced 1,092-match batch across six difficulties. Each JSON line records the match ID, desk, level, round count, completion flag and six seat records. Seat records contain power, model, personality, win, first activation round, targets affected on that activation and knockouts. A zero activation round means unused.
+
+| Power | Earlier matches with a hit | New matches with a hit | Earlier wins | New wins |
+| --- | ---: | ---: | ---: | ---: |
+| Sleeper | 20 | 63 | 61 | 49 |
+| Thunder Burst | 30 | 64 | 52 | 61 |
+
+Each power appeared 468 times in each seeded batch. Results measure CPU play across all changes combined. The test does not isolate the effect of any single rule or predict human fairness.
+
 
 ## Run locally
 
@@ -17,7 +37,7 @@ The browser loads native JavaScript modules over HTTP. Opening index.html direct
 | Change | Start here | Also check |
 | --- | --- | --- |
 | Names, shapes and traits | [Pen catalogue](src/data/pens.js) | [Pen rendering](src/render/pens.js), [friction](src/physics/friction.js), [collisions](src/physics/collisions.js) and [motion](src/physics/motion.js) |
-| Abilities and descriptions | [Definitions](src/abilities/definitions.js) and [command engine](src/abilities/engine.js) | [CPU decisions](src/ai/abilities.js), [icons](src/ui/status.js), [effects](src/render/effects.js) and [guide](src/ui/guide.js) |
+| Abilities and descriptions | [Definitions](src/abilities/definitions.js) and [command engine](src/abilities/engine.js) | [CPU decisions](src/ai/abilities.js), [icons](src/ui/icons.js), [effects](src/render/effects.js) and [guide](src/ui/guide.js) |
 | Table size and materials | [Desk profiles](src/data/desks.js) | [Terrain generation](src/physics/terrain.js) and [desk artwork](src/render/desk.js) |
 | CPU personalities and shot selection | [Personality profiles](src/data/personalities.js) | [Strategy](src/ai/strategy.js) |
 | Turns, scoring and endgame | [Match rules](src/game/match.js) | [Placement](src/game/placement.js), [roster](src/game/roster.js) and [simulation loop](src/game/loop.js) |
@@ -97,7 +117,10 @@ Run with Node 24 and Python with Playwright. The optional bundle script requires
 
 ```sh
 node tests/parity.mjs
+node tests/afterglow.mjs
 node tests/tactics.mjs
+python3 build.py
+python3 tests/feedback.py
 node tests/victory.mjs
 node tests/balance.mjs 0 72 random
 python3 tests/interaction.py

@@ -15,10 +15,10 @@ function showDeskInfo() {
   if (!view.reduced)
     $('desk-sample').animate?.(
       [
-        { opacity: 0.45, transform: 'scale(1.045)' },
+        { opacity: 0.72, transform: 'translateY(7px) rotate(-.7deg)' },
         { opacity: 1, transform: 'none' },
       ],
-      { duration: 380, easing: 'ease-out' },
+      { duration: 310, easing: 'cubic-bezier(.2,.78,.25,1)' },
     );
   const s = game.state.surface;
   view.cache = null;

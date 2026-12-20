@@ -36,6 +36,7 @@ function banner(text, cancel) {
   layoutToast();
 }
 function hideBanner() {
+  $('cast-one').hidden = true;
   $('action-banner').classList.add('hidden');
   canvas.classList.remove('targeting');
   layoutToast();
@@ -43,7 +44,7 @@ function hideBanner() {
 function updateBar() {
   $('edit-box').hidden = !game.state.edit;
   $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim';
-  $('move-pen').hidden = !!game.state.controlledPlayer;
+  $('move-pen').hidden = !!game.state.controlledPlayer || !!owner()?.deathPenalty || !!owner()?.returnFlick;
   $('gain').disabled = game.state.drag.active;
   $('move-mode')
     .querySelectorAll('button')
@@ -73,8 +74,7 @@ function updateBar() {
     const k = spell.key,
       meta = POWER_META[k];
     const area = !spell.weak && ['ringstealer', 'sleeper', 'headstealer'].includes(k);
-    if (vault)
-      button(meta.name + (spell.weak ? ' · Weak' : area ? ' · Pick 1' : ''), () => usePower(spell));
+    if (vault) button(meta.name + (spell.weak ? ' · Weak' : area ? ' · Pick 1' : ''), () => usePower(spell));
     if (area)
       button((vault ? meta.name + ' · ' : '') + (k === 'ringstealer' ? 'Sweep all' : 'All nearby'), () =>
         usePower(spell, true),
@@ -94,7 +94,7 @@ function updateBar() {
     spells.forEach(choices);
   } else if (aiming && s) choices(s);
   const info = p?.silence
-    ? 'Active powers locked. You can flick or relocate.'
+    ? 'Powers suppressed. Pen traits remain active.'
     : s?.weak
       ? echoText[key]
       : m?.desc;
@@ -124,19 +124,21 @@ function updateBar() {
         (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
       : p.silence
         ? 'Silenced · ' + p.silence
-        : p.overdrive
-          ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
-          : p.shieldRounds
-            ? 'Passive · ' + p.shieldRounds + ' blocks'
-            : p.timeTurner
-              ? 'Passive · ' + p.timeTurner + ' revive'
-              : game.state.round === 1
-                ? 'Locked'
-                : p.freezerShotsLeft
-                  ? 1 + p.freezerShotsLeft + ' moves'
-                  : s
-                    ? ''
-                    : 'Used';
+        : p.deathPenalty
+          ? 'Death Penalty · 30% max'
+          : p.overdrive
+            ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
+            : p.shieldRounds
+              ? 'Passive · ' + p.shieldRounds + ' blocks'
+              : p.timeTurner
+                ? 'Passive · ' + p.timeTurner + ' revive'
+                : game.state.round === 1
+                  ? 'Locked'
+                  : p.freezerShotsLeft
+                    ? 1 + p.freezerShotsLeft + ' moves'
+                    : s
+                      ? ''
+                      : 'Used';
   $('power-bar').hidden =
     game.state.phase !== 'aim' ||
     vault ||
@@ -151,8 +153,6 @@ function updateHUD() {
   const info = {
     dice_roll: 'Shuffle to begin',
     placement: 'Place ' + tag(game.state.placementPlayer),
-    swapping: 'Trading places',
-    recover: tag(game.state.turn) + ' recovering',
     away: tag(game.state.turn) + ' off desk',
     relocate: 'Relocate ' + tag(id),
     returning: tag(id) + ' returns',
@@ -165,7 +165,9 @@ function updateHUD() {
     melter_escape: 'Escape the lava',
     select_target: 'Choose a target',
     collab_move: 'Reposition pens',
-    aim: game.state.controlledPlayer ? 'Controlling ' + tag(id) : tag(id) + ' to move',
+    aim: game.state.controlledPlayer
+      ? 'Controlling ' + tag(id)
+      : tag(id) + (p?.returnFlick ? ' · Return 30%' : p?.deathPenalty ? ' · Death Penalty 30%' : ' to move'),
   };
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
@@ -197,8 +199,7 @@ function updateHUD() {
     if (q.player === id && phase !== 'placement') {
       const rect = pill.getBoundingClientRect(),
         parent = bar.getBoundingClientRect();
-      if (rect.right > parent.right || rect.left < parent.left)
-        bar.scrollLeft += rect.left - parent.left;
+      if (rect.right > parent.right || rect.left < parent.left) bar.scrollLeft += rect.left - parent.left;
     }
   }
   const style = minds.get(game.state.turn);
@@ -206,7 +207,13 @@ function updateHUD() {
     game.state.surface.name,
     p?.spec.name,
     style?.name,
-    phase === 'aim' ? 'Pull back to flick' : null,
+    phase === 'aim'
+      ? p?.returnFlick
+        ? 'Return flick · 30% max'
+        : p?.deathPenalty
+          ? 'Death Penalty · 30% max · ' + p.deathPenalty + ' left'
+          : 'Pull back to flick'
+      : null,
   ]
     .filter(Boolean)
     .join('   ·   ');

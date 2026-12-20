@@ -1,3 +1,4 @@
+import { iconHTML } from './icons.js';
 import { $, config, container, game, lean, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
@@ -113,8 +114,7 @@ function renderSetup() {
     for (const sel of box.querySelectorAll('select'))
       for (const opt of sel.options) {
         const taken = seats.find(
-          (id) =>
-            id <= draft.humanCount && draft.humanPowers[id] === opt.value && sel.id !== 'power-' + id,
+          (id) => id <= draft.humanCount && draft.humanPowers[id] === opt.value && sel.id !== 'power-' + id,
         );
         if (opt.value === 'random') continue;
         opt.disabled = !!taken;
@@ -139,6 +139,7 @@ function renderSetup() {
     description.className = 'choice-note';
     sel.setAttribute('aria-describedby', description.id);
     function describe() {
+      label.innerHTML = iconHTML(sel.value) + ' ' + colorNames[i];
       description.textContent = POWER_META[sel.value]?.desc || '';
     }
     sel.onchange = () => {
@@ -235,10 +236,7 @@ function initSetup() {
     else design().model = penSelect.value;
     previewPen();
   };
-  $('open-config').onclick =
-    $('btn-setup').onclick =
-    $('btn-open-setup-from-result').onclick =
-      openSetup;
+  $('open-config').onclick = $('btn-setup').onclick = $('btn-open-setup-from-result').onclick = openSetup;
   $('btn-close-setup').onclick = () => closeSetup();
   $('btn-start-match').onclick = () => closeSetup(true);
 }

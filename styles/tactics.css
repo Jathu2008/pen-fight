@@ -217,9 +217,7 @@ dialog::backdrop {
     #roster-bar > span,
     #active-power-btn:disabled,
     #dice-face div,
-    .ga-tip,
     #feedback,
-    .ga-menu span,
     #playback
   ) {
   background: var(--raised) !important;
@@ -283,17 +281,7 @@ dialog::backdrop {
   animation: none;
 }
 :root[data-theme='dark']
-  :is(
-    p,
-    li,
-    .tagline,
-    #desk-note,
-    #result-subtitle,
-    #hint-bar,
-    .ga-info p,
-    .ga-info small,
-    #modal-setup p
-  ) {
+  :is(p, li, .tagline, #desk-note, #result-subtitle, #hint-bar, .ga-info p, .ga-info small, #modal-setup p) {
   color: var(--secondary) !important;
 }
 :root[data-theme='dark'] #roster-bar > [aria-current='true'] .who {

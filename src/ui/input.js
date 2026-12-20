@@ -61,18 +61,16 @@ function contactMark(x, y) {
   view.ctx.save();
   view.ctx.translate(x, y);
   view.ctx.scale(1 / view.scale, 1 / view.scale);
-  view.ctx.beginPath();
-  view.ctx.arc(0, 0, 5, 0, Math.PI * 2);
-  view.ctx.lineWidth = 3.5;
-  view.ctx.strokeStyle = '#15120fe0';
-  view.ctx.stroke();
-  view.ctx.lineWidth = 1.7;
-  view.ctx.strokeStyle = '#fff';
-  view.ctx.stroke();
-  view.ctx.fillStyle = '#fff';
-  view.ctx.beginPath();
-  view.ctx.arc(0, 0, 1.35, 0, Math.PI * 2);
-  view.ctx.fill();
+  for (const [r, color] of [
+    [7, '#23334ac9'],
+    [5, '#f8fbff'],
+    [2.4, '#28736d'],
+  ]) {
+    view.ctx.beginPath();
+    view.ctx.arc(0, 0, r, 0, Math.PI * 2);
+    view.ctx.fillStyle = color;
+    view.ctx.fill();
+  }
   view.ctx.restore();
 }
 
@@ -160,12 +158,7 @@ function finishDrag() {
   cancelDrag();
   if (d.aim && d.id !== 'keys' && dist(d.origin, d.point) * view.scale < 3) return;
   if (d.aim)
-    return shoot(
-      d.pen,
-      { x: d.grabWorldX, y: d.grabWorldY },
-      d.grabWorldX - d.currX,
-      d.grabWorldY - d.currY,
-    );
+    return shoot(d.pen, { x: d.grabWorldX, y: d.grabWorldY }, d.grabWorldX - d.currX, d.grabWorldY - d.currY);
   if (dist(d.point, d.origin) < 3) return;
   if (game.state.phase === 'collab_move' && game.state.pendingPower.weak && dist(d.point, d.origin) > 70)
     return showToast('70 mm maximum');

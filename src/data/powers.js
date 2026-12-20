@@ -2,12 +2,12 @@ const POWER_META = {
   switcheroo: {
     icon: '⇄',
     name: 'Switcheroo',
-    desc: 'Swap position and angle with one rival. This spends your move, even if blocked.',
+    desc: 'Swap positions and angles, then take a move. A block ends your turn.',
   },
   silencer: {
     icon: '⊘',
     name: 'Silencer',
-    desc: 'Disable one rival’s active powers for their next three turns. Traits and passive powers still work.',
+    desc: 'Mute up to two rivals’ powers for two rounds. Traits stay active. Shields block the cast.',
   },
   freezer: { icon: '❄️', name: 'Freezer', desc: 'Three moves with 125% flick force' },
   thunder: {
@@ -28,14 +28,18 @@ const POWER_META = {
   timeturner: {
     icon: '⏳',
     name: 'Time Turner',
-    desc: 'Passive • Revive near an edge. Spend your next turn recovering.',
+    desc: 'Revive once. Death Penalty limits your next two turns to 30% flicks and prevents relocation.',
   },
   shield: {
     icon: '🛡️',
     name: 'Iron Shield',
     desc: 'Passive • Block three powers. While charged, resist 27% of knockback and reflect 20% back.',
   },
-  invisible: { icon: '👻', name: 'Invisible', desc: 'Leave for two turns. Returning uses your move.' },
+  invisible: {
+    icon: '👻',
+    name: 'Invisible',
+    desc: 'Leave for two turns. Place on return, then flick at up to 30%.',
+  },
   sleeper: { icon: '💤', name: 'Sleeper', desc: 'One or all nearby skip three turns.' },
   telesoul: {
     icon: '👁️',
@@ -62,11 +66,11 @@ const POWER_KEYS = Object.keys(POWER_META);
 const passive = (k) => k === 'timeturner' || k === 'shield';
 const radial = ['sleeper', 'thunderburst', 'ringstealer', 'headstealer'];
 const echoText = {
-  switcheroo: 'Swap with one nearby rival, spending the move',
+  switcheroo: 'Swap with a nearby rival, then flick',
   silencer: 'Silence one nearby rival for one turn',
   freezer: 'Two controlled flicks',
   thunder: 'Reactive until the next turn',
-  invisible: 'Off the desk for one turn',
+  invisible: 'Leave for one turn, then return with a 30% flick',
   melter: 'Smaller pools, one flick',
   thunderburst: 'Smaller burst',
   sleeper: 'One nearby pen skips one turn',

@@ -2,7 +2,7 @@ import { nextRandom } from './random.js';
 import { $, canvas, center, config, game, view } from '../runtime.js';
 import { placementFor } from '../ai/strategy.js';
 import { wake } from './loop.js';
-import { beginTurn, finishTurn, phase } from './match.js';
+import { returnToDesk, beginTurn, finishTurn, phase } from './match.js';
 import { castFX } from './powers.js';
 import { createPen, seats, tag } from './roster.js';
 import { dist } from '../physics/body.js';
@@ -84,6 +84,7 @@ function cpuPlace(p) {
   game.state.contacts.clear();
 }
 function startEdit(kind, p) {
+  if (kind === 'relocate' && (p.deathPenalty || p.returnFlick || game.state.controlledPlayer)) return;
   const pt =
     kind === 'relocate'
       ? { x: p.x, y: p.y }
@@ -120,7 +121,7 @@ function syncEdit() {
     : mode === 'relocate'
       ? 'Costs one move'
       : mode === 'returning'
-        ? 'Return placement ends your turn'
+        ? 'Place, then flick at up to 30%'
         : 'Tap or drag to place';
   $('edit-help').classList.toggle('invalid', !valid);
 }
@@ -142,8 +143,7 @@ function commitEdit() {
     return nextPlacement();
   }
   if (mode === 'returning') {
-    castFX('return', p);
-    return finishTurn();
+    return returnToDesk(p);
   }
   showToast(tag(p.player) + ' relocated');
   finishTurn();
@@ -152,9 +152,7 @@ function rotateTo(value) {
   if (!game.state.edit || game.paused) return;
   if (!Number.isFinite(value)) return;
   const offset = view.vertical ? 90 : 0;
-  const angle = view.snap
-    ? Math.round((value + offset) / view.snap) * view.snap - offset
-    : Math.round(value);
+  const angle = view.snap ? Math.round((value + offset) / view.snap) * view.snap - offset : Math.round(value);
   game.state.edit.degrees = ((angle % 360) + 360) % 360;
   syncEdit();
   wake();

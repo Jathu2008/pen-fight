@@ -64,18 +64,3 @@
     max-width: calc(100% - 16px);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  body:not(.reduced) #game-canvas.close-in {
-    animation: contract 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-}
-@keyframes contract {
-  from {
-    transform: scale(1.099);
-    opacity: 0.87;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}

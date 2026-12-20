@@ -8,50 +8,7 @@ import { clamp, inside } from '../physics/geometry.js';
 import { roundRect } from '../render/scene.js';
 const labelWidths = new Map();
 
-const glyphs = {
-  balance: ['#ffdf92', 'M2 18H22M12 5L6 16H18Z'],
-  switcheroo: ['#7be6cf', 'M3 11A9 9 0 0 1 19 6L21 9M21 3V9H15M21 13A9 9 0 0 1 5 18L3 15M3 21V15H9'],
-  silencer: ['#ff9f97', 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M5 5L19 19'],
-  uncapped: ['#ff9588', 'M2 2L22 22M4 14L7 11M6 16L9 13M11 19L14 16M14 5Q20 0 21 10L19 12'],
-  freezer: ['#90dfff', 'M12 2V22M3 7L21 17M3 17L21 7M9 4L12 7L15 4M9 20L12 17L15 20'],
-  thunder: ['#ffdb58', 'M14 2L4 14H11L9 22L20 9H13Z'],
-  thunderburst: ['#8edfff', 'M12 2L14 9L22 6L17 13L22 18L14 16L12 22L10 16L2 18L7 12L2 6L10 9Z'],
-  shield: ['#60f0d7', 'M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM8 11L11 14L16 9'],
-  timeturner: ['#ffd88a', 'M5 3H19M5 21H19M7 3V7L17 17V21M17 3V7L7 17V21'],
-  melter: ['#ff9059', 'M12 2Q16 6 15 12L19 9Q24 20 12 22Q2 21 5 10L8 13Q8 7 12 2Z'],
-  sleeper: ['#ceafff', 'M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15ZM15 3H21L15 9H21'],
-  invisible: ['#d9ccff', 'M4 21V10A8 8 0 1 1 20 10V21L16 18L12 21L8 18ZM9 10V12M15 10V12'],
-  telesoul: ['#ff9cdd', 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12'],
-  ringstealer: ['#ffda73', 'M19 15A7 7 0 1 1 5 15A7 7 0 1 1 19 15M7 4L10 2H14L17 4L12 8Z'],
-  headstealer: ['#ff9989', 'M3 15L14 4Q20 0 21 10L10 21ZM12 6L18 12M7 8L13 2'],
-  collaboration: ['#83ffc4', 'M3 8H21L16 3M21 16H3L8 21'],
-  extra: ['#94ddff', 'M3 12H17M12 7L17 12L12 17M21 5V19'],
-  used: ['#99aebd', 'M5 12L10 17L20 6'],
-  out: ['#a5afbd', 'M5 5L19 19M5 19L19 5'],
-};
-const paths = {};
-function iconHTML(key, n = '') {
-  const [col, d] = glyphs[key];
-  return (
-    '<b class="mark" style="color:' +
-    col +
-    '"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-    d +
-    '"/></svg>' +
-    n +
-    '</b>'
-  );
-}
-function symbol(key, x, y, size) {
-  view.ctx.save();
-  view.ctx.translate(x - size / 2, y - size / 2);
-  view.ctx.scale(size / 24, size / 24);
-  view.ctx.strokeStyle = glyphs[key][0];
-  view.ctx.lineWidth = 2.6;
-  view.ctx.lineJoin = view.ctx.lineCap = 'round';
-  view.ctx.stroke((paths[key] ??= new Path2D(glyphs[key][1])));
-  view.ctx.restore();
-}
+import { glyphs, iconHTML, symbol } from './icons.js';
 function conditions(p) {
   const a = [],
     add = (key, n, label) => a.push({ key, n, label });
@@ -61,12 +18,13 @@ function conditions(p) {
   if (game.state.melter?.targets.some((t) => t.player === p.player)) add('melter', '', 'Lava');
   if (game.state.controlledPlayer === p.player) add('telesoul', '', 'Controlled');
   if (p.silence) add('silencer', p.silence, 'Silenced');
-  if (p.overdrive) add('freezer', '', '125% force');
+  if (p.overdrive && !p.deathPenalty && !p.returnFlick) add('freezer', '', '125% force');
   if (p.sleepRounds) add('sleeper', p.sleepRounds, 'Asleep');
-  if (p.thunderRounds) add('thunder', p.thunderRounds, 'Thunder Crush · 46% impulse · turns');
+  if (p.thunderRounds && !p.silence) add('thunder', p.thunderRounds, 'Thunder Crush · 46% impulse · turns');
   if (p.shieldRounds) add('shield', p.shieldRounds, 'Blocks');
-  if (p.recovering) add('timeturner', '', 'Recovering');
-  if (p.timeTurner) add('timeturner', p.timeTurner, 'Revives');
+  if (p.deathPenalty) add('penalty', p.deathPenalty, 'Death Penalty · 30% max, no relocation · turns');
+  if (p.returnFlick) add('invisible', '', 'Return flick · 30% max');
+  if (p.timeTurner && !p.silence) add('timeturner', p.timeTurner, 'Revives');
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
   if (p.linked) add('collaboration', '', 'Boosted');
   if (p.capless) add('uncapped', '', 'Uncapped');
@@ -245,15 +203,17 @@ function rosterChip(el, p) {
               ({ key, label, n }) =>
                 label +
                 (n ? ' · ' + n : '') +
-                (['sleeper', 'silencer', 'invisible'].includes(key)
-                  ? ' turns'
-                  : key === 'melter'
-                    ? ' · ' + Math.max(0, (state.melter.end - game.clock) / 1000).toFixed(1) + ' s'
-                    : key === 'timeturner' && !n
-                      ? ' · next turn'
-                      : key === 'telesoul' || key === 'collaboration' || key === 'freezer'
-                        ? ' · this turn'
-                        : ''),
+                (key === 'silencer'
+                  ? ' rounds'
+                  : ['sleeper', 'invisible'].includes(key)
+                    ? ' turns'
+                    : key === 'melter'
+                      ? ' · ' + Math.max(0, (state.melter.end - game.clock) / 1000).toFixed(1) + ' s'
+                      : key === 'timeturner' && !n
+                        ? ' · next turn'
+                        : key === 'telesoul' || key === 'collaboration' || key === 'freezer'
+                          ? ' · this turn'
+                          : ''),
             )
             .join('  /  ') || (p.eliminated ? 'Eliminated' : 'None'),
         ],

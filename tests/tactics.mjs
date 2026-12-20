@@ -81,7 +81,7 @@ for (const d of Object.values(D)) {
     p.shieldRounds = 3;
     p.timeTurner = 1;
     d.apply({ p });
-    assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.recovering && p.used);
+    assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.deathPenalty === 2 && p.used);
     continue;
   }
   assert.equal(validate({ ...s, round: 1 }, cmd, 1), null);

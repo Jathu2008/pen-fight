@@ -4,7 +4,7 @@ import { surfaces } from './data/desks.js';
 import { freeze, wake } from './game/loop.js';
 import { randomDesk, roll, startNewMatch } from './game/match.js';
 import { commitEdit, movePreview, rotateTo, startEdit } from './game/placement.js';
-import { cancelAction, usePower } from './game/powers.js';
+import { cancelAction, usePower, resolveCast } from './game/powers.js';
 import { endPlayback, film } from './game/replay.js';
 import { active, living } from './game/roster.js';
 import { dist } from './physics/body.js';
@@ -22,6 +22,22 @@ import { initPreferences } from './ui/preferences.js';
 initSetup();
 initControls();
 initPreferences();
+// Short UI click, only after a user gesture. Power previews play their own cue.
+document.addEventListener(
+  'click',
+  (e) => {
+    const button = e.target.closest('button');
+    if (
+      !button ||
+      button.disabled ||
+      button.matches('.testfx,#btn-sound,#active-power-btn,#btn-roll-dice,#apply-place')
+    )
+      return;
+    sfx.init();
+    sfx.play('ui');
+  },
+  true,
+);
 
 $('angle').oninput = (e) => rotateTo(+e.target.value - (view.vertical ? 90 : 0));
 $('angle-value').onchange = (e) =>
@@ -31,12 +47,7 @@ $('apply-place').onclick = commitEdit;
 $('undo-place').onclick = cancelAction;
 $('flick-mode').onclick = () => canvas.focus({ preventScroll: true });
 $('move-pen').onclick = () => {
-  if (
-    !game.paused &&
-    game.state.phase === 'aim' &&
-    !game.state.controlledPlayer &&
-    !game.state.drag.active
-  )
+  if (!game.paused && game.state.phase === 'aim' && !game.state.controlledPlayer && !game.state.drag.active)
     startEdit('relocate', active());
 };
 canvas.addEventListener('pointerdown', (e) => {
@@ -128,6 +139,16 @@ $('another-desk').onclick = () => {
   showDeskInfo();
   updateHUD();
   wake();
+};
+$('cast-one').onclick = () => {
+  const s = game.state;
+  if (
+    !game.paused &&
+    s.phase === 'select_target' &&
+    s.pendingPower?.key === 'silencer' &&
+    s.picks.length === 1
+  )
+    resolveCast(s.pendingPower, s.picks);
 };
 $('btn-cancel-action').onclick = cancelAction;
 powerButton.onclick = () => usePower();

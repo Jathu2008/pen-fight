@@ -2,11 +2,15 @@
 import { dist, edgeSpace } from '../physics/body.js';
 export function consider(s, p, rivals, random, threshold) {
   let best = null;
+  const incoming = rivals.filter((q) => !q.sleepRounds && dist(p, q) < (q.next ? 375 : 230));
+  const urgent = edgeSpace(p) < 100 || incoming.some((q) => q.next && q.ready) || rivals.length <= 2;
+  const pressure = incoming.length * 9 + (urgent ? 29 : 0);
+  threshold -= Math.min(32, pressure * 0.6) + (s.round >= 3 ? 10 : 0);
   for (const spell of s.spells) {
     const { key, weak, policy } = spell;
     let pool = rivals.filter((q) =>
       key === 'silencer'
-        ? q.ready && !q.silence
+        ? !q.silence && (q.ready || q.timeTurner || q.thunderRounds)
         : key === 'headstealer'
           ? !q.capless
           : key === 'ringstealer'
@@ -27,13 +31,13 @@ export function consider(s, p, rivals, random, threshold) {
         score += key === 'switcheroo' ? (edgeSpace(q) - edgeSpace(p)) * 0.3 : nearby.length * 12 - 20;
         break;
       case 'guard':
-        score += nearby.length * 16 - 8;
+        score += nearby.length * 16 - 8 + pressure;
         break;
       case 'cluster':
-        if (!nearby.length) continue;
+        if (!nearby.some((t) => !t.shieldRounds)) continue;
         area = !weak || key === 'thunderburst';
         q = nearby[0];
-        score += nearby.length * 25;
+        score += nearby.length * 34 + pressure + 33;
         break;
       case 'trap':
         score += pool.some((r) => r.sleepRounds) ? 70 : 9;
@@ -44,8 +48,16 @@ export function consider(s, p, rivals, random, threshold) {
         score += area ? 55 : 12;
         break;
       case 'deny':
-        q = pool.find((r) => r.next && r.ready) || q;
-        score += q.next ? 20 : 0;
+        const urgency = (r) =>
+          (r.timeTurner ? 55 : 0) +
+          (r.thunderRounds ? 34 : 0) +
+          (r.next ? 38 : 0) +
+          (r.zone ? 19 : 0) +
+          (r.aggression || 0) * 6 -
+          (r.shieldRounds ? 100 : 0);
+        pool.sort((a, b) => urgency(b) - urgency(a));
+        q = pool[0];
+        score += pressure + urgency(q) * 0.6;
         break;
       case 'control':
         q = pool.reduce((a, b) => (edgeSpace(a) < edgeSpace(b) ? a : b));
@@ -55,11 +67,20 @@ export function consider(s, p, rivals, random, threshold) {
         score += 14;
         break;
     }
+    if (['escape', 'arrange', 'control', 'collect', 'sequence', 'trap'].includes(policy))
+      score += pressure * 0.65;
     if (weak && spell.single && !nearby.includes(q)) continue;
     if (q.shieldRounds && spell.single && !area) score -= 28;
     if (s.style === 'Manipulator' && ['control', 'deny', 'collect'].includes(policy)) score += 30;
     if (score > threshold && (!best || best.score < score))
-      best = { kind: 'cast', slot: spell.slot, id: q.player, area, score };
+      best = {
+        kind: 'cast',
+        slot: spell.slot,
+        id: q.player,
+        ids: key === 'silencer' && !weak ? pool.slice(0, 2).map((t) => t.player) : undefined,
+        area,
+        score,
+      };
   }
   return best;
 }

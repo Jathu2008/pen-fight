@@ -19,10 +19,7 @@ function define(key, target, range, duration, turn, status, counter, cpu, audio,
     elimination: 'ends with owner',
     network: ({ area, ids, moves, weak }) => {
       if (automatic) return false;
-      if (
-        (area && !(target === 'area' || (target === 'choice' && !weak))) ||
-        (!area && target === 'area')
-      )
+      if ((area && !(target === 'area' || (target === 'choice' && !weak))) || (!area && target === 'area'))
         return false;
       return (
         ids.length === (!area && ['one', 'choice'].includes(target) ? 1 : 0) &&
@@ -45,7 +42,7 @@ export const definitions = Object.freeze({
     'overdrive',
     'Keep clear of a straight lane',
     'sequence',
-    740,
+    'freezer',
     ({ p, weak }) => {
       p.freezerShotsLeft += weak ? 1 : 2;
       if (!weak) p.overdrive = true;
@@ -61,7 +58,7 @@ export const definitions = Object.freeze({
     'retaliation',
     'Wait or use a ranged attack',
     'guard',
-    196,
+    'thunder',
     ({ a, weak }) => {
       a.thunderRounds = Math.max(a.thunderRounds, weak ? 1 : 2);
     },
@@ -70,6 +67,7 @@ export const definitions = Object.freeze({
       stacking: 'longest',
       elimination: 'credit defender',
       retaliates: (guard, approach, other) =>
+        !guard.silence &&
         guard.thunderRounds > 0 &&
         approach > other + 0.001 &&
         approach > 0.01 &&
@@ -81,11 +79,11 @@ export const definitions = Object.freeze({
     'self',
     'self',
     2,
-    'return consumes turn',
+    'one 30% return flick',
     'away',
     'Finish exposed rivals first',
     'escape',
-    832,
+    'invisible',
     ({ a, p, weak, s }) => {
       a.invisibleTurns = weak ? 1 : 2;
       a.vx = a.vy = a.omega = 0;
@@ -104,7 +102,7 @@ export const definitions = Object.freeze({
     'blocks',
     'Spend charges with low-value casts',
     'automatic',
-    315,
+    'shield',
     ({ p }) => {
       p.shieldRounds--;
       if (!p.shieldRounds && p.assignedPower === 'shield') p.used = true;
@@ -124,15 +122,15 @@ export const definitions = Object.freeze({
     'passive',
     'self',
     'one revive',
-    'skip recovery turn',
-    'recovering',
+    'next two turns capped at 30%, no relocation',
+    'Death Penalty',
     'Push again during recovery',
     'automatic',
-    590,
+    'timeturner',
     ({ p }) => {
       p.timeTurner--;
       if (!p.timeTurner && p.assignedPower === 'timeturner') p.used = true;
-      p.recovering = true;
+      p.deathPenalty = 2;
       p.freezerShotsLeft = 0;
       p.overdrive = false;
     },
@@ -147,16 +145,17 @@ export const definitions = Object.freeze({
     'one',
     'any',
     0,
-    'end turn',
+    'one move after a successful swap',
     'swap',
     'Stay away from unstable rivals',
     'escape',
-    523,
+    'switcheroo',
     ({ a, hits, s }) => {
       const q = hits[0];
       if (q) {
         for (const f of ['x', 'y', 'angle']) [a[f], q[f]] = [q[f], a[f]];
         s.contacts.clear();
+        return 'continue';
       }
       return 'finish';
     },
@@ -165,17 +164,26 @@ export const definitions = Object.freeze({
     'silencer',
     'one',
     'any',
-    3,
-    'target turns',
+    2,
+    'two full rotations',
     'silenced',
-    'Use passives or relocate',
+    'Shield the cast or reposition',
     'deny',
-    262,
-    ({ hits, weak }) => {
-      if (hits[0]) hits[0].silence = weak ? 1 : 3;
+    'silencer',
+    ({ hits, weak, s }) => {
+      for (const q of hits) {
+        q.silence = weak ? 1 : 2;
+        q.silenceUntil = (s.turnSerial || 0) + q.silence * (s.order?.length || 6);
+      }
     },
     {
-      eligible: (q) => !q.silence && (q.bank.length || (!q.used && !passive(q.assignedPower))),
+      network: ({ area, ids, moves, weak }) =>
+        !area &&
+        !moves.length &&
+        ids.length >= 1 &&
+        ids.length <= (weak ? 1 : 2) &&
+        new Set(ids).size === ids.length,
+      eligible: (q) => !q.silence,
       stacking: 'exclude silenced',
     },
   ),
@@ -188,7 +196,7 @@ export const definitions = Object.freeze({
     'asleep',
     'Spread out before the cast',
     'cluster',
-    392,
+    'sleeper',
     ({ hits, weak }) => {
       for (const q of hits) q.sleepRounds = Math.max(q.sleepRounds, weak ? 1 : 3);
     },
@@ -203,7 +211,7 @@ export const definitions = Object.freeze({
     'knockout',
     'Spread out or guard',
     'cluster',
-    155,
+    'thunderburst',
     ({ hits, events }) => {
       for (const q of hits) events.push({ type: 'knockout', id: q.player });
     },
@@ -218,7 +226,7 @@ export const definitions = Object.freeze({
     'heat',
     'Move away before expiry',
     'trap',
-    235,
+    'melter',
     ({ p, hits, weak }) => {
       if (!weak) p.freezerShotsLeft++;
       if (hits.length) return 'heat';
@@ -234,7 +242,7 @@ export const definitions = Object.freeze({
     'uncapped',
     'Keep space along your sides',
     'edge',
-    465,
+    'headstealer',
     ({ hits, a, s, weak }) => {
       for (const q of hits) {
         const dx = Math.cos(q.angle),
@@ -270,7 +278,7 @@ export const definitions = Object.freeze({
     'linked',
     'Guard against forced movement',
     'arrange',
-    550,
+    'collaboration',
     ({ p, s, weak, moves, blocked }) => {
       for (const { id, x, y } of moves)
         if (!blocked.includes(id))
@@ -296,7 +304,7 @@ export const definitions = Object.freeze({
     'control',
     'Stay away from edges',
     'control',
-    349,
+    'telesoul',
     ({ p, s, hits, weak }) => {
       const q = hits[0];
       if (!q) return;
@@ -319,7 +327,7 @@ export const definitions = Object.freeze({
     'vault',
     'Spend powers early',
     'collect',
-    659,
+    'ringstealer',
     ({ hits, p, weak, area, events }) => {
       let count = 0;
       for (const q of hits) {

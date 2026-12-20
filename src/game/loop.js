@@ -42,7 +42,7 @@ function step() {
   else if (game.state.due !== null && game.clock >= game.state.due) {
     game.state.due = null;
     if (game.state.phase === 'match_over') showResult();
-    else if (['sleep', 'away', 'recover', 'swapping'].includes(game.state.phase)) finishTurn();
+    else if (['sleep', 'away'].includes(game.state.phase)) finishTurn();
     else if (game.state.phase === 'ai_thinking') cpu();
     else if (game.state.phase === 'ai_move') {
       const { p, x, y, angle } = game.state.shift;
@@ -99,7 +99,7 @@ function loop(t) {
     !game.state.particles.length &&
     !game.state.fxBolts.length &&
     !game.state.pens.some((p) => p.eliminated && p.fallProgress < 1) &&
-    ['ai_thinking', 'sleep', 'away', 'recover'].includes(game.state.phase);
+    ['ai_thinking', 'sleep', 'away'].includes(game.state.phase);
   const stamp = idle ? game.state.phase + '-' + game.state.turn + '-' + game.state.due : '';
   if (
     game.state.phase !== 'dice_roll' &&

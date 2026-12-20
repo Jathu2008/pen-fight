@@ -1,3 +1,5 @@
+import { sfx } from '../audio.js';
+import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
 import { colorNames } from '../data/players.js';
@@ -33,8 +35,9 @@ function initGuide() {
   };
   const advice = {
     switcheroo:
-      'Trade an exposed edge for a central position. The two pens keep their own traits and effects.',
-    silencer: 'Target a rival with an unused active or a full vault. They can still flick or relocate.',
+      'Trade an exposed edge for a central position. Then flick or relocate. Each pen keeps its traits and effects.',
+    silencer:
+      'Choose two threats, or cast after one pick. You can even interrupt a charged guard or prevent revival.',
     freezer: 'Line up with a relocation, then flick twice. Falling off ends your sequence.',
     thunder:
       'An incoming hit knocks out the attacker. Your own hits cannot trigger it. Stay where rivals need to pass.',
@@ -42,10 +45,10 @@ function initGuide() {
     melter:
       'Move out of lava before time runs out or lose your pen. Sleeping pens cannot dodge. Be ready to play your two moves after the countdown.',
     timeturner:
-      'Your first knockout triggers this automatically. You can still be pushed off during recovery.',
+      'Your first knockout triggers this automatically. For the next two turns, aim carefully. You cannot relocate and force is capped at 30%.',
     shield: 'Each incoming power spends one block. Physical hits can still push you off.',
     invisible:
-      'Activation counts as turn one. Choose a safe spot when you return. You cannot collide or be targeted while away.',
+      'Activation counts as turn one. Return near a rival to make your 30% flick count. You cannot collide or be targeted while away.',
     sleeper: 'Select a close rival or sweep the group. Sleeping pens can still be pushed.',
     telesoul:
       'Choose a rival near the edge. Their passive stays with them and their original active remains available.',
@@ -132,9 +135,7 @@ function initGuide() {
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
-      for (const k of pens
-        ? ['normal', ...types.filter((t) => t !== 'normal')]
-        : [...POWER_KEYS, 'random']) {
+      for (const k of pens ? ['normal', ...types.filter((t) => t !== 'normal')] : [...POWER_KEYS, 'random']) {
         const b = document.createElement('button'),
           m = POWER_META[k];
         const taken =
@@ -144,6 +145,7 @@ function initGuide() {
         b.dataset.key = k;
         b.disabled = !!taken;
         b.innerHTML =
+          (pens ? '' : iconHTML(k)) +
           (pens ? PEN_TYPES[k].name : m ? m.name : 'Random') +
           '<span>' +
           (pens
@@ -161,7 +163,13 @@ function initGuide() {
           else power = k;
           refresh();
           if (!view.reduced)
-            $('detail').animate?.([{ opacity: 0.6 }, { opacity: 1 }], { duration: 180 });
+            $('detail').animate?.(
+              [
+                { opacity: 0.7, translate: '5px 0' },
+                { opacity: 1, translate: '0 0' },
+              ],
+              { duration: 205, easing: 'ease-out' },
+            );
         };
         menu.append(b);
       }
@@ -173,19 +181,8 @@ function initGuide() {
       refresh();
       const chosen = menu.querySelector('[aria-pressed=true]');
       if (chosen)
-        menu.scrollTop = Math.max(
-          0,
-          chosen.offsetTop - menu.firstChild.offsetTop - menu.clientHeight / 2,
-        );
+        menu.scrollTop = Math.max(0, chosen.offsetTop - menu.firstChild.offsetTop - menu.clientHeight / 2);
     }
-    if (!view.reduced)
-      body.animate?.(
-        [
-          { opacity: 0.45, transform: 'translateY(6px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 200 },
-      );
     body.scrollTop = 0;
     $('lesson').focus({ preventScroll: true });
   }
@@ -209,6 +206,7 @@ function initGuide() {
     finishBarrel({ ...createPen(1, 0, 0, 0, true), spec }, spec.length, spec.width, c);
   }
   function showPower(el) {
+    cancelAnimationFrame(animation);
     const m = POWER_META[power];
     el.innerHTML = m
       ? '<div id="symbol" aria-hidden="true">' +
@@ -223,6 +221,55 @@ function initGuide() {
         advice[power] +
         '</p>'
       : '<small>Power draw</small><h3>Random</h3><p>Get one of the unclaimed powers when the match begins. Check your roster icon to see what you drew.</p>';
+    if (!m) return;
+    el.insertAdjacentHTML(
+      'beforeend',
+      '<button type="button" class="testfx" aria-label="Preview power sound and animation"><canvas width="300" height="176" aria-hidden="true"></canvas>Preview</button>',
+    );
+    const button = el.querySelector('.testfx'),
+      c = button.querySelector('canvas').getContext('2d');
+    const selected = power;
+    function frame(t) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, 300, 176);
+      c.setTransform(2, 0, 0, 2, 150, 114);
+      c.fillStyle = '#9bafa9';
+      c.beginPath();
+      c.roundRect(-48, -4, 96, 8, 4);
+      c.fill();
+      c.fillStyle = '#fce0ba';
+      c.fillRect(-37, -3, 18, 6);
+      drawCast(
+        c,
+        { key: selected, x: 0, y: 0, to: selected === 'headstealer' ? { x: 0, y: 0 } : null },
+        t,
+        1,
+        false,
+        view.reduced,
+      );
+    }
+    frame(0.35);
+    button.onclick = () => {
+      cancelAnimationFrame(animation);
+      sfx.init();
+      const play = () => {
+        if (button.isConnected) sfx.playPower(selected);
+      };
+      if (sfx.ctx?.state === 'suspended') sfx.ctx.resume().then(play, () => {});
+      else play();
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.max(0, (now - start) / 860);
+        if (!button.isConnected) return;
+        if (t >= 1 || view.reduced) {
+          frame(0.35);
+          return;
+        }
+        frame(t);
+        animation = requestAnimationFrame(tick);
+      }
+      animation = requestAnimationFrame(tick);
+    };
   }
   function practice() {
     body.insertAdjacentHTML(

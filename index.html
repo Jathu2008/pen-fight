@@ -7,7 +7,7 @@
 (()=>{let mode='system';try{mode=localStorage.getItem('pf.theme')||mode}catch{}
 document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()
 </script>
-<title>Pen Fight — 6-Pen Battle Royale</title>
+<title>Pentémon — 6-Pen Battle Royale</title>
 <link rel="preload" href="./assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./styles/vendor.css">
 <link rel="stylesheet" href="./styles/base.css">
@@ -17,12 +17,34 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
 <link rel="stylesheet" href="./styles/responsive.css">
 <link rel="stylesheet" href="./styles/cinema.css">
 <link rel="stylesheet" href="./styles/tactics.css">
+<!-- Microsoft Fluent Emoji Flat · https://github.com/microsoft/fluentui-emoji
+MIT License
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. -->
+<link rel="stylesheet" href="./styles/motion.css">
 </head>
 <body class="lobby">
 
   <!-- Top HUD -->
   <header>
-    <div id="brand">Pen<span>Fight</span></div>
+    <div id="brand">Pent<span>émon</span></div>
     <div id="stage"><strong id="stage-name">Open desk</strong><small id="survivors"></small></div>
     <div id="roster-bar"></div>
 
@@ -40,27 +62,19 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
       </div>
 
       <button id="btn-setup" aria-label="Match setup" title="Match Setup">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
+        <svg aria-hidden="true" viewBox="0 0 32 32"><g fill="none"><path fill="#b4acbc" d="M12.847 3.834A2 2 0 0 1 14.84 2h2.32a2 2 0 0 1 1.993 1.834l.235 2.825a.5.5 0 0 0 .821.34l2.164-1.831a2 2 0 0 1 2.706.112l1.64 1.64a2 2 0 0 1 .113 2.707l-1.83 2.163a.5.5 0 0 0 .34.822l2.824.235A2 2 0 0 1 30 14.84v2.32a2 2 0 0 1-1.834 1.993l-2.825.235a.5.5 0 0 0-.34.821l1.831 2.164a2 2 0 0 1-.112 2.706l-1.64 1.64a2 2 0 0 1-2.707.113l-2.164-1.83a.5.5 0 0 0-.82.34l-.236 2.824A2 2 0 0 1 17.16 30h-2.32a2 2 0 0 1-1.993-1.834l-.235-2.825a.5.5 0 0 0-.822-.34l-2.163 1.831a2 2 0 0 1-2.706-.112l-1.64-1.64a2 2 0 0 1-.113-2.707l1.83-2.164a.5.5 0 0 0-.34-.82l-2.824-.236A2 2 0 0 1 2 17.16v-2.32a2 2 0 0 1 1.834-1.993l2.825-.235a.5.5 0 0 0 .34-.822L5.168 9.628A2 2 0 0 1 5.28 6.92l1.64-1.64a2 2 0 0 1 2.707-.113l2.163 1.83a.5.5 0 0 0 .822-.34zM21 16a5 5 0 1 0-10 0a5 5 0 0 0 10 0"/><path fill="#998ea4" d="M24 16a8 8 0 1 1-16 0a8 8 0 0 1 16 0m-3.5 0a4.5 4.5 0 1 0-9 0a4.5 4.5 0 0 0 9 0"/><path fill="#cdc4d6" d="M10.5 16a5.5 5.5 0 1 1 11 0a5.5 5.5 0 0 1-11 0M21 16a5 5 0 1 0-10 0a5 5 0 0 0 10 0"/></g></svg>
       </button>
 
       <button id="btn-sound" aria-label="Mute sound" aria-pressed="false" title="Toggle Sound">
-        <svg id="icon-sound-on" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-        </svg>
-        <svg id="icon-sound-off" class="hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-        </svg>
+        <svg id="icon-sound-on" aria-hidden="true" viewBox="0 0 32 32"><g fill="none"><path fill="#83cbff" d="M23.506 7.975a1 1 0 0 1-.506-.87a1 1 0 0 1 1.506-.86A11 11 0 0 1 30 15.768c0 4.07-2.21 7.622-5.495 9.524a1 1 0 0 1-1.506-.862c0-.359.194-.687.505-.867a9 9 0 0 0 1.86-1.43a8.94 8.94 0 0 0 2.635-6.46a9 9 0 0 0-4.493-7.698m.166 2.653a7 7 0 0 1 2.245 4.924a6.96 6.96 0 0 1-2.241 5.354c-.64.592-1.676.141-1.676-.73c0-.28.112-.55.317-.74a4.98 4.98 0 0 0 1.604-3.668c0-1.45-.618-2.754-1.604-3.667a.97.97 0 0 1-.317-.713v-.028c0-.869 1.035-1.322 1.672-.732"/><path fill="#b4acbc" d="M8.012 23h-4.21C2.808 23 2 22.153 2 21.108V10.892C2 9.847 2.807 9 3.803 9h4.21L19 13a3 3 0 1 1 0 6z"/><path fill="#cdc4d6" d="m16.61 26.83l-8.612-3.829V9.019l8.05-3.788c1.122-.528 2.988.024 2.988 1.265v18.808a1.693 1.693 0 0 1-2.425 1.527"/></g></svg>
+        <svg id="icon-sound-off" class="hidden" aria-hidden="true" viewBox="0 0 32 32"><g fill="none"><path fill="#9b9b9b" d="M7.803 23h4.21l1-7l-1-7h-4.21C6.807 9 6 9.847 6 10.892v10.216C6 22.153 6.807 23 7.803 23M26 16.023a3.055 3.055 0 1 1-6.11 0a3.055 3.055 0 0 1 6.11 0"/><path fill="#d3d3d3" d="m20.61 26.83l-8.612-3.829V9.02l8.05-3.787c1.122-.529 2.988.023 2.988 1.265v18.808a1.693 1.693 0 0 1-2.425 1.526"/><path fill="#f8312f" d="M24.97 26.652L5.15 6.832A1.19 1.19 0 0 1 6.83 5.15l19.82 19.82a1.19 1.19 0 0 1-1.682 1.682"/></g></svg>
       </button>
     </div>
   </header>
 
   <!-- Main Canvas Arena -->
   <main id="arena-container">
-    <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pen Fight desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens.</div>
+    <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pentémon desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens.</div>
 
     <!-- Power Event Toast -->
     <div id="power-toast" role="status" class="hidden"></div>
@@ -68,7 +82,7 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
     <!-- Interactive Target / Collaboration Prompt Banner -->
     <div id="action-banner" class="hidden">
       <span id="action-banner-text" role="status">Select a target pen</span>
-      <button id="btn-cancel-action">Cancel</button>
+      <button id="cast-one" hidden>Cast on one</button><button id="btn-cancel-action">Cancel</button>
     </div>
 
     <!-- Bottom Power Bar & Hint -->
@@ -104,7 +118,7 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
       <div class="glass-panel">
         <div class="desk-art"><label class="deskPicker"><select aria-label="Choose desk" id="venue"></select></label><canvas id="desk-sample" width="1440" height="1380" aria-hidden="true"></canvas><button id="another-desk" aria-label="Draw a different random desk">↻  Shuffle desk</button></div>
         <section class="intro">
-          <h1>Pen<span>Fight</span></h1><p class="tagline">Six pens. One desk. Last one standing.</p>
+          <h1>Pent<span>émon</span></h1><p class="tagline">Six pens. One desk. Last one standing.</p>
           <div class="row"><span id="desk-material"></span><span id="desk-grip"></span></div>
           <h2 id="desk-name"></h2>
           <p id="desk-note"></p>
@@ -137,9 +151,7 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
         <div>
           <h2>Match setup</h2>
           <button id="btn-close-setup" aria-label="Close setup">
-            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#f92f60" d="M24.879 2.879A3 3 0 1 1 29.12 7.12l-8.79 8.79a.125.125 0 0 0 0 .177l8.79 8.79a3 3 0 1 1-4.242 4.243l-8.79-8.79a.125.125 0 0 0-.177 0l-8.79 8.79a3 3 0 1 1-4.243-4.242l8.79-8.79a.125.125 0 0 0 0-.177l-8.79-8.79A3 3 0 0 1 7.12 2.878l8.79 8.79a.125.125 0 0 0 .177 0z"/></svg>
           </button>
         </div>
 
@@ -191,7 +203,7 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
 <label class="film-opt">Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
 <details><summary>How to play &amp; keyboard controls</summary>
 <p>Choose a model for each player. CPU models are random. Pens start capped or retracted. All models share 10 g mass, 145 × 10 mm dimensions and the same base physics. Your seat keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. The order stays fixed until the next match.</p><p>All desks use the same friction. Lower flick sensitivity for precise shots. Hold either rotation button or twist with two fingers. Choose a snap interval to align the pen.</p><p>Tap or drag to position your pen. Rotate with the buttons or slider, then confirm. Each move gives you a choice. Relocate to a clear spot and end the move, or flick by pulling back on your pen and releasing. Bonus moves are separate. Telesoul controls a flick only. Each design has the same hitbox. Removing a cap starts a sideways roll. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A pen can hang over the edge until its centre of mass crosses it. Removing a cap shifts that balance point toward the opposite end. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
-<p>Tap a roster icon for its power, trait and effects. Each pen keeps its trait even if its power is stolen. Judge nearby powers by eye. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for two turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. Return placement consumes that turn. Ring Stealer can take one power anywhere. Sweep all steals every available power from each unshielded pen near you. Active powers go to the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Revival places you near an edge and costs your next turn. Setup pauses play.</p>
+<p>Tap a roster icon for its power, trait and effects. Each pen keeps its trait even if its power is stolen. Judge nearby powers by eye. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for two turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. Return placement grants one flick at up to 30%. Ring Stealer can take one power anywhere. Sweep all steals every available power from each unshielded pen near you. Active powers go to the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Time Turner revives you near an edge. Death Penalty limits your next two turns to 30% flicks without relocation. Setup pauses play.</p>
 <p><b>Telesoul</b> lets you flick the chosen pen at up to 50% strength, including off the desk. You may first use its unused active once at reduced strength. Its passive stays with it. Successful control grants your pen one block. The original power is preserved.</p><ul id="echo-list"></ul>
 <p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter move your pen well away from its glowing starting point.</p></details>
 </section><button id="btn-start-match">
@@ -202,7 +214,7 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
     </div>
   </main>
 <dialog id="academy" aria-labelledby="lesson">
-<div class="ga-top"><strong> Pen Fight   /   Field guide</strong><button id="leave">Skip guide</button></div>
+<div class="ga-top"><strong> Pentémon   /   Field guide</strong><button id="leave">Skip guide</button></div>
 <div id="ga-body"></div>
 <div class="ga-bottom"><button id="prev">Back</button><span id="progress"></span><button id="advance"></button></div>
 </dialog>

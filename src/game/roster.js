@@ -64,6 +64,8 @@ function createPen(player, x, y, angle, preview = false) {
     invisibleTurns: 0,
     sleepRounds: 0,
     silence: 0,
+    deathPenalty: 0,
+    returnFlick: false,
     overdrive: false,
     capless: false,
     used: false,

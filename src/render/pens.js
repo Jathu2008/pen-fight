@@ -220,12 +220,7 @@ function finishBarrel(p, L, W, c = view.ctx) {
       bar(left, h, W, shell, 2.3);
       if (ink) {
         bar(left + 1, h - 2, W * 0.69, body, 2);
-        print(
-          p.spec.name.toUpperCase(),
-          left + cap * 0.5,
-          shade === '#b3b5ac' ? '#444741' : '#fff',
-          4.3,
-        );
+        print(p.spec.name.toUpperCase(), left + cap * 0.5, shade === '#b3b5ac' ? '#444741' : '#fff', 4.3);
       }
       if (id === 'safari') {
         c.beginPath();
@@ -321,7 +316,7 @@ function drawPen(pen) {
   const baseScale = sizeOf(pen);
   const u = pen.eliminated ? pen.fallProgress : 0,
     t = u * 32;
-  const alpha = 1 - u * u * (3 - 2 * u);
+  const alpha = 1 - u ** 3 * (4 - 3 * u);
   if (pen.eliminated && pen.fallProgress >= 1) return;
 
   const activeControlId = game.state.controlledPlayer || game.state.turn;
@@ -329,7 +324,7 @@ function drawPen(pen) {
   if (pen.invisibleTurns) return;
   view.ctx.save();
   view.ctx.globalAlpha *= alpha;
-  const drop = 0.5 * (9810 / 3600) * t * t * 0.23;
+  const drop = 0.5 * (9810 / 3600) * t * t * 0.29;
   const fall = pen.fall;
   const spin = (fall?.spin || 0) * t;
   view.ctx.translate(
@@ -341,51 +336,69 @@ function drawPen(pen) {
     const axis = Math.atan2(ny, nx);
     view.ctx.translate(x - pen.x, y - pen.y);
     view.ctx.rotate(axis);
-    view.ctx.scale(Math.max(0.055, Math.cos(Math.min(Math.PI / 2, pitch + rate * t))), 1);
+    view.ctx.scale(Math.hypot(0.058, Math.cos(pitch + rate * t)), 1);
     view.ctx.rotate(-axis);
     view.ctx.translate(pen.x - x, pen.y - y);
   }
+  if (!pen.eliminated && !view.economy && !view.reduced && Math.hypot(pen.vx, pen.vy) > 5) {
+    const c = view.ctx;
+    for (let i = 1; i <= 3; i++) {
+      c.save();
+      c.translate(-pen.vx * i * 0.62, -pen.vy * i * 0.62);
+      c.rotate(pen.angle - pen.omega * i * 0.62);
+      c.globalAlpha *= 0.052 * (4 - i);
+      c.fillStyle = pen.colorAccent;
+      roundRect(c, -L / 2, -W / 2, L, W, W / 2);
+      c.fill();
+      c.restore();
+    }
+  }
   view.ctx.rotate(pen.angle + spin);
-  view.ctx.scale(baseScale / (1 + u * u * 0.6), baseScale / (1 + u * u * 0.6));
+  view.ctx.scale(baseScale / (1 + drop / 270), baseScale / (1 + drop / 270));
   view.ctx.translate(bodyOffset(pen), 0);
 
-  // Active turn or target highlight
-  if (
-    !pen.eliminated &&
-    (game.state.phase === 'aim' || game.state.phase === 'ai_thinking') &&
-    activeControlId === pen.player
-  ) {
-    view.ctx.save();
-    view.ctx.strokeStyle = game.state.controlledPlayer ? '#c2a6d6' : pen.colorAccent;
-    view.ctx.lineWidth = 3;
-    roundRect(view.ctx, -L / 2 - 5, -W / 2 - 5, L + 10, W + 10, (W + 10) / 2);
-    view.ctx.stroke();
-    view.ctx.restore();
-  } else if (!pen.eliminated && game.state.phase === 'select_target' && selectable(pen)) {
-    view.ctx.save();
-    view.ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';
-    view.ctx.lineWidth = 2.5;
-    view.ctx.setLineDash([5, 4]);
-    roundRect(view.ctx, -L / 2 - 7, -W / 2 - 7, L + 14, W + 14, (W + 14) / 2);
-    view.ctx.stroke();
-    view.ctx.restore();
-  } else if (
-    !pen.eliminated &&
-    game.state.phase === 'collab_move' &&
-    !game.state.collabMovedIds.includes(pen.player)
-  ) {
-    view.ctx.save();
-    view.ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-    view.ctx.lineWidth = 2.5;
-    view.ctx.setLineDash([5, 4]);
-    roundRect(view.ctx, -L / 2 - 7, -W / 2 - 7, L + 14, W + 14, (W + 14) / 2);
-    view.ctx.stroke();
-    view.ctx.restore();
+  const state = game.state,
+    mine = ['aim', 'ai_thinking', 'ai_lineup'].includes(state.phase) && activeControlId === pen.player;
+  const picked = state.phase === 'select_target' && state.picks.includes(pen);
+  const target = state.phase === 'select_target' && selectable(pen);
+  const movingAlly = state.phase === 'collab_move' && !state.collabMovedIds.includes(pen.player);
+  if (!pen.eliminated && (mine || picked || target || movingAlly)) {
+    const c = view.ctx;
+    const color = picked
+      ? '#67f4b4'
+      : target
+        ? '#ffa990'
+        : movingAlly
+          ? '#9ee7ff'
+          : state.controlledPlayer
+            ? '#d9afff'
+            : pen.colorAccent;
+    c.save();
+    c.fillStyle = color + '52';
+    roundRect(c, -L / 2 - 7, -W / 2 - 6, L + 14, W + 12, W / 2 + 6);
+    c.fill();
+    for (let sign of [-1, 1]) {
+      c.save();
+      c.translate(sign * (L / 2 + 9), 0);
+      c.scale(sign, 1);
+      c.fillStyle = color;
+      c.strokeStyle = '#213244bb';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-5, 0);
+      c.lineTo(5, -7);
+      c.lineTo(5, 7);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+    c.restore();
   }
 
-  if (!pen.eliminated || u < 0.25) {
+  if (!pen.eliminated || u < 0.38) {
     view.ctx.save();
-    view.ctx.globalAlpha *= Math.max(0, 1 - u * 4) * Math.max(0, Math.cos(pen.tip?.pitch || 0));
+    view.ctx.globalAlpha *= Math.max(0, 1 - (u / 0.38) ** 0.7) * Math.max(0, Math.cos(pen.tip?.pitch || 0));
     if (!inside(pen)) {
       view.ctx.translate(-bodyOffset(pen), 0);
       view.ctx.rotate(-pen.angle);

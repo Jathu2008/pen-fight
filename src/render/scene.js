@@ -5,11 +5,42 @@ import { lengthOf, moving, sizeOf, visible } from '../physics/body.js';
 import { clamp } from '../physics/geometry.js';
 import { randomStream } from '../physics/terrain.js';
 import { paintDesk } from './desk.js';
-import { drawActiveFX, drawPowerPreviewsAndFX, ribbon } from './effects.js';
+import { drawActiveFX, drawParticles, drawPowerPreviewsAndFX, ribbon } from './effects.js';
 import { drawPen } from './pens.js';
 import { contactMark } from '../ui/input.js';
 import { labels, paintLabels } from '../ui/status.js';
 
+function vector(x, y, angle, length, power, cpu = false) {
+  const c = view.ctx;
+  const col = cpu ? '#ffda8b' : power > 0.72 ? '#ff9285' : power > 0.4 ? '#ffe098' : '#8ee6d1';
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  const k = 1 / Math.max(0.72, view.scale);
+  c.scale(k, k);
+  length = Math.max(17, length / k);
+  const grad = c.createLinearGradient(0, 0, length, 0);
+  grad.addColorStop(0, col + '4a');
+  grad.addColorStop(1, col);
+  c.fillStyle = grad;
+  c.strokeStyle = '#23324aa6';
+  c.lineWidth = 1.25;
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(0, -1);
+  c.lineTo(length - 12, -3);
+  c.lineTo(length - 15, -7);
+  c.lineTo(length, 0);
+  c.lineTo(length - 15, 7);
+  c.lineTo(length - 12, 3);
+  c.lineTo(0, 1);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#fff';
+  for (let i = 13; i < length - 21; i += 12) c.fillRect(i, -1, 1.5, 2);
+  c.restore();
+}
 function drawAimGuide() {
   if (!game.state.drag.active || !game.state.drag.pen) return;
   const gx = game.state.drag.grabWorldX;
@@ -29,72 +60,33 @@ function drawAimGuide() {
   const dirX = pullX / pullDist;
   const dirY = pullY / pullDist;
   const arrowLen = 28 + clampedDist * 1.15;
-  const endX = gx + dirX * arrowLen;
-  const endY = gy + dirY * arrowLen;
-
-  view.ctx.save();
-  view.ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-  view.ctx.lineWidth = 2;
-  view.ctx.setLineDash([4, 4]);
-  view.ctx.beginPath();
-  view.ctx.moveTo(gx, gy);
-  view.ctx.lineTo(game.state.drag.currX, game.state.drag.currY);
-  view.ctx.stroke();
-  view.ctx.setLineDash([]);
-
-  let color = '#68a795';
-  if (powerRatio > 0.72) color = '#d57e87';
-  else if (powerRatio > 0.4) color = '#dbab6c';
-
-  view.ctx.strokeStyle = color;
-  view.ctx.lineWidth = 3.5;
-  view.ctx.lineCap = 'round';
-  view.ctx.beginPath();
-  view.ctx.moveTo(gx, gy);
-  view.ctx.lineTo(endX, endY);
-  view.ctx.stroke();
-
-  const headLen = 12;
-  const ang = Math.atan2(dirY, dirX);
-  view.ctx.fillStyle = color;
-  view.ctx.beginPath();
-  view.ctx.moveTo(endX, endY);
-  view.ctx.lineTo(endX - headLen * Math.cos(ang - 0.42), endY - headLen * Math.sin(ang - 0.42));
-  view.ctx.lineTo(endX - headLen * Math.cos(ang + 0.42), endY - headLen * Math.sin(ang + 0.42));
-  view.ctx.closePath();
-  view.ctx.fill();
-
+  const c = view.ctx;
+  c.save();
+  const count = Math.min(18, Math.floor((pullDist * view.scale) / 9));
+  for (let i = 1; i <= count; i++) {
+    const f = i / count;
+    c.fillStyle = i === count ? '#223449' : '#fff9eec4';
+    c.beginPath();
+    c.arc(gx - pullX * f, gy - pullY * f, (i === count ? 4 : 1.35) / view.scale, 0, 2 * Math.PI);
+    c.fill();
+  }
+  vector(gx, gy, Math.atan2(dirY, dirX), arrowLen, powerRatio);
   contactMark(gx, gy);
-
-  view.ctx.font = 'bold ' + Math.max(12, 12 / view.scale) + 'px system-ui';
-  view.ctx.fillStyle = '#ffffff';
-  view.ctx.textAlign = 'center';
-  view.ctx.translate(gx, gy);
-  if (view.vertical) view.ctx.rotate(-Math.PI / 2);
-  view.ctx.strokeStyle = '#152235';
-  view.ctx.lineWidth = 3 / view.scale;
+  c.translate(gx, gy);
+  if (view.vertical) c.rotate(-Math.PI / 2);
+  c.scale(1 / view.scale, 1 / view.scale);
+  c.font = '700 12px system-ui';
+  c.textAlign = 'center';
+  c.fillStyle = '#1c2c42f2';
+  roundRect(c, -26, -46, 52, 22, 10);
+  c.fill();
+  c.fillStyle = '#fff';
   const pct =
-    (powerRatio * (game.state.drag.pen.overdrive ? 125 : 100)).toFixed(
+    (powerRatio * (game.state.drag.pen.overdrive && game.state.limit > 0.3 ? 125 : 100)).toFixed(
       game.state.drag.gain < 1 ? 1 : 0,
     ) + '%';
-  view.ctx.strokeText(pct, 0, -25 / view.scale);
-  view.ctx.fillText(pct, 0, -25 / view.scale);
+  c.fillText(pct, 0, -31);
   view.ctx.restore();
-}
-
-function drawParticles() {
-  for (const p of game.state.particles) {
-    view.ctx.save();
-    view.ctx.globalAlpha = clamp(p.life, 0, 1);
-    view.ctx.strokeStyle = p.color;
-    view.ctx.lineWidth = Math.max(1 / view.scale, p.size * p.life * 0.8);
-    view.ctx.lineCap = 'round';
-    view.ctx.beginPath();
-    view.ctx.moveTo(p.x, p.y);
-    view.ctx.lineTo(p.x - p.vx * 3 * p.life, p.y - p.vy * 3 * p.life);
-    view.ctx.stroke();
-    view.ctx.restore();
-  }
 }
 
 function roundRect(c, x, y, w, h, r) {
@@ -133,30 +125,40 @@ function render() {
 
   drawPowerPreviewsAndFX();
   labels.length = 0;
+  const swap = game.state.casts.find((f) => f.key === 'switcheroo' && f.to && game.clock - f.start < 360);
   for (const pen of game.state.pens) {
-    const old = pen.swapFrom;
-    if (old && !view.reduced && game.clock - old.time < 420 && !pen.eliminated && !moving(pen)) {
-      const t = clamp((game.clock - old.time) / 420, 0, 1),
+    const old =
+      swap && !game.state.drag.active && [swap, swap.to].some((pt) => pen.x === pt.x && pen.y === pt.y)
+        ? { ...(pen.x === swap.x && pen.y === swap.y ? swap.to : swap), time: swap.start }
+        : null;
+    if (old && !view.reduced && game.clock - old.time < 360 && !pen.eliminated && !moving(pen)) {
+      const t = clamp((game.clock - old.time) / 360, 0, 1),
         u = t * t * (3 - 2 * t),
         dx = pen.x - old.x,
         dy = pen.y - old.y;
-      const bow = 0.16 * Math.sin(u * Math.PI);
+      const bow = Math.min(0.18, 43 / (Math.hypot(dx, dy) || 1)) * Math.sin(u * Math.PI);
+      // A faint destination stays visible and interactive throughout the trade.
+      view.ctx.save();
+      view.ctx.globalAlpha = 0.38 * (1 - u);
+      drawPen(pen);
+      labels.pop();
+      view.ctx.restore();
       drawPen({
         ...pen,
         x: old.x + dx * u - dy * bow,
         y: old.y + dy * u + dx * bow,
-        angle: old.angle + (pen.angle - old.angle) * u,
+        angle: pen.angle + 0.32 * Math.sin(u * Math.PI),
       });
     } else if (game.state.shift?.p === pen) {
       const { x, y, angle, start } = game.state.shift;
       const t = view.reduced ? 1 : clamp((game.clock - start) / 620, 0, 1),
-        u = t * t * (3 - 2 * t);
+        u = t * t * t * (10 + t * (-15 + 6 * t));
       if (!view.reduced) ribbon(pen, { x, y }, u, '#83ffe5');
       const d = angle - pen.angle;
       drawPen({
         ...pen,
         x: pen.x + (x - pen.x) * u,
-        y: pen.y + (y - pen.y) * u,
+        y: pen.y + (y - pen.y) * u - 12 * Math.sin(Math.PI * u),
         angle: pen.angle + Math.atan2(Math.sin(d), Math.cos(d)) * u,
       });
     } else drawPen(pen);
@@ -164,27 +166,17 @@ function render() {
   if (game.state.plan && visible(game.state.plan.p)) {
     const { grab, dx, dy, start } = game.state.plan;
     const t = view.reduced ? 1 : clamp((game.clock - start) / 800, 0, 1);
-    view.ctx.save();
-    view.ctx.translate(grab.x, grab.y);
-    view.ctx.rotate(Math.atan2(dy, dx));
-    view.ctx.globalAlpha = 0.5 + 0.5 * t;
-    view.ctx.strokeStyle = '#1b1d25';
-    view.ctx.lineWidth = 6;
-    const l = 32 + 42 * t;
-    view.ctx.beginPath();
-    view.ctx.moveTo(0, 0);
-    view.ctx.lineTo(l, 0);
-    view.ctx.lineTo(l - 10, -7);
-    view.ctx.moveTo(l, 0);
-    view.ctx.lineTo(l - 10, 7);
-    view.ctx.stroke();
-    view.ctx.strokeStyle = '#fff1ab';
-    view.ctx.lineWidth = 3;
-    view.ctx.stroke();
-    view.ctx.restore();
+    vector(
+      grab.x,
+      grab.y,
+      Math.atan2(dy, dx),
+      24 + Math.min(game.state.limit * MAX_PULL, Math.hypot(dx, dy)) * t,
+      0,
+      true,
+    );
   }
-  paintLabels();
   drawActiveFX();
+  paintLabels();
   const d = game.state.drag;
   if (game.state.edit) {
     const p = draftPen();
@@ -207,15 +199,15 @@ function render() {
 }
 function ghost(p, valid) {
   view.ctx.save();
-  view.ctx.globalAlpha = 0.65;
+  view.ctx.globalAlpha = 0.82;
   drawPen(p);
   view.ctx.translate(p.x, p.y);
   view.ctx.rotate(p.angle);
   const l = lengthOf(p),
     w = p.spec.width * sizeOf(p);
-  view.ctx.strokeStyle = valid ? '#fff' : '#ff172a';
+  view.ctx.strokeStyle = valid ? '#82f1d3' : '#ff6b6b';
   view.ctx.lineWidth = 2 / view.scale;
-  roundRect(view.ctx, -l / 2, -w / 2, l, w, w / 2);
+  roundRect(view.ctx, -l / 2 - 4, -w / 2 - 4, l + 8, w + 8, w / 2 + 4);
   view.ctx.stroke();
   view.ctx.restore();
 }

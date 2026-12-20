@@ -100,8 +100,7 @@ function impact(a, b, c, world) {
   }
   if (j > 0) impulse(-ny, nx, 0, j * 0.25);
   if (world === game.state && soft && speed > 1) {
-    for (const p of [a, b])
-      if (p && material(p) === 'rubber') p.compression = clamp(speed / 32, 0.15, 1);
+    for (const p of [a, b]) if (p && material(p) === 'rubber') p.compression = clamp(speed / 32, 0.15, 1);
   }
   if (speed > 1.2 && world === game.state) {
     if (b) events.observeHit(fromA ? a : b, fromA ? b : a);
@@ -121,8 +120,7 @@ function collide(a, b, world = game.state) {
     world.contacts.add(key);
     if (a.thunderRounds || b.thunderRounds) {
       // Only count the incoming striker, including motion of a spinning tip.
-      const approach = (p) =>
-        (p.vx - p.omega * (c.y - p.y)) * c.nx + (p.vy + p.omega * (c.x - p.x)) * c.ny;
+      const approach = (p) => (p.vx - p.omega * (c.y - p.y)) * c.nx + (p.vy + p.omega * (c.x - p.x)) * c.ny;
       const va = approach(a),
         vb = -approach(b);
       const [striker, guard] = va > vb ? [a, b] : [b, a];
@@ -208,12 +206,12 @@ function launchMultiplier(p) {
     (p.overdrive ? 1.25 : 1) *
     (p.capless ? 0.58 : 1) *
     (p.linked ? 1.14 : 1) *
-    (p.thunderRounds ? 0.46 : 1)
+    (p.thunderRounds && !p.silence ? 0.46 : 1)
   );
 }
 function launch(p, grab, dx, dy, wobble) {
   const pull = Math.hypot(dx, dy),
-    ratio = Math.min(1, pull / MAX_PULL);
+    ratio = Math.min(p.deathPenalty || p.returnFlick ? 0.3 : 1, pull / MAX_PULL);
   // A finite flick budget is split between translation and spin.
   // The effective inverse mass at the strike point is 1/m + rCrossN²/I.
   let arm = ((grab.x - p.x) * dy - (grab.y - p.y) * dx) / pull;
@@ -221,7 +219,11 @@ function launch(p, grab, dx, dy, wobble) {
   if (p.precise) arm *= 0.6;
   if (p.spec.passive === 'steadyHand' && Math.abs(arm) < lengthOf(p) * 0.14) arm *= 0.4;
   const factor = Math.sqrt(1 + massOf(p) * invI(p) * arm * arm);
-  const impulse = (launchImpulse(p) * ratio * launchMultiplier(p)) / factor;
+  const impulse =
+    (launchImpulse(p) *
+      ratio *
+      Math.min(p.deathPenalty || p.returnFlick ? 1 : Infinity, launchMultiplier(p))) /
+    factor;
   p.vx += ((dx / pull) * impulse) / massOf(p);
   p.vy += ((dy / pull) * impulse) / massOf(p);
   p.omega += arm * impulse * invI(p) + wobble;

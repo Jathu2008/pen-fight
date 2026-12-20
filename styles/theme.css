@@ -93,13 +93,8 @@ h1 span,
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: tint 9s ease-in-out infinite alternate;
 }
-@keyframes tint {
-  to {
-    background-position: 95%;
-  }
-}
+
 .intro {
   padding: clamp(26px, 4vw, 56px);
 }

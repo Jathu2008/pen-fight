@@ -23,9 +23,9 @@ function castFX(key, p, q = null) {
     y: p.y,
     angle: p.angle,
     length: lengthOf(p),
-    to: q && { x: q.x, y: q.y },
+    to: q && { x: q.x, y: q.y, angle: q.angle || 0 },
     start: game.clock,
-    duration: view.reduced ? 150 : 560,
+    duration: view.reduced ? 210 : 720,
   });
   wake();
 }
@@ -74,7 +74,7 @@ function resolveCast(spell, targets = [], moves = []) {
   );
   sfx.playPower(d.audio);
   castFX(d.feedback, origin);
-  for (const q of hits) castFX(key, origin, q);
+  for (const q of hits) castFX(key, origin, key === 'switcheroo' ? a : q);
   if (blocked.length) {
     for (const id of blocked) {
       remember('cast', id, [], 'shield');
@@ -138,12 +138,25 @@ function usePower(s = options()[0], area = false) {
   game.state.pendingPower = s;
   game.state.picks = [];
   phase('select_target');
-  banner(POWER_META[k].name + ' • Pick one pen', true);
+  banner(
+    POWER_META[k].name +
+      (k === 'silencer' && !s.weak && qs.length > 1 ? ' · Pick up to two pens' : ' · Pick one pen'),
+    true,
+  );
   canvas.focus({ preventScroll: true });
 }
 function pickTarget(q) {
   const s = game.state.pendingPower;
-  resolveCast(s, [q]);
+  const picks = game.state.picks;
+  if (picks.includes(q) || !candidates(s).includes(q)) return;
+  if (s.key === 'silencer' && !s.weak && !picks.length && candidates(s).length > 1) {
+    picks.push(q);
+    $('cast-one').hidden = false;
+    banner(tag(q.player) + ' selected · Pick another', true);
+    wake();
+    return;
+  }
+  resolveCast(s, [...picks, q]);
 }
 function cancelAction() {
   if (game.state.phase === 'relocate') {
@@ -192,9 +205,7 @@ function lavaStep() {
     const q = byID(t.player);
     if (!q) continue;
     const d =
-      { beginner: 48, easy: 55, medium: 72, hard: 81, expert: 85, grandmaster: 88 }[
-        config.aiDifficulty
-      ] +
+      { beginner: 48, easy: 55, medium: 72, hard: 81, expert: 85, grandmaster: 88 }[config.aiDifficulty] +
       nextRandom(game.state) * 68;
     const start = nextRandom(game.state) * Math.PI * 2;
     for (let i = 0; i < 24; i++) {
@@ -213,15 +224,4 @@ function lavaStep() {
   ready();
 }
 
-export {
-  bolt,
-  cancelAction,
-  candidates,
-  castFX,
-  lavaStep,
-  options,
-  pickTarget,
-  resolveCast,
-  usePower,
-  ward,
-};
+export { bolt, cancelAction, candidates, castFX, lavaStep, options, pickTarget, resolveCast, usePower, ward };
