@@ -1,5 +1,3 @@
-import { ultimate } from './ultimate.js';
-import { POWER_META } from '../data/powers.js';
 import { active } from '../game/roster.js';
 import { lengthOf } from '../physics/body.js';
 // Only committed human casts carry a reveal radius.
@@ -322,22 +320,4 @@ export function drawActiveFX() {
   }
   for (const f of game.state.casts)
     drawCast(c, f, (game.clock - f.start) / f.duration, view.scale, view.vertical, view.reduced);
-
-  if (view.reduced || game.state.drag.active) return;
-  const f = game.state.casts.findLast((e) => !e.to && POWER_META[e.key]);
-  if (!f) return;
-  const d = view.pixelRatio || 1;
-  c.save();
-  c.setTransform(d, 0, 0, d, 0, 0);
-  const timed = f.key === 'melter' || game.state.phase === 'melter_escape';
-  if (timed || f.radius) c.globalAlpha *= 0.56;
-  ultimate(
-    c,
-    f.key,
-    (game.clock - f.start) / (timed ? 580 : f.radius ? 750 : f.duration),
-    c.canvas.width / d,
-    c.canvas.height / d,
-    view.economy,
-  );
-  c.restore();
 }

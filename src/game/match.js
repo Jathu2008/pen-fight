@@ -239,6 +239,7 @@ function result() {
   captureFrame(true);
   phase('match_over');
   const winner = left[0] || game.state.finisher;
+  $('overlay-result').classList.toggle('victory', !!winner);
   $('result-badge').textContent = winner ? 'Match victory' : 'Match drawn';
   $('result-title').textContent = winner ? tag(winner.player) + ' wins!' : 'Draw';
   $('result-subtitle').textContent =

@@ -213,3 +213,47 @@ body[data-phase='select_target'] #action-banner button {
   background: #acf4da;
 }
 #touch-aim:not([hidden]) ~ #power-toast { visibility: hidden; }
+
+.victory-cup {display:none}
+#overlay-result.victory .victory-cup {
+  display:block;
+  height:clamp(52px,14vh,126px);
+  margin:0 auto 12px;
+  filter:drop-shadow(0 5px 8px #cd832632);
+}
+#overlay-result.victory .glass-panel {
+  position:relative;
+  z-index:1;
+  box-shadow:0 0 0 2px #f8d470aa,0 20px 76px #080d2766;
+}
+#overlay-result.victory {
+  background:radial-gradient(ellipse at 50% 40%,#ffc96b75,#201b3ed9 75%);
+  isolation:isolate;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #overlay-result.victory.reveal::before,
+  #overlay-result.victory.reveal::after {
+    background:
+      radial-gradient(ellipse 4px 7px at 16% 44%,#ffda7b 85%,transparent) 0 0/223px 183px,
+      radial-gradient(ellipse 5px 3px at 69% 14%,#95fff5 85%,transparent) 0 0/137px 219px,
+      radial-gradient(ellipse 3px 5px at 5% 51%,#ffc1cb 85%,transparent) 0 0/173px 113px,
+      radial-gradient(circle 3px at 73% 89%,#fffcc8 85%,transparent) 0 0/97px 143px,
+      radial-gradient(ellipse 6px 3px at 57% 33%,#b7acff 85%,transparent) 0 0/207px 137px;
+    animation:champion-rain 3.1s linear both;
+  }
+  #overlay-result.victory.reveal .victory-cup {animation:lift-cup 1050ms both}
+  #overlay-result.victory.reveal .glass-panel {animation:podium 580ms cubic-bezier(.17,.79,.29,1.18) both}
+}
+@keyframes lift-cup {
+  0%,15% {transform:translateY(20px) scale(.1) rotate(-20deg);opacity:0}
+  54% {transform:translateY(-11px) scale(1.18) rotate(6deg);opacity:1}
+  78% {transform:translateY(3px) scale(.95) rotate(-4deg)}
+  100% {transform:none}
+}
+@keyframes podium {from{opacity:0;transform:translateY(32px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes champion-light {from{opacity:0;transform:scale(.25)}35%{opacity:1}to{opacity:.45;transform:scale(1)}}
+@keyframes champion-rain {
+ from {opacity:0;background-position:0 -210px,0 -130px,0 -180px,0 -190px,0 -180px}
+ 16%, 60% {opacity:1}
+ to {opacity:0;background-position:102px 440px,-62px 300px,55px 440px,-114px 390px,80px 514px}
+}

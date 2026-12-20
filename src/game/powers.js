@@ -25,7 +25,7 @@ function castFX(key, p, q = null) {
     length: lengthOf(p),
     to: q && { x: q.x, y: q.y, angle: q.angle || 0 },
     start: game.clock,
-    duration: view.reduced ? 260 : q ? 850 : 1180,
+    duration: view.reduced ? 260 : q ? 850 : key === 'timeturner' ? 1750 : 1180,
   });
   wake();
 }

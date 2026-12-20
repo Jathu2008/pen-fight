@@ -1,3 +1,4 @@
+import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
 
@@ -129,6 +130,7 @@ function render() {
   }
 
   paintDesk();
+  arena();
 
   drawPowerPreviewsAndFX();
   labels.length = 0;
@@ -182,6 +184,7 @@ function render() {
       true,
     );
   }
+  frostPens();
   paintLabels();
   drawActiveFX();
   const d = game.state.drag;

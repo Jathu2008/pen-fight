@@ -3,7 +3,7 @@ import { POWER_META } from '../data/powers.js';
 import { symbol } from '../ui/icons.js';
 const tau = Math.PI * 2;
 // Shadow, luminous edge, silhouette, orbit count, tilt.
-const art = {
+export const art = {
   freezer: ['#123269', '#73edff', 'ice', 6, -0.21],
   thunder: ['#352377', '#ffdc56', 'bolt', 5, 0.34],
   thunderburst: ['#361254', '#bc9bff', 'bolt', 11, -0.2],
@@ -46,7 +46,7 @@ function disc(c, x, y, r, color) {
   c.arc(x, y, r, 0, tau);
   c.fill();
 }
-function crest(c, type, n, t, col, budget) {
+export function crest(c, type, n, t, col, budget) {
   const p = tau * t,
     counter = type === 'clock' ? -1 : 1;
   for (let i = 0; i < n; i++) {
@@ -108,7 +108,7 @@ function crest(c, type, n, t, col, budget) {
           disc(c, 119, 0, 10, i % 2 ? '#e83056' : '#101327');
           disc(c, 119, 0, 4, b);
         } else if (!i || i === 3) {
-          c.rotate(!i ? p : 0);
+          c.rotate(!i ? -p * 2 : -p * 0.3);
           path(c, [0, 0, 118, 0], null, b, 3);
         }
         break;

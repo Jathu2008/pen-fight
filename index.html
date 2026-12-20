@@ -139,6 +139,16 @@ SOFTWARE. -->
     <div id="playback" hidden><span>Winning play</span><button id="stop-replay">Back to result</button></div>
     <div id="overlay-result"  role="dialog" aria-label="Result" class="hidden">
       <div class="glass-panel">
+        <svg class="victory-cup" aria-hidden="true" viewBox="0 0 160 114">
+          <defs><linearGradient id="victory-gold"><stop stop-color="#c27a21"/><stop offset=".32" stop-color="#fff3a3"/><stop offset=".65" stop-color="#ffce47"/><stop offset="1" stop-color="#de8523"/></linearGradient></defs>
+          <g fill="none" stroke="url(#victory-gold)" stroke-width="7"><path d="M54 24H28Q28 56 62 56M106 24H132Q132 56 98 56"/></g>
+          <path fill="url(#victory-gold)" d="M46 14H114Q113 65 86 69V79L101 86V91H59V86L74 79V69Q47 65 46 14"/>
+          <rect x="42" y="10" width="76" height="8" rx="4" fill="#ffda5e"/>
+          <path fill="#a6601c" d="M80 23L85 34L98 36L89 45L91 57L80 51L69 57L71 45L62 36L75 34Z"/>
+          <rect x="53" y="91" width="54" height="14" rx="4" fill="#33364e"/>
+          <rect x="65" y="94" width="30" height="7" rx="2" fill="url(#victory-gold)"/>
+          <path fill="#ffcb42" d="M20 60L23 70L33 73L23 76L20 86L17 76L7 73L17 70ZM141 2L144 11L153 14L144 17L141 26L138 17L129 14L138 11Z"/>
+        </svg>
         <div id="result-badge">Match Victory</div>
         <h2 id="result-title">Match complete</h2>
         <p id="result-subtitle">Last pen standing on the desk.</p>
