@@ -43,7 +43,7 @@ function shoot(p, grab, dx, dy) {
   if (p.hypnosis) {
     dx = -dx;
     dy = -dy;
-    sfx.playPower('hypnosis');
+    sfx.play('reverse');
   }
   game.state.canBind = false;
   resetCredit();

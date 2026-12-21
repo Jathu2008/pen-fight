@@ -1,3 +1,4 @@
+import { gemLanding } from '../ultimate.js';
 import {
   at,
   ink,
@@ -144,7 +145,7 @@ export function ringstealer(c, t, lean, result, weak) {
         ? knuckles[i]
         : [(i - 4 - (extra - 1) / 2) * Math.min(21, 74 / extra), 88];
     const size = core ? 1.75 : i < 4 ? 0.87 : Math.min(0.72, 2.95 / extra);
-    const landing = core ? 0.61 : 0.365 + (0.195 * i) / Math.max(1, count - 2);
+    const landing = gemLanding(i, count);
     const u = unit((t - landing + 0.32) / 0.32),
       inFlight = 1 - smooth(u);
     const angle = core ? -0.28 : (i * tau) / Math.max(1, count - 1) + PI;

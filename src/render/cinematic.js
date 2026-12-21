@@ -1,6 +1,6 @@
 // Stateless cuts. The only outcome inputs are already public presentation data.
 import { POWER_META } from '../data/powers.js';
-import { art } from './ultimate.js';
+import { art, sceneMs } from './ultimate.js';
 import { at, grad, ink, milk, nib, poly, ease, smooth, noise, unit } from './ultimates/ink.js';
 import { freezer, melter, thunder, thunderburst } from './ultimates/elements.js';
 import { telesoul, hypnosis, sleeper, invisible, headstealer } from './ultimates/characters.js';
@@ -34,7 +34,7 @@ export const scenes = Object.freeze({
   blackhole,
   polarity,
 });
-export const sceneMs = 1820;
+export { sceneMs };
 
 // Dry-brush mattes expose the action, then peel away diagonally.
 function matte(c, b, y, sign, rim, lean) {

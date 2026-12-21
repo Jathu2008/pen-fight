@@ -1,7 +1,9 @@
+import { powerSound } from './audio/powers.js';
 import { POWER_META } from './data/powers.js';
 // Offline, mono sound palette. Build each short instrument once, on demand.
 // Local noise state keeps playback independent of the match random stream.
-export function instrument(key, rate) {
+export function instrument(key, rate, result) {
+  if (Object.hasOwn(POWER_META, key)) return powerSound(key, rate, result);
   const data = new Float32Array(Math.ceil(1.2 * rate));
   let end = 0,
     seed = 31337;
@@ -70,128 +72,29 @@ export function instrument(key, rate) {
       ping(0.46, 392, 0.64, 0.1);
       ping(0.48, 784, 0.57, 0.08);
       break;
-    case 'freezer':
-      notes([1319, 1976, 2637, 2349], 0.047, 0.37, 0.085);
-      air(0.01, 0.26, 6750, 4100, 0.045);
+    // Contact and block confirmations should never replay an entire activation.
+    case 'arc':
+      air(0, 0.067, 7200, 880, 0.19);
+      layer(0, 0.17, 984, 122, 0.18);
+      air(0.041, 0.13, 2300, 185, 0.17);
       break;
-    case 'thunder':
-      air(0, 0.38, 5900, 290, 0.22);
-      layer(0.02, 0.54, 164, 47, 0.26);
-      air(0.102, 0.36, 1580, 180, 0.21);
+    case 'block':
+      tap(484, 0.091);
+      ping(0.021, 723, 0.18, 0.103);
       break;
-    case 'thunderburst':
-      layer(0, 0.14, 160, 680, 0.18);
-      air(0.081, 0.28, 7900, 520, 0.24);
-      layer(0.08, 0.43, 249, 43, 0.31);
-      notes([740, 1109], 0.09, 0.22, 0.06);
-      break;
-    case 'dimension':
-      layer(0, 0.68, 1400, 98, 0.16);
-      notes([392, 784, 1568], 0.11, 0.35);
-      break;
-    case 'pandora':
-      notes([440, 554, 659, 932, 1318], 0.075, 0.52);
-      break;
-    case 'berserker':
-      air(0, 0.62, 350, 2200, 0.14);
-      layer(0.1, 0.55, 126, 36, 0.19);
-      break;
-    case 'shield':
-      tap(424, 0.16);
-      notes([659, 988, 1319], 0.026, 0.47, 0.09);
-      break;
-    case 'timeturner':
-      for (let i = 0; i < 4; i++) {
-        let t = i * 0.112 - i * i * 0.009;
-        air(t, 0.031, 3800, 910, 0.1);
-        layer(t, 0.22, 328 + i * 86, 980 + i * 100, 0.124, 0.056);
-      }
-      ping(0.29, 1047, 0.51);
-      break;
-    case 'melter':
-      air(0, 0.61, 1750, 380, 0.21);
-      [0, 0.076, 0.24, 0.32].forEach((t, i) => layer(t, 0.114, 100 + i * 18, 320 - i * 13, 0.19));
-      break;
-    case 'invisible':
-      layer(0, 0.49, 933, 254, 0.14, 0.04);
-      air(0, 0.5, 4100, 210, 0.08);
-      ping(0, 1397, 0.32, 0.068);
+    case 'reverse':
+      layer(0, 0.168, 587, 392, 0.137, 0.018);
+      layer(0.023, 0.19, 392, 587, 0.105, 0.018);
       break;
     case 'return':
       layer(0, 0.22, 247, 740, 0.16, 0.06);
       ping(0.145, 988, 0.36);
-      break;
-    case 'sleeper':
-      notes([784, 587, 493], 0.14, 0.5, 0.115);
-      layer(0.14, 0.58, 294, 246, 0.076, 0.082);
-      break;
-    case 'telesoul':
-      for (const f of [430, 437]) layer(0, 0.6, f, f * 1.5, 0.09, 0.09);
-      ping(0.26, 1297, 0.33, 0.082);
-      break;
-    case 'ringstealer':
-      notes([1480, 1109, 1661, 2217], 0.055, 0.3, 0.081);
-      layer(0.09, 0.24, 389, 780, 0.105);
-      break;
-    case 'headstealer':
-      tap(802, 0.067);
-      layer(0.045, 0.14, 360, 1030, 0.13);
-      air(0.076, 0.2, 4100, 650, 0.12);
-      break;
-    case 'collaboration':
-      notes([330, 494, 415, 622, 494, 740], 0.058, 0.33, 0.105);
-      break;
-    case 'switcheroo':
-      layer(0, 0.245, 392, 880, 0.15);
-      layer(0.085, 0.26, 880, 392, 0.13);
-      air(0.02, 0.24, 3300, 750, 0.064);
-      break;
-    case 'silencer':
-      air(0, 0.24, 5100, 220, 0.17);
-      [0, 0.112].forEach((t) => layer(t, 0.094, 412, 65, 0.22));
-      break;
-    case 'polarity':
-      layer(0, 0.52, 95, 480, 0.24);
-      layer(0.12, 0.61, 620, 83, 0.19);
-      break;
-    case 'anchor':
-      tap(70, 0.28);
-      air(0.05, 0.4, 320, 50, 0.23);
-      ping(0.16, 210, 0.55);
-      break;
-    case 'hypnosis':
-      notes([523, 554, 659, 554, 523, 494, 523], 0.095);
-      break;
-    case 'blackhole':
-      layer(0, 0.93, 440, 32, 0.27, 0.15);
-      air(0.1, 0.8, 940, 110, 0.17);
-      break;
-    case 'quickclaw':
-      for (let i = 0; i < 3; i++) air(i * 0.09, 0.24, 450 + i * 330, 2900, 0.13);
-      ping(0.24, 1320);
-      break;
-    case 'borrowed':
-      notes([880, 440, 880, 440, 220], 0.14, 0.12);
-      layer(0.39, 0.48, 128, 310, 0.17);
-      break;
-    case 'roulette':
-      for (let i = 0; i < 7; i++) ping(0.013 * i * i, 820 + 70 * i, 0.09, 0.11);
-      tap(188);
       break;
     case 'ui':
       ping(0, 740, 0.065, 0.067);
       break;
     default:
       notes([523, 659, 784], 0.065, 0.22, 0.1);
-  }
-  // The sweep and impact are mixed into the cached voice, with no timers.
-  if (Object.hasOwn(POWER_META, key)) {
-    const low = ['blackhole', 'melter', 'anchor', 'thunderburst'].includes(key);
-    layer(0.09, 0.51, low ? 56 : 106, low ? 186 : 377, 0.14, 0.19);
-    air(0.25, 0.36, 420, 5900, 0.12);
-    layer(0.445, 0.68, low ? 138 : 198, low ? 36 : 51, 0.26, 0.003);
-    air(0.445, 0.29, 4300, 185, 0.125);
-    ping(0.46, low ? 196 : 392, 0.54, 0.083);
   }
   return data.slice(0, end);
 }
@@ -222,16 +125,49 @@ export const sfx = {
       this.ctx = null;
     }
   },
-  play(key, gain = 1, pitch = 1) {
+  buffer(key, result) {
+    // Bound the number of buffers even when the stolen count varies by match.
+    const c = this.ctx;
+    const cacheKey = result === undefined ? key : key + '/' + result;
+    if (!this.cache.has(cacheKey)) {
+      const rate = Object.hasOwn(POWER_META, key) ? Math.min(c.sampleRate, 24000) : c.sampleRate;
+      const data = instrument(key, rate, result),
+        buf = c.createBuffer(1, data.length, rate);
+      buf.copyToChannel(data, 0);
+      if (this.cache.size >= 40) this.cache.delete(this.cache.keys().next().value);
+      this.cache.set(cacheKey, buf);
+    }
+    return this.cache.get(cacheKey);
+  },
+  // Amortize first use over idle frames while players place their pens.
+  warmPowers(keys) {
+    if (!globalThis.requestIdleCallback || !this.ctx || this.muted || !this.volume) return;
+    const queue = keys.filter((key) => key !== 'roulette' && key !== 'ringstealer' && !this.cache.has(key));
+    const warm = () => {
+      if (!queue.length || this.muted || !this.volume || this.failed) return;
+      try {
+        this.buffer(queue.shift());
+      } catch {
+        return;
+      } // Optional warming must never prevent normal playback.
+      if (queue.length) requestIdleCallback(warm);
+    };
+    if (queue.length) requestIdleCallback(warm);
+  },
+  // Fade out only the guide voice. Match sounds are independent.
+  stopPreview() {
+    const voice = this.preview;
+    if (!voice) return;
+    this.preview = null;
+    const now = this.ctx.currentTime;
+    voice.level.gain.setTargetAtTime(0, now, 0.005);
+    voice.source.stop(now + 0.025);
+  },
+  play(key, gain = 1, pitch = 1, result) {
     const c = this.ctx;
     if (!c || this.muted || !this.volume || this.failed || c.state !== 'running') return;
     try {
-      if (!this.cache.has(key)) {
-        const data = instrument(key, c.sampleRate),
-          buf = c.createBuffer(1, data.length, c.sampleRate);
-        buf.copyToChannel(data, 0);
-        this.cache.set(key, buf);
-      }
+      const buffer = this.buffer(key, result);
       if (this.voices.size >= 10) {
         const oldest = this.voices.values().next().value;
         oldest.stop();
@@ -239,24 +175,31 @@ export const sfx = {
       }
       const source = c.createBufferSource(),
         level = c.createGain();
-      source.buffer = this.cache.get(key);
+      source.buffer = buffer;
       source.playbackRate.value = pitch;
       level.gain.value = gain;
       source.connect(level);
       level.connect(this.output);
       source.onended = () => {
+        if (this.preview?.source === source) this.preview = null;
         this.voices.delete(source);
         source.disconnect();
         level.disconnect();
       };
       this.voices.add(source);
       source.start();
+      return { source, level };
     } catch {
       this.failed = true;
     }
   },
-  playPower(key = 'shuffle') {
-    this.play(key);
+  playPower(key = 'shuffle', result) {
+    // Guide previews use the default score, including the six-stone demo.
+    return this.play(key, 1, 1, result);
+  },
+  previewPower(key) {
+    this.stopPreview();
+    this.preview = this.playPower(key);
   },
   playClack(speed, timbre = 'plastic') {
     const u = Math.min(1, Math.abs(speed) / 18);
@@ -264,9 +207,6 @@ export const sfx = {
   },
   playFlick(force) {
     this.play('flick', 0.38 + 0.59 * force, 0.79 + 0.43 * force);
-  },
-  playThunder() {
-    this.play('thunder');
   },
   playFall() {
     this.play('fall');

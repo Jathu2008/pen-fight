@@ -55,6 +55,7 @@ function initGuide() {
     collaboration: 'Arrange two pens for a chain hit. A shield can block forced repositioning.',
   };
   function leave() {
+    sfx.stopPreview();
     cancelAnimationFrame(animation);
     dialog.close();
   }
@@ -99,6 +100,7 @@ function initGuide() {
     roll();
   };
   function render() {
+    sfx.stopPreview();
     cancelAnimationFrame(animation);
     next.textContent = ['Pick a pen', 'Pick a power', 'Review', 'Start match'][step];
     back.disabled = !step;
@@ -208,6 +210,7 @@ function initGuide() {
     );
   }
   function showPower(el) {
+    sfx.stopPreview();
     cancelAnimationFrame(animation);
     const m = POWER_META[power];
     el.innerHTML = m
@@ -254,7 +257,7 @@ function initGuide() {
       cancelAnimationFrame(animation);
       sfx.init();
       const play = () => {
-        if (button.isConnected) sfx.playPower(selected);
+        if (button.isConnected && dialog.open) sfx.previewPower(selected);
       };
       if (sfx.ctx?.state === 'suspended') sfx.ctx.resume().then(play, () => {});
       else play();

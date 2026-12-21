@@ -26,9 +26,27 @@ def feedback(browser,url,bundle=False):
         if not bundle:
             page.wait_for_function("""async key=>{
               const {sfx}=await import('./src/audio.js');
-              return sfx.ctx.state==='running'&&sfx.cache.has(key)&&!sfx.failed;
+              const buf=sfx.cache.get(key);
+              return sfx.ctx.state==='running' && buf && buf.numberOfChannels===1 &&
+                buf.sampleRate<=24000 && buf.duration>.7 && !sfx.failed;
             }""",arg=key)
     page.tap('#leave')
+    if not bundle:
+        assert page.evaluate('''async()=>{
+          const {sfx}=await import('./src/audio.js');
+          if(sfx.preview)return false;
+          const sound=document.getElementById('btn-sound');
+          sound.click();
+          if(!sfx.muted||sfx.output.gain.value!==0||sfx.playPower('anchor'))return false;
+          sound.click();
+          const voice=sfx.playPower('anchor');
+          if(!voice||voice.source.buffer!==sfx.cache.get('anchor'))return false;
+          const volume=sfx.volume;
+          sfx.volume=0;
+          const muted=!sfx.playPower('freezer');
+          sfx.volume=volume;
+          return muted && !sfx.failed;
+        }''')
     if bundle:
         page.tap('#btn-roll-dice')
         page.wait_for_selector('#apply-place',state='visible')

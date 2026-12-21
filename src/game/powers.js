@@ -38,7 +38,7 @@ function shieldFeedback(q) {
   if (q.shieldRounds === 0) {
     sfx.playPower(D.shield.audio);
     castFX('shield', q);
-  }
+  } else sfx.play('block');
 }
 function ward(q) {
   if (!q.shieldRounds) return false;
@@ -76,7 +76,6 @@ function resolveCast(spell, targets = [], moves = []) {
   }
   const { hits, blocked, events, next, weak } = outcome;
   remember('cast', p.player, key === 'hypnosis' ? [] : hits.map((q) => q.player), key);
-  sfx.playPower(d.audio);
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   castFX(d.feedback, focus);
@@ -85,6 +84,7 @@ function resolveCast(spell, targets = [], moves = []) {
   if (flip) s.casts.at(-1).heads = flip.win;
   const theft = events.find((e) => e.type === 'theft');
   if (theft) s.casts.at(-1).stolen = theft.count;
+  sfx.playPower(d.audio, flip?.win ?? theft?.count);
   if (!p.isCPU && outcome.field && key !== 'hypnosis') {
     const fx = s.casts.at(-1);
     fx.field = outcome.field;
@@ -113,6 +113,7 @@ function resolveCast(spell, targets = [], moves = []) {
   return true;
 }
 function bolt(a, b) {
+  sfx.play('arc');
   game.state.fxBolts.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 1 });
 }
 function usePower(s = options()[0], area = false) {

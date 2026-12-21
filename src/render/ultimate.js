@@ -1,3 +1,8 @@
+// Shared presentation timing, independent of physics and turn resolution.
+export const sceneMs = 1820;
+export const gemLanding = (i, count) =>
+  i === count - 1 ? 0.61 : 0.365 + (0.195 * i) / Math.max(1, count - 2);
+
 // Sky, horizon, rim light, strike time and camera travel. Time is normalised to the panel.
 export const art = {
   freezer: ['#0e2653', '#8edbcf', '#dcfffe', 0.42, -15, 25],

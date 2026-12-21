@@ -8,7 +8,7 @@ const { usePower, pickTarget, options } = await import('../src/game/powers.js');
 const { startEdit, commitEdit } = await import('../src/game/placement.js');
 const { validate } = await import('../src/abilities/engine.js');
 const { launch } = await import('../src/physics/kernel.js');
-const { instrument } = await import('../src/audio.js');
+const { sfx } = await import('../src/audio.js');
 const { POWER_KEYS } = await import('../src/data/powers.js');
 config.humanCount = 6;
 function setup(key) {
@@ -353,3 +353,36 @@ for (const key of ['sleeper', 'thunderburst', 'polarity', 'headstealer', 'ringst
   }
 }
 console.log('Power circle tangency, one-nanometre overlap and gap, and hidden CPU casts passed.');
+
+// Capture the actual output calls without requiring browser audio.
+{
+  const play = sfx.play;
+  const cues = [];
+  sfx.play = (key, gain, pitch, result) => cues.push([key, result]);
+  try {
+    const s = setup('thunderburst');
+    Object.assign(s.pens[1], { x: 360, y: 160 });
+    Object.assign(s.pens[4], { x: 200, y: 255 });
+    usePower();
+    assert.ok(s.pens[1].eliminated && s.pens[4].eliminated);
+    assert.deepEqual(cues.splice(0), [['thunderburst', undefined]]);
+    const next = setup('ringstealer');
+    next.pens[1].x = 350;
+    next.pens[3].y = 260;
+    usePower(options()[0], true);
+    assert.deepEqual(cues.splice(0), [
+      ['ringstealer', 1],
+      ['block', undefined],
+    ]);
+    const { ward } = await import('../src/game/powers.js');
+    ward(next.pens[3]);
+    ward(next.pens[3]);
+    assert.deepEqual(cues.splice(0), [
+      ['block', undefined],
+      ['shield', undefined],
+    ]);
+  } finally {
+    sfx.play = play;
+  }
+}
+console.log('Multi-hit burst, mixed theft and shield audio passed.');

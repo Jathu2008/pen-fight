@@ -175,8 +175,8 @@ function kill(p, cause, source = p.hitBy) {
   p.eliminated = true;
   p.fallProgress = view.reduced ? 1 : 0;
   p.fall = { vx: p.vx, vy: p.vy, spin: p.omega, rate: p.tip?.rate || 0, pitch: p.tip?.pitch || 0 };
-  if (cause === 'thunder') sfx.playThunder();
-  else sfx.playFall();
+  // Thunder Burst has one strike per cast. Thunder Crush sounds at contact.
+  if (cause !== 'thunder') sfx.playFall();
   spawnSparks(p.x, p.y, 16, '#d57e87');
   showToast(tag(p.player) + ' out');
   updateHUD();
@@ -418,6 +418,7 @@ function roll() {
   if (game.paused || game.state.phase !== 'dice_roll' || game.state.dice) return;
   sfx.init();
   const state = game.state;
+  sfx.warmPowers(Object.values(state.hand));
   // Prepare static art while the order is shuffled, before the first playable frame.
   const warm = () => {
     if (game.state === state && state.phase === 'dice_roll' && !view.cache) prepareDesk();
