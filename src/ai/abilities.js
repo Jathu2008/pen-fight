@@ -10,11 +10,11 @@ export function consider(s, p, rivals, random, threshold) {
     const { key, weak, policy } = spell;
     let pool = rivals.filter((q) =>
       key === 'silencer'
-        ? !q.silence && (q.ready || q.timeTurner || q.thunderRounds)
+        ? !q.silence && (q.ready || q.portals || q.timeTurner || q.thunderRounds)
         : key === 'headstealer'
           ? !q.capless
           : key === 'ringstealer'
-            ? q.ready || q.stored || q.thunderRounds || q.timeTurner || q.shieldRounds
+            ? q.ready || q.portals || q.stored || q.thunderRounds || q.timeTurner || q.shieldRounds
             : true,
     );
     if (['collaboration', 'switcheroo', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
@@ -28,6 +28,12 @@ export function consider(s, p, rivals, random, threshold) {
       area = false;
     let score = 35 + (s.compact ? 24 : 0) + (edgeSpace(p) < 100 ? 30 : 0);
     switch (policy) {
+      case 'draw':
+        score += 45;
+        break;
+      case 'rage':
+        score += pressure + nearby.length * 15 - (p.enraged ? 80 : 0);
+        break;
       case 'brace':
         score += pressure + (edgeSpace(p) < 80 ? 55 : -20);
         break;
@@ -59,7 +65,7 @@ export function consider(s, p, rivals, random, threshold) {
         break;
       case 'cluster':
         if (!nearby.some((t) => !t.shieldRounds)) continue;
-        area = !weak || key === 'thunderburst';
+        area = !weak || key === 'thunderburst' || key === 'polarity';
         q = nearby[0];
         score += nearby.length * 34 + pressure + 33;
         break;

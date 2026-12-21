@@ -26,7 +26,7 @@ def check(browser, url):
     assert page.locator(".ga-menu button").count() == 16
     page.tap('button[data-key="normal"]')
     page.tap("#advance")
-    assert page.locator(".ga-menu button").count() == 22
+    assert page.locator(".ga-menu button").count() == 25
     page.tap('button[data-key="freezer"]')
     page.tap("#advance")
     page.tap("#leave")

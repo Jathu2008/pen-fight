@@ -8,6 +8,7 @@ import { tipping } from './support.js';
 export const events = {};
 export function hitFactor(q) {
   return (
+    (q.enraged ? 0.85 : 1) *
     (q.paralyzed ? 1.25 : 1) *
     (q.spirit ? 0.5 : 1) *
     (q.magnetic ? 0.9 : 1) *
@@ -172,6 +173,23 @@ function edges(p, world = game.state, dt = 0) {
     return;
   }
   if (!p.eliminated && tipping(p, dt)) {
+    if (p.portals && !p.silence) {
+      const { w, h } = world.bounds || { w: view.DESK_W, h: view.DESK_H };
+      const gaps = [p.x, w - p.x, p.y, h - p.y];
+      const side = gaps.indexOf(Math.min(...gaps));
+      // Keep the exit just inside support, including a diagonal corner departure.
+      const wrap = (position, size, crossing) => {
+        if (!crossing && position > 0 && position < size) return position;
+        const inset = clamp(1 - Math.min(position, size - position), 1, size / 2);
+        return position < size / 2 ? size - inset : inset;
+      };
+      p.x = wrap(p.x, w, side < 2);
+      p.y = wrap(p.y, h, side >= 2);
+      p.tip = null;
+      D.dimension.apply({ p });
+      if (world === game.state) events.portal(p);
+      return;
+    }
     if (world === game.state) events.kill(p, 'ringout');
     else p.eliminated = true;
   }
@@ -233,7 +251,7 @@ function launchMultiplier(p) {
   const base = p.capless ? 0.58 : 1;
   if (restricted(p)) return base;
   const first = p.spec.passive === 'velocity' && !p.flicked;
-  return base * (p.overdrive || p.charged ? 1.25 : first ? 1.1 : p.encore ? 1.15 : 1);
+  return base * (p.enraged || p.overdrive || p.charged ? 1.25 : first ? 1.1 : p.encore ? 1.15 : 1);
 }
 function launch(p, grab, dx, dy, wobble) {
   const pull = Math.hypot(dx, dy),

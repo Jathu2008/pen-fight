@@ -16,7 +16,7 @@ def feedback(browser,url,bundle=False):
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
-    assert len(keys)==21
+    assert len(keys)==24
     for key in keys:
         page.tap('[data-key="'+key+'"]')
         page.tap('.testfx')
@@ -162,7 +162,7 @@ if __name__=='__main__':
         try:
             feedback(browser,f'http://127.0.0.1:{server.server_port}/')
             feedback(browser,(root/'release/Pentemon-Afterglow.html').as_uri(),True)
-            print('All 21 power previews, Web Audio, single and double touch selection and offline build passed.')
+            print('All 24 power previews, Web Audio, single and double touch selection and offline build passed.')
         finally:
             browser.close()
             server.shutdown()

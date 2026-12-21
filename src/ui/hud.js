@@ -76,13 +76,18 @@ function updateBar() {
     b.textContent = title;
     b.onclick = fn;
     panel.append(b);
+    return b;
   }
   const vault = aiming && !game.state.controlledPlayer && p.bank.length > 0 && !!s;
   function choices(spell) {
     const k = spell.key,
       meta = POWER_META[k];
     const area = !spell.weak && ['ringstealer', 'sleeper', 'headstealer'].includes(k);
-    if (vault) button(meta.name + (spell.weak ? ' · Weak' : area ? ' · Pick 1' : ''), () => usePower(spell));
+    if (vault && spell.weak) {
+      const b = button(meta.name + ' · Weak', () => usePower(spell));
+      b.title = echoText[k];
+      b.setAttribute('aria-label', b.textContent + ' · ' + echoText[k]);
+    } else if (vault) button(meta.name + (area ? ' · Pick 1' : ''), () => usePower(spell));
     if (area)
       button((vault ? meta.name + ' · ' : '') + (k === 'ringstealer' ? 'Sweep all' : 'All nearby'), () =>
         usePower(spell, true),
@@ -134,7 +139,7 @@ function updateBar() {
         ? 'Silenced · ' + p.silence
         : p.penalty || p.badLuck
           ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
-          : p.overdrive || p.charged
+          : p.enraged || p.overdrive || p.charged
             ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
             : p.thunderRounds && !p.silence
               ? '30% max'
@@ -142,19 +147,21 @@ function updateBar() {
                 ? 2 - (p.flips || 0) + (p.flips ? ' flip left' : ' flips left')
                 : p.shieldRounds
                   ? 'Passive · ' + p.shieldRounds + ' blocks'
-                  : p.timeTurner
-                    ? 'Passive · ' + p.timeTurner + ' revive'
-                    : game.state.round === 1
-                      ? 'Locked'
-                      : p.freezerShotsLeft
-                        ? 1 + p.freezerShotsLeft + ' moves'
-                        : s
-                          ? ''
-                          : 'Used';
+                  : p.portals
+                    ? 'Passive · 1 crossing'
+                    : p.timeTurner
+                      ? 'Passive · ' + p.timeTurner + ' revive'
+                      : game.state.round === 1
+                        ? 'Locked'
+                        : p.freezerShotsLeft
+                          ? 1 + p.freezerShotsLeft + ' moves'
+                          : s
+                            ? ''
+                            : 'Used';
   $('power-bar').hidden =
     game.state.phase !== 'aim' ||
     vault ||
-    (!s && p?.used && !p.silence && !p.overdrive && !game.state.controlledPlayer);
+    (!s && p?.used && !p.silence && !p.overdrive && !p.enraged && !game.state.controlledPlayer);
   if (game.state.controlledPlayer && !s) powerButton.hidden = true;
   else powerButton.hidden = false;
 }

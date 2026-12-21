@@ -1,3 +1,4 @@
+import { nextRandom } from '../game/random.js';
 import { integrate, launch, launchImpulse, launchMultiplier } from './kernel.js';
 import { MAX_PULL, MIN_PULL, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
@@ -33,6 +34,11 @@ function shoot(p, grab, dx, dy) {
     game.state.plan = { p, grab, dx, dy, start: game.clock };
     phase('ai_lineup', 900);
     return;
+  }
+  if (p.enraged) {
+    // One authoritative sample per released flick, never during aim or planning.
+    const a = (2 * nextRandom(game.state) - 1) * Math.asin(0.2);
+    [dx, dy] = [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
   }
   if (p.hypnosis) {
     dx = -dx;

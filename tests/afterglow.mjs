@@ -149,4 +149,59 @@ for (const rate of [44100, 48000]) {
     seen.add(signature);
   }
 }
-console.log('Penalty, return, swap, multi-target silence, shielding and 31 sound cues passed.');
+console.log('Penalty, return, swap, multi-target silence, shielding and 34 sound cues passed.');
+
+const { edges, hitFactor, launchMultiplier } = await import('../src/physics/kernel.js');
+const { passive } = await import('../src/data/powers.js');
+for (const axis of ['x', 'y'])
+  for (const sign of [-1, 1]) {
+    const s = setup('dimension'),
+      p = s.pens[0],
+      size = axis === 'x' ? s.bounds.w : s.bounds.h;
+    p[axis] = sign === 1 ? size + 80 : -80;
+    p.vx = 7 * sign;
+    p.vy = 11 * sign;
+    p.omega = 0.21;
+    edges(p);
+    assert.equal(p.portals, 0);
+    assert.ok(p.used && !p.eliminated);
+    assert.ok(sign === 1 ? p[axis] < size / 2 : p[axis] > size / 2);
+    assert.deepEqual([p.vx, p.vy, p.omega], [7 * sign, 11 * sign, 0.21]);
+    p.vx = p.vy = p.omega = 0;
+    advance(6);
+    assert.equal(p.penalty, 1);
+    assert.equal(s.limit, 0.3);
+    advance(6);
+    assert.equal(p.penalty, 0);
+    p[axis] = -100;
+    edges(p);
+    assert.ok(p.eliminated);
+  }
+const drawn = new Set();
+for (let i = 0; i < 200; i++) {
+  const s = setup('pandora'),
+    p = s.pens[0];
+  s.randomState = i * 8712;
+  usePower();
+  assert.equal(options().length, 2);
+  assert.notEqual(p.bank[0].key, p.bank[1].key);
+  for (const item of p.bank) {
+    assert.ok(item.weak && !passive(item.key) && item.key !== 'pandora');
+    drawn.add(item.key);
+  }
+}
+assert.equal(drawn.size, 12);
+{
+  const s = setup('berserker'),
+    p = s.pens[0];
+  usePower();
+  assert.equal(p.enraged, 2);
+  assert.equal(hitFactor(p), 0.85);
+  assert.equal(launchMultiplier(p), 1.25);
+  advance(6);
+  assert.equal(p.enraged, 1);
+  advance(6);
+  assert.equal(p.enraged, 0);
+  assert.equal(hitFactor(p), 1);
+}
+console.log('Four portal directions, one-use limit, Penalty, 200 box draws and Enraged passed.');

@@ -48,6 +48,71 @@ function define(key, target, range, duration, turn, status, counter, cpu, audio,
   });
 }
 export const definitions = Object.freeze({
+  dimension: define(
+    'dimension',
+    'passive',
+    'edge',
+    1,
+    'Penalty next turn',
+    'cross the desk',
+    'Silence it or force another fall',
+    'passive',
+    'dimension',
+    ({ p }) => {
+      p.portals--;
+      if (!p.portals && p.assignedPower === 'dimension') p.used = true;
+      penalize(p);
+    },
+    { collision: 'retain linear and angular momentum', elimination: 'intercept a fall once' },
+  ),
+  pandora: define(
+    'pandora',
+    'self',
+    'self',
+    'until spent',
+    'keep turn',
+    'vault',
+    'Silence the holder or steal the cards',
+    'draw',
+    'pandora',
+    ({ s, p, weak, events }) => {
+      // Only powers with a reduced, standalone variant. No theft, recursion or passive grants.
+      const pool = [
+        'freezer',
+        'silencer',
+        'sleeper',
+        'headstealer',
+        'polarity',
+        'blackhole',
+        'hypnosis',
+        'quickclaw',
+        'borrowed',
+        'collaboration',
+        'berserker',
+        'anchor',
+      ];
+      for (let i = 0; i < (weak ? 1 : 2); i++) {
+        const [key] = pool.splice(Math.floor(nextRandom(s) * pool.length), 1);
+        p.bank.push({ key, weak: true });
+      }
+      events.push({ type: 'draw', count: weak ? 1 : 2 });
+    },
+  ),
+  berserker: define(
+    'berserker',
+    'self',
+    'self',
+    2,
+    'keep turn',
+    'enraged',
+    'Force long angled shots',
+    'rage',
+    'berserker',
+    ({ a, weak }) => {
+      a.enraged = Math.max(a.enraged || 0, weak ? 1 : 2);
+    },
+    { collision: '15% less knockback', stacking: 'refresh duration, never multiply Overdrive' },
+  ),
   freezer: define(
     'freezer',
     'self',
@@ -371,6 +436,13 @@ export const definitions = Object.freeze({
           count++;
           continue;
         }
+        if (!weak && q.portals) {
+          p.portals = (p.portals || 0) + 1;
+          q.portals--;
+          count++;
+          if (q.assignedPower === 'dimension') q.used = true;
+          if (!area) continue;
+        }
         if (!weak && q.timeTurner) {
           const n = area ? q.timeTurner : 1;
           p.timeTurner += n;
@@ -408,7 +480,7 @@ export const definitions = Object.freeze({
         q.shieldRounds ||
         q.bank.length ||
         (!q.used && !passive(q.assignedPower)) ||
-        (!w && (q.timeTurner || q.thunderRounds)),
+        (!w && (q.portals || q.timeTurner || q.thunderRounds)),
       stacking: 'append to vault without recharging',
       collision: 'stolen guard carries remaining duration',
     },

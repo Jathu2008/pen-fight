@@ -1,4 +1,16 @@
 const POWER_META = {
+  dimension: {
+    name: 'Dimension Break',
+    desc: 'Once, a fall sends you through the opposite edge with momentum and spin intact. Penalty on your next turn.',
+  },
+  pandora: {
+    name: 'Pandora’s Box',
+    desc: 'Draw two different weakened active powers. Use each once from your Vault, now or later.',
+  },
+  berserker: {
+    name: 'Berserker',
+    desc: 'Enraged for this turn and the next. Gain 25% flick force and 15% knockback resistance. Aim can drift up to 11.5° either way.',
+  },
   switcheroo: {
     name: 'Switcheroo',
     desc: 'Swap positions and angles. Your follow-up move has 125% Overdrive. A block ends your turn.',
@@ -73,9 +85,11 @@ const POWER_META = {
   },
 };
 const POWER_KEYS = Object.keys(POWER_META);
-const passive = (k) => k === 'timeturner' || k === 'shield';
+const passive = (k) => k === 'dimension' || k === 'timeturner' || k === 'shield';
 const radial = ['sleeper', 'thunderburst', 'ringstealer', 'headstealer'];
 const echoText = {
+  pandora: 'Draw one weakened power',
+  berserker: 'Enraged for this turn only',
   polarity: 'Smaller shove without resistance',
   anchor: 'Anchor for one turn',
   hypnosis: 'Reverse flicks only',

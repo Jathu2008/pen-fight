@@ -85,6 +85,17 @@ export function instrument(key, rate) {
       layer(0.08, 0.43, 249, 43, 0.31);
       notes([740, 1109], 0.09, 0.22, 0.06);
       break;
+    case 'dimension':
+      layer(0, 0.68, 1400, 98, 0.16);
+      notes([392, 784, 1568], 0.11, 0.35);
+      break;
+    case 'pandora':
+      notes([440, 554, 659, 932, 1318], 0.075, 0.52);
+      break;
+    case 'berserker':
+      air(0, 0.62, 350, 2200, 0.14);
+      layer(0.1, 0.55, 126, 36, 0.19);
+      break;
     case 'shield':
       tap(424, 0.16);
       notes([659, 988, 1319], 0.026, 0.47, 0.09);

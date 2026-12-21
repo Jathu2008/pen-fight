@@ -82,6 +82,13 @@ for (const d of Object.values(D)) {
     const p = s.pens[0];
     p.shieldRounds = 3;
     p.timeTurner = 1;
+    if (d.key === 'dimension') {
+      p.portals = 1;
+      d.apply({ p });
+      assert.equal(p.portals, 0);
+      assert.equal(p.pendingPenalty, 1);
+      continue;
+    }
     d.apply({ p });
     assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.penalty === 2 && p.used);
     continue;
@@ -145,5 +152,5 @@ for (const [style] of profiles)
     assert.deepEqual(plan(structuredClone(test)), plan(structuredClone(test)));
   }
 console.log(
-  'Passed 21 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
+  'Passed 24 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
 );

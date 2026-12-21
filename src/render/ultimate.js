@@ -2,6 +2,9 @@
 const tau = Math.PI * 2;
 // Shadow, luminous edge, silhouette, orbit count, tilt.
 export const art = {
+  dimension: ['#184675', '#64ecff', 'rings', 5, 0.1],
+  pandora: ['#592055', '#ffd779', 'wheel', 8, 0.1],
+  berserker: ['#681621', '#ff8757', 'flame', 7, 0.1],
   freezer: ['#123269', '#73edff', 'ice', 6, -0.21],
   thunder: ['#352377', '#ffdc56', 'bolt', 5, 0.34],
   thunderburst: ['#361254', '#bc9bff', 'bolt', 11, -0.2],

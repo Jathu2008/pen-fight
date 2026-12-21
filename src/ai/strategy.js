@@ -129,6 +129,8 @@ export function snapshot() {
         assignedPower,
         used,
         capless,
+        enraged,
+        portals,
         timeTurner,
 
         overdrive,
@@ -164,6 +166,8 @@ export function snapshot() {
         assignedPower,
         used,
         capless,
+        enraged,
+        portals: silence ? 0 : portals,
         timeTurner: silence ? 0 : timeTurner,
 
         overdrive,

@@ -60,6 +60,7 @@ function createPen(player, x, y, angle, preview = false) {
     freezerShotsLeft: 0,
     thunderRounds: 0,
     bank: [],
+    portals: assignedPower === 'dimension' ? 1 : 0,
     timeTurner: assignedPower === 'timeturner' ? D.timeturner.uses : 0,
     shieldRounds: assignedPower === 'shield' ? D.shield.uses : 0,
     invisibleTurns: 0,

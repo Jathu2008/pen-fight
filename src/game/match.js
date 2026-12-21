@@ -364,6 +364,7 @@ function finishTurn() {
     return ready();
   }
   if (p) {
+    if (p.enraged) p.enraged--;
     if (p.sleepRounds) p.sleepRounds--;
     if (p.spec.passive === 'nova' && (p.badLuck || (game.state.servingPenalty && p.penalty)))
       p.rekindled = true;

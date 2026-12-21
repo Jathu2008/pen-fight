@@ -39,6 +39,8 @@ function conditions(p) {
   if (p.pendingPenalty) add('penalty', 1, 'Penalty next turn');
   if (p.badLuck) add('penalty', '', 'Penalty flick · ' + flickLimit(p) * 100 + '% max');
 
+  if (p.enraged) add('berserker', p.enraged, 'Enraged · +25% force, −15% knockback, aim drift · turns');
+  if (p.portals && !p.silence) add('dimension', p.portals, 'Dimension Break available');
   if (p.timeTurner && !p.silence) add('timeturner', p.timeTurner, 'Revives');
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
 
@@ -207,7 +209,7 @@ function rosterChip(el, p) {
           meta.name +
             (p.used
               ? ' · Spent'
-              : state.round === 1 && !['shield', 'timeturner'].includes(p.assignedPower)
+              : state.round === 1 && !['shield', 'dimension', 'timeturner'].includes(p.assignedPower)
                 ? ' · Locked'
                 : ''),
           meta.desc,

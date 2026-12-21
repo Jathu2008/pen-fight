@@ -4,7 +4,7 @@ Run `python3 build.py` with esbuild on PATH to create the offline edition in rel
 
 ## Power update
 
-Pentémon has 21 selectable powers. The field guide includes the rules, tips and previews. The new additions are Polarity, Anchor, Hypnosis, Blackhole, Quick Claw, Borrowed Time and Russian Roulette.
+Pentémon has 24 selectable powers. The field guide includes the rules, tips and previews. The new additions are Polarity, Anchor, Hypnosis, Blackhole, Quick Claw, Borrowed Time and Russian Roulette.
 
 - Penalty caps flicks at 30% and disables normal relocation on the next scheduled turn. Time Turner applies two turns. A losing Roulette flip affects the current move immediately. One flip is allowed per turn and two per match.
 - Freezer provides three moves at 125%, 125% and 100%. Collaboration provides three moves with Overdrive on the third. Switcheroo grants one boosted move. Successful theft and Freezer apply Penalty.

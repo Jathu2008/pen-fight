@@ -21,6 +21,9 @@ function initGuide() {
     back = $('prev');
   let step, model, power, animation, settings;
   const advice = {
+    dimension: 'Watch your exit. A second fall is final.',
+    pandora: 'Open early to see both options. Stored powers can be stolen.',
+    berserker: 'Close the distance before you attack. Aim drift matters more on long shots.',
     polarity: 'Get between a cluster and the centre so the wave pushes them toward the edge.',
     anchor: 'Brace against incoming hits, but watch for Thunder Burst. It can still eliminate you.',
     hypnosis: 'Pick a pen that needs a precise escape. Only the cast is announced.',
@@ -126,7 +129,7 @@ function initGuide() {
         '<p>' +
           (pens
             ? 'All 16 pens share the same base stats. Scroll and tap a model to explore its permanent trait.'
-            : 'Choose one of 21 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Missed area casts are spent.') +
+            : 'Choose one of 24 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Missed area casts are spent.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
