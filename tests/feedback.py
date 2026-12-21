@@ -90,18 +90,28 @@ def feedback(browser,url,bundle=False):
     page.tap('#bind-soul')
     assert page.evaluate("game.state.pens[0].host===2&&game.state.turn===2")
     assert page.evaluate("""async keys=>{
-        const {cutIn}=await import('./src/render/cinematic.js');
+        const {cutIn,sceneMs,scenes}=await import('./src/render/cinematic.js');
+        if(!keys.every(k=>typeof scenes[k]==="function")||new Set(keys.map(k=>scenes[k])).size!==keys.length)return false;
         const canvas=document.createElement('canvas');
         canvas.width=480;canvas.height=260;
         const c=canvas.getContext('2d'),blank=canvas.toDataURL(),frames=new Set();
         for(const key of keys){
-            cutIn(c,key,390,480,260,true);
-            frames.add(canvas.toDataURL());
+            // Compare only illustrations. Different captions must not be enough to pass.
+            cutIn(c,key,390,480,260,true,undefined,true);
+            const first=canvas.toDataURL();
+            frames.add(first);
             c.clearRect(0,0,480,260);
-            cutIn(c,key,1100,480,260);
+            cutIn(c,key,990,480,260,true,undefined,true);
+            if(canvas.toDataURL()===first)return false;
+            c.clearRect(0,0,480,260);
+            cutIn(c,key,sceneMs+1,480,260);
             if(canvas.toDataURL()!==blank)return false;
         }
-        return !frames.has(blank)&&frames.size===keys.length;
+        cutIn(c,'roulette',1100,480,260,false,true);
+        const heads=canvas.toDataURL();
+        c.clearRect(0,0,480,260);
+        cutIn(c,'roulette',1100,480,260,false,false);
+        return !frames.has(blank)&&frames.size===keys.length&&heads!==canvas.toDataURL();
     }""",keys)
     page.evaluate("""async()=>{
         const {result}=await import('./src/game/match.js');

@@ -77,6 +77,8 @@ function resolveCast(spell, targets = [], moves = []) {
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   castFX(d.feedback, focus);
+  const flip = events.find((e) => e.type === 'flip');
+  if (flip) s.casts.at(-1).heads = flip.win;
   if (!p.isCPU && (area || key === 'sleeper')) {
     const fx = s.casts.at(-1);
     fx.radius = powerRadius(origin, d, weak);

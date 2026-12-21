@@ -1,4 +1,4 @@
-import { cutIn } from './cinematic.js';
+import { cutIn, sceneMs } from './cinematic.js';
 import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
@@ -112,6 +112,8 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
+// Once aiming interrupts a sequence, do not bring it back over the shot.
+const interrupted = new WeakSet();
 function render() {
   const dpr = view.pixelRatio;
   view.ctx.save();
@@ -133,6 +135,28 @@ function render() {
   paintDesk();
   arena();
 
+  const s = game.state;
+  const latest = !view.reduced && s.casts.findLast((f) => !f.to && game.clock - f.start < sceneMs);
+  if (latest && (s.drag.active || s.edit || game.keyboard)) interrupted.add(latest);
+  const fx = latest && !interrupted.has(latest) && latest;
+  // Keep the 3-second escape fully playable. Lava, pens and input are drawn over the eruption.
+  const eruption = fx?.key === 'melter' && s.phase === 'melter_escape';
+  function playIllustration(behind) {
+    view.ctx.save();
+    view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cutIn(
+      view.ctx,
+      fx.key,
+      game.clock - fx.start,
+      view.sceneWidth ?? w,
+      view.sceneHeight ?? h,
+      view.economy,
+      fx.heads,
+      behind,
+    );
+    view.ctx.restore();
+  }
+  if (eruption) playIllustration(true);
   drawPowerPreviewsAndFX();
   labels.length = 0;
   const swap = game.state.casts.find((f) => f.key === 'switcheroo' && f.to && game.clock - f.start < 360);
@@ -208,23 +232,14 @@ function render() {
   }
   view.ctx.restore();
   // A cast never suspends play. Leave timed escapes, targeting and aiming unobstructed.
-  const s = game.state;
   if (
-    !view.reduced &&
-    !d.active &&
-    !s.edit &&
-    !game.keyboard &&
+    fx &&
+    !eruption &&
     !['melter_escape', 'select_target', 'gravity_pick', 'collab_move', 'match_over', 'ai_lineup'].includes(
       s.phase,
     )
   ) {
-    const fx = s.casts.findLast((f) => !f.to && game.clock - f.start < 1040);
-    if (fx) {
-      view.ctx.save();
-      view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cutIn(view.ctx, fx.key, game.clock - fx.start, w, h, view.economy);
-      view.ctx.restore();
-    }
+    playIllustration(false);
   }
 }
 function ghost(p, valid) {

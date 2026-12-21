@@ -44,6 +44,9 @@ function resizeCanvas() {
   const top = h < 450 ? 44 : 56,
     bottom = side ? 8 : Math.min(178, h * 0.36);
   const available = w - (side ? 212 : 0);
+  // The illustration has its own lower margin. Keep its title above the controls.
+  view.sceneWidth = available;
+  view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
   const wide = Math.min((available - 20) / view.DESK_W, (h - top - bottom) / view.DESK_H);
   const tall = Math.min((available - 20) / view.DESK_H, (h - top - bottom) / view.DESK_W);
   view.vertical = tall > wide * 1.05;

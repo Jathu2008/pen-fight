@@ -1,7 +1,6 @@
 import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
-import { cutIn } from '../render/cinematic.js';
-import { ultimate } from '../render/ultimate.js';
+import { cutIn, sceneMs } from '../render/cinematic.js';
 import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
@@ -242,6 +241,11 @@ function initGuide() {
     function frame(t) {
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.clearRect(0, 0, 300, 176);
+      if (!view.reduced) {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        cutIn(c, selected, t * sceneMs, 600, 352, view.economy);
+        return;
+      }
       c.setTransform(4, 0, 0, 4, 300, 228);
       c.fillStyle = '#9bafa9';
       c.beginPath();
@@ -257,13 +261,9 @@ function initGuide() {
         false,
         view.reduced,
       );
-      if (!view.reduced) {
-        c.setTransform(1, 0, 0, 1, 0, 0);
-        ultimate(c, selected, t, 600, 352, true);
-        cutIn(c, selected, t * 1750, 600, 352, true);
-      }
     }
-    frame(0.22);
+    const pose = selected === 'timeturner' ? 0.64 : selected === 'roulette' ? 0.76 : 0.43;
+    frame(pose);
     button.onclick = () => {
       cancelAnimationFrame(animation);
       sfx.init();
@@ -274,10 +274,10 @@ function initGuide() {
       else play();
       const start = performance.now();
       function tick(now) {
-        const t = Math.max(0, (now - start) / 1750);
+        const t = Math.max(0, (now - start) / sceneMs);
         if (!button.isConnected) return;
         if (t >= 1 || view.reduced) {
-          frame(0.22);
+          frame(pose);
           return;
         }
         frame(t);
