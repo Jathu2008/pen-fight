@@ -1,3 +1,4 @@
+import { POWER_META } from './data/powers.js';
 // Offline, mono sound palette. Build each short instrument once, on demand.
 // Local noise state keeps playback independent of the match random stream.
 export function instrument(key, rate) {
@@ -62,6 +63,9 @@ export function instrument(key, rate) {
       air(0.27, 0.08, 830, 200, 0.14);
       break;
     case 'win':
+      layer(0, 0.46, 150, 48, 0.25);
+      air(0.07, 0.55, 920, 4800, 0.09);
+      for (const f of [196, 294, 392, 494, 587, 784]) layer(0.48, 0.71, f * 0.985, f, 0.072, 0.042);
       notes([392, 494, 587, 784, 988, 1175], 0.093, 0.54);
       ping(0.46, 392, 0.64, 0.1);
       ping(0.48, 784, 0.57, 0.08);
@@ -168,6 +172,15 @@ export function instrument(key, rate) {
       break;
     default:
       notes([523, 659, 784], 0.065, 0.22, 0.1);
+  }
+  // The sweep and impact are mixed into the cached voice, with no timers.
+  if (Object.hasOwn(POWER_META, key)) {
+    const low = ['blackhole', 'melter', 'anchor', 'thunderburst'].includes(key);
+    layer(0.09, 0.51, low ? 56 : 106, low ? 186 : 377, 0.14, 0.19);
+    air(0.25, 0.36, 420, 5900, 0.12);
+    layer(0.445, 0.68, low ? 138 : 198, low ? 36 : 51, 0.26, 0.003);
+    air(0.445, 0.29, 4300, 185, 0.125);
+    ping(0.46, low ? 196 : 392, 0.54, 0.083);
   }
   return data.slice(0, end);
 }

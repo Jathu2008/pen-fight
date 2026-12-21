@@ -3,7 +3,7 @@
   padding: 8px;
   background: radial-gradient(ellipse at 50% 40%,#834a22 0,#29203d 43%,#0c1025 88%) !important;
 }
-:root body div#overlay-result.victory .glass-panel {
+:root body div#overlay-result.victory #result-panel {
   width: 100%;
   max-width: none;
   padding: 12px 0;
@@ -82,6 +82,77 @@
     align-items:center;
     max-width:940px;
   }
-  #overlay-result.victory .victory-cup {grid-row:1/5;--trophy-width:min(38vw,70vh)}
+  #overlay-result.victory .victory-cup {--trophy-width:min(38vw,70vh)}
   #overlay-result.victory #result-badge {grid-column:2}
+}
+
+/* The wings open from behind the cup. Keep the result actions outside the animation. */
+.champion-emblem {display:none}
+#overlay-result.victory .champion-emblem {
+  display:grid;
+  place-items:center;
+  grid-row:1 / 5;
+  position:relative;
+  isolation:isolate;
+  width:100%;
+  pointer-events:none;
+}
+#overlay-result .victory-wings {
+  position:absolute;
+  z-index:-1;
+  width:min(99%,108vh,1020px);
+  height:auto;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  filter:drop-shadow(0 5px 3px #170b24a8);
+}
+#overlay-result .champion-emblem::before,
+#overlay-result .champion-emblem::after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:48%;
+  transform:translate(-50%,-50%);
+  width:min(86%,57vh,540px);
+  aspect-ratio:1;
+  z-index:-2;
+  border-radius:50%;
+  background: repeating-conic-gradient(#fff6bbaa 0deg 1deg, transparent 1deg 8deg);
+  mask-image:radial-gradient(circle,transparent 54%,black 55% 62%,transparent 63%);
+}
+#overlay-result .champion-emblem::after {
+  background: radial-gradient(circle,#ffeda855 10%,#ffc65818 58%,#ffcf6966 59%,transparent 60% 64%,#ffbd4999 64.5%,transparent 65%);
+  mask-image:none;
+}
+@media (max-aspect-ratio:4/5) {
+  #overlay-result.victory .victory-cup {--trophy-width:min(76vw,48vh)}
+  #overlay-result .victory-wings {width:101%}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #overlay-result.victory.reveal .victory-wings {animation: unfurl 1.5s both}
+  #overlay-result.victory.reveal .champion-emblem::before {animation: halo-turn 4s ease-out both}
+  #overlay-result.victory.reveal .champion-emblem::after {animation: aureole 1.6s ease-out both}
+  #overlay-result.victory.reveal #result-title {animation: victor-name 1.1s both}
+}
+@keyframes unfurl {
+  0%,24% {transform:translate(-50%,-45%) scale(.04,.2);opacity:0}
+  50% {transform:translate(-50%,-52%) scale(1,1.2);opacity:1}
+  75% {transform:translate(-50%,-47%) scale(.95,.91)}
+  100% {transform:translate(-50%,-50%)}
+}
+@keyframes aureole {
+  0%,24% {opacity:0;transform:translate(-50%,-50%) scale(.15)}
+  57% {opacity:1;transform:translate(-50%,-50%) scale(1.3)}
+  100% {opacity:.75;transform:translate(-50%,-50%)}
+}
+@keyframes halo-turn {
+  from {opacity:0;transform:translate(-50%,-50%) rotate(-100deg) scale(.1)}
+  28% {opacity:1}
+  to {transform:translate(-50%,-50%) rotate(36deg);opacity:.7}
+}
+@keyframes victor-name {
+  0%,30% {opacity:0;transform:translateY(12px) skewX(-18deg)}
+  52% {opacity:1;transform:scale(1.12) skewX(-8deg)}
+  100% {opacity:1;transform:none}
 }

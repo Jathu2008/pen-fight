@@ -42,7 +42,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. -->
 <link rel="stylesheet" href="./styles/motion.css?v=4b354e7">
-<link rel="stylesheet" href="./styles/victory.css">
+<link rel="stylesheet" href="./styles/victory.css?v=wing1">
 </head>
 <body class="lobby">
 
@@ -139,7 +139,20 @@ SOFTWARE. -->
     <!-- Match Over Overlay -->
     <div id="playback" hidden><span>Winning play</span><button id="stop-replay">Back to result</button></div>
     <div id="overlay-result"  role="dialog" aria-label="Result" class="hidden">
-      <div class="glass-panel">
+      <div id="result-panel" class="glass-panel">
+        <div class="champion-emblem">
+          <svg class="victory-wings" viewBox="0 0 640 220" aria-hidden="true">
+            <defs>
+              <linearGradient id="wing-gold" x2="0" y2="1"><stop stop-color="#fffbd4"/><stop offset=".5" stop-color="#ffcc53"/><stop offset="1" stop-color="#be5b26"/></linearGradient>
+              <g id="wing" fill="url(#wing-gold)" stroke="#6a3420" stroke-width="1.8" stroke-linejoin="round">
+                <path d="M281 138Q201 65 129 61L4 3Q31 61 134 86L65 72Q100 116 189 126L124 117Q157 150 225 157L179 156Q210 179 271 176Z"/>
+                <path d="M254 118Q197 85 139 74L59 45Q84 73 155 93L122 92Q151 112 200 120L179 121Q205 140 248 142Z"/>
+                <path d="M147 127Q221 144 267 163L221 158L256 181L209 169Q249 202 313 202L297 181Z"/>
+                <path fill="#fff6c0" stroke="none" d="M24 23Q67 54 177 73L85 43L136 61ZM95 90L175 118L132 109ZM160 138L227 159L193 154Z"/>
+              </g>
+            </defs>
+            <use href="#wing"/><use href="#wing" transform="translate(640 0) scale(-1 1)"/>
+          </svg>
         <svg class="victory-cup" style="width:var(--trophy-width,min(82vw,46vh,460px));height:auto" aria-hidden="true" viewBox="0 0 160 114">
           <defs><linearGradient id="victory-gold"><stop stop-color="#c27a21"/><stop offset=".32" stop-color="#fff3a3"/><stop offset=".65" stop-color="#ffce47"/><stop offset="1" stop-color="#de8523"/></linearGradient></defs>
           <g fill="none" stroke="url(#victory-gold)" stroke-width="7"><path d="M54 24H28Q28 56 62 56M106 24H132Q132 56 98 56"/></g>
@@ -150,6 +163,7 @@ SOFTWARE. -->
           <rect x="65" y="94" width="30" height="7" rx="2" fill="url(#victory-gold)"/>
           <path fill="#ffcb42" d="M20 60L23 70L33 73L23 76L20 86L17 76L7 73L17 70ZM141 2L144 11L153 14L144 17L141 26L138 17L129 14L138 11Z"/>
         </svg>
+        </div>
         <div id="result-badge">Match Victory</div>
         <h2 id="result-title">Match complete</h2>
         <p id="result-subtitle">Last pen standing on the desk.</p>

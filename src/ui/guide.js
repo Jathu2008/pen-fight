@@ -1,5 +1,6 @@
 import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
+import { cutIn } from '../render/cinematic.js';
 import { ultimate } from '../render/ultimate.js';
 import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
@@ -233,15 +234,15 @@ function initGuide() {
     if (!m) return;
     el.insertAdjacentHTML(
       'beforeend',
-      '<button type="button" class="testfx" aria-label="Preview power sound and animation"><canvas width="300" height="176" aria-hidden="true"></canvas>Preview</button>',
+      '<button type="button" class="testfx" aria-label="Preview power sound and animation"><canvas width="600" height="352" aria-hidden="true"></canvas>Preview</button>',
     );
     const button = el.querySelector('.testfx'),
       c = button.querySelector('canvas').getContext('2d');
     const selected = power;
     function frame(t) {
-      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.setTransform(2, 0, 0, 2, 0, 0);
       c.clearRect(0, 0, 300, 176);
-      c.setTransform(2, 0, 0, 2, 150, 114);
+      c.setTransform(4, 0, 0, 4, 300, 228);
       c.fillStyle = '#9bafa9';
       c.beginPath();
       c.roundRect(-48, -4, 96, 8, 4);
@@ -258,10 +259,11 @@ function initGuide() {
       );
       if (!view.reduced) {
         c.setTransform(1, 0, 0, 1, 0, 0);
-        ultimate(c, selected, t, 300, 176, true);
+        ultimate(c, selected, t, 600, 352, true);
+        cutIn(c, selected, t * 1750, 600, 352, true);
       }
     }
-    frame(0.35);
+    frame(0.22);
     button.onclick = () => {
       cancelAnimationFrame(animation);
       sfx.init();
@@ -272,10 +274,10 @@ function initGuide() {
       else play();
       const start = performance.now();
       function tick(now) {
-        const t = Math.max(0, (now - start) / 1180);
+        const t = Math.max(0, (now - start) / 1750);
         if (!button.isConnected) return;
         if (t >= 1 || view.reduced) {
-          frame(0.35);
+          frame(0.22);
           return;
         }
         frame(t);

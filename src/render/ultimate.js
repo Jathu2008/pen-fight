@@ -1,5 +1,4 @@
 // Screen-space cut-ins. All geometry is decorative and comes only from the cast key and elapsed time.
-import { POWER_META } from '../data/powers.js';
 import { symbol } from '../ui/icons.js';
 const tau = Math.PI * 2;
 // Shadow, luminous edge, silhouette, orbit count, tilt.
@@ -238,27 +237,5 @@ export function ultimate(c, key, t, w, h, budget = false) {
   c.restore();
   ring(true);
   c.restore();
-  // Split ink swash with a perspective title and two opposing sweeps.
-  c.translate(w * ((1 - zoom) * 0.8 - out ** 3), m * 0.29);
-  c.rotate(-0.055);
-  const size = Math.min(w * 0.082, m * 0.113);
-  c.font = 'italic 1000 ' + size + 'px system-ui,sans-serif';
-  const name = POWER_META[key].name.toUpperCase(),
-    span = Math.min(w * 0.43, c.measureText(name).width * 0.5 + size * 0.55);
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.scale(1, size);
-  path(c, [-span * 1.3, 0.73, -span * 0.8, -0.67, span * 1.24, -0.88, span * 0.66, 0.7], col);
-  path(
-    c,
-    [-span * 1.34, 0.48, -span * 0.91, -0.82, span * 1.27, -0.6, span * 0.85, 0.6, -span, 0.83],
-    '#0a1025',
-  );
-  path(c, [-span * 1.5, 0.89, span, 0.64, -span, 0.76], white);
-  c.scale(1, 1 / size);
-  c.fillStyle = col;
-  c.fillText(name, 0, size * 0.05, w * 0.8);
-  c.fillStyle = white;
-  c.fillText(name, 0, -size * 0.035, w * 0.8);
   c.restore();
 }

@@ -1,3 +1,4 @@
+import { cutIn } from './cinematic.js';
 import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
@@ -206,6 +207,25 @@ function render() {
     view.ctx.stroke();
   }
   view.ctx.restore();
+  // A cast never suspends play. Leave timed escapes, targeting and aiming unobstructed.
+  const s = game.state;
+  if (
+    !view.reduced &&
+    !d.active &&
+    !s.edit &&
+    !game.keyboard &&
+    !['melter_escape', 'select_target', 'gravity_pick', 'collab_move', 'match_over', 'ai_lineup'].includes(
+      s.phase,
+    )
+  ) {
+    const fx = s.casts.findLast((f) => !f.to && game.clock - f.start < 1040);
+    if (fx) {
+      view.ctx.save();
+      view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cutIn(view.ctx, fx.key, game.clock - fx.start, w, h, view.economy);
+      view.ctx.restore();
+    }
+  }
 }
 function ghost(p, valid) {
   view.ctx.save();

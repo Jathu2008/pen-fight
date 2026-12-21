@@ -110,6 +110,21 @@ export function drawPowerPreviewsAndFX() {
     const time = view.reduced ? 0 : game.clock * 0.003;
     c.save();
     c.translate(t.x, t.y);
+    if (view.vertical) c.rotate(-pi / 2);
+    // Arc embers above each visible vent without using its hidden damage radius.
+    if (!view.reduced) {
+      for (let i = 0; i < (view.economy ? 4 : 10); i++) {
+        const u = (time * 0.43 + i * 0.381 + t.player * 0.17) % 1;
+        const dx = 74 * Math.sin(i * 2.4 + t.player);
+        const height = 40 + 19 * (i % 5);
+        const x = dx * u,
+          y = -4 * height * u * (1 - u);
+        const trail = Math.atan2(4 * height * (2 * u - 1), dx);
+        const r = Math.sin(pi * u);
+        oval(c, x, y, 14 * r, 4 * r, '#ff5629cc', trail);
+        oval(c, x, y, 7 * r, 2 * r, '#fff1af', trail);
+      }
+    }
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4,
         r = 4 * i;

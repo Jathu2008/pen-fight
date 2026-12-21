@@ -167,6 +167,32 @@ function field(c, w, h, f, t) {
     }
   }
 }
+// A moving front with chips and perspective trails, unrelated to targeting radii.
+function impact(c, f, t, w, h) {
+  const [, accent, kind] = art[f.key];
+  const inward = ['void', 'spiral', 'rings'].includes(kind);
+  const a = inward ? 1 - t : t;
+  const distance = Math.hypot(w, h);
+  const progress = 1 - (1 - a) ** 3;
+  c.save();
+  c.translate(f.x, f.y);
+  c.globalAlpha *= Math.sin(Math.PI * t) ** 0.7;
+  const n = view.economy ? 19 : 43;
+  for (let i = 0; i < n; i++) {
+    c.save();
+    c.rotate(2.4 * i + (inward ? 1.9 * a : 0));
+    const r = (0.21 + 0.65 * hash(i + 51)) * progress * distance;
+    c.translate(r, 0);
+    c.rotate((inward ? 0.72 : 0.13) * Math.sin(i * 2 + t * 4));
+    const depth = 0.5 + hash(i + 40) * 1.4;
+    c.scale(depth, depth);
+    const tail = 12 + hash(i + 2) * 91 * (1 - a);
+    line(c, [-tail, 0, -4, -3, 12, 0, -3, 4], i % 2 ? accent : '#fff7dc', 1, true);
+    line(c, [-tail, 0, -4, 0, 12, 0, -3, 4], '#0f183580', 1, true);
+    c.restore();
+  }
+  c.restore();
+}
 function frozen() {
   return game.state.pens.find((p) => p.freezeCount && visible(p));
 }
@@ -192,6 +218,8 @@ export function arena() {
     c.save();
     c.globalAlpha *= Math.min(1, t * 8, (1 - t) * 4) * (s.drag.active ? 0.42 : 1);
     field(c, w, h, f, t);
+    const strike = (game.clock - f.start - 445) / 810;
+    if (strike > 0 && strike < 1) impact(c, f, strike, w, h);
     c.restore();
   }
   c.restore();
