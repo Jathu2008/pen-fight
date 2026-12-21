@@ -239,6 +239,7 @@ function initGuide() {
     const pose =
       {
         timeturner: 0.68,
+        ringstealer: 0.70,
         roulette: 0.76,
         headstealer: 0.43,
         invisible: 0.39,

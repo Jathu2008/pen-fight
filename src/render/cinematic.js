@@ -4,7 +4,8 @@ import { art } from './ultimate.js';
 import { at, grad, ink, milk, nib, poly, ease, smooth, noise, unit } from './ultimates/ink.js';
 import { freezer, melter, thunder, thunderburst } from './ultimates/elements.js';
 import { telesoul, hypnosis, sleeper, invisible, headstealer } from './ultimates/characters.js';
-import { timeturner, borrowed, anchor, ringstealer, shield, roulette } from './ultimates/relics.js';
+import { ringstealer } from './ultimates/gauntlet.js';
+import { timeturner, borrowed, anchor, shield, roulette } from './ultimates/relics.js';
 import { switcheroo, collaboration, silencer, quickclaw, blackhole, polarity } from './ultimates/forces.js';
 import { dimension, pandora, berserker } from './ultimates/legends.js';
 export const scenes = Object.freeze({
@@ -46,7 +47,7 @@ function matte(c, b, y, sign, rim, lean) {
   }
   c.restore();
 }
-export function cutIn(c, key, ms, w, h, lean = false, heads, backdrop = false, weak = false) {
+export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, weak = false) {
   const draw = scenes[key];
   if (!draw || ms <= 0 || ms >= sceneMs || w <= 0 || h <= 0) return;
   const t = ms / sceneMs,
@@ -60,7 +61,7 @@ export function cutIn(c, key, ms, w, h, lean = false, heads, backdrop = false, w
   const y = height * open;
   // A short held drawing on impact, while the camera and reveal keep moving.
   const u = t < beat ? t : beat + Math.max(0, t - beat - 0.038) * ((1 - beat) / (1 - beat - 0.038));
-  const impact = unit(1 - Math.abs(t - beat) / 0.058);
+  const impact = key === 'ringstealer' && result === 0 ? 0 : unit(1 - Math.abs(t - beat) / 0.058);
   const push = 0.87 + 0.15 * enter + 0.067 * impact + 0.05 * leave;
   at(c, w / 2, h / 2, 0, z);
   c.globalAlpha *= Math.min(1, open * 3) * (backdrop ? 0.85 : 1);
@@ -79,7 +80,7 @@ export function cutIn(c, key, ms, w, h, lean = false, heads, backdrop = false, w
     c.restore();
   }
   at(c, dx * (1 - enter), dy * (1 - enter) - 5, (1 - enter) * dx * 0.0015, push);
-  draw(c, u, lean, heads, weak);
+  draw(c, u, lean, result, weak);
   c.restore();
   const shade = c.createLinearGradient(-b, 0, b, 0);
   shade.addColorStop(0, ink + 'ba');

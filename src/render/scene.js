@@ -178,7 +178,7 @@ function render() {
       view.sceneWidth ?? w,
       view.sceneHeight ?? h,
       view.economy,
-      fx.heads,
+      fx.heads ?? fx.stolen,
       behind,
       fx.weak,
     );

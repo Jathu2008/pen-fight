@@ -125,30 +125,6 @@ export function roulette(c, t, lean, heads) {
   glint(c, 36, -41 * sy, 39);
   c.restore();
 }
-// A lacquered thief's glove hooks the signet out of the air.
-export function ringstealer(c, t, lean) {
-  const reach = ease((t - 0.07) * 3.6),
-    snatch = ease((t - 0.38) * 3.2);
-  wind(c, -t * 0.5, lean ? 6 : 15, '#ffdf9c73', -0.38);
-  at(c, -164 + 164 * reach - 60 * snatch, 90 - 95 * reach + 16 * snatch, -0.32 * snatch);
-  const glove =
-    'M-298 113L-103 12L-87 -22L-38 -51L14 -60L43 -38L37 -29L11 -39L-27 -30L4 -19L30 7L27 19L17 18L12 34L0 40L-6 53L-51 61L-175 162Z';
-  path(c, glove, ink, gold, 2);
-  etch(c, glove, -105, -45, 18, 122, '#5c344b');
-  path(c, 'M-91 -14L-36 -50L8 -56L-36 -42L-64 -12L-30 -28L-45 -6ZM-27 -30L3 -19L23 3L-4 -12Z', '#aa4c51');
-  path(c, 'M-150 32L-99 4L-43 81L-125 134Z', '#71304b', gold, 3);
-  path(c, 'M-127 25L-92 26L-83 68L-119 59Z', ink, gold, 2);
-  at(c, 134 * (1 - reach) + 34, 0, 0.47 + snatch * 0.7, 1 - 0.24 * snatch);
-  oval(c, 0, 0, 43, 52, null, ink, 16);
-  oval(c, 0, 0, 43, 52, null, '#d87625', 11);
-  oval(c, 0, -2, 43, 52, null, '#ffe392', 5);
-  path(c, 'M-29 -56L-16 -74H17L29 -56L0 -37Z', '#38b6bc', gold, 4);
-  path(c, 'M-18 -69H6L-7 -53Z', milk);
-  glint(c, 8, -67, 46);
-  c.restore();
-  path(c, 'M-59 32L-1 22L38 4Q54 5 40 20L4 49L-23 55Z', ink, gold, 1.5);
-  c.restore();
-}
 export function shield(c, t, lean) {
   const hit = ease((t - 0.38) * 8),
     breaks = ease((t - 0.5) * 2.9);

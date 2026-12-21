@@ -83,6 +83,8 @@ function resolveCast(spell, targets = [], moves = []) {
   const flip = events.find((e) => e.type === 'flip');
   s.casts.at(-1).weak = weak;
   if (flip) s.casts.at(-1).heads = flip.win;
+  const theft = events.find((e) => e.type === 'theft');
+  if (theft) s.casts.at(-1).stolen = theft.count;
   if (!p.isCPU && outcome.field && key !== 'hypnosis') {
     const fx = s.casts.at(-1);
     fx.field = outcome.field;

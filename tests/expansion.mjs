@@ -183,10 +183,37 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   usePower();
   pickTarget(q);
   assert.equal(p.bank.length, 1);
+  assert.equal(s.casts[0].stolen, 1);
   finishTurn();
   assert.equal(s.turn, 1);
   finishTurn();
   assert.equal(p.penalty, 1);
+}
+{
+  const s = setup('ringstealer');
+  const [p, , , shield] = s.pens;
+  usePower();
+  pickTarget(shield);
+  assert.equal(s.casts[0].stolen, 0);
+  assert.equal(p.bank.length, 0);
+  assert.equal(shield.shieldRounds, 2);
+}
+{
+  const s = setup('ringstealer');
+  const [p, q, , shield] = s.pens;
+  q.bank.push({ key: 'quickclaw' }, { key: 'polarity' });
+  q.x = p.x + 180;
+  shield.y = p.y + 75;
+  usePower(options()[0], true);
+  assert.equal(s.casts[0].stolen, 3);
+  assert.equal(shield.shieldRounds, 2);
+  assert.equal(p.bank.length, 3);
+  assert.ok(!JSON.stringify(s.casts).includes('quickclaw'));
+}
+{
+  const s = setup('ringstealer');
+  usePower(options()[0], true);
+  assert.equal(s.casts[0].stolen, 0);
 }
 {
   const s = setup('collaboration'),

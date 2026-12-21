@@ -149,6 +149,17 @@ def feedback(browser,url,bundle=False):
             cutIn(c,key,sceneMs+1,480,260);
             if(canvas.toDataURL()!==blank)return false;
         }
+        // Captured casts carry an explicit count, including zero. Only a preview
+        // with no resolved outcome should default to a fully charged glove.
+        for(const lean of [false,true]){
+            const glove=count=>{
+                c.clearRect(0,0,480,260);
+                cutIn(c,'ringstealer',sceneMs*.71,480,260,lean,count);
+                return canvas.toDataURL();
+            };
+            if(new Set([0,1,2,3,4,5,6,7].map(glove)).size!==8||glove()!==glove(6))return false;
+        }
+        c.clearRect(0,0,480,260);
         cutIn(c,'roulette',1100,480,260,false,true);
         const heads=canvas.toDataURL();
         c.clearRect(0,0,480,260);
