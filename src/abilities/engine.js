@@ -50,15 +50,25 @@ export function touchesCircle(center, radius, pen) {
 export function powerRadius(a, d, weak) {
   return lengthOf(a) * (weak && d.key === 'thunderburst' ? 0.5 : d.reach || 1);
 }
-function reaches(a, q, d, weak, area) {
-  if (area || d.key === 'sleeper') return touchesCircle(a, powerRadius(a, d, weak), q);
-  return (
-    (!area && !weak && d.range === 'any') ||
-    d.target === 'all' ||
-    d.target === 'point' ||
-    d.target === 'placement' ||
-    dist(a, q) <= powerRadius(a, d, weak)
-  );
+// The collision spine ends one cap radius inside each physical tip.
+// Snapshot the pivots before applying any movement, rotation or cap loss.
+export function powerField(a, d, weak = false) {
+  const body = getPenEndpoints(a);
+  const half = lengthOf(a) / 2;
+  const dx = Math.cos(a.angle) * half,
+    dy = Math.sin(a.angle) * half;
+  return {
+    left: { x: body.x - dx, y: body.y - dy },
+    right: { x: body.x + dx, y: body.y + dy },
+    radius: powerRadius(a, d, weak),
+  };
+}
+export function intersectsField(field, q) {
+  const { left, right, radius } = field;
+  return touchesCircle(left, radius, q) || touchesCircle(right, radius, q);
+}
+function limited(d, weak, area) {
+  return area || d.range === 'near' || (weak && ['choice', 'one'].includes(d.target) && d.range === 'any');
 }
 // Trusted caller supplies authenticated seat. Clients submit IDs and inventory slots only.
 // Never accept client-reported hit sets, strengths, durations, shields or weak flags.
@@ -149,6 +159,7 @@ export function transition(s, cmd, seat) {
   const check = validate(s, cmd, seat);
   if (!check) return null;
   const { d, spell, p, a, area, weak, targets } = check;
+  const field = limited(d, weak, area) ? powerField(a, d, weak) : null;
   const events = [{ type: 'cast', key: d.key, id: a.player }],
     blocked = [],
     hits = [];
@@ -162,7 +173,7 @@ export function transition(s, cmd, seat) {
     p.used = p.flips >= 2;
   } else p.used = true;
   for (const q of targets) {
-    if (!reaches(a, q, d, weak, area)) continue;
+    if (field && !intersectsField(field, q)) continue;
     if (q.shieldRounds) {
       D.shield.apply({ p: q });
       blocked.push(q.player);
@@ -173,5 +184,5 @@ export function transition(s, cmd, seat) {
   s.pendingPower = null;
   s.picks = [];
   s.revision++;
-  return { next, events, blocked, hits, weak, key: d.key };
+  return { next, events, blocked, hits, weak, key: d.key, field };
 }

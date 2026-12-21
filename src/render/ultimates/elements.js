@@ -5,156 +5,192 @@ import {
   gold,
   grad,
   oval,
-  glow,
   path,
   poly,
-  star,
-  sparks,
-  rays,
   ease,
   sin,
+  cos,
   PI,
   noise,
+  cloud,
+  ridge,
+  wind,
+  nib,
+  etch,
+  glint,
+  unit,
 } from './ink.js';
 
-// Two banks of faceted spears erupt from a rippling ice sheet.
+// Across a still lake, the distant range turns white, then the foreground fractures.
 export function freezer(c, t, lean) {
-  const u = ease((t - 0.13) * 2.5);
-  glow(c, 0, 42, 248, '#33d6ff');
-  for (let i = 1; i <= 4; i++) {
-    const r = 10 + ((t * 1.6 + i * 0.25) % 1) * 320;
-    oval(c, 0, 62, r, r * 0.15, null, '#acfbffab', 2);
+  const lift = ease((t - 0.23) * 4.6),
+    wave = ease((t - 0.37) * 3.1);
+  oval(c, -72, -46, 43, 43, '#eaffed');
+  cloud(c, -121 + 44 * t, -60, 0.83, '#405b88');
+  cloud(c, 133 - 54 * t, -33, -0.73, '#6592ac');
+  ridge(c, -14, 16, 1.22, '#46709c');
+  ridge(c, 36, 39, -0.9, '#1b426b');
+  c.fillStyle = grad(c, 21, 133, '#c1faff', '#2761a6', '#193454');
+  c.fillRect(-600, 21, 1200, 180);
+  for (let i = 0; i < 16; i++) {
+    const x = noise(i) * 470 - 240,
+      y = 24 + noise(i + 32) * 103;
+    nib(c, x, y, x + 32 + 80 * noise(i + 9), y - 2, 2, '#d4ffffaa');
   }
-  at(c, 0, 61, 0, u);
-  oval(c, 0, 0, 159, 159, grad(c, -160, 0, '#bbffffb0', '#4781fe20', '#01e6ff77'), '#cbfeff', 3);
-  for (let i = -2; i <= 2; i++) oval(c, 0, 0, 24 + 51 * Math.abs(i), 159, null, '#cfffff70', 1.5);
-  c.restore();
-  for (let i = 0; i < (lean ? 15 : 27); i++) {
-    const x = sin(i * 3.43) * 282;
-    const h = (50 + 150 * noise(i)) * ease(5 * t - 0.007 * Math.abs(x) - noise(i + 17) * 0.9);
-    if (h < 1) continue;
-    at(c, x, 76 + 18 * noise(i + 4), (0.35 * x) / 180, h / 140);
-    const b = 13 + noise(i + 54) * 16;
-    poly(
-      c,
-      [-b, 0, -b, -98, 0, -140, b, -96, b, 0],
-      grad(c, -140, 0, milk, '#73edff', '#283995'),
-      '#c1ffff',
-      2,
-    );
-    poly(c, [0, -140, 0, -81, b, -96], '#d3faff');
-    poly(c, [0, -81, b, -96, b, -23, 0, 0], '#1084cf');
-    poly(c, [-b, -98, 0, -81, -3, -9], milk);
+  for (let i = -8; i <= 8; i++) {
+    const x = i * 31,
+      k = ease((t - 0.17 - Math.abs(i) * 0.034) * 6);
+    if (!k) continue;
+    const h = 50 + noise(i + 77) * 71;
+    at(c, x, 24 + noise(i) * 17, x * 0.002, 0.64 + noise(i + 5) * 0.67, (k * h) / 112);
+    path(c, 'M-18 0L-14 -76L3 -113L18 -80L23 0Z', '#a2f5f6', '#143965', 1.4);
+    path(c, 'M-14 -76L3 -113L-5 -69L-4 -13Z M3 -113L18 -80L8 -77Z', milk);
+    path(c, 'M-4 -68L18 -80L23 0H-11L7 -46Z', '#3f93c3');
+    path(c, 'M-4 -68L7 -46L-11 0Z M-1 -19L18 -72L21 -40Z', '#19518f');
     c.restore();
   }
-  at(c, 0, -24, -0.2 + 0.32 * t, 0.27 + 0.77 * ease(t * 4));
-  glow(c, 0, 0, 100, '#1150d8');
-  for (let i = 0; i < 6; i++) {
-    c.rotate(PI / 3);
-    path(c, 'M0 0V-75M-13 -61L0 -49L13 -61M-17 -45L0 -32L17 -45M0 -25L19 -11', null, '#09589b', 8);
-    path(c, 'M0 0V-75M-13 -61L0 -49L13 -61M-17 -45L0 -32L17 -45M0 -25L19 -11', null, milk, 4);
-    star(c, 0, -75, 7);
-  }
-  c.restore();
-  sparks(c, 1 - t, lean ? 40 : 85, '#b7f8ff', lean);
-}
-
-// A column of incandescent ejecta, parabolic lava bombs and advancing smoke.
-export function melter(c, t, lean) {
-  const blast = ease((t - 0.09) * 4);
-  glow(c, 0, 15, 267, '#ff4800');
-  for (let i = 0; i < (lean ? 16 : 38); i++) {
-    const u = (t * 1.1 + noise(i) * 0.72) % 1;
-    const x = (noise(i + 66) - 0.5) * u * 340;
-    const y = -19 - u * 132 * blast;
-    const r = 9 + u * 42;
-    oval(c, x, y, r, r, grad(c, y - r, y + r, '#27152d', '#723039', '#ff6832'));
-  }
-  for (let i = 0; i < (lean ? 14 : 32); i++) {
-    const a = (t * 1.45 + noise(i)) % 1;
-    const dx = (noise(i + 2) - 0.5) * 570,
-      dy = 70 + noise(i + 9) * 156;
-    const x = dx * a * blast,
-      y = -18 + blast * a * (170 * a - dy * 2 * (1 - a));
-    poly(c, [0, -13, x - 7, y + 19, x, y, x + 6, y + 17, 14, -8], i % 3 ? '#ff561ccd' : '#ffda55');
-    oval(c, x, y, 4, 7, milk);
-  }
-  path(
-    c,
-    'M-380 120L-177 64L-90 34L-34 -21L-9 -14L30 -22L87 32L192 66L375 90V144H-380Z',
-    grad(c, -23, 96, '#d33521', '#501627', '#130f25'),
-  );
-  for (const a of [-1, 1]) {
-    at(c, 0, 0, 0, a, 1);
-    path(c, 'M12 -8L33 -18L79 36L138 65L60 45L25 14L34 41L28 80L7 38Z', '#3b1526');
-    path(c, 'M0 -13L30 -23L44 6L61 16L64 37L118 77L53 46L49 24L31 18L19 -4L9 29L-4 35Z', '#ff4914');
-    path(c, 'M3 -14L24 -19L37 10L54 20L57 41L97 66L54 43L49 24L34 14L20 -10L0 6Z', '#ffdc55');
-    c.restore();
-  }
-  oval(c, 0, -17, 36, 8, milk);
-  glow(c, 0, -20, 76, '#ffba22cc');
-  for (let i = 0; i < 9; i++) {
-    const x = sin(i * 5 + t * 3) * 25;
-    poly(c, [-15, -15, x, -25 - (52 + 28 * sin(i + 19 * t)) * blast, 17, -16], i % 2 ? milk : '#ffb41b');
-  }
-  sparks(c, t, 64, '#ff9637', lean);
-}
-
-function fork(c, x0, y0, x1, y1, seed, width, col) {
-  const p = [x0, y0];
-  for (let j = 1; j < 9; j++) {
-    const k = j / 9;
-    p.push(x0 + (x1 - x0) * k + (noise(seed + j) - 0.5) * 35, y0 + (y1 - y0) * k);
-  }
-  p.push(x1, y1);
-  poly(c, p, null, col + '45', width * 4);
-  poly(c, p, null, col, width * 1.8);
-  poly(c, p, null, '#fff', width);
-}
-export function thunderburst(c, t, lean) {
-  const hit = ease((t - 0.21) * 7);
-  for (let i = 0; i < 19; i++) {
-    const x = 340 * sin(i * 5 + t * 0.26);
-    const y = -124 + noise(i + 1) * 29;
-    oval(c, x, y, 73, 37, grad(c, y - 38, y + 38, '#090c22', '#2b2260', '#8f66bd'));
-  }
-  for (let i = 0; i < (lean ? 21 : 60); i++) {
-    const x = noise(i) * 680 - 340,
-      y = ((noise(i + 66) + t * 3) % 1) * 250 - 125;
-    poly(c, [x, y, x - 9, y + 24], null, '#c5d7ff66', 1);
-  }
-  for (let i = 0; i < 3; i++) oval(c, 0, 68, (100 + i * 83) * hit, (13 + i * 6) * hit, null, '#ab92ff', 3);
-  if (!hit) return;
-  const seed = 73 + Math.floor(t * 10) * 9;
-  glow(c, 0, 40, 196, '#8e74ff');
-  for (let i = -2; i <= 2; i++) {
-    if (!i) continue;
-    fork(c, 0, -64, 99 * i, 71 - 30 * noise(i), seed + i * 7, 2, '#9783ff');
-  }
-  fork(c, 17, -130, 0, -112 + 178 * hit, seed, 9, '#9066ff');
-  rays(c, 0, 64, 174 * hit, 23, '#ede5ff', t * 0.2);
-  star(c, 0, 62, 67 * hit);
-}
-// Thunder Crush is a defensive electric beast, distinct from the vertical strike.
-export function thunder(c, t) {
-  const p = ease(t * 4);
-  at(c, 0, -12, 0, 0.66 + 0.36 * p);
-  rays(c, 0, 0, 320, 45, '#ffc33268', t * 0.32);
-  for (const side of [-1, 1]) {
-    at(c, 0, 0, 0, side, 1);
-    fork(c, 59, -33, 248, 27 * sin(t * 12), side * 31 + Math.floor(t * 10), 3, gold);
-    path(c, 'M0 -78L46 -55L99 -106L76 -29L150 -47L92 4L133 19L67 40L94 80L32 58L0 102Z', '#df650b', ink, 4);
+  for (const s of [-1, 1]) {
+    at(c, 0, 24, 0, s * wave, wave);
     path(
       c,
-      'M0 -77L43 -46L98 -103L62 -16L130 -39L74 13L97 21L49 38L66 61L0 91Z',
-      grad(c, -64, 70, milk, gold, '#dc5a13'),
+      'M0 0L45 4L30 14L106 38L70 42L190 117L51 40L89 37L18 14L36 5Z M72 29L151 13L119 10L277 2L140 12L167 13Z',
+      milk,
     );
-    path(c, 'M0 -30L23 -60L30 -23L74 -38L40 3L75 1L38 29L19 9L0 30Z', '#322042');
-    path(c, 'M6 0L49 -18L34 -1L15 5Z', milk);
-    path(c, 'M0 11L27 20L46 49L19 74L0 64Z', ink);
-    path(c, 'M18 26L33 34L26 57Z', milk);
     c.restore();
   }
-  path(c, 'M6 -100L-25 -40H-5L-9 -11L26 -60H6L17 -100Z', milk, '#d3730a', 2);
+  at(c, -6, 28 - lift * 49, t * 0.37, 0.2 + 0.85 * lift);
+  for (let i = 0; i < 6; i++) {
+    c.rotate(PI / 3);
+    path(
+      c,
+      'M0 8L-4 -25L-25 -45L-6 -37L-16 -63L-3 -49L0 -85L5 -49L18 -62L7 -38L28 -45L5 -23Z',
+      '#efffff',
+      '#2b698c',
+      1.3,
+    );
+    path(c, 'M0 -80L5 -49L0 -27L21 -42L3 -22L0 0Z', '#62cce6');
+  }
   c.restore();
+  if (!lean) wind(c, t * 0.48, 21, '#eeffffb0', -0.4);
+}
+export function melter(c, t, lean) {
+  const blast = ease((t - 0.31) * 6),
+    fall = unit((t - 0.38) * 1.9);
+  oval(c, 9, 14, 58 + blast * 69, 57 + blast * 70, '#ff9937');
+  ridge(c, -100, 64, 1.16, '#783044');
+  for (const s of [-1, 1]) {
+    at(c, 0, -6, 0, s * (0.27 + blast), 0.26 + blast);
+    cloud(c, 54 * blast, -45 - 39 * blast, 0.98, '#432239');
+    cloud(c, 30 + 50 * t, -32 - 14 * blast, 0.6, '#953137');
+    c.restore();
+  }
+  const cone = 'M-420 161L-176 70L-101 49L-38 -3L-18 2L8 -2L29 0L63 28L114 54L320 145Z';
+  path(c, cone, '#40192e', ink, 3);
+  path(c, 'M-38 -3L-16 5L-67 59L-53 24L-133 73ZM29 0L84 76L39 47L101 123L8 47L7 4Z', '#8e2e32');
+  if (!lean) etch(c, cone, -98, 20, 51, 107, '#200f28a0');
+  at(c, 0, 0, 0, 1, 0.24 + 0.78 * blast);
+  path(
+    c,
+    'M-38 -3L-12 1L-42 42L-33 40L-103 107L-55 49L-73 57ZM12 0L30 -1L49 34L44 33L110 97L27 39L35 38Z M0 0L10 53L-3 47L0 126L-17 33L-8 37Z',
+    '#ff5d1e',
+  );
+  path(c, 'M-33 0L-16 2L-54 46ZM18 0L28 0L37 29ZM-4 0L4 43L-7 36L-5 81L-13 30L-8 34Z', '#ffe786');
+  c.restore();
+  for (let i = -5; i <= 5; i++) {
+    at(c, i * 5, 3, i * 0.093, 1, blast * (0.63 + 0.39 * cos(19 * t + i)));
+    path(c, 'M-18 0L-11 -56L-4 -42L-3 -117L18 -43L14 -54L17 0Z', i % 2 ? gold : '#ff5523');
+    c.restore();
+  }
+  for (let i = 0; i < (lean ? 9 : 21); i++) {
+    const a = fall * (0.92 + noise(i) * 0.46),
+      x = (noise(i + 8) - 0.5) * 500 * a,
+      y = -4 * a * (1 - a) * (53 + noise(i + 17) * 90) + 47 * a * a;
+    nib(c, 0, 0, x, y, 3 + 3 * noise(i), i % 2 ? gold : '#f54b28', x * 0.26);
+    at(c, x, y, i + a * 4, blast);
+    path(c, 'M-8 2L-4 -6L5 -4L8 4L-2 7Z', ink, gold, 1.5);
+    c.restore();
+  }
+  glint(c, -3, -1, 30 + 105 * blast);
+}
+// The charged guardian curls around its core. Teeth close on an incoming spear.
+export function thunder(c, t, lean) {
+  const snap = ease((t - 0.28) * 8),
+    jaw = 19 * (1 - snap) + 4 * sin(11 * t);
+  wind(c, -t, lean ? 7 : 21, '#fbb34f80', -0.24);
+  at(c, 35 - 56 * snap, -1, -0.16, 0.83 + 0.15 * snap);
+  const mane =
+    'M-86 6Q-104 -8 -125 -5L-82 -29L-99 -51L-55 -45Q-64 -83 -32 -108L-22 -75Q57 -109 137 -77L71 -59L179 -33L119 -11L193 31Q143 17 108 30L144 66L58 48L60 101L16 64L-32 83L-21 46Z';
+  path(c, mane, gold, ink, 4);
+  etch(c, mane, 11, -82, 38, 136, '#a03f27');
+  path(
+    c,
+    'M-94 -6L-79 -25L-39 -32L-14 -61L-23 -87L18 -63L90 -68L57 -49L134 -25L64 -29L97 8L37 4L67 43L11 30L-12 61L-22 17Z',
+    ink,
+  );
+  path(
+    c,
+    'M-64 -39L-28 -49L-20 -72L-4 -46L55 -58L-1 -29L-29 -32L-48 -14Z M-85 -22L-109 -14L-86 0Z',
+    '#ef782b',
+  );
+  path(c, 'M-56 -34L-11 -42Q-34 -17 -56 -34ZM-86 0L-72 25L-67 3L-49 17L-44 -2L-20 4L-11 -9Z', milk);
+  at(c, -14, 20, -jaw * 0.028);
+  path(c, 'M-75 20L-47 24L-5 -15L22 -11L-12 42L-73 36Z', ink, gold, 4);
+  path(c, 'M-68 19L-64 3L-55 20L-40 6L-36 16L-16 -2L-25 24Z', milk);
+  c.restore();
+  glint(c, -38, -33, 48 * snap);
+  c.restore();
+  for (let i = 0; i < 3; i++) {
+    at(c, 0, 0, 0, 1, i === 1 ? -1 : 1);
+    const x = -300 + 202 * snap;
+    poly(
+      c,
+      [
+        -380,
+        i * 19,
+        x - 54,
+        17 + i * 24,
+        x - 65,
+        2 + i * 24,
+        x,
+        16 + i * 24,
+        x - 44,
+        13 + i * 24,
+        x - 34,
+        26 + i * 24,
+      ],
+      i ? gold : milk,
+    );
+    c.restore();
+  }
+}
+export function thunderburst(c, t, lean) {
+  const drop = ease((t - 0.395) * 10),
+    light = unit(1 - Math.abs(t - 0.49) * 3.4);
+  ridge(c, -67, 84, 1.4, light > 0.84 ? '#eddcf8' : '#39304d');
+  for (let i = 0; i < 6; i++)
+    cloud(
+      c,
+      (i - 3) * 112 + (i % 2 ? 60 : -38) * t,
+      -86 + sin(i * 4) * 24,
+      1.3,
+      i % 2 ? '#221e38' : '#433860',
+    );
+  wind(c, t * 1.5, lean ? 14 : 43, '#e7f5ff72', -1.17);
+  const ground =
+    'M-420 180V69L-147 62L-101 69L-69 54L-59 56L-26 43L-9 55L9 47L91 65L117 58L195 72L420 42V180Z';
+  path(c, ground, ink);
+  at(c, 0, -109, 0, 1, drop);
+  const bolt = 'M4 -21L-40 81L-14 74L-29 123L-14 117L-24 172L5 100L-11 106L8 54L-13 60L31 -24Z';
+  path(c, bolt, '#b7dafa', '#8671fd', 13 * light + 0.2);
+  path(c, bolt, milk, null);
+  path(c, 'M-12 70L49 50L44 67L102 48L40 75L42 58ZM-26 108L-72 76L-67 92L-133 39L-59 94L-63 83Z', milk);
+  c.restore();
+  if (light) {
+    glint(c, -24, 54, 225 * light);
+    for (let i = -7; i <= 7; i++) {
+      const x = i * 23,
+        h = noise(i) * 67;
+      poly(c, [-24, 53, x * light, 56 - h * light, -18, 58], i % 2 ? '#c8c3ff' : milk);
+    }
+  }
 }

@@ -1,3 +1,4 @@
+import { nib, milk, ink, at, unit, path } from './ultimates/ink.js';
 import { active } from '../game/roster.js';
 import { lengthOf } from '../physics/body.js';
 // Only committed human casts carry a reveal radius.
@@ -60,17 +61,34 @@ export function drawParticles() {
   }
   c.restore();
 }
-function powerCircle(c, x, y, radius, key, opacity = 1) {
+// Trace only the two exterior arcs, so the shared lens has no seam or double tint.
+export function outlineField(c, { left: a, right: b, radius: r }) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  c.beginPath();
+  if (d >= 2 * r || d === 0) {
+    c.arc(a.x, a.y, r, 0, tau);
+    if (d) {
+      c.moveTo(b.x + r, b.y);
+      c.arc(b.x, b.y, r, 0, tau);
+    }
+  } else {
+    const angle = Math.atan2(b.y - a.y, b.x - a.x),
+      gap = Math.acos(d / (2 * r));
+    c.arc(a.x, a.y, r, angle + gap, angle + tau - gap);
+    c.arc(b.x, b.y, r, angle + pi + gap, angle + 3 * pi - gap);
+  }
+  c.closePath();
+}
+function powerCircle(c, x, y, radius, key, opacity = 1, field = null) {
   const color = glyphs[key][0];
   c.save();
   c.globalAlpha *= opacity;
-  const glow = c.createRadialGradient(x, y, 0, x, y, radius);
-  glow.addColorStop(0, color + '12');
-  glow.addColorStop(0.9, color + '30');
-  glow.addColorStop(1, color + '72');
-  c.beginPath();
-  c.arc(x, y, radius, 0, tau);
-  c.fillStyle = glow;
+  if (field) outlineField(c, field);
+  else {
+    c.beginPath();
+    c.arc(x, y, radius, 0, tau);
+  }
+  c.fillStyle = color + '45';
   c.fill();
   c.strokeStyle = '#11192fde';
   c.lineWidth = 4 / view.scale;
@@ -102,7 +120,7 @@ export function drawPowerPreviewsAndFX() {
   for (const f of game.state.casts) {
     if (f.radius && game.clock < f.showUntil && f.turnSerial === game.state.turnSerial) {
       const alpha = view.reduced ? 1 : Math.min(1, (f.showUntil - game.clock) / 350);
-      powerCircle(c, f.x, f.y, f.radius, f.key, alpha);
+      powerCircle(c, f.x, f.y, f.radius, f.key, alpha, f.field);
     }
   }
   for (const t of game.state.melter?.targets || []) {
@@ -186,96 +204,47 @@ function electric(c, a, b, t) {
   c.stroke();
   c.restore();
 }
-function flourish(c, key, t, col) {
-  const f = ease(t),
-    n = view.economy ? 5 : 10;
-  if (key === 'sleeper') {
-    for (let i = 0; i < 3; i++)
-      symbol('dream', -21 + i * 21, -10 - 26 * t + 6 * Math.sin(t * 5 + i * 2), 12 + 6 * i, c);
-  } else if (key === 'silencer') {
-    for (let i = -4; i <= 4; i++) {
-      const h = (1 - f) * Math.abs(Math.sin(i * 5 + t * 7)) * 20 + 2;
-      c.fillStyle = col;
-      c.fillRect(i * 7 - 2, -h, 4, 2 * h);
-    }
-  } else if (key === 'switcheroo' || key === 'collaboration') {
-    for (const sign of [-1, 1]) {
-      for (let i = 0; i < 6; i++) {
-        const a = sign * (f * 2.5 - i * 0.21);
-        facet(
-          c,
-          sign * 29 * Math.cos(a),
-          sign * 13 * Math.sin(a),
-          5 - 0.55 * i,
-          a,
-          sign > 0 ? col : '#f9e1b4',
-        );
-      }
-    }
-  } else if (key === 'ringstealer') {
-    for (let j = 0; j < n; j++) {
-      const a = (tau * j) / n + f * pi;
-      facet(c, (42 - 28 * f) * Math.cos(a), (42 - 28 * f) * Math.sin(a), 5, a, col);
-    }
-  } else if (key === 'shield') {
-    for (let i = 0; i < 6; i++) {
-      const a = (pi * i) / 3,
-        r = 12 + f * 17;
-      c.save();
-      c.rotate(a);
-      c.translate(r, 0);
-      c.fillStyle = i % 2 ? '#92fae2ac' : '#49bcbde6';
-      c.beginPath();
-      c.moveTo(-12, -9);
-      c.lineTo(0, -15);
-      c.lineTo(5, 0);
-      c.lineTo(0, 15);
-      c.lineTo(-12, 9);
-      c.fill();
-      c.restore();
-    }
-  } else if (key === 'timeturner') {
-    for (let i = 0; i < n; i++) {
-      const a = (tau * i) / n - t * 3,
-        r = 40 - 26 * f;
-      facet(c, Math.cos(a) * r, (i % 2 ? 1 : -1) * (1 - t) * 33, 4, a, col);
-    }
-  } else if (key === 'thunder') {
-    for (let i = 0; i < 3; i++) {
-      c.rotate(tau / 3);
-      electric(c, { x: 7, y: 0 }, { x: 20 + f * 26, y: 0 }, t);
-    }
-  } else if (key === 'melter' || key === 'invisible' || key === 'return') {
-    for (let i = 0; i < n; i++) {
-      const u = (t + i * 0.27) % 1;
-      oval(
-        c,
-        Math.sin(i * 4 + u * 2) * (11 + 2 * i),
-        (key === 'return' ? u - 1 : -u) * 39,
-        (1 - u) * 5,
-        2 + 6 * (1 - u),
-        i % 2 ? col : '#fff9d8',
-        0.28 * Math.cos(i),
-      );
-    }
-  } else if (key === 'headstealer') {
-    c.save();
-    c.translate(41 * f, -Math.sin(t * pi) * 48 + 25 * t * t);
-    c.rotate(t * 6);
-    c.fillStyle = '#2d4367';
-    c.beginPath();
-    c.roundRect(-14, -6, 28, 12, 4);
-    c.fill();
-    c.fillStyle = '#dbe7fd';
-    c.fillRect(-10, -5, 26, 2);
+// Draw the effect on the desk from the recorded hit, never by re-running the query.
+function contactCue(c, event, t, col) {
+  const { key, to } = event;
+  const u = unit(t * 1.7);
+  if (!to) return;
+  if (key === 'thunderburst') {
+    at(c, to.x, to.y, view.vertical ? -pi / 2 : 0);
+    const h = unit(1 - Math.abs(t - 0.66) * 2.65);
+    c.globalAlpha *= h;
+    path(
+      c,
+      'M-2 -252L-39 -119L-13 -127L-36 -48L-17 -62L0 0L-1 -79L-14 -72L9 -159L-16 -151L15 -252Z',
+      milk,
+      '#907ffa',
+      3,
+    );
     c.restore();
-  } else {
-    for (let i = 0; i < n; i++) {
-      const a = (tau * i) / n + (key === 'telesoul' ? t * 3 : 0),
-        r = 8 + f * (20 + 11 * (i % 2)),
-        l = key === 'thunderburst' ? 15 : key === 'freezer' ? 11 : 6;
-      facet(c, Math.cos(a) * r, Math.sin(a) * r, l * (1 - 0.48 * t), a, i % 2 ? col : '#fffbe8');
+  } else if (key === 'telesoul') {
+    for (const bend of [-31, -17, 6]) nib(c, event.x, event.y, to.x, to.y, 2, col, bend * (1 - t));
+  } else if (key === 'ringstealer') {
+    arc(c, to, event, u, col, -34);
+  } else if (key === 'collaboration' || key === 'switcheroo') {
+    arc(c, event, to, u, col, 28);
+    arc(c, to, event, u, '#f8ead1', 28);
+  } else if (key === 'polarity' || key === 'blackhole') {
+    const pull = key === 'blackhole',
+      a = pull ? to : event,
+      b = pull ? event : to;
+    for (const sign of [-1, 1]) nib(c, a.x, a.y, b.x, b.y, 4 * (1 - t), col, sign * 24);
+  } else if (key === 'silencer') {
+    at(c, to.x, to.y, to.angle);
+    for (const sign of [-1, 1]) {
+      nib(c, -23, -23 * sign, 23, 23 * sign, 7, ink);
+      nib(c, -23, -23 * sign, 23, 23 * sign, 4, col);
     }
+    c.restore();
+  } else if (key === 'sleeper') {
+    at(c, to.x, to.y, view.vertical ? -pi / 2 : 0);
+    for (let i = 0; i < 3; i++)
+      symbol('dream', -23 + i * 24, -10 - 26 * t + 6 * Math.sin(t * 5 + i * 2), 12 + 6 * i, c);
+    c.restore();
   }
 }
 export function drawCast(c, event, t, scale = 1, vertical = false, reduced = false) {
@@ -283,20 +252,30 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
     col = glyphs[key]?.[0] || '#fdcf82';
   if (t < 0 || t >= 1) return;
   const pos = to || event;
+  if (key === 'block') {
+    c.save();
+    c.translate(pos.x, pos.y);
+    if (vertical) c.rotate(-pi / 2);
+    c.scale(1 / scale, 1 / scale);
+    c.globalAlpha *= Math.min(1, (1 - t) * 5);
+    c.translate(0, (vertical ? pos.x : pos.y) * scale < 55 ? 32 : -32);
+    c.fillStyle = '#132235';
+    c.beginPath();
+    c.roundRect(-38, -11, 76, 22, 6);
+    c.fill();
+    symbol('shield', -26, 0, 15, c);
+    c.fillStyle = '#b7f4ff';
+    c.textAlign = 'center';
+    c.font = 'bold 11px system-ui';
+    c.fillText('Blocked', 8, 4);
+    c.restore();
+    return;
+  }
   // A discarded cap follows its barrel axis beyond the desk. It has no hit body.
   const cap = key === 'headstealer' && to && event.length && !reduced;
   c.save();
   c.globalAlpha *= reduced ? 1 : Math.min(1, 0.25 + 9 * t, 3 * (1 - t));
-  if (to && !reduced) {
-    const u = Math.min(1, t * 1.55);
-    if (key === 'thunderburst' || key === 'thunder') electric(c, event, to, t);
-    else if (key === 'ringstealer' || key === 'headstealer') {
-      if (key === 'ringstealer') arc(c, to, event, u, col, -34);
-    } else if (key === 'switcheroo' || key === 'collaboration' || key === 'telesoul') {
-      arc(c, event, to, u, col, 28);
-      arc(c, to, event, u, '#f8ead1', 28);
-    } else arc(c, event, to, u, col, -21);
-  }
+  if (to && !reduced) contactCue(c, event, t, col);
   if (cap) {
     c.save();
     c.translate(to.x, to.y);
@@ -316,17 +295,14 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   if (vertical) c.rotate(-pi / 2);
   c.scale(1 / scale, 1 / scale);
   const u = reduced ? 1 : Math.sin(pi * t);
-  // Keep target markers compact. The main burst scales with the visible desk.
-  if (c === view.ctx && !reduced && !game.state.drag.active) {
-    const size = Math.min(view.DESK_W, view.DESK_H) * scale;
-    const zoom = to ? 1.22 : Math.max(1.65, Math.min(size / 180, 3.4));
-    c.scale(zoom, zoom);
-  }
-  if (!cap && !reduced && (!to || key !== 'switcheroo') && !(key === 'headstealer' && !to))
-    flourish(c, key, t, col);
-  if (!to || key !== 'switcheroo') {
+  // The field identifies the affected region. A compact badge marks each confirmed contact.
+  if (
+    reduced ||
+    (to && !['switcheroo', 'melter', 'sleeper', 'blackhole', 'polarity'].includes(key)) ||
+    key === 'return'
+  ) {
     const above = vertical ? pos.x : pos.y;
-    const y = (above * scale < 96 && c === view.ctx ? 1 : -1) * (26 + u * 9);
+    const y = (above * scale < 65 && c === view.ctx ? 1 : -1) * (29 + u * 8);
     oval(c, 0, y + 1, 14 + 2 * u, 14 + 2 * u, '#19263bea');
     symbol(key, 0, y, 21 + 4 * u, c);
   }
@@ -340,6 +316,15 @@ export function drawActiveFX() {
     if (!view.reduced) electric(c, { x: f.x1, y: f.y1 }, { x: f.x2, y: f.y2 }, 1 - f.life);
     c.restore();
   }
-  for (const f of game.state.casts)
-    drawCast(c, f, (game.clock - f.start) / f.duration, view.scale, view.vertical, view.reduced);
+  for (const f of game.state.casts) {
+    // A moving rival may be far from the original contact point by the release.
+    // Track only confirmed, publicly visible hits. Removed caps follow their own path.
+    let event = f;
+    if (f.to && ['polarity', 'blackhole', 'block'].includes(f.key)) {
+      const q = game.state.pens.find((p) => p.player === f.to.player);
+      if (!q || q.invisibleTurns || q.eliminated) continue;
+      event = { ...f, to: q };
+    }
+    drawCast(c, event, (game.clock - f.start) / f.duration, view.scale, view.vertical, view.reduced);
+  }
 }

@@ -21,10 +21,17 @@ function resolution(w, h) {
   );
 }
 function adapt(ms) {
-  if (view.quality !== 'auto' || ms <= 0 || ms > 150 || game.state.phase !== 'moving') return;
+  if (
+    view.quality !== 'auto' ||
+    ms <= 0 ||
+    ms > 150 ||
+    (game.state.phase !== 'moving' && !game.state.casts.length)
+  )
+    return;
   film.load = film.load ? 0.92 * film.load + 0.08 * ms : ms;
   film.slow = film.load > 28 ? film.slow + 1 : 0;
   film.fast = film.load < 19 ? film.fast + 1 : 0;
+  if (game.state.drag.active || game.state.edit) return;
   if ((!view.economy && film.slow > 22) || (view.economy && !lean && film.fast > 155)) {
     setTier(!view.economy);
     resizeCanvas();

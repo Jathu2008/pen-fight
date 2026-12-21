@@ -1,5 +1,5 @@
 import { definitions as D } from '../abilities/definitions.js';
-import { inventory, transition, eligible, powerRadius, touchesCircle } from '../abilities/engine.js';
+import { inventory, transition, eligible, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
 import { remember } from '../ai/memory.js';
 import { $, canvas, config, game, view } from '../runtime.js';
@@ -22,15 +22,18 @@ function castFX(key, p, q = null) {
     x: p.x,
     y: p.y,
     angle: p.angle,
+    player: p.player,
     length: lengthOf(p),
-    to: q && { x: q.x, y: q.y, angle: q.angle || 0 },
+    to: q && { x: q.x, y: q.y, angle: q.angle || 0, player: q.player },
     start: game.clock,
-    duration: view.reduced ? 260 : q ? 1150 : key === 'timeturner' ? 2150 : 1750,
+    duration: view.reduced ? 950 : q ? 2520 : 2100,
   });
   wake();
 }
 // Both contact retaliation and targeted casts consume the charge before feedback.
 function shieldFeedback(q) {
+  // Public block receipt at the deflector. Only depletion gets a full scene.
+  castFX('block', q, q);
   remember('cast', q.player, [], 'shield');
   if (q.shieldRounds === 0) {
     sfx.playPower(D.shield.audio);
@@ -78,11 +81,13 @@ function resolveCast(spell, targets = [], moves = []) {
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   castFX(d.feedback, focus);
   const flip = events.find((e) => e.type === 'flip');
+  s.casts.at(-1).weak = weak;
   if (flip) s.casts.at(-1).heads = flip.win;
-  if (!p.isCPU && (area || key === 'sleeper')) {
+  if (!p.isCPU && outcome.field && key !== 'hypnosis') {
     const fx = s.casts.at(-1);
-    fx.radius = powerRadius(origin, d, weak);
-    fx.showUntil = game.clock + 2200;
+    fx.field = outcome.field;
+    fx.radius = fx.field.radius;
+    fx.showUntil = game.clock + 2700;
     fx.turnSerial = s.turnSerial;
   }
   if (key !== 'hypnosis') for (const q of hits) castFX(key, focus, key === 'switcheroo' ? a : q);

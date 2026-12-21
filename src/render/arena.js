@@ -1,6 +1,7 @@
 // World coordinates only. Cast snapshots and the simulation clock drive the scenery.
+import { nib, at, path, milk, ink, unit } from './ultimates/ink.js';
 import { game, view } from '../runtime.js';
-import { art, crest } from './ultimate.js';
+import { art } from './ultimate.js';
 import { lengthOf, bodyOffset, visible } from '../physics/body.js';
 const tau = 2 * Math.PI;
 const hash = (i) => Math.abs(Math.sin(i * 93.77 + 21) * 1371) % 1;
@@ -99,97 +100,92 @@ function clock(c, x, y, r, t, direction) {
   ring(c, 0, 0, 3, '#ffe493', 4);
   c.restore();
 }
+// Short environmental echoes at the cast origin. These never query opponents
+// or infer a range. Physical effects and contact receipts come from cast events.
 function field(c, w, h, f, t) {
-  const [base, col, shape, count] = art[f.key],
-    d = Math.hypot(w, h);
-  const gradient = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, d);
-  gradient.addColorStop(0, col + '92');
-  gradient.addColorStop(0.3, base + 'c4');
-  gradient.addColorStop(1, '#080f28db');
+  const [base, col, accent, beat] = art[f.key];
+  const light = unit(1 - Math.abs(t - beat) * 2.5);
+  const gradient = c.createLinearGradient(0, 0, w, h);
+  gradient.addColorStop(0, base + '97');
+  gradient.addColorStop(0.5, col + '75');
+  gradient.addColorStop(1, base + 'b5');
   c.fillStyle = gradient;
   c.fillRect(0, 0, w, h);
-  if (shape === 'clock') {
-    const dir = f.key === 'timeturner' ? -1 : 1;
-    for (const [x, y, r] of [
-      [0.12, 0.19, 0.275],
-      [0.84, 0.77, 0.36],
-      [0.74, 0.12, 0.21],
-      [0.2, 0.86, 0.19],
-      [0.5, 0.5, 0.495],
-    ])
-      clock(c, w * x, h * y, h * r, t, dir);
-    ring(c, f.x, f.y, 128 + 70 * t, col, 5);
+  if (f.key === 'timeturner') {
+    clock(c, w * 0.5, h * 0.5, h * 0.46, t, -1);
+    if (!view.economy) for (const u of [0.15, 0.85]) clock(c, w * u, h * (1 - u), h * 0.24, t, -1);
     return;
   }
-  const pull = ['blackhole', 'ringstealer', 'telesoul'].includes(f.key);
-  for (let i = 0; i < (view.economy ? 26 : 68); i++) {
-    const u = (hash(i) + t) % 1,
-      angle = i * 2.4 + (pull ? u * 1.6 : 0);
-    c.save();
-    if (shape === 'flame' || shape === 'moon' || shape === 'mist') {
-      c.translate(hash(i + 89) * w, h * (1 - u));
-      c.rotate(t * 3 + i);
-    } else {
-      c.translate(f.x, f.y);
-      c.rotate(angle);
-      c.translate(d * (pull ? 1 - u : u) * 0.78, 0);
-    }
-    c.globalAlpha *= Math.sin(u * Math.PI);
-    line(
-      c,
-      [0, -4, shape === 'moon' ? 14 : 24 + hash(i + 70) * 87, 0, 0, 4, -9, 0],
-      i % 3 ? col : '#fff',
-      1,
-      true,
-    );
-    c.restore();
-  }
-  c.save();
-  c.translate(f.x, f.y);
-  const k = (h / 215) * (0.54 + 1.29 * (pull ? 1 - t : t));
-  c.scale(k, k);
-  crest(c, shape, count, t, col, view.economy);
-  if (shape === 'void') {
-    c.fillStyle = '#060310';
-    c.beginPath();
-    c.arc(0, 0, 41, 0, tau);
-    c.fill();
-    ring(c, 0, 0, 41, '#fff4ce', 4);
-  }
-  c.restore();
-  if (['bolt', 'flame', 'wave', 'slash', 'chain', 'hex', 'arrows'].includes(shape)) {
-    for (let i = 0; i < 5; i++) {
-      c.save();
-      c.translate((w * (i + 0.5)) / 5, h * (0.5 + 0.31 * Math.sin(i * 4 + t * 3)));
-      c.scale(h / 470, h / 470);
-      crest(c, shape, Math.min(count, 5), t, col, true);
-      c.restore();
-    }
-  }
-}
-// A moving front with chips and perspective trails, unrelated to targeting radii.
-function impact(c, f, t, w, h) {
-  const [, accent, kind] = art[f.key];
-  const inward = ['void', 'spiral', 'rings'].includes(kind);
-  const a = inward ? 1 - t : t;
-  const distance = Math.hypot(w, h);
-  const progress = 1 - (1 - a) ** 3;
-  c.save();
-  c.translate(f.x, f.y);
-  c.globalAlpha *= Math.sin(Math.PI * t) ** 0.7;
-  const n = view.economy ? 19 : 43;
-  for (let i = 0; i < n; i++) {
-    c.save();
-    c.rotate(2.4 * i + (inward ? 1.9 * a : 0));
-    const r = (0.21 + 0.65 * hash(i + 51)) * progress * distance;
-    c.translate(r, 0);
-    c.rotate((inward ? 0.72 : 0.13) * Math.sin(i * 2 + t * 4));
-    const depth = 0.5 + hash(i + 40) * 1.4;
-    c.scale(depth, depth);
-    const tail = 12 + hash(i + 2) * 91 * (1 - a);
-    line(c, [-tail, 0, -4, -3, 12, 0, -3, 4], i % 2 ? accent : '#fff7dc', 1, true);
-    line(c, [-tail, 0, -4, 0, 12, 0, -3, 4], '#0f183580', 1, true);
-    c.restore();
+  at(c, f.x, f.y);
+  if (view.vertical) c.rotate(-tau / 4);
+  const u = unit((t - 0.42) * 2);
+  switch (f.key) {
+    case 'blackhole':
+      c.rotate(-0.2);
+      for (let i = 0; i < 6; i++) {
+        c.save();
+        c.scale(1, 0.39);
+        c.rotate(i * 1.047 - t * 5);
+        c.scale(0.5 + u, 0.5 + u);
+        path(c, 'M-29 0Q-114 -97 3 -147Q-93 -95 -29 0', i % 2 ? milk : accent);
+        c.restore();
+      }
+      c.fillStyle = ink;
+      c.beginPath();
+      c.arc(0, 0, 42 * (1 - t) + 15, 0, tau);
+      c.fill();
+      break;
+    case 'thunder':
+      for (const side of [-1, 1]) {
+        at(c, 0, 0, 0, side, 1);
+        line(
+          c,
+          [0, 18, 32, 9, 18, 33, 59, 8, 47, 25, 83, -6, 61, -15, 67, -30, 34, -12, 38, -28, 0, -18],
+          accent,
+          3,
+        );
+        c.restore();
+      }
+      break;
+    case 'anchor':
+      for (const side of [-1, 1]) {
+        at(c, 0, 0, side * 0.79);
+        for (let i = 0; i < 12; i++) {
+          const y = 15 * i + 16;
+          c.beginPath();
+          c.ellipse(0, y, i % 2 ? 3 : 7, 11, 0, 0, tau);
+          c.strokeStyle = ink;
+          c.lineWidth = 5;
+          c.stroke();
+          c.strokeStyle = accent;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        c.restore();
+      }
+      break;
+    case 'quickclaw':
+    case 'berserker':
+      for (let i = -1; i <= 1; i++) {
+        const x = i * 42;
+        nib(c, x - 72, -126, x + 80, 148, 15 * (1 - t), accent, 35);
+        nib(c, x - 72, -128, x + 80, 144, 5 * (1 - t), ink, 35);
+      }
+      break;
+    case 'invisible':
+      for (let i = 0; i < 6; i++) {
+        const x = (i - 3) * 29;
+        nib(c, x, 13, x + 40, -160 * t, 18 * (1 - t), accent, 50 * Math.sin(i + t * 7));
+      }
+      break;
+    case 'dimension':
+      for (let i = 0; i < 4; i++) nib(c, -182, 12 * i, 182, -12 * i, 5 * (1 - t), accent, 28);
+      break;
+    case 'borrowed':
+      clock(c, 0, 0, 98, t, 1);
+      break;
+    default:
+      if (light) nib(c, -130 * light, 0, 130 * light, 0, 4, accent);
   }
   c.restore();
 }
@@ -218,8 +214,6 @@ export function arena() {
     c.save();
     c.globalAlpha *= Math.min(1, t * 8, (1 - t) * 4) * (s.drag.active ? 0.42 : 1);
     field(c, w, h, f, t);
-    const strike = (game.clock - f.start - 445) / 810;
-    if (strike > 0 && strike < 1) impact(c, f, strike, w, h);
     c.restore();
   }
   c.restore();

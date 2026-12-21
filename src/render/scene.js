@@ -1,5 +1,5 @@
 import { launchMultiplier } from '../physics/kernel.js';
-import { cutIn, sceneMs } from './cinematic.js';
+import { scenes, cutIn, sceneMs } from './cinematic.js';
 import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
@@ -136,27 +136,55 @@ function render() {
   arena();
 
   const s = game.state;
-  const latest = !view.reduced && s.casts.findLast((f) => !f.to && game.clock - f.start < sceneMs);
-  if (latest && (s.drag.active || s.edit || game.keyboard)) interrupted.add(latest);
-  const fx = latest && !interrupted.has(latest) && latest;
-  // Keep the 3-second escape fully playable. Lava, pens and input are drawn over the eruption.
-  const eruption = fx?.key === 'melter' && s.phase === 'melter_escape';
+  // An attack and its automatic counters can resolve on the same tick.
+  // Divide one visual window between their distinct scenes. Never delay a turn.
+  const latest =
+    !view.reduced && s.casts.findLast((f) => !f.to && scenes[f.key] && game.clock - f.start < sceneMs);
+  const busy =
+    s.drag.active ||
+    s.edit ||
+    game.keyboard ||
+    ['select_target', 'gravity_pick', 'collab_move', 'ai_lineup'].includes(s.phase);
+  if (latest && busy) interrupted.add(latest);
+  let fx = null,
+    elapsed = 0;
+  if (latest && !interrupted.has(latest)) {
+    const shots = s.casts.filter((f) => !f.to && f.start === latest.start && scenes[f.key]);
+    const sequence = [...new Map(shots.map((f) => [f.key, f])).values()];
+    // If this cast ended the match, fit its panel into the existing fall window.
+    const duration =
+      s.phase === 'match_over' && s.due !== null
+        ? Math.min(sceneMs, Math.max(1, s.due - latest.start))
+        : sceneMs;
+    const time = ((game.clock - latest.start) * sequence.length * sceneMs) / duration;
+    fx = sequence[Math.floor(time / sceneMs)];
+    elapsed = time % sceneMs;
+  }
+  // Never obscure a moving board or timed escape. Stationary casts peel
+  // away first to leave a clear, unobstructed view of the contact receipts.
+  const behindDesk =
+    fx &&
+    (s.phase === 'melter_escape' ||
+      s.phase === 'moving' ||
+      s.phase === 'match_over' ||
+      fx.key === 'switcheroo');
   function playIllustration(behind) {
     view.ctx.save();
     view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cutIn(
       view.ctx,
       fx.key,
-      game.clock - fx.start,
+      elapsed,
       view.sceneWidth ?? w,
       view.sceneHeight ?? h,
       view.economy,
       fx.heads,
       behind,
+      fx.weak,
     );
     view.ctx.restore();
   }
-  if (eruption) playIllustration(true);
+  if (behindDesk) playIllustration(true);
   drawPowerPreviewsAndFX();
   labels.length = 0;
   const swap = game.state.casts.find((f) => f.key === 'switcheroo' && f.to && game.clock - f.start < 360);
@@ -231,16 +259,7 @@ function render() {
     view.ctx.stroke();
   }
   view.ctx.restore();
-  // A cast never suspends play. Leave timed escapes, targeting and aiming unobstructed.
-  if (
-    fx &&
-    !eruption &&
-    !['melter_escape', 'select_target', 'gravity_pick', 'collab_move', 'match_over', 'ai_lineup'].includes(
-      s.phase,
-    )
-  ) {
-    playIllustration(false);
-  }
+  if (fx && !behindDesk) playIllustration(false);
 }
 function ghost(p, valid) {
   view.ctx.save();

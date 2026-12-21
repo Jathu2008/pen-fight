@@ -156,7 +156,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
 {
   const s = setup('telesoul'),
     [p, q] = s.pens;
-  q.x = p.x + 289;
+  q.x = p.x + 435; // Outer tips are exactly two lengths apart.
   usePower();
   pickTarget(q);
   assert.equal(s.limit, 0.5);
@@ -172,6 +172,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
 {
   const s = setup('telesoul'),
     [p, q] = s.pens;
+  q.x = p.x + 435.000001;
   usePower();
   pickTarget(q);
   assert.ok(!s.controlledPlayer && !p.pendingPenalty);
@@ -268,15 +269,16 @@ for (const finalContact of [false, true]) {
 }
 console.log('Quiet relocation, physical shield impacts and last-charge effects passed.');
 
-const { touchesCircle } = await import('../src/abilities/engine.js');
+const { powerField, intersectsField } = await import('../src/abilities/engine.js');
 for (const key of ['sleeper', 'thunderburst', 'polarity', 'headstealer', 'ringstealer']) {
   const s = setup(key),
     [p, q] = s.pens;
   const r = lengthOf(p) * (key === 'thunderburst' ? 1.8 : key === 'polarity' ? 1.5 : 1);
-  q.x = p.x + r + lengthOf(q) / 2;
-  assert.ok(touchesCircle(p, r, q));
+  const field = powerField(p, { key, reach: r / lengthOf(p) });
+  q.x = p.x + lengthOf(p) / 2 + r + lengthOf(q) / 2;
+  assert.ok(intersectsField(field, q));
   q.x += 1e-6;
-  assert.ok(!touchesCircle(p, r, q));
+  assert.ok(!intersectsField(field, q));
   q.x -= 2e-6;
   assert.equal(s.casts.length, 0);
   usePower(options()[0], true);
@@ -293,5 +295,34 @@ for (const key of ['sleeper', 'thunderburst', 'polarity', 'headstealer', 'ringst
   minds.set(1, { name: 'Guardian', safety: 1 });
   resolveCast({ ...options()[0], area: true });
   assert.ok(!s.casts.some((f) => f.radius));
+}
+// A centre disk would incorrectly include this pen in the notch.
+{
+  const s = setup('sleeper'),
+    [p, q, , guard] = s.pens;
+  const field = powerField(p, { key: 'sleeper' });
+  Object.assign(q, { angle: Math.PI / 2, x: p.x, y: p.y + lengthOf(q) / 2 + 140 });
+  assert.ok(!intersectsField(field, q));
+  Object.assign(guard, { x: p.x, y: p.y + 50 });
+  usePower(options()[0], true);
+  assert.equal(guard.shieldRounds, 2);
+  assert.equal(q.sleepRounds, 0);
+  assert.equal(s.casts.filter((f) => f.key === 'block').length, 1);
+}
+{
+  const s = setup('sleeper'),
+    [p, q] = s.pens;
+  p.capless = true;
+  p.angle = Math.PI / 2;
+  const { bodyOffset } = await import('../src/physics/body.js');
+  const field = powerField(p, { key: 'sleeper' });
+  approx(field.right.y, p.y + bodyOffset(p) + lengthOf(p) / 2);
+  approx(field.radius, lengthOf(p));
+  for (const tip of [field.left, field.right]) {
+    Object.assign(q, { x: tip.x + field.radius + q.spec.width / 2, y: tip.y, angle: Math.PI / 2 });
+    assert.ok(intersectsField(field, q));
+    q.x += 1e-6;
+    assert.ok(!intersectsField(field, q));
+  }
 }
 console.log('Power circle tangency, one-nanometre overlap and gap, and hidden CPU casts passed.');

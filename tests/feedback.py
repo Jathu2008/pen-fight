@@ -115,11 +115,29 @@ def feedback(browser,url,bundle=False):
     assert page.evaluate("game.state.pens[0].host===2&&game.state.turn===2")
     assert page.evaluate("""async keys=>{
         const {cutIn,sceneMs,scenes}=await import('./src/render/cinematic.js');
+        const {outlineField}=await import('./src/render/effects.js');
+        const probe=document.createElement('canvas').getContext('2d');
+        for(const radius of [50,100,180]){
+          outlineField(probe,{left:{x:50,y:50},right:{x:110,y:130},radius});
+          for(let x=-130;x<310;x+=4)for(let y=-130;y<320;y+=7){
+            const distance=Math.min(Math.hypot(x-50,y-50),Math.hypot(x-110,y-130));
+            if(Math.abs(distance-radius)>.3 && probe.isPointInPath(x,y)!==(distance<radius))return false;
+          }
+        }
         if(!keys.every(k=>typeof scenes[k]==="function")||new Set(keys.map(k=>scenes[k])).size!==keys.length)return false;
         const canvas=document.createElement('canvas');
         canvas.width=480;canvas.height=260;
         const c=canvas.getContext('2d'),blank=canvas.toDataURL(),frames=new Set();
         for(const key of keys){
+            for(const lean of [true,false]){
+              for(const t of [.03,.19,.42,.65,.86,.98]){
+                c.setTransform(1.2,0,0,.8,5,10);
+                const before=c.getTransform().toString();
+                cutIn(c,key,t*sceneMs,390,570,lean,false,false,true);
+                if(c.getTransform().toString()!==before||c.globalAlpha!==1)return false;
+              }
+            }
+            c.resetTransform(); c.clearRect(0,0,480,260);
             // Compare only illustrations. Different captions must not be enough to pass.
             cutIn(c,key,390,480,260,true,undefined,true);
             const first=canvas.toDataURL();

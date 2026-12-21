@@ -187,7 +187,11 @@ function finalDesk(left) {
   const ratio = FINAL.w / OPEN.w;
   // Keep transient hit effects anchored when a knockout changes the desk.
   for (const fx of game.state.casts) {
-    if (fx.radius) fx.radius *= ratio;
+    if (fx.field) {
+      const scale = ({ x, y }) => ({ x: x * ratio, y: y * ratio });
+      fx.radius *= ratio;
+      fx.field = { left: scale(fx.field.left), right: scale(fx.field.right), radius: fx.radius };
+    }
     fx.x *= ratio;
     fx.y *= ratio;
     if (fx.to) {

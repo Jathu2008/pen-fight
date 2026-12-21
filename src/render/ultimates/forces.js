@@ -3,189 +3,189 @@ import {
   ink,
   milk,
   gold,
-  grad,
-  sun,
   oval,
-  glow,
   path,
-  poly,
-  star,
-  sparks,
-  rays,
   ease,
   smooth,
   sin,
   cos,
   PI,
   noise,
+  cloud,
+  ridge,
+  wind,
+  nib,
+  etch,
+  twins,
+  glint,
 } from './ink.js';
 
-// Opposite colours separate along curved magnetic field lines.
+// Opposed cliff faces cleave along a fault. Floating strata bend along flux lines.
 export function polarity(c, t, lean) {
-  const blast = ease((t - 0.24) * 2.6);
-  for (const side of [-1, 1]) {
-    const col = side === 1 ? '#ff4163' : '#48dbff';
-    at(c, 0, -12, 0, side, 1);
-    const x = 24 + 88 * blast;
-    glow(c, x, 0, 147, col + 'c0');
-    for (let i = 0; i < 6; i++) {
-      at(c, x, 0, 0, 0.44 + i * 0.28);
-      oval(c, 41, 0, 73, 55, null, col + 'c0', 1.8);
-      star(c, 41 + 73 * cos(i * 2 + t * 7), 55 * sin(i * 2 + t * 7), 4);
-      c.restore();
-    }
-    oval(c, x, 0, 42, 42, sun(c, x - 18, -16, 57, milk, col, ink), milk, 2);
-    poly(c, [x - 19, 0, x + 19, 0], null, milk, 7);
-    if (side === 1) poly(c, [x, -18, x, 18], null, milk, 7);
-    for (let i = 0; i < 9; i++) {
-      const d = 52 + (noise(i) * 121 + 167) * blast;
-      at(c, d, 86 * sin(i * 9), t * 7 + i);
-      path(c, 'M0 -6L15 0L4 10L-6 1Z', col, milk, 1);
-      c.restore();
-    }
-    c.restore();
-  }
-  star(c, 0, -12, 55 * sin(t * PI) ** 3);
-}
-
-export function blackhole(c, t, lean) {
-  const r = 37 + 38 * ease((t - 0.08) * 2.8);
-  at(c, 0, -11, -0.19);
-  glow(c, 0, 0, 212, '#ff722978');
-  for (let j = 0; j < (lean ? 32 : 80); j++) {
-    const u = (noise(j) + t * 0.8) % 1,
-      a = u * 3 + j * 4;
-    const d = 334 - 279 * u;
-    poly(
-      c,
-      [d * cos(a), d * 0.59 * sin(a), (d + 17) * cos(a - 0.08), (d + 17) * 0.59 * sin(a - 0.08)],
-      null,
-      j % 3 ? '#ffa15a' : milk,
-      2,
-    );
-  }
-  for (let i = 0; i < 12; i++) oval(c, 0, 0, r + i * 2, r + i * 2, null, i < 3 ? milk : '#ff7d1b66', 2);
-  oval(c, 0, 0, r, r, '#03020d', milk, 4);
-  for (let i = 0; i < 10; i++) {
-    const k = i * 2 + 4;
-    c.beginPath();
-    c.ellipse(0, 0, 224 - i * 8, k, 0, 0, PI);
-    c.strokeStyle = i === 6 ? milk : '#ffad43aa';
-    c.lineWidth = 3;
-    c.stroke();
-  }
-  for (const s of [-1, 1]) {
-    at(c, 0, 0, 0, s, 1);
-    path(c, 'M58 0L120 -13L321 -4L141 1L227 15L96 11Z', grad(c, -13, 15, '#d93504', milk, '#f46502'));
-    c.restore();
-  }
-  star(c, r * cos(t * 7), r * sin(t * 7), 16);
-  c.restore();
-}
-
-export function quickclaw(c, t, lean) {
-  const charge = ease((t - 0.06) * 3.6);
-  for (let i = 0; i < (lean ? 22 : 53); i++) {
-    const x = 335 - ((noise(i) + t * 2) % 1) * 700,
-      y = 250 * noise(i + 20) - 120;
-    poly(c, [x, y, x + 80 + noise(i + 2) * 163, y - 9, x + 33, y + 3], i % 3 ? '#ff564480' : gold);
-  }
-  at(c, -272 + 298 * charge, -6, -0.32);
-  path(c, 'M-284 57L-91 -5L-59 -58L-5 -74L48 -57L65 -25L79 -1L54 47L-22 70L-104 42Z', ink, '#e65a28', 4);
-  for (let i = -1; i <= 1; i++) {
-    at(c, i * 43, 9 * i * i, 0.15 * i, 0.96);
-    path(c, 'M-24 11L-19 -48L6 -62L30 -29L27 24L-4 41Z', '#8e1e29', ink, 4);
-    path(c, 'M-14 -36Q20 -31 19 0L12 43Q1 -6 -22 7Z', grad(c, -41, 37, '#ff7e10', milk, gold), ink, 2);
-    c.restore();
-  }
-  c.restore();
-  for (let i = -1; i <= 1; i++) {
-    const slash = ease((t - 0.23 - 0.04 * i) * 3.8);
-    at(c, i * 61, -11, 0.58, 1, slash);
-    path(c, 'M0 -149Q-31 -6 -6 148Q-8 22 14 -35Z', '#ff9900');
-    path(c, 'M0 -149Q-21 -7 -6 148Q-4 0 6 -28Z', milk);
-    star(c, -6, -153 + 282 * slash, 15);
-    c.restore();
-  }
-}
-
-export function silencer(c, t, lean) {
-  const mute = smooth((t - 0.17) * 2.8);
-  for (let i = -39; i <= 39; i++) {
-    const x = 8 * i,
-      h = 2 + Math.abs(62 * sin(i * 0.26 + 12 * t) * cos(2 * i)) * (1 - mute);
-    poly(c, [x, -h, x, h], null, i % 3 ? '#e4437a' : milk, 4);
-  }
-  // A concert microphone is sealed as the waveform collapses to silence.
-  at(c, 0, -13, -0.25 + 0.25 * mute);
-  glow(c, 0, -5, 134, '#ff3c6966');
-  path(c, 'M-10 40H10V74L44 84V92H-44V84L-10 74Z', grad(c, 45, 93, milk, '#cf6793'));
-  path(c, 'M-55 -10V4A55 54 0 0 0 55 4V-10', null, milk, 9);
-  path(
-    c,
-    'M-37 -54A37 37 0 0 1 37 -54V4A37 37 0 0 1 -37 4Z',
-    grad(c, -90, 39, milk, '#eb70a1', '#93294e'),
-    ink,
-    4,
-  );
-  for (let i = 0; i < 5; i++) {
-    for (const s of [1, -1]) poly(c, [s * 35, -58 + i * 13, s * 14, -58 + i * 13], null, ink, 5);
-  }
-  c.restore();
-  at(c, 0, -10, -0.79, 1, mute);
-  path(c, 'M-133 0L-91 -13H98L137 0L92 12H-98Z', '#ff214b', ink, 4);
-  poly(c, [-129, 0, -78, -7, 128, 0], milk);
-  c.restore();
-  star(c, -90 + 191 * mute, 83 - 188 * mute, 12 * mute);
-}
-
-export function collaboration(c, t, lean) {
-  const hit = ease((t - 0.05) * 3.5);
-  glow(c, 0, -12, 196, '#75ffca');
-  rays(c, 0, -13, 308 * hit, 42, '#79ffbd8a', 0.23 * t);
-  for (const s of [-1, 1]) {
-    at(c, s * (176 * (1 - hit)), -12, s * 0.1, s, 1);
+  const draw = smooth(t * 2.6),
+    burst = ease((t - 0.4) * 4.7);
+  twins(c, (s) => {
+    const color = s > 0 ? '#ff7657' : '#69e5ed';
+    at(c, 74 - 72 * draw + 83 * burst, 0, burst * 0.09);
+    const rock = 'M28 -170L5 -65L31 -30L9 -9L31 21L8 69L49 160H480V-170Z';
+    path(c, rock, ink, color, 3);
     path(
       c,
-      'M321 -27L116 -20L84 -39L35 -47L6 -38L1 -18L8 10L18 43L64 58L129 49L328 140Z',
-      grad(c, -40, 83, '#ffefb1', '#eb8742', '#833449'),
-      ink,
-      4,
+      'M29 -154L8 -65L35 -29L17 -10L47 21L18 69L64 144L35 68L94 18L53 26L71 -25L37 -3L62 -66L36 -38Z',
+      color,
     );
-    path(c, 'M329 -40L140 -34L106 63L322 127Z', s === 1 ? '#0a536a' : '#902345', ink, 4);
-    path(c, 'M123 -34L151 -31L123 62L95 61Z', milk, ink, 4);
-    for (let j = 0; j < 4; j++) {
-      at(c, 11 + 5 * j, -37 + 21 * j, 0.14);
-      path(c, 'M-6 0Q-1 -10 16 -10L43 -7L51 5L27 13L0 12Z', grad(c, -9, 15, milk, '#d77043'), ink, 2);
+    if (!lean) etch(c, rock, 104, -125, 30, 232, color);
+    for (let i = 0; i < 4; i++) {
+      at(c, 25 + 9 * i, 0, 0, 0.45 + i * 0.34);
+      path(c, 'M40 -74C-83 -73 -83 73 40 74Q-107 0 40 -74', color);
       c.restore();
     }
-    path(c, 'M104 -22L63 -49L30 -39L58 -23L79 -7', '#f7b571', ink, 3);
+    for (let i = 0; i < 9; i++) {
+      at(c, -burst * noise(i) * 57, (noise(i + 5) - 0.5) * 244, i * 4 + t * 3, 0.43 + noise(i));
+      path(c, 'M-6 -3L4 -9L8 3L-2 8Z', ink, color, 1.2);
+      c.restore();
+    }
+    c.restore();
+  });
+  glint(c, 0, -7, 125 * (1 - burst) * draw);
+}
+export function blackhole(c, t, lean) {
+  const suck = smooth(t * 1.58);
+  for (let i = 0; i < (lean ? 22 : 66); i++) {
+    const a = i * 2.4 + t * 0.7,
+      r = 54 + ((noise(i) + 1 - t) % 1) * 312;
+    nib(
+      c,
+      r * cos(a),
+      r * sin(a) * 0.7,
+      (r + 29 * suck) * cos(a - 0.16),
+      (r + 29 * suck) * sin(a - 0.16) * 0.7,
+      1.3,
+      i % 3 ? '#efb074' : milk,
+    );
+  }
+  at(c, 0, 4, -0.21, 0.36 + 0.62 * suck);
+  for (let i = 0; i < 6; i++) {
+    at(c, 0, 0, 0, 1 + i * 0.09);
+    path(c, 'M-98 3Q-67 -133 35 -81Q77 -57 92 3Q49 -86 1 -67Q-64 -58 -98 3', i % 2 ? '#ff9949' : '#a5342f');
     c.restore();
   }
-  star(c, 0, -12, 53 * hit);
-  sparks(c, t, 28, '#93ffcc', lean);
-}
-
-export function switcheroo(c, t, lean) {
-  const p = smooth((t - 0.09) * 1.47);
-  for (const s of [-1, 1]) {
-    const col = s === 1 ? '#40fff2' : '#ffbe59';
-    at(c, 126 * s, -8, -0.2 * s, 1, 0.5 + 0.5 * ease(t * 6));
-    glow(c, 0, 0, 102, col + '77');
-    for (let j = 0; j < 5; j++)
-      oval(c, 0, 0, 26 + 3 * j, 70 + j * 5, null, j === 1 ? milk : col, j === 0 ? 5 : 1);
+  oval(c, 0, 0, 79, 79, '#070718', milk, 4);
+  for (let i = 0; i < (lean ? 4 : 9); i++) {
+    at(c, 0, 0, 0, 0.8 + i * 0.12, 0.48 + i * 0.11);
+    path(
+      c,
+      'M-301 -1Q-90 0 0 23T300 -7Q51 27 -15 38T-301 -1',
+      i % 3 === 0 ? milk : i % 2 ? '#ffa64c' : '#e65c3b',
+    );
     c.restore();
-    const points = [];
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24;
-      points.push(s * (126 - 252 * u), -8 + s * 51 * sin(u * PI));
+  }
+  for (let i = 0; i < 5; i++) {
+    at(c, 0, 0, 0, 1, 0.34 + i * 0.12);
+    const a = PI * (t * 2 + i * 0.41);
+    if (sin(a) > 0) glint(c, 153 * cos(a), 37 * sin(a), 34);
+    c.restore();
+  }
+  c.restore();
+}
+// A hunting hawk folds its wing, dives, and rakes the panel.
+export function quickclaw(c, t, lean) {
+  const strike = ease((t - 0.24) * 4);
+  wind(c, t * 1.5, lean ? 10 : 26, '#ffdb8eac', -0.45);
+  at(c, 135 - 161 * strike, -105 + 107 * strike, -0.34 + 0.28 * strike);
+  const wing =
+    'M-111 46Q-107 -2 -57 -6Q-23 -50 45 -37Q123 -126 296 -123L154 -87L262 -83L112 -47L196 -53L76 -19L142 -19L45 14L90 21L20 45L-26 44L-68 61Z';
+  path(c, wing, ink);
+  path(c, 'M-105 20Q-81 -28 -27 -12L-52 1L-22 10L-58 11L-31 20L-84 35L-109 31Z', milk);
+  path(c, 'M-87 12L-47 0L-69 21ZM-96 17L-110 31L-124 51L-111 52L-79 32Z', ink);
+  path(c, 'M-97 25L-85 31L-117 48ZM-76 12L-65 10L-72 16Z', gold);
+  path(c, 'M31 -12L132 -84L87 -42L181 -74L59 -21L99 -29Z', '#a4392a');
+  if (!lean) etch(c, wing, 90, -118, 34, 79, '#e17b3688');
+  c.restore();
+  for (let i = -1; i < 2; i++) {
+    const u = ease((t - 0.32 - i * 0.043) * 4);
+    at(c, i * 39, 0, -0.53, 1, u);
+    c.globalAlpha *= 1 - smooth((t - 0.47) * 3);
+    path(c, 'M-22 -182Q-35 -15 28 152Q-8 -9 -22 -182', ink);
+    path(c, 'M-22 -182Q-24 -11 28 152Q-15 -9 -22 -182', milk);
+    c.restore();
+  }
+}
+export function silencer(c, t, lean) {
+  const hush = ease((t - 0.44) * 5);
+  for (let i = -23; i < 24; i++) {
+    const h = (11 + 54 * Math.abs(sin(i * 0.82 + 7 * t))) * (1 - hush) + 1;
+    nib(c, i * 13, h, i * 13, -h, 5, '#bde2dc99');
+  }
+  at(c, 0, -9, 0.32 * sin(15 * t) * (1 - hush), 1.13);
+  path(c, 'M-17 -57V-87Q0 -110 17 -87V-57Z', ink, gold, 2);
+  oval(c, 0, 64, 19, 21, gold, ink, 4);
+  const bell = 'M-89 54C-30 6 -84 -58 0 -65C78 -63 30 7 89 54L91 68H-91Z';
+  path(c, bell, ink, milk, 2);
+  etch(c, bell, -58, -51, 26, 122, '#52657a');
+  path(c, 'M-52 16Q-46 -56 -8 -51Q-37 -34 -38 10ZM-84 52H83L87 59H-87Z', gold);
+  c.restore();
+  for (const s of [-1, 1]) {
+    at(c, -s * 317 * (1 - hush), 0, s * 0.45);
+    path(c, 'M-151 -12L138 -15L149 12L-142 14Z', '#b32b42', ink, 3);
+    for (let i = -5; i <= 5; i++) {
+      at(c, i * 24, 0, i * PI);
+      path(c, 'M-5 -8L3 -6L-3 0L7 0L0 7M-4 4L6 -5', null, '#ffb397', 1.4);
+      c.restore();
     }
-    poly(c, points, null, col + '99', 6);
-    at(c, s * (126 - 252 * p), -8 + s * 51 * sin(p * PI), s * (PI * p + 0.23));
-    path(c, 'M-11 48L-8 -56H8L11 48L0 61Z', grad(c, -60, 64, milk, col, ink), milk, 2);
-    path(c, 'M-13 -56H13V-17H-13Z', col, ink, 2);
-    path(c, 'M-6 -51V-24', null, milk, 3);
-    star(c, 0, -42, 12);
+    c.restore();
+  }
+}
+// Two origami cranes lift the same knotted cord.
+function crane(c, x, y, s, lift, col) {
+  at(c, x, y, 0, s, 1);
+  path(c, 'M-106 -22L-19 4L19 6L62 -43L84 -17L62 -28L38 12L-11 37Z', col, ink, 2);
+  path(c, 'M-104 -22L-23 21L14 11L-10 32Z M25 16L61 -40L35 12Z', ink);
+  at(c, 0, 15, lift);
+  path(c, 'M-26 3L-63 -87L24 -9L-9 15Z', milk, ink, 2);
+  path(c, 'M-63 -87L-12 -3L-10 13L-26 3Z', col);
+  c.restore();
+  c.restore();
+}
+export function collaboration(c, t, lean) {
+  const rise = ease((t - 0.2) * 3.8),
+    x = 109 - 24 * rise,
+    y = 34 - 68 * rise;
+  oval(c, 0, -28, 74, 74, '#e6c78d');
+  cloud(c, 83 + 45 * t, -48, -0.67, '#468883');
+  ridge(c, -42, 129, 1.1, '#24555d');
+  twins(c, (s) => {
+    const col = s > 0 ? '#65e4c5' : '#ff925a';
+    nib(c, x, y, 0, 67 - 37 * rise, 3, gold, 31 * (1 - rise));
+    crane(c, x, y, -1, 0.95 * cos(t * 9) + 0.18, col);
+    at(c, 0, 67 - 37 * rise, 0, rise, rise);
+    path(c, 'M0 0C77 -59 69 31 0 0Q64 57 58 36L21 20C75 35 77 -62 0 0', col);
+    c.restore();
+  });
+  glint(c, 0, 67 - 37 * rise, 31 * rise);
+}
+// Koi trade streams. Bodies bank, tails precess, and wakes curve opposite ways.
+export function switcheroo(c, t, lean) {
+  const u = smooth((t - 0.14) * 1.39);
+  for (let i = 0; i < 6; i++) {
+    const y = 86 * sin(i * 7 + t * 2);
+    nib(c, -340, y, 340, y + 12, 3, '#9ecee951', 55 * cos(i * 8 + t));
+  }
+  for (const s of [-1, 1]) {
+    const a = u * PI,
+      x = s * 108 * cos(a),
+      y = s * 49 * sin(a);
+    const col = s < 0 ? '#ff824f' : '#66e9df';
+    nib(c, s * 124, 0, x, y, 12, col + '88', s * 79);
+    at(c, x, y, Math.atan2(s * 0.5 * cos(a), -s * sin(a)), 0.85);
+    at(c, -44, 0, sin(t * 17) * 0.54);
+    path(c, 'M9 0Q-32 -33 -68 -26L-36 -3L-56 26Q-29 25 9 0', col, ink, 2);
+    c.restore();
+    path(c, 'M4 -18Q-35 -56 -33 -26L-22 0L-33 32Q-8 42 4 18Z', col);
+    path(c, 'M-57 0C-13 -19 21 -47 57 -5L58 8Q32 45 -57 0', milk, ink, 2);
+    path(c, 'M-39 5Q-8 6 -17 -15L4 -23L11 -4L-9 14ZM21 -21Q46 -23 54 -4L28 -1Z', col);
+    oval(c, 40, 10, 3, 3, ink);
+    oval(c, 40, -11, 3, 3, ink);
     c.restore();
   }
 }

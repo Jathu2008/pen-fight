@@ -3,225 +3,202 @@ import {
   ink,
   milk,
   gold,
-  grad,
   oval,
-  glow,
   path,
   poly,
-  star,
-  sparks,
-  unit,
   ease,
   smooth,
   sin,
   cos,
   PI,
-  tau,
   noise,
-  metal,
+  cloud,
+  wind,
+  nib,
+  etch,
+  twins,
+  glint,
+  unit,
+  star,
 } from './ink.js';
 
-// Invert the whole frame first. Grains then climb from the lower bulb into the upper one.
+// Sand runs back up the neck as the desert and its reflection trade places.
 export function timeturner(c, t, lean) {
-  const turn = smooth((t - 0.045) * 2.35),
-    pour = smooth((t - 0.46) * 2);
-  glow(c, 0, -12, 197, '#ffbb32b8');
-  at(c, 0, -12, -3 * t);
-  for (let i = 0; i < 60; i++) {
-    c.rotate(PI / 30);
-    poly(c, [0, 110, 0, i % 5 ? 116 : 130], null, i % 5 ? '#e09a56' : milk, i % 5 ? 1 : 4);
+  const turn = smooth((t - 0.095) * 2.94),
+    rise = unit((t - 0.43) * 2.65);
+  at(c, 0, 0, -turn * PI);
+  oval(c, 99, -51, 51, 51, '#ffce7b');
+  path(c, 'M-410 65Q-140 -62 80 26T421 28V420H-410Z', '#b96444');
+  path(c, 'M-410 72Q-190 148 41 51T401 65V420H-410Z', '#673047');
+  for (let i = 0; i < (lean ? 9 : 20); i++) {
+    const x = i * 34 - 320,
+      y = 87 + cos(i * 0.29) * 26;
+    nib(c, x, y, x + 145, y - 28, 2, '#f6b26784', -13);
   }
   c.restore();
-  at(c, 0, -13, -PI * turn - 0.16 * sin(PI * turn), 0.9 + 0.14 * sin(PI * t));
-  for (const s of [-1, 1]) {
-    at(c, 0, 0, 0, s, 1);
-    path(c, 'M51 -87L63 -87L59 -13L65 0L59 13L63 87H51L55 10L48 0L55 -10Z', metal(c, -90, 86), ink, 2);
+  at(c, 0, -5, -PI * turn, 0.91 + 0.11 * sin(turn * PI));
+  twins(c, () => {
+    path(c, 'M50 -81H63L59 -17L68 0L59 17L63 81H50L54 22L46 0L54 -22Z', '#bf6237', ink, 3);
+    path(c, 'M51 -78H57V-22L51 0L56 19V73H51L54 20L46 0L54 -22Z', gold);
     star(c, 57, 0, 9);
-    c.restore();
-  }
+  });
   for (const s of [-1, 1]) {
     at(c, 0, 0, 0, 1, s);
-    path(
-      c,
-      'M-48 -78C-52 -11 -7 -31 -5 1H5C8 -28 54 -19 48 -78Z',
-      grad(c, -75, 0, '#ddf0ff', '#427a96', '#203456'),
-      milk,
-      2.5,
-    );
-    const fill = s < 0 ? pour : 1 - pour;
-    const y = -76 + fill * 34;
-    poly(
-      c,
-      [-44, -75, 44, -75, 40, y, 0, y + (s < 0 ? 10 : -4), -40, y],
-      grad(c, -76, -31, '#b15116', gold, milk),
-    );
-    oval(c, 0, y, 40, 4, '#ffe17b');
-    path(c, 'M-41 -72Q-45 -44 -21 -32L-31 -55L-32 -72Z', '#fffdeaab');
-    path(c, 'M-70 -89L-62 -96H62L70 -89L67 -78H-67Z', metal(c, -96, -76), ink, 2);
-    oval(c, 0, -84, 10, 8, '#007b97', gold, 3);
-    star(c, 0, -86, 6);
+    path(c, 'M-47 -71C-50 -8 -7 -23 -5 1H5C8 -23 50 -12 47 -71Z', '#325066', '#ffe1ac', 3);
+    const a = s === 1 ? 1 - rise : rise,
+      y = -69 + a * 29;
+    poly(c, [-43, -69, 43, -69, 38, y, 0, y + a * 10, -38, y], gold);
+    nib(c, -41, y, 40, y, 2, milk, 14 * a);
+    path(c, 'M-40 -67Q-42 -40 -22 -30L-31 -53L-29 -66Z M38 -57L28 -31L42 -45Z', '#fff2d8a6');
+    path(c, 'M-71 -79L-59 -95H59L71 -79L66 -70H-66Z', '#a1462d', ink, 3);
+    path(c, 'M-64 -88H63L68 -82H-68ZM-67 -74H67V-71H-67Z', gold);
+    path(c, 'M-22 -82L0 -96L22 -82L0 -68Z', '#1c5460', gold, 2);
+    star(c, 0, -82, 7);
     c.restore();
   }
-  for (let i = 0; i < (lean ? 18 : 52); i++) {
-    const y = ((t * 2 + noise(i)) % 1) * 103 - 52;
-    oval(c, sin(i) * (0.9 + Math.abs(y) * 0.09), y, 1.7, 2.9, i % 2 ? gold : milk);
+  for (let i = 0; i < (lean ? 13 : 35); i++) {
+    const y = 104 * ((t * 2.2 + noise(i)) % 1) - 52;
+    oval(c, sin(i * 9) * (1 + Math.abs(y) * 0.075), y, 1.1, 2.2, i % 2 ? milk : gold);
   }
-  star(c, 0, 0, 11 + 9 * sin(PI * pour));
+  glint(c, 0, 0, 18 + 68 * sin(rise * PI));
   c.restore();
-  sparks(c, t, 42, gold, lean);
 }
-
+// Spend tomorrow. The minute hand becomes the blade that cuts a clock in two.
 export function borrowed(c, t, lean) {
-  const split = ease((t - 0.25) * 2.5);
-  glow(c, 0, 0, 202, '#4ff5ec90');
+  const cut = ease((t - 0.43) * 4),
+    slice = unit((t - 0.35) * 4);
   for (const s of [-1, 1]) {
-    at(c, 38 * s * split, -10 + 14 * s * split, s * 0.23 * split);
+    at(c, s * (30 * cut), s * 19 * cut - 4, 0.33 + s * cut * 0.25);
     c.beginPath();
-    c.rect(s < 0 ? -120 : 0, -110, 120, 220);
+    c.rect(s < 0 ? -149 : 0, -154, 149, 306);
     c.clip();
-    oval(c, 0, 0, 96, 96, metal(c, -96, 94), milk, 3);
-    oval(c, 0, 0, 84, 84, s < 0 ? '#18263c' : '#812f24', ink, 2);
+    oval(c, 0, 0, 100, 100, s < 0 ? '#eacf91' : '#c86143', ink, 5);
+    oval(c, 0, 0, 91, 91, s < 0 ? '#152e38' : '#511f30', ink, 1);
     for (let i = 0; i < 60; i++) {
-      c.rotate(tau / 60);
-      poly(c, [0, i % 5 ? 76 : 63, 0, 81], null, milk, i % 5 ? 1 : 4);
+      c.rotate(PI / 30);
+      nib(c, 0, 87, 0, i % 5 ? 80 : 65, i % 5 ? 1.9 : 5, i % 5 ? '#dc9959' : milk);
     }
-    for (const k of [1, 2]) {
-      at(c, 0, 0, s * t * k * 7);
-      path(c, 'M-4 13L-2 -47L0 -60L4 -46L3 13Z', gold);
+    for (let i = 1; i <= 2; i++) {
+      at(c, 0, 0, t * 6 * s * i, 1, i === 1 ? 1 : 0.65);
+      path(c, 'M-3 23L-4 -55L0 -78L5 -55L3 23Z', milk);
       c.restore();
     }
-    oval(c, 0, 0, 8, 8, milk);
+    oval(c, 0, 0, 9, 9, gold, ink, 2);
+    nib(c, 0, -102, 0, 105, 6, '#ffd191');
     c.restore();
   }
-  for (let i = 0; i < 21; i++) {
-    const x = sin(i * 13) * split * 53,
-      y = 96 - ((t + noise(i)) % 1) * 220;
-    poly(c, [x, y, x + 4, y - 14, x - 5, y - 7], i % 2 ? gold : milk);
-  }
-  at(c, 0, -6, 0, split);
-  path(c, 'M-9 -31H9V-9H30V9H9V31H-9V9H-31V-9H-9Z', '#64fff5', milk, 2);
-  c.restore();
-  sparks(c, t, 24, '#f99869', lean);
+  if (slice > 0 && slice < 1) glint(c, 43 - 86 * slice, -132 + 264 * slice, 103);
+  if (cut > 0)
+    for (let i = 0; i < 11; i++) {
+      at(c, cut * (noise(i) - 0.5) * 58, cut * (noise(i + 9) - 0.5) * 295, i + cut * 3);
+      path(c, 'M-3 -9L5 2L-4 11Z', i % 2 ? gold : '#ec7147');
+      c.restore();
+    }
 }
-
+// The guide shows an edge-on toss, while matches reveal the resolved face.
 export function roulette(c, t, lean, heads) {
-  const flip = 7 * PI * smooth(t * 1.48);
-  at(c, 0, 107, -t * 2.2);
-  for (let i = 0; i < 32; i++) {
-    c.rotate(tau / 32);
-    poly(c, [0, 0, 230, -23, 230, 23], i % 2 ? '#c81c4c' : ink, gold, 0.7);
+  const throwUp = unit((t - 0.07) * 1.9),
+    land = smooth((t - 0.53) * 5);
+  const y = 48 - 110 * sin(PI * throwUp) - 67 * land;
+  for (let i = -3; i <= 3; i++) {
+    at(c, i * 90, 108 + Math.abs(i) * 6, i * 0.2, 0.77);
+    path(c, 'M-51 80V-80H51V80Z', i % 2 ? '#a42339' : ink, gold, 2);
+    path(c, 'M-32 -1L0 -54L32 -1L0 55Z', null, '#ffdca0', 2);
+    c.restore();
   }
+  at(c, 0, y, 0.1 * (1 - land), 1 + land * 0.45);
+  const face = typeof heads === 'boolean' && t >= 0.58;
+  const sy = face ? 0.36 + 0.64 * land : 0.12 + 0.85 * Math.abs(cos(throwUp * PI * 5 + t * 5));
+  oval(c, 0, 7, 57, 57 * sy, '#9e4934', ink, 3);
+  at(c, 0, 0, 0, 1, sy);
+  oval(c, 0, 0, 57, 57, gold, ink, 2.6);
+  oval(c, 0, 0, 47, 47, face && !heads ? '#4d1330' : '#964827', milk, 1.6);
+  for (let i = 0; i < 30; i++) {
+    c.rotate(PI / 15);
+    nib(c, 0, 49, 0, 56, 1.5, '#77422a');
+  }
+  if (face && heads) path(c, 'M-34 -19L-12 -7L0 -32L15 -8L33 -19L24 14H-24ZM-23 19H24V25H-23Z', milk);
+  else if (face)
+    path(c, 'M-31 -17L-17 -31L0 -13L17 -31L31 -17L13 0L31 17L17 31L0 13L-17 31L-31 17L-13 0Z', '#ffa599');
+  else star(c, 0, 0, 30, milk, t * 4);
   c.restore();
-  const y = 4 - 44 * sin(PI * unit(t * 1.48));
-  at(c, 0, y, -0.16 + 0.3 * t);
-  glow(c, 0, 0, 157, '#ffe498b0');
-  const tilt = Math.abs(cos(flip));
-  for (let i = 9; i >= 0; i -= 3)
-    oval(c, 0, i, 77, 76 * tilt + 1, i ? '#954422' : metal(c, -80, 73), gold, 2);
-  at(c, 0, 0, 0, 1, tilt);
-  oval(c, 0, 0, 64, 64, '#a4591e', milk, 2);
-  oval(c, 0, 0, 55, 55, '#d98835', gold, 2);
-  if (heads === false && t > 0.57)
-    path(c, 'M-34 -25L-13 -35L0 -14L13 -35L34 -25L14 0L34 25L13 35L0 14L-13 35L-34 25L-14 0Z', ink);
-  else path(c, 'M-40 -20L-18 -9L0 -37L18 -9L40 -20L29 20H-29ZM-27 26H27V33H-27Z', milk, '#924414', 2);
+  glint(c, 36, -41 * sy, 39);
   c.restore();
-  star(c, -51, -53 * tilt, 18);
-  c.restore();
-  sparks(c, t, 49, gold, lean);
 }
-
+// A lacquered thief's glove hooks the signet out of the air.
 export function ringstealer(c, t, lean) {
-  const pull = ease((t - 0.1) * 1.9);
-  glow(c, 0, 0, 156, '#ffa433');
-  at(c, 0, 32 + 44 * (1 - pull), -0.18);
-  path(
-    c,
-    'M-55 112L-53 34L-91 -5L-85 -27L-62 -17L-50 4L-60 -64L-43 -80L-29 -22L-24 -81L-8 -94L1 -25L10 -81L26 -85L25 -16L43 -62L57 -63L48 17L23 70L29 111Z',
-    '#261632',
-    gold,
-    3,
-  );
-  path(c, 'M-50 45L-4 20L31 39L24 59L-21 85L-50 72Z', metal(c, 24, 79));
-  path(c, 'M-38 58L-10 42L10 50L-14 65Z', '#8c3be5', milk, 2);
+  const reach = ease((t - 0.07) * 3.6),
+    snatch = ease((t - 0.38) * 3.2);
+  wind(c, -t * 0.5, lean ? 6 : 15, '#ffdf9c73', -0.38);
+  at(c, -164 + 164 * reach - 60 * snatch, 90 - 95 * reach + 16 * snatch, -0.32 * snatch);
+  const glove =
+    'M-298 113L-103 12L-87 -22L-38 -51L14 -60L43 -38L37 -29L11 -39L-27 -30L4 -19L30 7L27 19L17 18L12 34L0 40L-6 53L-51 61L-175 162Z';
+  path(c, glove, ink, gold, 2);
+  etch(c, glove, -105, -45, 18, 122, '#5c344b');
+  path(c, 'M-91 -14L-36 -50L8 -56L-36 -42L-64 -12L-30 -28L-45 -6ZM-27 -30L3 -19L23 3L-4 -12Z', '#aa4c51');
+  path(c, 'M-150 32L-99 4L-43 81L-125 134Z', '#71304b', gold, 3);
+  path(c, 'M-127 25L-92 26L-83 68L-119 59Z', ink, gold, 2);
+  at(c, 134 * (1 - reach) + 34, 0, 0.47 + snatch * 0.7, 1 - 0.24 * snatch);
+  oval(c, 0, 0, 43, 52, null, ink, 16);
+  oval(c, 0, 0, 43, 52, null, '#d87625', 11);
+  oval(c, 0, -2, 43, 52, null, '#ffe392', 5);
+  path(c, 'M-29 -56L-16 -74H17L29 -56L0 -37Z', '#38b6bc', gold, 4);
+  path(c, 'M-18 -69H6L-7 -53Z', milk);
+  glint(c, 8, -67, 46);
   c.restore();
-  for (let i = 0; i < 5; i++) {
-    const a = t * 5 + (i * tau) / 5,
-      r = 1 - smooth((t - 0.19 - 0.04 * i) * 2);
-    const x = cos(a) * 236 * r + (1 - r) * (i * 25 - 52);
-    const y = sin(a) * 78 * r + (1 - r) * (-14 + Math.abs(i - 2) * 11);
-    at(c, x, y, a * r - 0.19, 0.51 + r * 0.55);
-    oval(c, 0, 0, 21, 8, null, '#9b471f', 11);
-    oval(c, 0, 0, 21, 8, null, metal(c, -10, 8), 7);
-    const gem = ['#60f4ff', '#ff6676', '#c5ff83', '#ffc438', '#b398ff'][i];
-    poly(c, [-11, -11, -5, -19, 6, -19, 11, -11, 0, 0, -11, -11], gem, milk, 2);
-    star(c, 5, -13, 8 + 4 * sin(t * 10 + i));
-    c.restore();
-  }
-  sparks(c, t, 31, gold, lean);
+  path(c, 'M-59 32L-1 22L38 4Q54 5 40 20L4 49L-23 55Z', ink, gold, 1.5);
+  c.restore();
 }
-
 export function shield(c, t, lean) {
-  const slam = ease(t * 4);
-  glow(c, 0, 8, 245, '#4fbeff');
-  for (let i = 0; i < 3; i++) {
-    const r = 95 + ((t * 1.35 + i * 0.33) % 1) * 182;
-    oval(c, 0, 0, r, r * 0.83, null, '#9be9ff80', 2);
-  }
-  at(c, 0, -9, 0, 0.48 + 0.52 * slam);
-  for (const side of [-1, 1]) {
-    at(c, 0, 0, 0, side, 1);
-    path(c, 'M0 -98L46 -78L96 -71Q97 51 0 104Z', metal(c, -96, 98), milk, 2);
-    path(c, 'M0 -83L39 -67L82 -59Q81 40 0 89Z', grad(c, -78, 78, '#9ceaff', '#1546a1', '#112445'), ink, 3);
-    path(c, 'M0 -81L27 -69L64 -24L45 28L0 85L19 19Z', '#87dcff85');
-    for (let i = 0; i < 3; i++) {
-      const u = unit((t - 0.09 * i) * 1.9),
-        x = 63 + 190 * Math.abs(2 * u - 1);
-      at(c, x, -43 + 31 * i + 0.12 * (x - 68), u < 0.5 ? 0 : PI);
-      path(c, 'M0 0L34 -9L25 -2H126V2H25L34 9Z', milk);
-      c.restore();
-      star(c, 69, -43 + 31 * i, 25 * sin(PI * u) ** 9);
-    }
+  const hit = ease((t - 0.38) * 8),
+    breaks = ease((t - 0.5) * 2.9);
+  wind(c, t, lean ? 5 : 16, '#aedfff68', -0.67);
+  twins(c, (s) => {
+    at(c, breaks * 83 * s * s, breaks * 31, 0.57 * breaks, 0.96);
+    path(c, 'M0 -105Q39 -70 91 -72Q98 44 0 107L-6 55L6 25L-6 -13L7 -48Z', '#97c4df', ink, 4);
+    path(c, 'M0 -89Q30 -63 76 -60Q73 35 0 90L-6 55L6 25L-6 -13L7 -48Z', '#183253', '#fff4cd', 2);
+    path(c, 'M0 -75L18 -53L56 -42L13 -31L42 -26L8 -11L50 7L11 9L23 33L0 66Z', '#5896ca');
+    path(c, 'M89 -63L77 -16L77 -57L20 -81Z', milk);
+    if (hit) path(c, 'M0 -9L45 -25L39 -11L77 -21L35 -6L39 -19ZM6 8L33 36L12 23L30 56Z', milk);
     c.restore();
-  }
-  path(c, 'M0 -57L12 -16L49 -7L12 5L0 56L-12 5L-49 -7L-12 -16Z', gold, milk, 3);
-  star(c, 0, -7, 25);
-  c.restore();
+  });
+  glint(c, 0, -7, 155 * hit * (1 - breaks));
+  if (breaks)
+    for (let i = 0; i < (lean ? 8 : 20); i++) {
+      at(c, breaks * (noise(i) - 0.5) * 420, breaks * (noise(47 + i) - 0.5) * 300, i + breaks * 3);
+      path(c, 'M-4 -10L9 -4L-2 18Z', i % 2 ? milk : '#69cfff');
+      c.restore();
+    }
 }
-
-export function anchor(c, t, lean) {
-  const land = ease(t * 2.9);
-  const y = 130 * (land - 1);
-  for (let i = 0; i < 10; i++) {
-    oval(c, 0, y - 80 - 19 * i, i % 2 ? 5 : 11, 17, null, gold, 4);
-  }
-  at(c, 0, y - 8, -0.2 + 0.2 * land);
-  oval(c, 0, -77, 21, 21, '#122546', gold, 9);
+function wave(c, x, y, s, col) {
+  at(c, x, y, 0, s, Math.abs(s));
+  path(c, 'M-352 176V50Q-239 78 -170 14C-89 -69 -29 -117 49 -55Q5 -62 -15 -28C-59 46 78 41 398 20V185Z', col);
   path(
     c,
-    'M-10 -58H10L13 -35H55V-22H13L15 51Q59 50 69 13L47 17L89 -18L101 30L85 22Q73 74 17 81L0 100L-17 81Q-73 74 -85 22L-101 30L-89 -18L-47 17L-69 13Q-59 50 -15 51L-13 -22H-55V-35H-13Z',
-    grad(c, -60, 90, milk, '#77cbf4', '#1e5076'),
-    ink,
-    5,
+    'M-171 18C-91 -72 -30 -117 51 -55L25 -53L36 -42L8 -47L18 -26L-4 -34L-13 -7L-15 -37L-53 -26L-43 -44Q-84 -51 -171 18 M-139 30Q-96 -17 -57 -23Q-96 -5 -139 30',
+    milk,
   );
-  path(c, 'M0 -55V73L7 86L10 -55Z', milk);
-  star(c, 0, -27, 16, gold);
   c.restore();
-  for (let i = 0; i < 3; i++) {
-    const p = [];
-    for (let x = -350; x <= 350; x += 7) {
-      const h =
-        94 +
-        i * 12 +
-        12 * sin(x / 33 + t * (6 + i) + i) -
-        68 * Math.exp(-(((Math.abs(x) - 160 * land) / 56) ** 2)) * land;
-      p.push(x, h);
-    }
-    p.push(350, 150, -350, 150);
-    poly(c, p, ['#1c507d', '#307fb7', '#112e59'][i], milk, 3);
-  }
-  for (let i = 0; i < (lean ? 15 : 37); i++) {
-    const u = unit((t - 0.24) * 1.7),
-      x = (noise(i) - 0.5) * 460 * u;
-    oval(c, x, 100 - 4 * u * (1 - u) * (noise(i + 66) * 90 + 23), 3, 6, '#b5f6ff');
+}
+export function anchor(c, t, lean) {
+  const fall = smooth((t - 0.12) * 3.3),
+    splash = ease((t - 0.4) * 4);
+  cloud(c, -85 + t * 80, -61, 1.25, '#334f66');
+  wave(c, 101, 63, -1.22, '#3a85a1');
+  at(c, -40 * (1 - fall), -194 + fall * 191, -0.27 + 0.42 * fall);
+  for (let i = 0; i < 6; i++) oval(c, 0, -96 - i * 21, i % 2 ? 5 : 12, 16, null, milk, 4);
+  oval(c, 0, -73, 21, 21, ink, gold, 6);
+  const iron =
+    'M-12 -55H12L11 -44H49V-30H9L14 61Q58 50 69 21L49 21L92 -16L103 40L86 27Q72 69 0 98Q-71 70 -86 27L-103 40L-92 -16L-49 21L-69 21Q-52 54 -14 61L-9 -30H-49V-44H-11Z';
+  path(c, iron, ink, milk, 3);
+  etch(c, iron, -76, -45, 50, 140, '#437594');
+  path(c, 'M-4 -53H4V74L-4 88ZM-46 -42H46V-36H-46Z', gold);
+  c.restore();
+  wave(c, -65 - 80 * splash, 132 - 32 * splash, 0.9, '#24547c');
+  wave(c, 132 + 90 * splash, 115, -0.84, '#123651');
+  for (let i = 0; i < (lean ? 10 : 27); i++) {
+    const x = (noise(i) - 0.5) * 470 * splash,
+      y = 79 - 4 * splash * (1 - splash) * noise(i + 48) * 151;
+    nib(c, x, y, x * 0.85, y + 25, 4 * splash, milk);
   }
 }

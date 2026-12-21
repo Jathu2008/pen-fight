@@ -2,7 +2,6 @@ import { draft, closeSetup } from './setup.js';
 import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
 import { cutIn, sceneMs } from '../render/cinematic.js';
-import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
 import { PEN_TYPES, traits, tips } from '../data/pens.js';
 import { colorNames } from '../data/players.js';
@@ -129,7 +128,7 @@ function initGuide() {
         '<p>' +
           (pens
             ? 'All 16 pens share the same base stats. Scroll and tap a model to explore its permanent trait.'
-            : 'Choose one of 24 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Missed area casts are spent.') +
+            : 'Choose one of 24 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Local range extends from both tips. Touching either circle counts once. Missed casts are spent.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
@@ -233,30 +232,22 @@ function initGuide() {
       c = button.querySelector('canvas').getContext('2d');
     const selected = power;
     function frame(t) {
-      c.setTransform(2, 0, 0, 2, 0, 0);
-      c.clearRect(0, 0, 300, 176);
-      if (!view.reduced) {
-        c.setTransform(1, 0, 0, 1, 0, 0);
-        cutIn(c, selected, t * sceneMs, 600, 352, view.economy);
-        return;
-      }
-      c.setTransform(4, 0, 0, 4, 300, 228);
-      c.fillStyle = '#9bafa9';
-      c.beginPath();
-      c.roundRect(-48, -4, 96, 8, 4);
-      c.fill();
-      c.fillStyle = '#fce0ba';
-      c.fillRect(-37, -3, 18, 6);
-      drawCast(
-        c,
-        { key: selected, x: 0, y: 0, to: selected === 'headstealer' ? { x: 0, y: 0 } : null },
-        t,
-        1,
-        false,
-        view.reduced,
-      );
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, 600, 352);
+      cutIn(c, selected, t * sceneMs, 600, 352, view.economy || view.reduced);
     }
-    const pose = selected === 'timeturner' ? 0.64 : selected === 'roulette' ? 0.76 : 0.43;
+    const pose =
+      {
+        timeturner: 0.68,
+        roulette: 0.76,
+        headstealer: 0.43,
+        invisible: 0.39,
+        quickclaw: 0.69,
+        switcheroo: 0.73,
+        shield: 0.56,
+        melter: 0.64,
+        pandora: 0.68,
+      }[selected] ?? 0.61;
     frame(pose);
     button.onclick = () => {
       cancelAnimationFrame(animation);
@@ -267,6 +258,7 @@ function initGuide() {
       if (sfx.ctx?.state === 'suspended') sfx.ctx.resume().then(play, () => {});
       else play();
       const start = performance.now();
+      let last = -Infinity;
       function tick(now) {
         const t = Math.max(0, (now - start) / sceneMs);
         if (!button.isConnected) return;
@@ -274,7 +266,10 @@ function initGuide() {
           frame(pose);
           return;
         }
-        frame(t);
+        if (!view.economy || now - last >= 31) {
+          frame(t);
+          last = now;
+        }
         animation = requestAnimationFrame(tick);
       }
       animation = requestAnimationFrame(tick);
