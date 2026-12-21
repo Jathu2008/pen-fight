@@ -11,7 +11,7 @@ if __name__=='__main__':
   b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox','--disable-gpu'])
   p=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True)
   p.on('pageerror',lambda e:print(e.stack))
-  p.goto(serve());p.click('#leave',timeout=4000)
+  p.goto(serve())
   p.context.new_cdp_session(p).send('Emulation.setCPUThrottlingRate',{'rate':4})
   print(p.evaluate("""async()=>{
  const {game,config,view}=await import('./src/runtime.js'), {startNewMatch}=await import('./src/game/match.js'),{startPlacement}=await import('./src/game/placement.js'),{step,freeze}=await import('./src/game/loop.js'),{randomStream}=await import('./src/physics/terrain.js'),{render}=await import('./src/render/scene.js')

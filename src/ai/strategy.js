@@ -132,6 +132,11 @@ export function snapshot() {
         timeTurner,
 
         overdrive,
+        charged,
+        flicked,
+        encore,
+        afterglow,
+        rekindled,
         knockouts = 0,
       } = q;
       return {
@@ -162,6 +167,11 @@ export function snapshot() {
         timeTurner: silence ? 0 : timeTurner,
 
         overdrive,
+        charged,
+        flicked,
+        encore,
+        afterglow,
+        rekindled,
         knockouts,
         stored: q.bank.length,
         team: q.team,

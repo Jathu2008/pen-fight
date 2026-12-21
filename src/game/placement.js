@@ -1,3 +1,5 @@
+import { intro } from '../render/mythic.js';
+import { relocated } from '../game/traits.js';
 import { nextRandom } from './random.js';
 import { $, canvas, center, config, game, view } from '../runtime.js';
 import { placementFor } from '../ai/strategy.js';
@@ -67,6 +69,7 @@ function nextPlacement() {
     const angle = Math.atan2(center.y - p.y, center.x - p.x) + (nextRandom(game.state) - 0.5) * 0.4;
     if (legal({ ...p, angle })) p.angle = angle;
     game.state.pens.push(p);
+    intro(p);
     game.state.placementQueue.shift();
   }
   game.state.remaining = new Set(seats);
@@ -136,6 +139,7 @@ export function relocate(p, pt) {
       showToast('Hypnosis · Relocation redirected');
     }
   }
+  relocated(p);
   Object.assign(p, pt, { vx: 0, vy: 0, omega: 0, tip: null });
 }
 function commitEdit() {
@@ -152,6 +156,7 @@ function commitEdit() {
   canvas.focus({ preventScroll: true });
   if (mode === 'placement') {
     game.state.pens.push(p);
+    intro(p);
     game.state.placementQueue.shift();
     return nextPlacement();
   }

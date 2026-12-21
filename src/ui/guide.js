@@ -1,9 +1,10 @@
+import { draft, closeSetup } from './setup.js';
 import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
 import { cutIn, sceneMs } from '../render/cinematic.js';
 import { drawCast } from '../render/effects.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
-import { PEN_TYPES, traits } from '../data/pens.js';
+import { PEN_TYPES, traits, tips } from '../data/pens.js';
 import { colorNames } from '../data/players.js';
 import { POWER_KEYS, POWER_META, passive } from '../data/powers.js';
 import { roll, startNewMatch } from '../game/match.js';
@@ -17,24 +18,8 @@ function initGuide() {
   const dialog = $('academy'),
     body = $('ga-body'),
     next = $('advance'),
-    back = $('prev'),
-    key = 'penfight.guide.1';
-  let step, model, power, animation;
-  const tips = {
-    normal: 'Start here for straight shots. Grab just beside the centre to see the stabilizing effect.',
-    speed: 'Line the tip up with your target. A sideways flick loses the glide bonus.',
-    heavy: 'Hold a central position when you expect a heavy hit.',
-    jotter: 'Turn the point toward a rival before a direct strike. A glancing blow wastes the bonus.',
-    glyde: 'Try a flick near one end when you need to turn, then settle quickly.',
-    white: 'This can save a near miss at the edge. Hard hits can still send you over.',
-    gold: 'Drive through a cluster. Leave space beyond the last pen for your own momentum.',
-    silver: 'Aim along the barrel to preserve momentum.',
-    akuru: 'Keep a useful angle through collisions, especially when rivals clip your ends.',
-    mesh: 'Face a long side toward the edge so sideways braking helps you stop.',
-    safari: 'Present your long side to an incoming attack to cushion the hit.',
-    reynolds: 'Use long, fast shots across open ground. Ease off when the far edge is close.',
-    ten: 'Try a half-strength tap to nudge a rival without drifting too far.',
-  };
+    back = $('prev');
+  let step, model, power, animation, settings;
   const advice = {
     polarity: 'Get between a cluster and the centre so the wave pushes them toward the edge.',
     anchor: 'Brace against incoming hits, but watch for Thunder Burst. It can still eliminate you.',
@@ -70,23 +55,23 @@ function initGuide() {
   function leave() {
     cancelAnimationFrame(animation);
     dialog.close();
-    try {
-      localStorage.setItem(key, 'done');
-    } catch {}
   }
-  function open() {
-    if (game.paused || game.state.phase !== 'dice_roll' || game.state.dice || dialog.open) return;
-    model = config.p1Pen;
+  function open(fromOptions = false) {
+    if (dialog.open || (!fromOptions && (game.paused || game.state.phase !== 'dice_roll' || game.state.dice)))
+      return;
+    settings = fromOptions ? draft : config;
+    model = settings.p1Pen;
     power =
-      config.humanPowers[1] ||
+      settings.humanPowers[1] ||
       ['shield', ...POWER_KEYS].find(
-        (k) => !seats.some((i) => i > 1 && i <= config.humanCount && config.humanPowers[i] === k),
+        (k) => !seats.some((i) => i > 1 && i <= settings.humanCount && settings.humanPowers[i] === k),
       );
     step = 0;
     dialog.showModal();
     render();
   }
-  $('learn').onclick = open;
+  $('learn').onclick = () => open();
+  $('options-guide').onclick = () => open(true);
   $('leave').onclick = leave;
   dialog.oncancel = (e) => {
     e.preventDefault();
@@ -104,10 +89,11 @@ function initGuide() {
       render();
       return;
     }
-    config.p1Pen = model;
-    config.humanPowers[1] = power;
+    settings.p1Pen = model;
+    settings.humanPowers[1] = power;
     leave();
-    startNewMatch(true);
+    if (settings === draft) closeSetup(true);
+    else startNewMatch(true);
     roll();
   };
   function render() {
@@ -126,9 +112,9 @@ function initGuide() {
         '<p>Blue · ' +
           game.state.surface.name +
           ' · ' +
-          config.humanCount +
+          settings.humanCount +
           ' human player' +
-          (config.humanCount === 1 ? '' : 's') +
+          (settings.humanCount === 1 ? '' : 's') +
           '</p><div class="ga-cols"><div class="ga-info" id="modelInfo"></div><div class="ga-info" id="powerInfo"></div></div><p>Turn order is shuffled. Tap to place. Twist with two fingers or hold a rotation button. Choose Free or a snap angle, then confirm. Reduce the flick slider for a gentler shot. Pull back from the centre for accuracy or an end for spin. Then flick or relocate. Tap your roster icon to check effects.</p>',
       );
       showModel($('modelInfo'));
@@ -139,7 +125,7 @@ function initGuide() {
         'beforeend',
         '<p>' +
           (pens
-            ? 'All 13 pens share the same base stats. Scroll and tap a model to explore its permanent trait.'
+            ? 'All 16 pens share the same base stats. Scroll and tap a model to explore its permanent trait.'
             : 'Choose one of 21 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Missed area casts are spent.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
@@ -150,7 +136,7 @@ function initGuide() {
         const taken =
           !pens &&
           k !== 'random' &&
-          seats.find((i) => i > 1 && i <= config.humanCount && config.humanPowers[i] === k);
+          seats.find((i) => i > 1 && i <= settings.humanCount && settings.humanPowers[i] === k);
         b.dataset.key = k;
         b.disabled = !!taken;
         b.innerHTML =
@@ -212,7 +198,12 @@ function initGuide() {
     c.translate(330, 60);
     c.scale(4, 4);
     castShadow(c, 145, 10, 0);
-    finishBarrel({ ...createPen(1, 0, 0, 0, true), spec }, spec.length, spec.width, c);
+    finishBarrel(
+      { ...createPen(1, 0, 0, 0, true), spec, tier: settings.looks[1]?.tier || 'standard' },
+      spec.length,
+      spec.width,
+      c,
+    );
   }
   function showPower(el) {
     cancelAnimationFrame(animation);
@@ -421,11 +412,6 @@ function initGuide() {
     };
     reset();
   }
-  let first = true;
-  try {
-    first = !localStorage.getItem(key);
-  } catch {}
-  if (first) open();
 }
 
 export { initGuide };

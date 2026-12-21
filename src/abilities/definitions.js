@@ -1,3 +1,4 @@
+import { hostileDuration } from '../game/traits.js';
 import { nextRandom } from '../game/random.js';
 import { lengthOf } from '../physics/body.js';
 function penalize(p) {
@@ -194,7 +195,7 @@ export const definitions = Object.freeze({
     'silencer',
     ({ hits, weak, s }) => {
       for (const q of hits) {
-        q.silence = weak ? 1 : 2;
+        q.silence = hostileDuration(q, weak ? 1 : 2);
       }
     },
     {
@@ -219,7 +220,7 @@ export const definitions = Object.freeze({
     'cluster',
     'sleeper',
     ({ hits, weak }) => {
-      for (const q of hits) q.sleepRounds = Math.max(q.sleepRounds, weak ? 1 : 3);
+      for (const q of hits) q.sleepRounds = Math.max(q.sleepRounds, hostileDuration(q, weak ? 1 : 3));
     },
     { stacking: 'longest', collision: 'sleepers remain physical' },
   ),
@@ -331,7 +332,7 @@ export const definitions = Object.freeze({
       if (!q) return;
       if (!weak) {
         penalize(p);
-        q.pendingPenalty = 1;
+        q.pendingPenalty = hostileDuration(q, 1);
         s.canBind = true;
       }
       s.controlledPlayer = q.player;
@@ -467,7 +468,7 @@ export const definitions = Object.freeze({
     'hypnosis',
     ({ p, hits, weak }) => {
       if (!weak) penalize(p);
-      for (const q of hits) q.hypnosis = weak ? 'weak' : 'full';
+      for (const q of hits) if (hostileDuration(q, 1)) q.hypnosis = weak ? 'weak' : 'full';
     },
     { stacking: 'refresh only', feedback: 'hypnosis' },
   ),

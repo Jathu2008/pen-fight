@@ -1,4 +1,4 @@
-import { restricted } from '../physics/kernel.js';
+import { credited, flickLimit } from './traits.js';
 import { support } from '../physics/support.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { nextRandom } from './random.js';
@@ -55,6 +55,7 @@ function startNewMatch(keepPreview = false) {
     picks: [],
     limit: 1,
     models: dealModels(),
+    editions: seats.map(() => pick(['standard', 'epic', 'mythic'])),
     turnSerial: 0,
     ticks: 0,
     surface,
@@ -120,7 +121,10 @@ function phase(name, delay = null) {
 // Keep direct references so a pen can still earn a KO after leaving the desk.
 function resetCredit() {
   game.state.finisher = null;
-  for (const p of game.state.pens) p.hitBy = null;
+  for (const p of game.state.pens) {
+    p.hitBy = null;
+    p.direct = p.glide = false;
+  }
 }
 function kill(p, cause, source = p.hitBy) {
   if (p.eliminated) return 'out';
@@ -140,7 +144,7 @@ function kill(p, cause, source = p.hitBy) {
     host.hitBy = null;
     Object.assign(p, { x, y, angle, tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
     if (game.state.pens.some((q) => q !== p && visible(q) && contact(p, q, 0))) respawn(p);
-    p.knockouts = (p.knockouts || 0) + 1;
+    credited(p);
     game.state.finisher = p;
     remember('out', p.player, [host.player], 'telesoul');
     castFX('telesoul', p);
@@ -165,7 +169,7 @@ function kill(p, cause, source = p.hitBy) {
   }
   if (game.state.round > 1 && source && source !== p) {
     game.state.finisher = source;
-    source.knockouts = (source.knockouts || 0) + 1;
+    credited(source);
   }
   remember('out', source?.player, [p.player], cause);
   p.eliminated = true;
@@ -239,6 +243,7 @@ function result() {
   captureFrame(true);
   phase('match_over');
   const winner = left[0] || game.state.finisher;
+  game.state.winner = winner;
   $('overlay-result').classList.toggle('victory', !!winner);
   $('result-badge').textContent = winner ? 'Match victory' : 'Match drawn';
   $('result-title').textContent = winner ? tag(winner.player) + ' wins!' : 'Draw';
@@ -267,6 +272,7 @@ function beginTurn() {
     p.pendingPenalty = 0;
   }
   s.servingPenalty = !!p.penalty;
+  p.afterglow = false;
   p.anchorTail = false;
   s.canBind = false;
   p.paralyzed = false;
@@ -337,7 +343,7 @@ function ready() {
   if (!owner() || !active()) return finishTurn();
   const s = game.state;
   s.limit = s.controlledPlayer ? s.controlLimit || 0.5 : 1;
-  if (restricted(active()) || restricted(owner())) s.limit = Math.min(0.3, s.limit);
+  s.limit = Math.min(s.limit, flickLimit(active()), flickLimit(owner()));
   if (owner().isCPU) {
     const m = minds.get(owner().player);
     phase('ai_thinking', 1250 + 590 * m.safety + nextRandom(game.state) * 500);
@@ -359,6 +365,8 @@ function finishTurn() {
   }
   if (p) {
     if (p.sleepRounds) p.sleepRounds--;
+    if (p.spec.passive === 'nova' && (p.badLuck || (game.state.servingPenalty && p.penalty)))
+      p.rekindled = true;
     if (game.state.servingPenalty && p.penalty) p.penalty--;
     if (p.pendingPenalty) {
       p.penalty = Math.max(p.penalty || 0, p.pendingPenalty);

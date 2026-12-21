@@ -18,7 +18,7 @@ Use Node 24 to run `node tests/expansion.mjs` for the new interactions and `node
 
 ## Historical simulation check · before the 21-power update
 
-Node 24 runs `node tests/rate.mjs 0 1 1` for a balanced 1,092-match batch across six difficulties. Each JSON line records the match ID, desk, level, round count, completion flag and six seat records. Seat records contain power, model, personality, win, first activation round, targets affected on that activation and knockouts. A zero activation round means unused.
+Node 24 runs `node tests/rate.mjs 0 1 1` for a 1,092-match batch across six difficulties. Each JSON line records the match ID, desk, level, round count, completion flag and six seat records. Seat records contain power, model, personality, win, first activation round, targets affected on that activation and knockouts. A zero activation round means unused.
 
 | Power | Earlier matches with a hit | New matches with a hit | Earlier wins | New wins |
 | --- | ---: | ---: | ---: | ---: |
@@ -54,7 +54,7 @@ The browser loads native JavaScript modules over HTTP. Opening index.html direct
 
 ## How the game starts
 
-[main.js](src/main.js) connects browser events, starts a match and opens the first-run guide. [runtime.js](src/runtime.js) holds configuration, the simulation clock, the current match and the viewport. Each restart replaces game.state. Read it when handling an action instead of saving a reference across restarts.
+[main.js](src/main.js) connects browser events, opens the lobby with an optional field guide. [runtime.js](src/runtime.js) holds configuration, the simulation clock, the current match and the viewport. Each restart replaces game.state. Read it when handling an action instead of saving a reference across restarts.
 
 The loop advances at 120 simulation steps per second. Desk coordinates are millimetres. Velocities use millimetres per 1/60 second, so each fixed step integrates half that interval. Rendering and replays use a separate visual timeline. Keep gameplay randomness separate from decorative randomness.
 
@@ -84,9 +84,15 @@ Each definition in src/abilities/definitions.js declares the activation, targeti
 
 The authoritative transition mutates the supplied state after validation and returns events for resolution. The match controller handles the turn, revive and elimination rules. Fixed simulation time controls deadlines. Animations, sound and replay are consumers. Match setup is randomized. From the same initialized match, identical timed inputs use a reproducible gameplay stream. CPU planning uses a separate estimate stream. CPU snapshot fields are whitelisted. The HUD and planner can use assigned powers, visible statuses and vault counts. No away coordinates, vault contents of rivals, private choices, circle tests or future rolls are provided to the planner. Local browser code cannot enforce secrecy against someone inspecting the game source.
 
+## Pen collection
+
+All 16 pens and their Standard, Epic and Mythic editions are unlocked in Setup → Pens. Each human seat has its own choice, including duplicate models. CPU editions are drawn at match setup. The [catalogue](src/data/pens.js) defines passive descriptions and tips. [Model profiles and runes](src/render/models.js) and [Mythic sequences](src/render/mythic.js) are visual only. Mythic introductions play on placement. The final survivor or credited final attacker determines the victory effect. Reduced motion suppresses both sequences.
+
+Use `node tests/parity.mjs` to compare capped and uncapped models, their three editions and individual passive triggers. Launch boosts use the strongest available multiplier and respect existing power limits. Requiem measures closing speed at contact in mm per 1/60 second. The temporary balance values are gameplay choices.
+
 ## Temporary physics
 
-All 13 pens start at 10 g, 145 mm long, 10 mm wide. For contact with another pen, the temporary shape is a capsule. The bearing surface is a narrow flat strip between rounded ends, 22% of barrel width while capped and 7% when uncapped. Losing the end removes 18% of mass and 12 mm of length. The lost mass was centred 46 mm from the initial mass centre. The graphics include retracted designs that use the same detachable-end rule for parity.
+All 16 pens start at 10 g, 145 mm long, 10 mm wide. For contact with another pen, the temporary shape is a capsule. The bearing surface is a narrow flat strip between rounded ends, 22% of barrel width while capped and 7% when uncapped. Losing the end removes 18% of mass and 12 mm of length. The lost mass was centred 46 mm from the initial mass centre. The graphics include retracted designs that use the same detachable-end rule for parity.
 
 The solver clips the oriented strip to the current rectangular desk. It checks the centre-of-mass projection against the convex support polygon. A separating edge or corner supplies the pivot. Pitch evolves from the normal contact velocity including yaw, the projected moment of inertia and gravity acting through the changing lever arm. The pen can regain support. Loss of all contact or the mass centre dropping below the pivot ends support. This is a reduced rigid-body model with planar collisions and one tipping axis with simplified 3D contact. A fall uses the final velocity and spin and projects gravity downward on screen. The winner is decided before disappearance.
 

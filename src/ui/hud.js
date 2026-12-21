@@ -1,3 +1,4 @@
+import { flickLimit } from '../game/traits.js';
 import { $, canvas, config, game } from '../runtime.js';
 import { minds } from '../ai/strategy.js';
 import { PLAYER_COLORS, colorNames } from '../data/players.js';
@@ -132,8 +133,8 @@ function updateBar() {
       : p.silence
         ? 'Silenced · ' + p.silence
         : p.penalty || p.badLuck
-          ? 'Penalty · 30% max'
-          : p.overdrive
+          ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
+          : p.overdrive || p.charged
             ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
             : p.thunderRounds && !p.silence
               ? '30% max'
@@ -180,7 +181,7 @@ function updateHUD() {
     gravity_pick: 'Choose a gravity point',
     aim: game.state.controlledPlayer
       ? 'Controlling ' + tag(id)
-      : tag(id) + (p?.penalty || p?.badLuck ? ' · Penalty 30%' : ' to move'),
+      : tag(id) + (p?.penalty || p?.badLuck ? ' · Penalty ' + flickLimit(p) * 100 + '%' : ' to move'),
   };
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
@@ -223,9 +224,9 @@ function updateHUD() {
     style?.name,
     phase === 'aim'
       ? p?.badLuck
-        ? 'Penalty · 30% max'
+        ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
         : p?.penalty
-          ? 'Penalty · 30% max · ' + p.penalty + ' left'
+          ? 'Penalty · ' + flickLimit(p) * 100 + '% max · ' + p.penalty + ' left'
           : 'Pull back to flick'
       : null,
   ]

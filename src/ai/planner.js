@@ -1,3 +1,4 @@
+import { relocated } from '../game/traits.js';
 import { view, MAX_PULL } from '../runtime.js';
 import { dist, moving, edgeSpace } from '../physics/body.js';
 import { integrate, launch } from '../physics/kernel.js';
@@ -75,8 +76,10 @@ function trial(pens, id, move) {
       contacts: new Set(),
     },
     p = world.pens.find((q) => q.player === id);
-  if (move.kind === 'move') Object.assign(p, move.pt);
-  else {
+  if (move.kind === 'move') {
+    Object.assign(p, move.pt);
+    relocated(p);
+  } else {
     launch(p, move.grab, move.dx, move.dy, 0);
     for (let n = 0; n < 180; n++) {
       integrate(world);

@@ -11,6 +11,8 @@ def feedback(browser,url,bundle=False):
       const image=new Image();image.src=el.href;await image.decode();return [image.naturalWidth,image.naturalHeight,el.href.startsWith("data:")];
     }))''')
     assert icons==[[n,n,bundle] for n in (32,64,180)],icons
+    assert not page.locator('#academy').is_visible()
+    page.tap('#learn')
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
@@ -33,6 +35,28 @@ def feedback(browser,url,bundle=False):
         assert not errors,errors
         page.close()
         return
+    assert page.evaluate("""async()=>{
+        const {PEN_TYPES}=await import('./src/data/pens.js');
+        const {model}=await import('./src/render/models.js');
+        const {flourish}=await import('./src/render/mythic.js');
+        const canvas=document.createElement('canvas');
+        canvas.width=420;canvas.height=180;
+        const c=canvas.getContext('2d'), frames=new Set();
+        c.setTransform(2,0,0,2,210,90);
+        for(const spec of Object.values(PEN_TYPES)){
+            for(const tier of ['standard','epic','mythic']){
+                c.clearRect(-105,-45,210,90);
+                model({spec,tier},145,10,c);
+                frames.add(canvas.toDataURL());
+            }
+            for(const win of [false,true]){
+                c.clearRect(-105,-45,210,90);
+                flourish(c,spec.index,.44,win);
+                frames.add(canvas.toDataURL());
+            }
+        }
+        return frames.size===80;
+    }""")
     page.evaluate("""async()=>{
         const {game,view,config}=await import('./src/runtime.js');
         const {startPlacement}=await import('./src/game/placement.js');

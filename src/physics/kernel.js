@@ -1,3 +1,4 @@
+import { resistance, flickLimit } from '../game/traits.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { game, view, MAX_PULL } from '../runtime.js';
 import { bodyOffset, invI, lengthOf, massOf } from './body.js';
@@ -78,14 +79,16 @@ function impact(a, b, c, world) {
     const striker = fromA ? a : b,
       victim = fromA ? b : a,
       sign = fromA ? 1 : -1;
-    const alignment = (p) => Math.abs(Math.cos(p.angle) * nx + Math.sin(p.angle) * ny);
     const transfer =
-      (striker.spec.passive === 'steelPoint' && alignment(striker) > 0.86 ? 1.04 : 1) *
-      (victim.spec.passive === 'rubberGrip'
-        ? 0.96
-        : victim.spec.passive === 'flatSides' && alignment(victim) < 0.45
-          ? 0.95
-          : 1);
+      (striker.direct && striker.spec.passive === 'ronin' ? 1.1 : 1) *
+      resistance(
+        victim,
+        world,
+        before.every((v) => v === 0),
+      );
+    if (victim.spec.passive === 'requiem' && speed >= 25) victim.encore = true;
+    victim.direct = false;
+    victim.glide = false;
     const delta =
       (sign * j * (transfer * (victim.shieldRounds ? 1 - D.shield.resist : 1) - 1)) / massOf(victim);
     victim.vx += nx * delta;
@@ -94,13 +97,6 @@ function impact(a, b, c, world) {
       const rebound = (sign * D.shield.reflect * j) / massOf(striker);
       striker.vx -= nx * rebound;
       striker.vy -= ny * rebound;
-    }
-    victim.precise = false;
-    if (victim.spec.passive === 'carvedBarrel')
-      victim.omega -= sign * 0.08 * j * ((x - victim.x) * ny - (y - victim.y) * nx) * invI(victim);
-    if (striker.spec.passive === 'followThrough') {
-      striker.vx += (sign * nx * 0.04 * j) / massOf(striker);
-      striker.vy += (sign * ny * 0.04 * j) / massOf(striker);
     }
   }
   if (b && world === game.state && speed > 0.1 && j > 0) {
@@ -114,7 +110,7 @@ function impact(a, b, c, world) {
       factor = hitFactor(q);
     q.vx = before[0] + (q.vx - before[0]) * factor;
     q.vy = before[1] + (q.vy - before[1]) * factor;
-    q.omega = before[2] + (q.omega - before[2]) * factor;
+    q.omega = before[2] + (q.omega - before[2]) * factor * (q.spec.passive === 'eclipse' ? 0.65 : 1);
   }
   if (world === game.state && soft && speed > 1) {
     for (const p of [a, b]) if (p && material(p) === 'rubber') p.compression = clamp(speed / 32, 0.15, 1);
@@ -234,19 +230,24 @@ function launchImpulse(p) {
   return (1.48 * Math.sqrt(2 * p.spec.energy * p.spec.mass) * 1000) / 60;
 }
 function launchMultiplier(p) {
-  return (p.overdrive && !restricted(p) ? 1.25 : 1) * (p.capless ? 0.58 : 1);
+  const base = p.capless ? 0.58 : 1;
+  if (restricted(p)) return base;
+  const first = p.spec.passive === 'velocity' && !p.flicked;
+  return base * (p.overdrive || p.charged ? 1.25 : first ? 1.1 : p.encore ? 1.15 : 1);
 }
 function launch(p, grab, dx, dy, wobble) {
   const pull = Math.hypot(dx, dy),
-    ratio = Math.min(restricted(p) ? 0.3 : 1, pull / MAX_PULL);
+    ratio = Math.min(flickLimit(p), pull / MAX_PULL);
   // A finite flick budget is split between translation and spin.
   // The effective inverse mass at the strike point is 1/m + rCrossN²/I.
   let arm = ((grab.x - p.x) * dy - (grab.y - p.y) * dx) / pull;
-  p.precise = p.spec.passive === 'fineTouch' && ratio < 0.55;
-  if (p.precise) arm *= 0.6;
-  if (p.spec.passive === 'steadyHand' && Math.abs(arm) < lengthOf(p) * 0.14) arm *= 0.4;
+  p.glide = p.spec.passive === 'spectre' && ratio < 0.5;
+  if (p.spec.passive === 'oracle' && ratio < 0.5) arm *= 0.5;
   const factor = Math.sqrt(1 + massOf(p) * invI(p) * arm * arm);
   const impulse = (launchImpulse(p) * ratio * launchMultiplier(p)) / factor;
+  p.direct = true;
+  p.flicked = true;
+  if (!restricted(p)) p.charged = p.encore = false;
   p.vx += ((dx / pull) * impulse) / massOf(p);
   p.vy += ((dy / pull) * impulse) / massOf(p);
   p.omega += arm * impulse * invI(p) + wobble;

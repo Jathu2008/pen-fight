@@ -7,7 +7,7 @@ def run(root):
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--disable-gpu'])
         p=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True)
         p.goto(serve())
-        p.click('#leave')
+
         p.context.new_cdp_session(p).send('Emulation.setCPUThrottlingRate',{'rate':4})
         data=p.evaluate("""async()=>{
         const {game,config,view}=await import('./src/runtime.js');

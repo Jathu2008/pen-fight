@@ -4,12 +4,12 @@ import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
 import { profiles } from '../data/personalities.js';
 import { PLAYER_COLORS, colorNames } from '../data/players.js';
-import { POWER_KEYS, POWER_META, echoText } from '../data/powers.js';
+import { POWER_KEYS, POWER_META } from '../data/powers.js';
 import { freeze, wake } from '../game/loop.js';
 import { startNewMatch } from '../game/match.js';
 import { film } from '../game/replay.js';
 import { seats, types } from '../game/roster.js';
-import { launchImpulse } from '../physics/motion.js';
+import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 import { setTier } from '../render/viewport.js';
 
@@ -21,7 +21,7 @@ const modal = $('modal-setup'),
   sound = $('btn-sound');
 let draft, previous;
 let editing = 1;
-const design = () => (draft.looks[editing] ??= { model: types[(editing + 12) % types.length] });
+const design = () => (draft.looks[editing] ??= { model: editing === 2 ? 'speed' : types[editing - 1] });
 function chooseModel(id) {
   return id === 1 ? draft.p1Pen : design().model;
 }
@@ -38,31 +38,29 @@ function refreshStudio() {
 function previewPen() {
   const spec = PEN_TYPES[chooseModel(editing)],
     col = PLAYER_COLORS[editing],
-    p = { spec, colorPrimary: col.primary, colorAccent: col.accent, colorDark: col.dark };
+    p = {
+      spec,
+      tier: design().tier || 'standard',
+      colorPrimary: col.primary,
+      colorAccent: col.accent,
+      colorDark: col.dark,
+    };
 
   const c = $('pen-preview').getContext('2d');
-  c.clearRect(0, 0, 660, 86);
-  c.save();
-  c.translate(330, 47);
-  c.scale(4, 4);
-  castShadow(c, spec.length, spec.width, 0);
-  finishBarrel(p, spec.length, spec.width, c);
-  c.restore();
-  const speed = (launchImpulse(p) / spec.mass) * 0.06;
+  for (const button of $('editions').children)
+    button.setAttribute('aria-pressed', String(button.dataset.tier === p.tier));
+  c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+  function paint() {
+    c.save();
+    c.translate(660, 140);
+    c.scale(8, 8);
+    castShadow(c, spec.length, spec.width, 0);
+    finishBarrel(p, spec.length, spec.width, c);
+    c.restore();
+  }
+  previewMythic(c, p, paint);
   $('pen-trait').textContent = traits[spec.id].join(' · ');
-  $('pen-note').textContent =
-    'All pens · ' +
-    spec.length +
-    ' × ' +
-    spec.width +
-    ' mm' +
-    ' · ' +
-    spec.mass +
-    ' g · ' +
-    speed.toFixed(2) +
-    ' m/s · ' +
-    spec.grip.toFixed(2) +
-    '× grip';
+  c.canvas.setAttribute('aria-label', p.spec.name + ' · ' + p.tier);
 }
 function renderSetup() {
   for (const b of document.querySelectorAll('.human-btn'))
@@ -209,12 +207,11 @@ function closeSetup(commit = false) {
 }
 
 function initSetup() {
-  for (const [key, description] of Object.entries(echoText)) {
-    const li = document.createElement('li');
-    li.textContent = POWER_META[key].name + ' — ' + description;
-    $('echo-list').append(li);
-  }
-
+  for (const button of $('editions').children)
+    button.onclick = () => {
+      design().tier = button.dataset.tier;
+      previewPen();
+    };
   for (const spec of Object.values(PEN_TYPES)) penSelect.add(option(spec.id, spec.name));
   $('custom-seat').onchange = (e) => {
     editing = Number(e.target.value);
@@ -240,4 +237,4 @@ function initSetup() {
   $('btn-close-setup').onclick = () => closeSetup();
   $('btn-start-match').onclick = () => closeSetup(true);
 }
-export { initSetup, closeSetup, modal, option, sound };
+export { draft, initSetup, closeSetup, modal, option, sound };

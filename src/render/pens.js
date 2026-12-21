@@ -1,3 +1,5 @@
+import { flourish } from '../render/mythic.js';
+import { model } from './models.js';
 import { game, view } from '../runtime.js';
 import { bodyOffset, moving, sizeOf } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
@@ -31,285 +33,8 @@ function coat(c, p, L, W) {
 }
 
 function finishBarrel(p, L, W, c = view.ctx) {
-  const h = L / 2,
-    r = W / 2,
-    heavy = p.spec.id === 'heavy',
-    fast = p.spec.id === 'speed';
-  const team = [p.colorDark, p.colorAccent, p.colorPrimary, p.colorDark, p.colorPrimary];
-  const clear = ['#374354a8', '#ffffffec', '#e6efff55', '#c7d5e255', '#ffffffc9', '#293549bb'];
-  const smoke = ['#11151f', '#58616c', '#343942', '#191b24', '#090c16', '#424651'];
-  const steel = ['#373e47', '#ffffff', '#a0abb9', '#424858', '#e8ebef'];
-  function bar(x, end, w, colors, curve = 1, y = 0) {
-    const g = c.createLinearGradient(0, y - w / 2, 0, y + w / 2);
-    colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
-    c.fillStyle = g;
-    c.beginPath();
-    c.roundRect(x, y - w / 2, end - x, w, Math.min(curve, w / 2, (end - x) / 2));
-    c.fill();
-  }
-  function cone(x, tip, w, color) {
-    c.fillStyle = color;
-    c.beginPath();
-    c.moveTo(x, -w / 2);
-    c.lineTo(tip, -0.55);
-    c.lineTo(tip, 0.55);
-    c.lineTo(x, w / 2);
-    c.closePath();
-    c.fill();
-  }
-  function clip(x, end, paint) {
-    c.beginPath();
-    c.moveTo(x, -r + 1);
-    c.bezierCurveTo(x, -r - 4, end - 3, -r - 1, end, -r - 2.5);
-    c.lineCap = 'round';
-    c.strokeStyle = paint;
-    c.lineWidth = 2.5;
-    c.stroke();
-    c.strokeStyle = '#ffffff88';
-    c.lineWidth = 0.55;
-    c.stroke();
-  }
-  const { id, cap, rear, ink, shade } = p.spec;
-  const black = ['#090c11', '#545765', '#23252c', '#090a10', '#31343a'];
-  const blue = ['#071b40', '#2772a1', '#0d4071', '#061a39', '#163966'];
-  const cyan = ['#004065', '#46c5ff', '#0382c4', '#004e87', '#0c9dda'];
-  const ivory = ['#959da6', '#ffffff', '#f6f6f4', '#d8dae0', '#9297a0'];
-  const wood = ['#4c190d', '#c17748', '#a44a24', '#772c11', '#4d1b11'];
-  const copper = '#ffdfb1';
-  function print(text, x, color, size = 4) {
-    c.fillStyle = color;
-    c.textAlign = 'center';
-    c.font = 'bold ' + size + 'px sans-serif';
-    c.fillText(text, x, size * 0.33);
-  }
-  function band(x, w, palette = steel) {
-    bar(x, x + w, W * 0.96, palette, 0.25);
-  }
-  function stroke(points, color, w) {
-    c.beginPath();
-    for (const [x, y] of points) c.lineTo(x, y);
-    c.strokeStyle = color;
-    c.lineWidth = w;
-    c.lineJoin = 'round';
-    c.stroke();
-  }
-  c.save();
-  if (id === 'jotter' || id === 'mesh') {
-    const j = id === 'jotter',
-      start = -h + (p.capless ? 0 : rear);
-    if (!p.capless) bar(-h, start + 1, W * 0.58, j ? steel : black, 1);
-    bar(start, h - 9, W * 0.91, j ? blue : black, 4);
-    bar(start, -h + L * 0.4, W, j ? steel : black, 1.5);
-    cone(h - 13, h, W * 0.91, j ? '#103459' : '#101115');
-    cone(h - 10, h, W * 0.32, j ? '#41709b' : '#30333b');
-    if (j) {
-      band(start + 2, 1.6);
-      band(-h + L * 0.4, 1);
-      stroke(
-        [
-          [start + 4, -r],
-          [start + 4, -r - 2],
-          [start + 36, -r - 2],
-        ],
-        '#40434c',
-        2.3,
-      );
-      stroke(
-        [
-          [start + 4, -r - 2],
-          [start + 36, -r - 2],
-        ],
-        '#fafaff',
-        1.1,
-      );
-      for (let i = 0; i < 4; i++)
-        stroke(
-          [
-            [start + 5 + i * 2, -r - 3],
-            [start + 7 + i * 2, -r - 1],
-          ],
-          '#313746',
-          0.65,
-        );
-      stroke(
-        [
-          [start + 32, -r - 3.5],
-          [start + 38, -r - 2],
-          [start + 32, -r - 0.5],
-        ],
-        '#545761',
-        1.2,
-      );
-    } else {
-      for (let y = -3; y <= 3; y += 1.5) {
-        const wave = [];
-        for (let i = 0; i < L - 26; i++) wave.push([start + 3 + i, y + (i % 2 ? 0.48 : -0.48)]);
-        stroke(wave, '#ffffff49', 0.38);
-      }
-      clip(start + 10, start + 46, '#111318');
-      band(-h + L * 0.4, 0.7, black);
-    }
-  } else if (cap && !fast && id !== 'normal') {
-    const nose = h - (p.capless ? 0 : p.spec.loss),
-      left = h - cap;
-    const body = ink
-      ? [shade, ink, '#ffffffcc', ink, shade]
-      : id === 'akuru'
-        ? wood
-        : id === 'reynolds'
-          ? ivory
-          : black;
-    const w = W * 0.83;
-    bar(-h, nose - 6, w, body, 2);
-    bar(-h, -h + 4, w, id === 'reynolds' ? cyan : body, 1.8);
-    if (ink) {
-      bar(-h + 3, nose - 7, w, clear);
-      bar(-h + 4, nose - 9, w * 0.54, [shade, ink, shade]);
-      bar(nose - 43, nose - 39, w, black);
-      bar(nose - 35, nose - 7, w, body);
-    } else if (id === 'akuru') {
-      for (const x of [-h + 10, -h + 22, -h + 59, -h + 76]) {
-        for (let n = 0; n < 3; n++)
-          stroke(
-            [
-              [x + n * 3, -4],
-              [x + 1.5 + n * 3, 0],
-              [x + n * 3, 4],
-            ],
-            copper,
-            0.44,
-          );
-        for (const u of [x - 1, x + 8])
-          stroke(
-            [
-              [u, -4],
-              [u, 4],
-            ],
-            copper,
-            0.5,
-          );
-      }
-      print(p.spec.name.toUpperCase(), -h + 45, copper, 4.2);
-    } else if (id === 'safari') {
-      bar(-h + 3, -h + 65, 5, ['#484952', '#25252c', '#464650']);
-      bar(-h + 34, -h + 55, 4, ['#050811', '#182439', '#090d19'], 2);
-      bar(-h + 67, -h + 69, w, black);
-    } else if (id === 'reynolds') {
-      print(p.spec.name.toUpperCase(), -h + 50, '#52647f', 3.6);
-    } else if (id === 'glyde') {
-      bar(-h, -h + 8, 3, blue);
-      bar(-h + 14, -h + 19, 2.3, blue);
-      print(p.spec.name.toUpperCase(), -h + 67, '#ececf5', 5);
-    } else {
-      band(-h + 9, 1.5);
-      band(-h + 76, 2);
-      print(p.spec.name.toUpperCase(), -h + 43, '#f7f5ed', 5.2);
-    }
-    if (p.capless) {
-      cone(nose - 9, nose, w, id === 'reynolds' ? '#037db9' : id === 'safari' ? '#26272c' : '#a9b0ba');
-      stroke(
-        [
-          [nose - 6, 0],
-          [nose, 0],
-        ],
-        '#27272e',
-        0.7,
-      );
-    } else {
-      const shell = id === 'reynolds' ? cyan : ink ? clear : body;
-      bar(left, h, W, shell, 2.3);
-      if (ink) {
-        bar(left + 1, h - 2, W * 0.69, body, 2);
-        print(p.spec.name.toUpperCase(), left + cap * 0.5, shade === '#b3b5ac' ? '#444741' : '#fff', 4.3);
-      }
-      if (id === 'safari') {
-        c.beginPath();
-        c.roundRect(left + 6, -r - 2.6, cap - 10, 5.6, 2.8);
-        c.strokeStyle = '#080910';
-        c.lineWidth = 1.8;
-        c.stroke();
-        c.strokeStyle = '#9295a0';
-        c.lineWidth = 0.5;
-        c.stroke();
-      } else if (id === 'akuru') {
-        band(h - 3, 2);
-        band(left + 2, 1);
-        c.fillStyle = copper;
-        c.beginPath();
-        c.ellipse(left + 10, 0, 3.6, 2.5, 0, 0, Math.PI * 2);
-        c.fill();
-        c.fillRect(left + 6, -1, 2.5, 5);
-        c.fillRect(left + 11, 0, 1, 4);
-        c.fillRect(left + 8, 0, 1, 4);
-        stroke(
-          [
-            [left + 6, 0],
-            [left + 5, 3],
-            [left + 4, 2],
-          ],
-          copper,
-          0.7,
-        );
-        clip(h - 2, left + 7, '#606267');
-      } else {
-        if (id === 'glyde') {
-          band(h - 2, 2, blue);
-          bar(left + 2, h - 7, 3.3, blue);
-        }
-        if (id === 'ten') {
-          band(left, 2);
-          band(h - 2, 1.5);
-        }
-        clip(
-          h - 4,
-          left + 2,
-          id === 'reynolds' ? '#047fbe' : ink ? ink : id === 'glyde' ? '#15419a' : '#121521',
-        );
-      }
-    }
-  } else if (heavy) {
-    if (!p.capless) bar(-h, -h + 14, W * 0.62, ['#b0c6d6', '#fafcff', '#c2d6df', '#8295aa'], 2);
-    const rear = -h + (p.capless ? 0 : 12);
-    bar(rear, h - 10, W * 0.93, smoke, 4);
-    bar(rear + 6, rear + 10, W * 0.98, team);
-    bar(rear + 30, rear + 31, W * 0.95, steel);
-    bar(rear + 32, rear + 33, W * 0.95, smoke);
-    if (!p.capless) clip(rear + 5, rear + 43, '#151720');
-    bar(h - 46, h - 10, W, ['#151a24', '#344151', '#242f3b', '#111723'], 3);
-    c.fillStyle = '#0002';
-    for (let i = 0; i < 12; i++) c.fillRect(h - 43 + i * 2.6, -r + 0.5, 0.6, W - 1);
-    bar(h - 13, h - 11, W * 0.93, team);
-    cone(h - 11, h, W * 0.86, '#161d2b');
-    cone(h - 11, h - 1, W * 0.42, '#434d5a');
-  } else {
-    const nose = h - (p.capless ? 0 : 12);
-    bar(-h, nose - 8, W * 0.79, clear, 2);
-    bar(-h + 5, nose - 4, 2.4, ['#585c68', '#101422', '#080c13']);
-    bar(-h + 1, nose - 11, W * 0.72, ['#ffffff80', '#e8effa18', '#b3c9db44', '#ffffff67']);
-    bar(-h, -h + (fast ? 19 : 9), W * 0.9, team, 1.6);
-    bar(nose - 22, nose - 6, W * 0.66, steel);
-    bar(nose - 10, nose - 4, W * 0.49, team);
-    cone(nose - 5, nose, W * 0.45, '#b0b7bf');
-    if (fast) {
-      bar(-h + 23, -h + 45, W * 0.8, ['#b4c0c5', '#fffcf0', '#eae8df', '#adb8c9']);
-      c.fillStyle = p.colorDark;
-      c.font = '700 3.2px system-ui';
-      c.textAlign = 'center';
-      c.fillText('JETSTREAM', -h + 33, 1.45);
-      c.fillStyle = '#ef562c';
-      c.fillRect(-h + 43, -r * 0.78, 1.4, W * 0.78);
-    }
-    if (!p.capless) {
-      const left = h - cap;
-      bar(left, h, W, fast ? team : clear, 2.6);
-      bar(left, left + 2, W, fast ? team : steel);
-      clip(h - 4, left - 8, fast ? p.colorDark : '#b6c5d1');
-    }
-  }
-  c.restore();
-  if (!p.cacheBase) coat(c, p, L, W);
+  model(p, L, W, c);
 }
-
 function drawPen(pen) {
   const L = pen.spec.length - (pen.capless ? pen.spec.loss : 0);
   const W = pen.spec.width;
@@ -413,6 +138,8 @@ function drawPen(pen) {
   }
   // Keep the removable end on the same physics axis for every model.
   if (pen.spec.rear) view.ctx.rotate(Math.PI);
+  if (!view.reduced && !pen.eliminated && pen.entrance != null && game.clock - pen.entrance < 1350)
+    flourish(view.ctx, pen.spec.index, (game.clock - pen.entrance) / 1350);
   drawBarrel(pen, L, W);
   finishLight(pen, L, W);
   // Player ID tag
@@ -438,7 +165,7 @@ function finishLight(p, L, W) {
     h = L / 2,
     artAngle = p.angle + (p.spec.rear ? Math.PI : 0),
     screen = artAngle + (view.vertical ? Math.PI / 2 : 0);
-  const clear = ['normal', 'speed', 'heavy', 'white', 'gold', 'silver'].includes(id);
+  const clear = (!p.tier || p.tier === 'standard') && ['normal', 'speed', 'white', 'spectre'].includes(id);
   const metal = ['jotter', 'mesh', 'ten'].includes(id);
   const lamp = game.state.surface.kind === 'night';
   const dx = view.DESK_W * (lamp ? 0.29 : 0.12) - p.x,
@@ -482,7 +209,7 @@ function finishLight(p, L, W) {
   view.ctx.fillStyle = sheen;
   view.ctx.fillRect(-h, -W / 2, L, W);
   view.ctx.fillStyle = lamp ? '#ffedc3af' : metal ? '#ffffffe0' : '#ffffff83';
-  view.ctx.fillRect(-h + 4, y, L - 8, metal ? 1.15 : 0.66);
+  if (!p.tier || p.tier === 'standard') view.ctx.fillRect(-h + 4, y, L - 8, metal ? 1.15 : 0.66);
   if (p.capless) {
     view.ctx.fillStyle = '#ffffff9f';
     view.ctx.fillRect(-h + 2, Math.sin(p.rollAngle || 0) * W * 0.38, L - 6, 1.1);
@@ -533,7 +260,7 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
 }
 
 function drawBarrel(p, L, W) {
-  const key = p.spec.id + '-' + p.player + '-' + L;
+  const key = p.spec.id + '-' + p.tier + '-' + p.player + '-' + L;
   let layer = sprites.get(key);
   if (!layer || layer.width / 160 < Math.min(6, view.pixelRatio * view.scale)) {
     layer = document.createElement('canvas');

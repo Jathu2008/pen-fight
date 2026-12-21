@@ -24,7 +24,7 @@ function dealModels() {
     id === 1
       ? config.p1Pen
       : id <= config.humanCount
-        ? config.looks[id]?.model || types[(id + 12) % types.length]
+        ? config.looks[id]?.model || (id === 2 ? 'speed' : types[id - 1])
         : null,
   );
   const pool = types.filter((key) => !chosen.includes(key));
@@ -45,6 +45,7 @@ function createPen(player, x, y, angle, preview = false) {
     player,
     isCPU,
     spec: PEN_TYPES[key],
+    tier: isCPU ? game.state.editions?.[player - 1] || 'standard' : config.looks[player]?.tier || 'standard',
     x,
     y,
     angle,

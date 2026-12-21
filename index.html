@@ -43,6 +43,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. -->
 <link rel="stylesheet" href="./styles/motion.css?v=4b354e7">
 <link rel="stylesheet" href="./styles/victory.css?v=wing1">
+<link rel="stylesheet" href="./styles/collection.css">
 </head>
 <body class="lobby">
 
@@ -124,9 +125,9 @@ SOFTWARE. -->
         <div class="desk-art"><label class="deskPicker"><select aria-label="Choose desk" id="venue"></select></label><canvas id="desk-sample" width="1440" height="1380" aria-hidden="true"></canvas><button id="another-desk" aria-label="Draw a different random desk">↻  Shuffle desk</button></div>
         <section class="intro">
           <h1>Pent<span>émon</span></h1><p class="tagline">Six pens. One desk. Last one standing.</p>
-          <div class="row"><span id="desk-material"></span><span id="desk-grip"></span></div>
+          <div class="row"><span id="desk-material"></span></div>
           <h2 id="desk-name"></h2>
-          <p id="desk-note"></p>
+
           
           
           <div id="dice-face" aria-hidden="true"></div>
@@ -140,7 +141,7 @@ SOFTWARE. -->
     <div id="playback" hidden><span>Winning play</span><button id="stop-replay">Back to result</button></div>
     <div id="overlay-result"  role="dialog" aria-label="Result" class="hidden">
       <div id="result-panel" class="glass-panel">
-        <div class="champion-emblem">
+        <canvas hidden aria-hidden="true" id="mythic-finale"></canvas><div class="champion-emblem">
           <svg class="victory-wings" viewBox="0 0 640 220" aria-hidden="true">
             <defs>
               <linearGradient id="wing-gold" x2="0" y2="1"><stop stop-color="#fffbd4"/><stop offset=".5" stop-color="#ffcc53"/><stop offset="1" stop-color="#be5b26"/></linearGradient>
@@ -216,8 +217,11 @@ SOFTWARE. -->
               <div id="seat-field"><label for="custom-seat">Player</label><select id="custom-seat"></select></div>
               <div><label for="select-p1-pen">Pen model</label><select id="select-p1-pen"></select></div>
             </div>
-            <canvas id="pen-preview" width="660" height="86" aria-label="Pen preview"></canvas>
-            <p id="pen-note"></p><p id="pen-trait"></p>
+            <div id="editions" aria-label="Cosmetic model" role="group">
+ <button type="button" data-tier="standard">Standard</button><button type="button" data-tier="epic">Epic</button><button type="button" data-tier="mythic">Mythic</button>
+ </div>
+ <canvas id="pen-preview" width="1320" height="272" aria-label="Pen preview"></canvas>
+            <p id="pen-note">All models · 145 × 10 mm · 10 g</p><p id="pen-trait"></p>
             </section>
           <section id="loadout">
             <div>
@@ -230,11 +234,7 @@ SOFTWARE. -->
 <label><input type="checkbox" id="reduce"> Reduce motion</label>
 <label class="film-opt">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <label class="film-opt">Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
-<details><summary>How to play &amp; keyboard controls</summary>
-<p>Choose a model for each player. CPU models are random. Pens start capped or retracted. All models share 10 g mass, 145 × 10 mm dimensions and the same base physics. Your seat keeps its setup choices. Numbers are your position in the shuffle, so CPU1 moves before P2. Quick Claw can change who goes first for one round.</p><p>All desks use the same friction. Lower flick sensitivity for precise shots. Hold either rotation button or twist with two fingers. Choose a snap interval to align the pen.</p><p>Tap or drag to position your pen. Rotate with the buttons or slider, then confirm. Each move gives you a choice. Relocate to a clear spot and end the move, or flick by pulling back on your pen and releasing. Bonus moves are separate. Telesoul controls a flick only. Each design has the same hitbox. Removing a cap starts a sideways roll. The white ring marks the contact point. Pull through the center for a straight shot. Pull off-center to spin. A pen can hang over the edge until its centre of mass crosses it. Removing a cap shifts that balance point toward the opposite end. In Round 1, knocking someone else off returns their pen and eliminates yours. Active powers unlock in Round 2. Passives work from the start. If every remaining pen falls in one move, the pen delivering the final knockout wins, even if it fell first.</p>
-<p>Tap a roster icon for its power, trait and effects. Each pen keeps its trait even if its power is stolen. Judge range by eye. After you cast, the power circle appears. Even a tip touching its edge counts. Clear every lava circle completely to escape. Misses spend the power. The desk shrinks safely when three or fewer remain. Invisible removes the pen from play for two turns including activation. It cannot act, collide or be targeted. It still counts as a survivor. Returning ends your turn. Spirit Realm Protection halves physical hits until your next turn. Powers can still target you. Ring Stealer can take one power anywhere. Sweep all steals every available power from each unshielded pen near you. Active powers go to the vault. Stolen passives activate automatically. Telesoul copies a weaker active without consuming the original. Iron Shield blocks powers, not falls. Time Turner revives you near an edge. Penalty limits your next two turns to 30% flicks without relocation. Setup pauses play.</p>
-<p><b>Telesoul</b> lets you flick the chosen pen at up to 50% strength, including off the desk. You may first use its unused active once at reduced strength. Its passive stays with it. Both pens get Penalty for one turn. Instead of using the pen, choose Bind &amp; pass. If you fall this round and the host is still on the desk, you replace it and the host is eliminated. The original power is preserved.</p><ul id="echo-list"></ul>
-<p>Focus the desk. Use arrows to move, Shift for large steps, Alt for precision, N to cycle pens, Enter to pick up or release, Escape to cancel. During Melter move your pen well away from its glowing starting point.</p></details>
+<button type="button" id="options-guide">Open field guide</button>
 </section><button id="btn-start-match">
             Apply &amp; restart
           </button>

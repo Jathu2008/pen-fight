@@ -9,6 +9,7 @@ def interact(browser,url):
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')
+    page.tap('#learn')
     snap('guide')
     page.tap('#leave')
     page.wait_for_timeout(520)

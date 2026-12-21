@@ -11,39 +11,128 @@ const chassis = Object.freeze({
   capFraction: 0.18,
   loss: 12,
 });
-const PEN_TYPES = {};
-for (const [id, passive, name, cap, rear, ink, shade] of [
-  ['speed', 'slipstream', 'Jetstream', 34],
-  ['normal', 'steadyHand', 'True North', 40],
-  ['heavy', 'rubberGrip', 'Bulwark', 0, 12],
-  ['jotter', 'steelPoint', 'Needlepoint', 0, 8],
-  ['glyde', 'stabilizer', 'Gyro', 42],
-  ['white', 'edgeGrip', 'Frostline', 51, 0, '#fffbea', '#b3b5ac'],
-  ['gold', 'followThrough', 'Midas', 51, 0, '#e1bb56', '#826018'],
-  ['silver', 'mirrorFinish', 'Quicksilver', 51, 0, '#d7dae1', '#696e7c'],
-  ['akuru', 'carvedBarrel', 'Ironwood', 49],
-  ['mesh', 'traction', 'Night Tread', 0, 7],
-  ['safari', 'flatSides', 'Obsidian', 63.5],
-  ['reynolds', 'secondWind', 'Afterburn', 45],
-  ['ten', 'fineTouch', 'Whisper', 50],
-])
-  PEN_TYPES[id] = Object.freeze({ ...chassis, id, passive, name, cap, rear, ink, shade });
+// Stable IDs keep existing seat choices valid. The index also selects the artwork.
+const PEN_TYPES = {},
+  traits = {},
+  tips = {};
+const roster = [
+  [
+    'speed',
+    'Velocity',
+    'Launch',
+    'Your first flick has 10% more force.',
+    'Spend your opening flick on a position you can hold.',
+  ],
+  [
+    'normal',
+    'Origin',
+    'Balance',
+    'Take 5% less knockback from hits.',
+    'A dependable choice for holding the centre.',
+  ],
+  [
+    'heavy',
+    'Titan',
+    'Dead weight',
+    'Take 15% less knockback when struck at rest.',
+    'Let the table settle and invite a direct attack.',
+  ],
+  [
+    'jotter',
+    'Monarch',
+    'Coronation',
+    'After a knockout, your next unrestricted flick gains Overdrive (125%).',
+    'Chain knockouts to keep your momentum.',
+  ],
+  [
+    'safari',
+    'Phantom',
+    'Phase shift',
+    'Shorten the first hostile timed status by one turn.',
+    'A one-turn effect disappears entirely. Blocks preserve this trait.',
+  ],
+  [
+    'glyde',
+    'Eclipse',
+    'Gyroscope',
+    'Incoming hits cause 35% less spin.',
+    'Present one end to a rival without losing as much of your angle.',
+  ],
+  [
+    'white',
+    'Aurora',
+    'Afterglow',
+    'After relocating, take 15% less knockback until your next turn.',
+    'Reposition before you expect to be hit.',
+  ],
+  [
+    'gold',
+    'Ronin',
+    'First cut',
+    'Direct flick hits deliver 10% more knockback.',
+    'Aim at the rival itself. Chain hits do not inherit the bonus.',
+  ],
+  [
+    'mesh',
+    'Vanguard',
+    'Last stand',
+    'Take 18% less knockback within 85 mm of an edge.',
+    'The bonus follows the edge when the desk shrinks.',
+  ],
+  [
+    'reynolds',
+    'Mirage',
+    'Feint',
+    'Your first relocation grants Overdrive (125%) on your next unrestricted flick.',
+    'Relocate early to line up the boosted shot.',
+  ],
+  [
+    'ten',
+    'Oracle',
+    'Fine point',
+    'Flicks below 50% cause 50% less off-centre spin.',
+    'Use a gentle flick to preserve your heading.',
+  ],
+  [
+    'silver',
+    'Sovereign',
+    'Endgame',
+    'Take 15% less knockback with three or fewer survivors.',
+    'Stay safe until the last three.',
+  ],
+  [
+    'spectre',
+    'Spectre',
+    'Slipstream',
+    'Flicks below 50% have 15% less drag until hit.',
+    'Use light touches to cross open space.',
+  ],
+  [
+    'requiem',
+    'Requiem',
+    'Encore',
+    'Survive a hit at 25 mm per frame or faster to gain 15% on your next unrestricted flick.',
+    'A hard impact can set up a counterattack.',
+  ],
+  [
+    'akuru',
+    'Legacy',
+    'Heartwood',
+    'When uncapped, retain half the usual loss of rolling resistance.',
+    'Face the broad side toward a rival after losing your cap.',
+  ],
+  [
+    'nova',
+    'Nova',
+    'Rekindle',
+    'Your first turn under Penalty allows a 50% flick. Relocation stays locked.',
+    'The second turn of Time Turner still has the 30% limit.',
+  ],
+];
+roster.forEach(([id, name, trait, desc, tip], index) => {
+  PEN_TYPES[id] = Object.freeze({ ...chassis, id, index, name, passive: name.toLowerCase() });
+  traits[id] = [trait, desc];
+  tips[id] = tip;
+});
 Object.freeze(PEN_TYPES);
-// Model traits are physical modifiers. They never enter the power deck.
-const traits = {
-  speed: ['Slipstream', '6% less drag when sliding along the barrel.'],
-  normal: ['Steady hand', 'Near-centre flicks reduce the effective spin lever by 60%.'],
-  heavy: ['Rubber grip', 'Takes 4% less linear knockback on impact.'],
-  jotter: ['Steel point', 'End-on strikes transfer 4% more impulse.'],
-  glyde: ['Stabilizer', 'Spin slows an extra 2.5% every 1/60 second.'],
-  white: ['Edge grip', '6% more braking within 85 mm of an edge.'],
-  gold: ['Follow-through', 'Keeps more forward speed after a hit by reducing recoil 4%.'],
-  silver: ['Mirror finish', '5% less drag on forward and diagonal slides.'],
-  akuru: ['Carved barrel', 'Twists 8% less when struck by another pen.'],
-  mesh: ['Traction', '5% more braking when sliding sideways.'],
-  safari: ['Flat sides', 'Takes 5% less knockback on broadside hits.'],
-  reynolds: ['Second wind', '6% less drag at high speed, above 25 mm per frame at 60 Hz.'],
-  ten: ['Fine touch', 'Flicks below 55% shorten the spin lever by 40% and brake 5% harder.'],
-};
-
-export { chassis, PEN_TYPES, traits };
+export { chassis, PEN_TYPES, traits, tips };

@@ -66,6 +66,7 @@ function step() {
 }
 function needsFrame() {
   return (
+    game.clock < game.state.introUntil ||
     game.state.dice ||
     game.state.due !== null ||
     game.state.melter ||
@@ -97,6 +98,7 @@ function loop(t) {
   }
   // Keep the simulation clock precise during CPU delays without redrawing an idle desk.
   const idle =
+    !(game.clock < game.state.introUntil) &&
     game.state.due !== null &&
     !game.state.casts.length &&
     !game.state.particles.length &&

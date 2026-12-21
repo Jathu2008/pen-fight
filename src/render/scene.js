@@ -1,3 +1,4 @@
+import { launchMultiplier } from '../physics/kernel.js';
 import { cutIn, sceneMs } from './cinematic.js';
 import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
@@ -91,9 +92,8 @@ function drawAimGuide() {
   c.fill();
   c.fillStyle = '#fff';
   const pct =
-    (powerRatio * (game.state.drag.pen.overdrive && game.state.limit > 0.3 ? 125 : 100)).toFixed(
-      game.state.drag.gain < 1 ? 1 : 0,
-    ) + '%';
+    (powerRatio * (launchMultiplier(game.state.drag.pen) * 100)).toFixed(game.state.drag.gain < 1 ? 1 : 0) +
+    '%';
   c.fillText(pct, 0, -31);
   view.ctx.restore();
 }

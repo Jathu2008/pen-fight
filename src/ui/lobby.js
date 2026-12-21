@@ -24,9 +24,6 @@ function showDeskInfo() {
   view.cache = null;
   $('venue').value = s.kind;
   $('desk-name').textContent = s.name;
-  $('desk-note').textContent = s.note;
-  $('desk-grip').textContent = s.grip + '  ·  μ ' + s.mu.toFixed(2);
-  $('desk-grip').style.setProperty('--amount', Math.round((s.mu / 0.6) * 100) + '%');
   $('desk-material').textContent = {
     classroom: 'Maple wood',
     rain: 'Rain on glass',
@@ -43,7 +40,8 @@ function showDeskInfo() {
   }[s.kind];
   $('dice-result-text').textContent =
     config.humanCount === 1
-      ? 'Blue   /   ' +
+      ? (config.looks[1]?.tier || 'standard').replace(/^./, (c) => c.toUpperCase()) +
+        '   /   ' +
         PEN_TYPES[config.p1Pen].name +
         '   /   ' +
         (POWER_META[config.humanPowers[1]]?.name || 'Random power')
@@ -76,7 +74,7 @@ function showDeskInfo() {
       960,
       920,
     );
-  const key = config.p1Pen + '-' + ratio;
+  const key = config.p1Pen + '-' + game.state.editions.join() + (config.looks[1]?.tier || '') + ratio;
   if (paperKey === key) {
     preview.drawImage(paper, 0, 0, 960, 920);
     return;

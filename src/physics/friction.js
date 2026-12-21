@@ -1,32 +1,12 @@
 import { game, view } from '../runtime.js';
 import { support } from './support.js';
-import { bodyOffset, edgeSpace, invI, lengthOf, massOf, moving, sizeOf } from './body.js';
+import { bodyOffset, invI, lengthOf, massOf, moving, sizeOf } from './body.js';
 import { clamp } from './geometry.js';
 import { launchImpulse, launchMultiplier } from './kernel.js';
 import { neutral } from './terrain.js';
 
 // Velocities use mm per 1/60 s, independent of display refresh rate.
-function dragFactor(p, c, s) {
-  const v = Math.hypot(p.vx, p.vy),
-    side = Math.abs(p.vy * c - p.vx * s);
-  switch (p.spec.passive) {
-    case 'mirrorFinish':
-      return v > 0 && side < v * 0.75 ? 0.95 : 1;
-    case 'slipstream':
-      return side < v * 0.36 ? 0.94 : 1;
-    case 'edgeGrip':
-      return edgeSpace(p) < 85 ? 1.06 : 1;
-    case 'traction':
-      return side > v * 0.76 ? 1.05 : 1;
-    case 'secondWind':
-      return v > 25 ? 0.94 : 1;
-    case 'fineTouch':
-      return p.precise ? 1.05 : 1;
-    default:
-      return 1;
-  }
-}
-
+const rollFactor = (p) => (p.spec.passive === 'legacy' ? (p.spec.roll + 0.24) / 2 : 0.24);
 const GRAVITY = 9810 / 3600;
 function surfaceDrag(p, dt) {
   if (!moving(p)) return;
@@ -36,7 +16,7 @@ function surfaceDrag(p, dt) {
   const half = (lengthOf(p) - p.spec.width * sizeOf(p)) / 2;
 
   const inertia = massOf(p) * invI(p),
-    factor = dragFactor(p, c, sn);
+    factor = p.glide ? 0.85 : 1;
   let dvx = 0,
     dvy = 0,
     dw = 0,
@@ -58,7 +38,7 @@ function surfaceDrag(p, dt) {
     const local = s.mu;
     const mu = local * factor * p.spec.grip * (p.capless ? 0.8 : 1);
     const lateral = -vx * sn + vy * c;
-    const rolling = p.capless ? 0.24 : p.spec.roll;
+    const rolling = p.capless ? rollFactor(p) : p.spec.roll;
     const roll = (1 - rolling) * lateral;
     const resistanceX = (vx + roll * sn) * (1 - s.grain);
     const resistanceY = (vy - roll * c) * (1 + s.grain);
@@ -73,7 +53,6 @@ function surfaceDrag(p, dt) {
   p.vx += dvx / total;
   p.vy += dvy / total;
   p.omega += dw / total;
-  if (p.spec.passive === 'stabilizer') p.omega *= 0.975 ** dt;
   // Static contact arrests small residual movement at the barrel ends.
   const slip = Math.hypot(p.vx, p.vy) + Math.abs(p.omega) * half;
   const grip = s.mu * factor * p.spec.grip * (p.capless ? 0.42 : 1);
@@ -84,7 +63,7 @@ function predictedPull(p, distance, angle) {
   const transverse = Math.sin(angle - p.angle) ** 2;
   const mu =
     s.mu *
-    (p.capless ? 1 - 0.76 * transverse : 1) *
+    (p.capless ? 1 - (1 - rollFactor(p)) * transverse : 1) *
     p.spec.grip *
     (p.capless ? 0.8 : 1) *
     (1 - s.grain * Math.cos(2 * angle));

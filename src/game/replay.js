@@ -1,3 +1,4 @@
+import { finale } from '../render/mythic.js';
 import { $, game, view } from '../runtime.js';
 import { wake } from './loop.js';
 
@@ -34,6 +35,7 @@ function advanceFall(p) {
 }
 function showResult() {
   $('overlay-result').classList.remove('hidden');
+  finale(game.state.winner);
   $('btn-play-again').focus({ preventScroll: true });
 }
 function playFrame(t) {
