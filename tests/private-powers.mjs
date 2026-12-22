@@ -6,6 +6,8 @@ import { POWER_KEYS } from '../src/data/powers.js';
 import { unlockPowers } from '../src/game/roster.js';
 import { inventory } from '../src/abilities/engine.js';
 import { dimensionOpen } from '../src/physics/body.js';
+import { PEN_TYPES } from '../src/data/pens.js';
+import { traitPower, relocated, credited, hostileDuration, flickLimit, resistance } from '../src/game/traits.js';
 const now=1000000;
 let checks=0;
 const check=(v,label)=>{assert.ok(v,label);checks++;};
@@ -73,4 +75,40 @@ for(const [key,status] of [['phoenix','rebirthDebuff'],['timeturner','deathPenal
 }
 const closed=edge('dimension',3);check(!dimensionOpen(closed.match,closed.match.pens[0]),'collapse threshold');eq(M.doAction(closed,{type:'flick',angle:Math.PI,strength:100,offset:0},now),null,'closed dimension shot');check(closed.match.pens[0].eliminated,'closed dimension does not rescue');
 const pan=fixture('pandora');pan.match.randomState=0;eq(cast(pan,'pandora'),null,'Pandora cast');check(pan.match.pens[0].bank.length===2||pan.match.phase==='over','draw or cataclysm');
+// All catalogue traits are unlocked by the original round-two rules, not duplicated values.
+const traitRoom=fixture('freezer'),tm=traitRoom.match,tp=tm.pens[0];
+for(const [key,spec] of Object.entries(PEN_TYPES)){
+ tp.spec=spec;tp.powersLocked=true;tp.traitSuppression=null;tp.silence=0;tp.stolenTraits={};
+ eq(traitPower(tp,spec.passive),0,key+' locked in round one');
+ unlockPowers(tp);eq(traitPower(tp,spec.passive),1,key+' round-two trait');
+ tp.silence=1;eq(traitPower(tp,spec.passive),0,key+' silence');
+}
+tp.silence=0;tp.spec=PEN_TYPES.normal;eq(resistance(tp,tm,true),.95,'Origin resistance');
+tp.spec=PEN_TYPES.heavy;eq(resistance(tp,tm,true),.85,'Titan rest');
+tp.spec=PEN_TYPES.white;relocated(tp);check(tp.afterglow,'Aurora relocation');
+tp.spec=PEN_TYPES.reynolds;tp.feint=false;tp.charged=false;relocated(tp);check(tp.feint&&tp.charged,'Mirage first relocation');
+tp.spec=PEN_TYPES.jotter;tp.charged=false;credited(tp);check(tp.charged,'Monarch knockout');
+tp.spec=PEN_TYPES.safari;tp.phased=false;eq(hostileDuration(tp,2),1,'Phantom first status');
+tp.spec=PEN_TYPES.nova;tp.penalty=1;tp.rekindled=false;eq(flickLimit(tp),.5,'Nova penalty');
+const forced=fixture('pandora');
+// Find a reproducible RNG state whose next roll triggers the 0.1% branch.
+for(let i=0;i<100000;i++){if(((Math.imul(i,1664525)+1013904223)>>>0)/4294967296<.001){forced.match.randomState=i;break;}}
+eq(cast(forced,'pandora'),null,'forced Cataclysm');eq(forced.match.phase,'over','Cataclysm ends match');eq(forced.match.winner,1,'Cataclysm winner');
+const online=fixture('freezer');online.match.pens[0].bank.push({key:'anchor',weak:true});
+check(M.publicMatch(online.match,'u0').inventory.some(s=>s.key==='anchor'),'owner sees vault');
+check(!M.publicMatch(online.match,'u1').inventory.length,'rival cannot see vault');
+let movesDone=0, completed=0;
+for(const [difficulty,seed] of [['easy',2],['medium',19],['hard',44]]){
+ const r=R.makeRoom('ABCDE9',now);for(let i=0;i<2;i++){R.addGuest(r,{id:'u'+i,hash:'s'+i,name:'Guest '+i},now);R.attachGuest(r,'s'+i,'c'+i);r.members[i].ready=true;}
+ r.settings={powered:true,difficulty,desk:'rain'};
+ M.makeMatch(r,seed,now);
+ for(let i=0;i<240&&r.match.phase!=='over';i++){const old=r.match.seq;
+   check(M.automatic(r,r.match.due),'automatic '+difficulty+' '+i);
+   check(r.match.seq>old,'action advances');
+   check(r.match.pens.every(p=>[p.x,p.y,p.angle].every(Number.isFinite)),'finite pose');
+   check(JSON.stringify(r).length<100000,'bounded persisted state');movesDone++;
+ }
+ if(r.match.phase==='over')completed++;
+}
+console.log('Powered smoke:',movesDone,'actions;',completed,'of 3 matches completed');
 console.log('Private Rooms powers:',checks,'assertions passed across',POWER_KEYS.length,'powers');

@@ -12,7 +12,7 @@ import { surfaces } from '../data/desks.js';
 const COLORS=['#6474e8','#e05a65','#22a58c','#d99b35','#a575db','#46a6da','#df75a6','#8ba749'];
 export function initOnlineMatch(send){
   const $=id=>document.getElementById('rooms-'+id), canvas=$('arena'), ctx=canvas.getContext('2d');
-  let room=null,self=null,connected=false,seq=-1,turnKey='',pending=false,anim=0,playing=false,drag=null,texture=null,textureKey='',fxStart=0,fxList=[],effectAnim=0,reactionPoint=null,reactionKey=null;
+  let room=null,self=null,connected=false,seq=-1,turnKey='',pending=false,anim=0,playing=false,drag=null,texture=null,textureKey='',fxStart=0,fxList=[],effectAnim=0,reactionPoint=null,reactionKey=null,fxInterrupted=false;
   const select=$('model'),tier=$('tier'),desk=$('desk'),diff=$('difficulty');
   for(const [id,p] of Object.entries(PEN_TYPES))select.add(new Option(p.name,id));
   for(const k of POWER_KEYS)$('power').add(new Option(POWER_META[k].name,k));
@@ -88,8 +88,8 @@ export function initOnlineMatch(send){
     if(fxStart){
       const elapsed=performance.now()-fxStart,t=elapsed/sceneMs;
       if(t<1){for(const event of fxList)drawCast(ctx,event,t,800/w,false,view.reduced);
-        const event=fxList.find(f=>!f.to&&scenes[f.key]);if(event&&!view.reduced&&!m.reaction&&!drag&&!playing&&!canAct()){
-          ctx.save();ctx.setTransform(1,0,0,1,0,0);cutIn(ctx,event.key,elapsed,800,height,view.economy,event.heads??event.stolen,false,event.weak);ctx.restore();
+        const sequence=[...new Map(fxList.filter(f=>!f.to&&scenes[f.key]).map(f=>[f.key,f])).values()];const event=sequence[Math.min(sequence.length-1,Math.floor(t*sequence.length))];if(event&&!view.reduced&&!m.reaction&&!drag&&!playing&&!fxInterrupted){
+          ctx.save();ctx.setTransform(1,0,0,1,0,0);cutIn(ctx,event.key,(elapsed*sequence.length)%sceneMs,800,height,view.economy,event.heads??event.stolen,false,event.weak);ctx.restore();
         }
       }
     }
@@ -127,17 +127,18 @@ export function initOnlineMatch(send){
     }
     refreshReaction();updateControls();if(!playing)draw();
   }
-  for(const id of ['x','y','angle','strength','offset','action-mode'])$(id).oninput=()=>{updateControls();if(!playing)draw();};
+  for(const id of ['x','y','angle','strength','offset','action-mode'])$(id).oninput=()=>{fxInterrupted=true;updateControls();if(!playing)draw();};
   function statusText(p){
     return Object.entries({shieldRounds:'Shield',thunderRounds:'Thunder',sleepRounds:'Sleep',silence:'Silence',anchored:'Anchor',penalty:'Penalty',deathPenalty:'Death Penalty',rebirthDebuff:'Rebirth Debuff',invisibleTurns:'Away',freezerShotsLeft:'Extra moves'}).filter(([k])=>p[k]).map(([k,label])=>' · '+label+' '+p[k]).join('')+(p.capless?' · Uncapped':'')+(p.paralyzed?' · Paralyzed':'')+(p.spirit?' · Spirit':'')+(p.enraged?' · Enraged':'')+(p.traitSuppression?' · Trait suppressed':'');
   }
   function present(last,won){
-    cancelAnimationFrame(effectAnim);fxList=last?.fx||[];fxStart=performance.now();
+    cancelAnimationFrame(effectAnim);fxList=last?.fx||[];fxStart=performance.now();fxInterrupted=false;
     try{if(last?.type==='flick')sfx.playFlick(.7);for(const e of fxList.filter(f=>!f.to).slice(0,3))sfx.playPower(e.key==='block'?'shield':e.key,e.heads??e.stolen);if(won)sfx.playWin();}catch{}
     if(fxList.length||last?.type==='place'||won){const tick=()=>{if(!room?.match)return;if(!playing)draw();if(performance.now()-fxStart<sceneMs)effectAnim=requestAnimationFrame(tick);};effectAnim=requestAnimationFrame(tick);}
   }
   function submit(type,extra={}){
     if(!connected||pending)return;
+    fxInterrupted=true;
     if(command(type,{matchId:room.match.id,seq:room.match.seq,...extra})){pending=true;updateControls();$('react').disabled=true;}
   }
   function refreshPower(){
@@ -183,7 +184,7 @@ export function initOnlineMatch(send){
   };
   function point(e){const m=room.match,b=canvas.getBoundingClientRect();return{x:(e.clientX-b.left)*m.bounds.w/b.width,y:(e.clientY-b.top)*m.bounds.h/b.height};}
   canvas.onpointerdown=e=>{
-    if(!room?.match)return;const pt=point(e),r=room.match.reaction;
+    if(!room?.match)return;fxInterrupted=true;const pt=point(e),r=room.match.reaction;
     if(r?.kind==='melter'){
       const me=room.match.pens.find(p=>p.ownerId===self);
       if(connected&&!pending&&r.targets.some(t=>t.player===me?.player)&&!me?.sleepRounds&&!me?.anchored){reactionPoint=pt;draw();submit('escape',{reactionId:r.id,...pt});}
