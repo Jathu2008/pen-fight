@@ -52,4 +52,29 @@ for(let i=0;i<8;i++)check(M.automatic(cpu,cm.due),'scheduled round one');
 let flicks=0,ticks=0;
 for(let i=0;i<120&&cm.phase!=='over';i++){check(M.automatic(cpu,cm.due),'scheduled move');if(cm.last.type==='flick'){flicks++;ticks+=cm.last.ticks;check(cm.last.frames.length<=49,'bounded replay');}check(cm.pens.every(p=>[p.x,p.y,p.angle].every(Number.isFinite)),'finite physics');}
 check(flicks>0,'CPU flicked');
+// Controlled collision fixture: an outward hit against a rival near the edge.
+function edgeFixture(round){
+  const r=start(2,19),m=r.match;
+  m.phase='aim';m.round=round;m.turn=1;m.due=t+90000;
+  for(const p of m.pens){p.placed=true;p.eliminated=p.player>2;p.x=p.player===1?100:15;p.y=450;p.angle=Math.PI/2;p.vx=p.vy=p.omega=0;p.tip=null;}
+  return r;
+}
+const penalty=edgeFixture(1);
+eq(M.doAction(penalty,{type:'flick',angle:Math.PI,strength:100,offset:0},t),null,'round-one collision');
+check(penalty.match.pens[0].eliminated&&!penalty.match.pens[1].eliminated,'round-one opponent saved and shooter eliminated');
+eq(penalty.match.winner,2,'round-one winner');
+const knockout=edgeFixture(2);
+eq(M.doAction(knockout,{type:'flick',angle:Math.PI,strength:100,offset:0},t),null,'round-two collision');
+check(knockout.match.pens[1].eliminated&&!knockout.match.pens[0].eliminated,'round-two rival eliminated');
+eq(knockout.match.winner,1,'round-two winner');
+const shrink=edgeFixture(2);
+for(let i=2;i<4;i++){Object.assign(shrink.match.pens[i],{eliminated:false,x:600+i*130,y:200,angle:0});}
+eq(M.doAction(shrink,{type:'flick',angle:Math.PI,strength:100,offset:0},t),null,'shrink collision');
+eq(shrink.match.bounds,{w:800,h:500},'final desk dimensions');
+const alive=shrink.match.pens.filter(p=>!p.eliminated);
+check(alive.every(p=>M.safePose(shrink.match,p,p.x,p.y,p.angle)),'legal final desk positions');
+for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++)check(!contact(alive[i],alive[j],4),'no overlap after contraction');
+const d1=edgeFixture(2),d2=edgeFixture(2);
+for(const d of [d1,d2])M.doAction(d,{type:'flick',angle:Math.PI,strength:100,offset:20},t);
+eq(M.publicMatch(d1.match),M.publicMatch(d2.match),'deterministic replay');
 console.log('Private Rooms match:',checks,'assertions passed;',flicks,'CPU flicks;',ticks,'physics ticks; phase',cm.phase);

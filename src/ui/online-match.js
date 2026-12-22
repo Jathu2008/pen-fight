@@ -3,7 +3,7 @@ import { surfaces } from '../data/desks.js';
 const COLORS=['#6474e8','#e05a65','#22a58c','#d99b35','#a575db','#46a6da','#df75a6','#8ba749'];
 export function initOnlineMatch(send){
   const $=id=>document.getElementById('rooms-'+id), canvas=$('arena'), ctx=canvas.getContext('2d');
-  let room=null,self=null,connected=false,seq=-1,turnKey='',pending=false,anim=0,playing=false,selectedMode='flick';
+  let room=null,self=null,connected=false,seq=-1,turnKey='',pending=false,anim=0,playing=false;
   const select=$('model'),tier=$('tier'),desk=$('desk'),diff=$('difficulty');
   for(const [id,p] of Object.entries(PEN_TYPES))select.add(new Option(p.name,id));
   for(const d of surfaces)desk.add(new Option(d.name,d.kind));
@@ -68,7 +68,7 @@ export function initOnlineMatch(send){
     if(!prior||prior.settings?.difficulty!==r.settings?.difficulty||prior.settings?.desk!==r.settings?.desk){diff.value=r.settings?.difficulty||'medium';desk.value=r.settings?.desk||'rain';}
     if(!m){cancelAnimation();seq=-1;turnKey='';pending=false;return;}
     $('turn').textContent=m.phase==='over'?(m.winner?'Winner: '+m.pens.find(p=>p.player===m.winner)?.name:'Draw'):(m.phase==='placement'?'Placement':'Round '+m.round)+' · '+(m.pens.find(p=>p.player===m.turn)?.name||'');
-    $('action-info').textContent=m.phase==='over'?'Match complete.':own()?'Your turn · choose a legal action.':'Waiting for the active player or CPU.';
+    $('action-info').textContent=m.phase==='over'?'Match complete.':own()?'Your turn · choose a legal action (90-second limit).':'Waiting for the active player or CPU.';
     $('rematch').hidden=!(host&&m.phase==='over');$('rematch').disabled=!online;
     const list=$('seats');list.replaceChildren();
     for(const p of m.pens){const li=document.createElement('li');li.textContent=p.player+' · '+p.name+(p.ownerId&&!r.members.some(q=>q.id===p.ownerId)?' (CPU takeover)':'')+' · '+PEN_TYPES[p.model].name+(p.eliminated?' · Out':p.player===m.turn?' · Turn':'');li.style.borderLeft='4px solid '+COLORS[p.player-1];list.append(li);}
@@ -90,5 +90,5 @@ export function initOnlineMatch(send){
     const kind=mode(),args=kind==='flick'?{angle:rad(),strength:value('strength'),offset:value('offset')}:{x:value('x'),y:value('y'),angle:rad()};
     if(command(kind,{matchId:room.match.id,seq:room.match.seq,...args})){pending=true;updateControls();}
   };
-  return {refresh,offline(){connected=false;updateControls();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(){pending=false;updateControls();},reset(){cancelAnimation();room=null;seq=-1;pending=false;turnKey='';$('match').hidden=true;$('setup').hidden=false;}};
+  return {refresh,offline(){connected=false;pending=false;cancelAnimation();updateControls();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(){pending=false;updateControls();},reset(){cancelAnimation();room=null;seq=-1;pending=false;turnKey='';$('match').hidden=true;$('setup').hidden=false;}};
 }
