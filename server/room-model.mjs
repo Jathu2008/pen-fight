@@ -1,0 +1,70 @@
+// Room state is persisted by the SQLite-backed Durable Object; tokens never enter public snapshots.
+const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ROOM_MS=3600000, GRACE_MS=120000, MAX_MEMBERS=8;
+function normalizeCode(value) { return typeof value==="string" && /^[A-HJ-NP-Z2-9]{6}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null; }
+
+function normalizeName(value) {
+  if(typeof value!=="string") return null;
+  const name=value.trim().normalize("NFC");
+  return [...name].length>=1 && [...name].length<=24 && !/[\p{Cc}\p{Cf}\u2028\u2029]/u.test(name) ? name : null;
+}
+
+function makeCode(bytes) {
+  if(bytes.length!==6) throw new Error("Six random bytes required");
+  return Array.from(bytes, b=>ALPHABET[b&31]).join("");
+}
+
+function makeRoom(code,now) {
+  return {code,createdAt:now,expiresAt:now+ROOM_MS,revision:0,hostId:null,members:[]};
+}
+
+function touch(room) { room.revision++; room.hostId=room.members.some(m=>m.id===room.hostId)?room.hostId:room.members[0]?.id??null; }
+
+function prune(room,now) {
+  if(!room || now>=room.expiresAt) return null;
+  const kept=room.members.filter(m=>m.connection!==null || now<m.until);
+  if(kept.length!==room.members.length){room.members=kept;touch(room);}
+  return room.members.length?room:null;
+}
+
+function addGuest(room,{id,hash,name},now) {
+  if(!normalizeName(name)||name!==normalizeName(name)) return "INVALID_NAME";
+  if(room.members.length>=MAX_MEMBERS) return "ROOM_FULL";
+  if(room.members.some(m=>m.name.toLowerCase()===name.toLowerCase())) return "NAME_TAKEN";
+  if(room.members.some(m=>m.id===id||m.hash===hash)) return "CONFLICT";
+  room.members.push({id,hash,name,connection:null,until:Math.min(room.expiresAt,now+GRACE_MS)});
+  touch(room);return null;
+}
+
+function attachGuest(room,hash,connection) {
+  const m=room?.members.find(m=>m.hash===hash);
+  if(!m)return null;
+  m.connection=connection;m.until=null;touch(room);return m.id;
+}
+
+function detachGuest(room,id,connection,now) {
+  const m=room?.members.find(m=>m.id===id && m.connection===connection);
+  if(!m)return false;
+  m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);return true;
+}
+
+function removeGuest(room,hash) {
+  const m=room?.members.find(m=>m.hash===hash);
+  if(!m)return null;
+  room.members=room.members.filter(x=>x.id!==m.id);touch(room);return m.id;
+}
+
+function snapshot(room) {
+  return {code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,members:room.members.map(({id,name,connection})=>({id,name,online:connection!==null}))};
+}
+
+function nextAlarm(room) {
+  return Math.min(room.expiresAt,...room.members.filter(m=>m.connection===null).map(m=>m.until));
+}
+
+function allowMessage(attachment,now) {
+  if(!attachment||typeof attachment!=="object") return false;
+  if(!Number.isFinite(attachment.window)||now-attachment.window>=10000){attachment.window=now;attachment.count=0;}
+  if(attachment.count>=12)return false;
+  attachment.count++;return true;
+}
+export { normalizeCode, normalizeName, makeCode, makeRoom, touch, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage };

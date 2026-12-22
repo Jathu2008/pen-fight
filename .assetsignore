@@ -17,3 +17,5 @@ package-lock.json
 .env.*
 .dev.vars
 .dev.vars.*
+
+server/

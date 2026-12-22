@@ -1,0 +1,154 @@
+import { DurableObject } from "cloudflare:workers";
+import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
+
+const PROTOCOL = "pentemon.rooms.v1";
+const TOKEN = /^[a-f0-9]{64}$/;
+const errors = {INVALID_NAME:[400,"Enter a guest name of 1–24 characters."], ROOM_FULL:[409,"This room is full."], NAME_TAKEN:[409,"That guest name is already in the room."], CONFLICT:[409,"Room code unavailable."], NOT_FOUND:[404,"Room not found or expired."], UNAUTHORIZED:[401,"Your guest session has expired."], RATE_LIMIT:[429,"Too many requests. Try again in a minute."], BAD_REQUEST:[400,"Invalid request."], FORBIDDEN:[403,"Cross-origin requests are not allowed."], UNAVAILABLE:[503,"Private Rooms is temporarily unavailable."]};
+function json(value,status=200) {
+  return new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...(status===429?{"Retry-After":"60"}:{})}});
+}
+function fail(code) { const [status,message]=errors[code]||errors.BAD_REQUEST;return json({error:code,message},status); }
+const randomHex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,"0")).join("");
+async function hashToken(token) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function smallJSON(request) {
+  if(!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json") || !request.body)throw Error("body");
+  if(Number(request.headers.get("Content-Length")||0)>1024)throw Error("size");
+  const reader=request.body.getReader(), chunks=[];let size=0;
+  try { while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();throw Error("size");}chunks.push(value);} }
+  finally {reader.releaseLock();}
+  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));if(!data||typeof data!=="object"||Array.isArray(data))throw Error("shape");return data;
+}
+function roomStub(env,code){return env.GAME_ROOMS.get(env.GAME_ROOMS.idFromName(code));}
+export default {
+  async fetch(request,env) {
+    const url=new URL(request.url);
+    if(!url.pathname.startsWith("/api/"))return env.ASSETS.fetch(request);
+    if(request.headers.get("Origin")!==url.origin)return fail("FORBIDDEN");
+    const create=url.pathname==="/api/rooms" && request.method==="POST";
+    const match=url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{6})\/(join|socket|leave)$/);
+    if(!create && !match)return fail("NOT_FOUND");
+    const route=create?"create":match[2];
+    if((route==="socket" && (request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")) || (route!=="socket"&&request.method!=="POST"))return fail("BAD_REQUEST");
+    try {
+      // Guests have no durable identity yet. The edge limit uses the connecting IP as an abuse-control fallback.
+      const ip=request.headers.get("CF-Connecting-IP")||"local";
+      const limiter=route==="create"?env.ROOM_CREATE_LIMIT:env.ROOM_ACCESS_LIMIT;
+      if(!(await limiter.limit({key:ip})).success)return fail("RATE_LIMIT");
+      if(route==="socket")return roomStub(env,match[1]).fetch(new Request("https://room.internal/socket",request));
+      if(route==="leave") {
+        const token=request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+        if(!token)return fail("UNAUTHORIZED");
+        return roomStub(env,match[1]).fetch(new Request("https://room.internal/leave",{method:"POST",headers:{"Authorization":"Bearer "+token}}));
+      }
+      let data;try{data=await smallJSON(request);}catch{return fail("BAD_REQUEST");}
+      const name=normalizeName(data.name);if(!name)return fail("INVALID_NAME");
+      for(let attempt=0;attempt<(create?4:1);attempt++){
+        const code=create?makeCode(crypto.getRandomValues(new Uint8Array(6))):normalizeCode(match[1]);
+        const response=await roomStub(env,code).fetch(new Request("https://room.internal/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name})}));
+        if(!create||response.status!==409)return response;
+      }
+      return fail("UNAVAILABLE");
+    } catch {return fail("UNAVAILABLE");}
+  }
+};
+
+export class GameRoom extends DurableObject {
+  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;}
+  read(){return this.kv.get("room")||null;}
+  async clear(){
+    for(const ws of this.state.getWebSockets())try{ws.close(4001,"Room expired");}catch{}
+    await this.storage.deleteAlarm();
+    await this.storage.deleteAll();
+  }
+  async save(room){
+    if(!room||!room.members.length){await this.clear();return;}
+    this.kv.put("room",room);
+    await this.storage.setAlarm(nextAlarm(room));
+  }
+  async load(){
+    const old=this.read();if(!old)return null;
+    const before=old.revision,room=prune(old,Date.now());
+    if(!room){await this.clear();return null;}
+    if(room.revision!==before){await this.save(room);this.broadcast(room);}
+    return room;
+  }
+  send(ws,value){try{ws.send(JSON.stringify(value));}catch{}}
+  broadcast(room){
+    const event={type:"lobby",room:snapshot(room)};
+    for(const ws of this.state.getWebSockets()){
+      const a=ws.deserializeAttachment();
+      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.send(ws,event);
+    }
+  }
+  closeGuest(id,reason){
+    for(const ws of this.state.getWebSockets(id))try{ws.close(4002,reason);}catch{}
+  }
+  async fetch(request){
+    const path=new URL(request.url).pathname;
+    // Parse and hash before reading the mutable room; no external I/O between read and mutation.
+    if(path==="/create"||path==="/join"){
+      const {name,code}=await request.json();
+      if(!normalizeName(name)||!normalizeCode(code))return fail("BAD_REQUEST");
+      const token=randomHex(32),id=randomHex(16),hash=await hashToken(token);
+      let room=await this.load();
+      if(path==="/create"&&room)return fail("CONFLICT");
+      if(path==="/join"&&!room)return fail("NOT_FOUND");
+      if(!room)room=makeRoom(code,Date.now());
+      const error=addGuest(room,{id,hash,name},Date.now());if(error)return fail(error);
+      await this.save(room);this.broadcast(room);
+      return json({code:room.code,id,token,room:snapshot(room)},201);
+    }
+    if(path==="/leave"){
+      const token=request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+      if(!token)return fail("UNAUTHORIZED");
+      const hash=await hashToken(token),room=await this.load();if(!room)return fail("NOT_FOUND");
+      const id=removeGuest(room,hash);if(!id)return fail("UNAUTHORIZED");
+      this.closeGuest(id,"Left room");await this.save(room);if(room.members.length)this.broadcast(room);
+      return json({ok:true});
+    }
+    if(path==="/socket"){
+      if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return fail("BAD_REQUEST");
+      const protocols=(request.headers.get("Sec-WebSocket-Protocol")||"").split(",").map(s=>s.trim());
+      const token=protocols.find(p=>p.startsWith("session."))?.slice(8);
+      if(!protocols.includes(PROTOCOL)||!TOKEN.test(token||""))return fail("UNAUTHORIZED");
+      const hash=await hashToken(token),room=await this.load();if(!room)return fail("NOT_FOUND");
+      const connection=randomHex(12),id=attachGuest(room,hash,connection);if(!id)return fail("UNAUTHORIZED");
+      const [client,server]=Object.values(new WebSocketPair());
+      // Persist the new connection before replacing the old socket; stale close events cannot evict it.
+      this.kv.put("room",room);
+      this.closeGuest(id,"Session replaced");
+      this.state.acceptWebSocket(server,[id]);
+      server.serializeAttachment({id,connection,window:Date.now(),count:0});
+      await this.storage.setAlarm(nextAlarm(room));
+      this.broadcast(room);
+      return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":PROTOCOL}});
+    }
+    return fail("NOT_FOUND");
+  }
+  async webSocketMessage(ws,message){
+    const a=ws.deserializeAttachment();
+    if(typeof message!=="string"||message.length>256){ws.close(1008,"Invalid message");return;}
+    if(!allowMessage(a,Date.now())){ws.close(1008,"Message rate exceeded");return;}
+    ws.serializeAttachment(a);
+    const room=await this.load();
+    if(!room||!room.members.some(m=>m.id===a.id&&m.connection===a.connection)){try{ws.close(4001,"Session expired");}catch{}return;}
+    // No client-authoritative room state, chat, or match commands in Alpha 0.1.
+    if(message==='{"type":"ping"}')this.send(ws,{type:"pong"});
+    else ws.close(1008,"Unsupported command");
+  }
+  async webSocketClose(ws,code,reason,wasClean){
+    const a=ws.deserializeAttachment(),room=await this.load();
+    if(room&&a&&detachGuest(room,a.id,a.connection,Date.now())){await this.save(room);this.broadcast(room);}
+    // Required for compatibility dates before automatic close replies.
+    try{ws.close(code===1005||code===1006?1000:code,reason);}catch{}
+  }
+  async webSocketError(ws){await this.webSocketClose(ws,1011,"Socket error",false);}
+  async alarm(){
+    const room=await this.load();
+    if(room)await this.storage.setAlarm(nextAlarm(room));
+    else if(!this.read())await this.clear();
+  }
+}

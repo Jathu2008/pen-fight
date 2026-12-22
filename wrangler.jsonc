@@ -1,7 +1,46 @@
 {
-  "name": "pentemon",
+  "name": "pentemon-rooms-alpha",
   "compatibility_date": "2026-12-22",
+  "main": "server/worker.mjs",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GAME_ROOMS",
+        "class_name": "GameRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "rooms-v1",
+      "new_sqlite_classes": [
+        "GameRoom"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "ROOM_CREATE_LIMIT",
+      "namespace_id": "8294101",
+      "simple": {
+        "limit": 6,
+        "period": 60
+      }
+    },
+    {
+      "name": "ROOM_ACCESS_LIMIT",
+      "namespace_id": "8294102",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ]
 }
