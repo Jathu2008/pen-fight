@@ -79,10 +79,10 @@ export class GameRoom extends DurableObject {
   }
   send(ws,value){try{ws.send(JSON.stringify(value));}catch{}}
   broadcast(room){
-    const event={type:"lobby",room:snapshot(room)};
+    
     for(const ws of this.state.getWebSockets()){
       const a=ws.deserializeAttachment();
-      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.send(ws,event);
+      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.send(ws,{type:"lobby",room:snapshot(room,a.id)});
     }
   }
   closeGuest(id,reason){
@@ -102,7 +102,7 @@ export class GameRoom extends DurableObject {
       if(!room)room=makeRoom(code,Date.now());
       const error=addGuest(room,{id,hash,name},Date.now());if(error)return fail(error);
       await this.save(room);this.broadcast(room);
-      return json({code:room.code,id,token,room:snapshot(room)},201);
+      return json({code:room.code,id,token,room:snapshot(room,id)},201);
     }
     if(path==="/leave"){
       const token=request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];

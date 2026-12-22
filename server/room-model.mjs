@@ -49,7 +49,7 @@ function detachGuest(room,id,connection,now) {
   m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);return true;
 }
 
-function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m.turn);if(p?.ownerId&&!room.members.some(q=>q.id===p.ownerId)&&m.due!==null)m.due=Math.min(m.due,now+850);}
+function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m.turn);if(!m?.reaction&&p?.ownerId&&!room.members.some(q=>q.id===p.ownerId)&&m.due!==null)m.due=Math.min(m.due,now+850);}
 
 function removeGuest(room,hash,now=Date.now()) {
   const m=room?.members.find(m=>m.hash===hash);
@@ -57,8 +57,8 @@ function removeGuest(room,hash,now=Date.now()) {
   room.members=room.members.filter(x=>x.id!==m.id);touch(room);expediteCPU(room,now);return m.id;
 }
 
-function snapshot(room) {
-  return {code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match:publicMatch(room.match),members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
+function snapshot(room,viewer=null) {
+  return {code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match:publicMatch(room.match,viewer),members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
 }
 
 function nextAlarm(room) {
