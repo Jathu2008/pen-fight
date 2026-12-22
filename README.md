@@ -1,6 +1,12 @@
 # Pentémon · Afterglow
 
-Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentémon](https://jathu2008.github.io/pen-fight/).
+Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentémon](https://pentemon.myuranjathu.workers.dev/).
+
+## Hosting
+
+Production is hosted on [Cloudflare Workers](https://pentemon.myuranjathu.workers.dev/) using `wrangler.jsonc` and `.assetsignore`. GitHub remains the source repository; the `main` branch is connected to Cloudflare for production deployment. No frontend build command is required; deploy using `npx wrangler deploy`.
+
+The [legacy GitHub Pages address](https://jathu2008.github.io/pen-fight/) redirects to Cloudflare using a hostname-specific client-side redirect. Local development and the offline edition are unaffected. Browser settings are origin-specific and do not migrate automatically.
 
 ## Play
 

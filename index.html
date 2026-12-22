@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
+    // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
+    if (location.hostname.toLowerCase() === 'jathu2008.github.io' &&
+        (location.pathname === '/pen-fight' || location.pathname.startsWith('/pen-fight/'))) {
+      const destination = new URL('https://pentemon.myuranjathu.workers.dev/');
+      destination.search = location.search;
+      destination.hash = location.hash;
+      location.replace(destination.href);
+    }
+  </script>
+  <script>
 (()=>{let mode='system';try{mode=localStorage.getItem('pf.theme')||mode}catch{}
 document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()
 </script>
