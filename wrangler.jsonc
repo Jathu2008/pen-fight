@@ -1,5 +1,5 @@
 {
-  "name": "pentemon-rooms-alpha",
+  "name": "pen-fight",
   "compatibility_date": "2026-12-22",
   "main": "server/worker.mjs",
   "assets": {
@@ -42,5 +42,6 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "workers_dev": true
 }
