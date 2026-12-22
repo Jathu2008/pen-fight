@@ -56,7 +56,8 @@ export default {
 };
 
 export class GameRoom extends DurableObject {
-  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;}
+  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();}
+  serial(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
   read(){return this.kv.get("room")||null;}
   async clear(){
     for(const ws of this.state.getWebSockets())try{ws.close(4001,"Room expired");}catch{}
@@ -86,7 +87,8 @@ export class GameRoom extends DurableObject {
   closeGuest(id,reason){
     for(const ws of this.state.getWebSockets(id))try{ws.close(4002,reason);}catch{}
   }
-  async fetch(request){
+  fetch(request){return this.serial(()=>this.handleFetch(request));}
+  async handleFetch(request){
     const path=new URL(request.url).pathname;
     // Parse and hash before reading the mutable room; no external I/O between read and mutation.
     if(path==="/create"||path==="/join"){
@@ -128,7 +130,8 @@ export class GameRoom extends DurableObject {
     }
     return fail("NOT_FOUND");
   }
-  async webSocketMessage(ws,message){
+  webSocketMessage(ws,message){return this.serial(()=>this.handleMessage(ws,message));}
+  async handleMessage(ws,message){
     const a=ws.deserializeAttachment();
     if(typeof message!=="string"||message.length>256){ws.close(1008,"Invalid message");return;}
     if(!allowMessage(a,Date.now())){ws.close(1008,"Message rate exceeded");return;}
@@ -139,14 +142,16 @@ export class GameRoom extends DurableObject {
     if(message==='{"type":"ping"}')this.send(ws,{type:"pong"});
     else ws.close(1008,"Unsupported command");
   }
-  async webSocketClose(ws,code,reason,wasClean){
+  webSocketClose(ws,code,reason,wasClean){return this.serial(()=>this.handleClose(ws,code,reason,wasClean));}
+  async handleClose(ws,code,reason,wasClean){
     const a=ws.deserializeAttachment(),room=await this.load();
     if(room&&a&&detachGuest(room,a.id,a.connection,Date.now())){await this.save(room);this.broadcast(room);}
     // Required for compatibility dates before automatic close replies.
     try{ws.close(code===1005||code===1006?1000:code,reason);}catch{}
   }
   async webSocketError(ws){await this.webSocketClose(ws,1011,"Socket error",false);}
-  async alarm(){
+  alarm(){return this.serial(()=>this.handleAlarm());}
+  async handleAlarm(){
     const room=await this.load();
     if(room)await this.storage.setAlarm(nextAlarm(room));
     else if(!this.read())await this.clear();
