@@ -372,7 +372,7 @@ function poweredAction(room,cmd,now){
   if(cmd.type==='cast'){
     if(m.phase!=='aim'||!Number.isInteger(cmd.slot)||!Array.isArray(cmd.ids)||cmd.ids.length>2||!Array.isArray(cmd.moves)||cmd.moves.length>2||cmd.moves.some(x=>!x||typeof x!=='object')||typeof cmd.area!=='boolean')return 'Invalid cast.';
     return context(m,()=>{
-      const spell=inventory(m)[cmd.slot],origin=a&&{...a};
+      const origin=a&&{...a};
       const out=transition(m,{revision:m.revision,slot:cmd.slot,ids:cmd.ids,area:cmd.area,moves:cmd.moves},p.player);
       if(!out)return 'Illegal power or target.';
       const {key,hits,blocked,events:ev,next,weak}=out;
@@ -456,11 +456,25 @@ function poweredAutomatic(room,now){
   if(m.round>=2&&!m.controlledPlayer){
     for(const [slot,spell] of inventory(m).entries()){
       const d=D[spell.key],pool=eligible(m,spell.key,spell.weak);
-      if(d.target==='placement')continue; // Human collaboration supported; CPU search remains deferred.
+      
       const area=d.target==='area',ids=['one','choice'].includes(d.target)?pool.slice(0,spell.key==='reaper'||spell.key==='silencer'?2:1).map(q=>q.player):[];
       if(['one','choice'].includes(d.target)&&!ids.length)continue;
       if(area&&!pool.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<230))continue;
       const moves=d.target==='point'?[{x:m.bounds.w/2,y:m.bounds.h/2}]:[];
+      if(d.target==='placement'){
+        const candidates=[...pool.filter(q=>!q.anchored),p];
+        const need=spell.weak?1:2;
+        for(const q of candidates){
+          if(moves.length===need)break;
+          for(let i=0;i<24;i++){
+            const a=rand(m)*TAU,dist=spell.weak?20+rand(m)*45:110+rand(m)*130;
+            const x=spell.weak?q.x+Math.cos(a)*dist:m.bounds.w/2+Math.cos(a)*dist;
+            const y=spell.weak?q.y+Math.sin(a)*dist:m.bounds.h/2+Math.sin(a)*dist;
+            if(safePose(m,q,x,y,q.angle)&&moves.every(v=>Math.hypot(v.x-x,v.y-y)>155)){moves.push({id:q.player,x,y});break;}
+          }
+        }
+        if(moves.length!==need)continue;
+      }
       if(poweredAction(room,{type:'cast',slot,area,ids,moves},now)===null)return true;
     }
   }
@@ -493,6 +507,6 @@ function poweredPublic(m,viewer){
   const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
   const publicKeys=['capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore'];
   const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?!!p[k]:k==='weightless'?!!p[k]:p[k]]))}));
-  return {id:m.id,powered:true,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,last:m.last,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
+  return {id:m.id,powered:true,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
 }
 export {selection,settings,roomCommand,automatic,publicMatch,cpuTurn,safePose,makeMatch,doAction};

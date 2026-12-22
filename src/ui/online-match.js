@@ -114,7 +114,7 @@ export function initOnlineMatch(send){
     if(!prior||prior.settings?.difficulty!==r.settings?.difficulty||prior.settings?.desk!==r.settings?.desk||prior.settings?.powered!==r.settings?.powered){diff.value=r.settings?.difficulty||'medium';desk.value=r.settings?.desk||'rain';$('powered').checked=!!r.settings?.powered;}
     if(!m){cancelAnimation();cancelAnimationFrame(effectAnim);seq=-1;turnKey='';pending=false;return;}
     $('turn').textContent=m.phase==='over'?(m.winner?'Winner: '+m.pens.find(p=>p.player===m.winner)?.name:'Draw'):(m.phase==='placement'?'Placement':'Round '+m.round)+' · '+(m.pens.find(p=>p.player===m.turn)?.name||'');
-    $('action-info').textContent=m.phase==='over'?'Match complete.':own()?'Your turn · choose a legal action (90-second limit).':'Waiting for the active player or CPU.';
+    $('action-info').textContent=m.phase==='over'?(m.fault||'Match complete.'):own()?'Your turn · choose a legal action (90-second limit).':'Waiting for the active player or CPU.';
     $('rematch').hidden=!(host&&m.phase==='over');$('rematch').disabled=!online;
     const list=$('seats');list.replaceChildren();
     for(const p of m.pens){const li=document.createElement('li');li.textContent=p.player+' · '+p.name+(p.ownerId&&!r.members.some(q=>q.id===p.ownerId)?' (CPU takeover)':'')+' · '+PEN_TYPES[p.model].name+(p.eliminated?' · Out':p.player===m.turn?' · Turn':'')+(p.assignedPower?' · '+POWER_META[p.assignedPower]?.name:'')+statusText(p);li.style.borderLeft='4px solid '+COLORS[p.player-1];list.append(li);}

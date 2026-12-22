@@ -141,7 +141,7 @@ export class GameRoom extends DurableObject {
     if(!room||!room.members.some(m=>m.id===a.id&&m.connection===a.connection)){try{ws.close(4001,"Session expired");}catch{}return;}
     let cmd;try{cmd=JSON.parse(message);}catch{this.send(ws,{type:"error",message:"Invalid command."});return;}
     if(cmd?.type==="ping"){this.send(ws,{type:"pong"});return;}
-    const error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0]);
+    let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0]);}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
     if(error){this.send(ws,{type:"error",message:error});return;}
     room.revision++;await this.save(room);this.broadcast(room);
   }
@@ -156,7 +156,10 @@ export class GameRoom extends DurableObject {
   alarm(){return this.serial(()=>this.handleAlarm());}
   async handleAlarm(){
     const room=await this.load();
-    if(room){if(room.match&&automatic(room,Date.now())){room.revision++;await this.save(room);this.broadcast(room);}else await this.storage.setAlarm(nextAlarm(room));}
+    if(room){
+      try{if(room.match&&automatic(room,Date.now())){room.revision++;await this.save(room);this.broadcast(room);}else await this.storage.setAlarm(nextAlarm(room));}
+      catch(e){console.error("Room automatic action failed",String(e));const saved=this.read();if(saved?.match){saved.match.phase="over";saved.match.winner=null;saved.match.turn=null;saved.match.reaction=null;saved.match.due=null;saved.match.fault="Automatic action failed; return to lobby.";saved.match.seq++;saved.revision++;await this.save(saved);this.broadcast(saved);}else await this.clear();}
+    }
     else if(!this.read())await this.clear();
   }
 }
