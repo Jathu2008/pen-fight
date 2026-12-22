@@ -60,16 +60,16 @@ function edgeFixture(round){
   return r;
 }
 const penalty=edgeFixture(1);
-eq(M.doAction(penalty,{type:'flick',angle:Math.PI,strength:100,offset:0},t),null,'round-one collision');
+eq(M.doAction(penalty,{type:'flick',angle:Math.PI,strength:50,offset:0},t),null,'round-one collision');
 check(penalty.match.pens[0].eliminated&&!penalty.match.pens[1].eliminated,'round-one opponent saved and shooter eliminated');
 eq(penalty.match.winner,2,'round-one winner');
 const knockout=edgeFixture(2);
-eq(M.doAction(knockout,{type:'flick',angle:Math.PI,strength:100,offset:0},t),null,'round-two collision');
+eq(M.doAction(knockout,{type:'flick',angle:Math.PI,strength:50,offset:0},t),null,'round-two collision');
 check(knockout.match.pens[1].eliminated&&!knockout.match.pens[0].eliminated,'round-two rival eliminated');
 eq(knockout.match.winner,1,'round-two winner');
 const shrink=edgeFixture(2);
 for(let i=2;i<4;i++){Object.assign(shrink.match.pens[i],{eliminated:false,x:600+i*130,y:200,angle:0});}
-eq(M.doAction(shrink,{type:'flick',angle:Math.PI,strength:100,offset:0},t),null,'shrink collision');
+eq(M.doAction(shrink,{type:'flick',angle:Math.PI,strength:50,offset:0},t),null,'shrink collision');
 eq(shrink.match.bounds,{w:800,h:500},'final desk dimensions');
 const alive=shrink.match.pens.filter(p=>!p.eliminated);
 check(alive.every(p=>M.safePose(shrink.match,p,p.x,p.y,p.angle)),'legal final desk positions');
