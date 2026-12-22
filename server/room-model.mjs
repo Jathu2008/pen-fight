@@ -1,3 +1,4 @@
+import { selection, settings, publicMatch } from './match-model.mjs';
 // Room state is persisted by the SQLite-backed Durable Object; tokens never enter public snapshots.
 const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ROOM_MS=3600000, GRACE_MS=120000, MAX_MEMBERS=8;
 function normalizeCode(value) { return typeof value==="string" && /^[A-HJ-NP-Z2-9]{6}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null; }
@@ -28,6 +29,7 @@ function prune(room,now) {
 
 function addGuest(room,{id,hash,name},now) {
   if(!normalizeName(name)||name!==normalizeName(name)) return "INVALID_NAME";
+  if(room.match)return "MATCH_ACTIVE";
   if(room.members.length>=MAX_MEMBERS) return "ROOM_FULL";
   if(room.members.some(m=>m.name.toLowerCase()===name.toLowerCase())) return "NAME_TAKEN";
   if(room.members.some(m=>m.id===id||m.hash===hash)) return "CONFLICT";
@@ -54,11 +56,11 @@ function removeGuest(room,hash) {
 }
 
 function snapshot(room) {
-  return {code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,members:room.members.map(({id,name,connection})=>({id,name,online:connection!==null}))};
+  return {code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match:publicMatch(room.match),members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
 }
 
 function nextAlarm(room) {
-  return Math.min(room.expiresAt,...room.members.filter(m=>m.connection===null).map(m=>m.until));
+  return Math.min(room.expiresAt,room.match?.due??Infinity,...room.members.filter(m=>m.connection===null).map(m=>m.until));
 }
 
 function allowMessage(attachment,now) {

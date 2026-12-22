@@ -1,9 +1,10 @@
+import { roomCommand, automatic, cpuTurn } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
 import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
 
 const PROTOCOL = "pentemon.rooms.v1";
 const TOKEN = /^[a-f0-9]{64}$/;
-const errors = {INVALID_NAME:[400,"Enter a guest name of 1–24 characters."], ROOM_FULL:[409,"This room is full."], NAME_TAKEN:[409,"That guest name is already in the room."], CONFLICT:[409,"Room code unavailable."], NOT_FOUND:[404,"Room not found or expired."], UNAUTHORIZED:[401,"Your guest session has expired."], RATE_LIMIT:[429,"Too many requests. Try again in a minute."], BAD_REQUEST:[400,"Invalid request."], FORBIDDEN:[403,"Cross-origin requests are not allowed."], UNAVAILABLE:[503,"Private Rooms is temporarily unavailable."]};
+const errors = {MATCH_ACTIVE:[409,"A match is in progress."],INVALID_NAME:[400,"Enter a guest name of 1–24 characters."], ROOM_FULL:[409,"This room is full."], NAME_TAKEN:[409,"That guest name is already in the room."], CONFLICT:[409,"Room code unavailable."], NOT_FOUND:[404,"Room not found or expired."], UNAUTHORIZED:[401,"Your guest session has expired."], RATE_LIMIT:[429,"Too many requests. Try again in a minute."], BAD_REQUEST:[400,"Invalid request."], FORBIDDEN:[403,"Cross-origin requests are not allowed."], UNAVAILABLE:[503,"Private Rooms is temporarily unavailable."]};
 function json(value,status=200) {
   return new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...(status===429?{"Retry-After":"60"}:{})}});
 }
@@ -133,14 +134,16 @@ export class GameRoom extends DurableObject {
   webSocketMessage(ws,message){return this.serial(()=>this.handleMessage(ws,message));}
   async handleMessage(ws,message){
     const a=ws.deserializeAttachment();
-    if(typeof message!=="string"||message.length>256){ws.close(1008,"Invalid message");return;}
+    if(typeof message!=="string"||message.length>1024){ws.close(1008,"Invalid message");return;}
     if(!allowMessage(a,Date.now())){ws.close(1008,"Message rate exceeded");return;}
     ws.serializeAttachment(a);
     const room=await this.load();
     if(!room||!room.members.some(m=>m.id===a.id&&m.connection===a.connection)){try{ws.close(4001,"Session expired");}catch{}return;}
-    // No client-authoritative room state, chat, or match commands in Alpha 0.1.
-    if(message==='{"type":"ping"}')this.send(ws,{type:"pong"});
-    else ws.close(1008,"Unsupported command");
+    let cmd;try{cmd=JSON.parse(message);}catch{this.send(ws,{type:"error",message:"Invalid command."});return;}
+    if(cmd?.type==="ping"){this.send(ws,{type:"pong"});return;}
+    const error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0]);
+    if(error){this.send(ws,{type:"error",message:error});return;}
+    room.revision++;await this.save(room);this.broadcast(room);
   }
   webSocketClose(ws,code,reason,wasClean){return this.serial(()=>this.handleClose(ws,code,reason,wasClean));}
   async handleClose(ws,code,reason,wasClean){
@@ -153,7 +156,7 @@ export class GameRoom extends DurableObject {
   alarm(){return this.serial(()=>this.handleAlarm());}
   async handleAlarm(){
     const room=await this.load();
-    if(room)await this.storage.setAlarm(nextAlarm(room));
+    if(room){if(room.match&&automatic(room,Date.now())){room.revision++;await this.save(room);this.broadcast(room);}else await this.storage.setAlarm(nextAlarm(room));}
     else if(!this.read())await this.clear();
   }
 }
