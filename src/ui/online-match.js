@@ -15,7 +15,7 @@ export function initOnlineMatch(send){
   $('rematch').onclick=()=>command('rematch');
   const value=id=>Number($(id).value), rad=()=>value('angle')*Math.PI/180;
   function own(){return room?.match?.pens.find(p=>p.player===room.match.turn&&p.ownerId===self);}
-  function canAct(){return connected&&!pending&&!playing&&!!own()&&room.match.phase!=='over'&&Date.now()<room.match.due;}
+  function canAct(){return connected&&!pending&&!playing&&!!own()&&room.match.phase!=='over';}
   function mode(){return room?.match?.phase==='placement'?'place':$('action-mode').value;}
   function updateControls(){
     const m=room?.match;if(!m)return;
@@ -29,7 +29,7 @@ export function initOnlineMatch(send){
   function draw(frames=null){
     const m=room?.match;if(!m)return;
     const w=m.bounds.w,h=m.bounds.h, d=surfaces.find(x=>x.kind===m.settings.desk)||surfaces[0];
-    canvas.width=800;canvas.height=Math.round(800*h/w);ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+    const height=Math.round(800*h/w);if(canvas.width!==800)canvas.width=800;if(canvas.height!==height)canvas.height=height;ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
     const grad=ctx.createLinearGradient(0,0,w,h);grad.addColorStop(0,d.light);grad.addColorStop(1,d.base);ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
     ctx.strokeStyle='#ffffff90';ctx.lineWidth=4;ctx.strokeRect(2,2,w-4,h-4);
     function pen(p,pose,ghost=false){
@@ -71,10 +71,10 @@ export function initOnlineMatch(send){
     $('action-info').textContent=m.phase==='over'?'Match complete.':own()?'Your turn · choose a legal action.':'Waiting for the active player or CPU.';
     $('rematch').hidden=!(host&&m.phase==='over');$('rematch').disabled=!online;
     const list=$('seats');list.replaceChildren();
-    for(const p of m.pens){const li=document.createElement('li');li.textContent=p.player+' · '+p.name+' · '+PEN_TYPES[p.model].name+(p.eliminated?' · Out':p.player===m.turn?' · Turn':'');li.style.borderLeft='4px solid '+COLORS[p.player-1];list.append(li);}
-    if(m.seq!==seq){pending=false;const k=m.phase+':'+m.turn+':'+m.seq;
+    for(const p of m.pens){const li=document.createElement('li');li.textContent=p.player+' · '+p.name+(p.ownerId&&!r.members.some(q=>q.id===p.ownerId)?' (CPU takeover)':'')+' · '+PEN_TYPES[p.model].name+(p.eliminated?' · Out':p.player===m.turn?' · Turn':'');li.style.borderLeft='4px solid '+COLORS[p.player-1];list.append(li);}
+    if(m.seq!==seq||prior?.match?.id!==m.id){pending=false;const k=m.phase+':'+m.turn+':'+m.seq;
       if(k!==turnKey){turnKey=k;const p=own();$('x').max=m.bounds.w;$('y').max=m.bounds.h;$('x').value=Math.round(p?.placed?p.x:m.bounds.w/2);$('y').value=Math.round(p?.placed?p.y:m.bounds.h/2);$('angle').value=Math.round(((p?.angle||0)*180/Math.PI%360+360)%360);$('action-mode').value='flick';}
-      const animate=seq>=0&&m.seq===seq+1&&m.last?.type==='flick'&&prior?.match?.bounds.w===m.bounds.w;seq=m.seq;
+      const animate=prior?.match?.id===m.id&&seq>=0&&m.seq===seq+1&&m.last?.type==='flick'&&prior?.match?.bounds.w===m.bounds.w;seq=m.seq;
       if(animate)replay(m.last);else{cancelAnimation();draw();}
     }
     updateControls();if(!playing)draw();
@@ -88,7 +88,7 @@ export function initOnlineMatch(send){
   $('act').onclick=()=>{
     if(!canAct())return;
     const kind=mode(),args=kind==='flick'?{angle:rad(),strength:value('strength'),offset:value('offset')}:{x:value('x'),y:value('y'),angle:rad()};
-    if(command(kind,{seq:room.match.seq,...args})){pending=true;updateControls();}
+    if(command(kind,{matchId:room.match.id,seq:room.match.seq,...args})){pending=true;updateControls();}
   };
-  return {refresh,offline(){connected=false;updateControls();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(){pending=false;updateControls();},reset(){cancelAnimation();room=null;seq=-1;pending=false;$('match').hidden=true;}};
+  return {refresh,offline(){connected=false;updateControls();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(){pending=false;updateControls();},reset(){cancelAnimation();room=null;seq=-1;pending=false;turnKey='';$('match').hidden=true;$('setup').hidden=false;}};
 }

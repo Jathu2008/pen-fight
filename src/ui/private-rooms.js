@@ -1,5 +1,5 @@
 import { initOnlineMatch } from './online-match.js';
-// Private Rooms has no dependency on game runtime, physics, powers or CPU.
+// Private Rooms runs separately from the single-player match controller.
 const KEY="pf.privateRoom.v1", CODE=/^[A-HJ-NP-Z2-9]{6}$/, TOKEN=/^[a-f0-9]{64}$/;
 export function initPrivateRooms(){
   const $=id=>document.getElementById(id), button=$("private-rooms"), dialog=$("rooms-dialog");
@@ -102,4 +102,5 @@ export function initPrivateRooms(){
   });
   const invite=new URLSearchParams(location.search).get("room")?.toUpperCase();
   if(invite&&CODE.test(invite)){code.value=invite;open();if(!session)tell("Enter your guest name and select Join room.");}
+  else if(stored())open();
 }

@@ -23,7 +23,7 @@ function touch(room) { room.revision++; room.hostId=room.members.some(m=>m.id===
 function prune(room,now) {
   if(!room || now>=room.expiresAt) return null;
   const kept=room.members.filter(m=>m.connection!==null || now<m.until);
-  if(kept.length!==room.members.length){room.members=kept;touch(room);}
+  if(kept.length!==room.members.length){room.members=kept;touch(room);expediteCPU(room,now);}
   return room.members.length?room:null;
 }
 
@@ -49,10 +49,12 @@ function detachGuest(room,id,connection,now) {
   m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);return true;
 }
 
-function removeGuest(room,hash) {
+function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m.turn);if(p?.ownerId&&!room.members.some(q=>q.id===p.ownerId)&&m.due!==null)m.due=Math.min(m.due,now+850);}
+
+function removeGuest(room,hash,now=Date.now()) {
   const m=room?.members.find(m=>m.hash===hash);
   if(!m)return null;
-  room.members=room.members.filter(x=>x.id!==m.id);touch(room);return m.id;
+  room.members=room.members.filter(x=>x.id!==m.id);touch(room);expediteCPU(room,now);return m.id;
 }
 
 function snapshot(room) {

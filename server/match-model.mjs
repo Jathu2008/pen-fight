@@ -33,9 +33,9 @@ function settings(room){return room.settings||{difficulty:'medium',desk:'rain'};
 function clearReady(room){for(const m of room.members)m.ready=false;}
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId);}
-function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'?null:now+(cpuTurn(room)?850:90000);}
+function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'?null:now+(cpuTurn(room)?Math.max(850,Math.min(2500,(m.last?.frames?.length||0)*45+200)):90000);}
 function makeMatch(room,seed,now){
-  const m={randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
+  const m={id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const choices=room.members.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
   while(choices.length<8)choices.push({ownerId:null,name:'CPU '+(choices.length-room.members.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard'});
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(m)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
@@ -97,7 +97,7 @@ function simulate(m,p,angle,strength,offset){
   m.last={type:'flick',seat:p.player,capped,ticks,frames:frames.filter((_,i)=>i%step===0||i===frames.length-1)};
 }
 function doAction(room,cmd,now){
-  const m=room.match,p=current(m);
+  const m=room.match,p=m&&current(m);
   if(!m||!p||m.phase==='over')return 'Match is not active.';
   if(cmd.type==='place'||cmd.type==='relocate'){
     if((cmd.type==='place')!==(m.phase==='placement'))return 'Wrong match phase.';
@@ -115,16 +115,25 @@ function automatic(room,now){
     if(!autoPlace(m,p))throw Error('Automatic placement failed');m.last={type:m.phase==='placement'?'place':'relocate',seat:p.player};advance(room,now);return true;
   }
   const rivals=m.pens.filter(q=>q!==p&&!q.eliminated).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
-  const target=rivals[0],difficulty=m.settings.difficulty,spread=difficulty==='hard'?.06:difficulty==='medium'?.18:.4;
+  const target=rivals[0],distance=Math.hypot(target.x-p.x,target.y-p.y);
+  // If the closest target is outside practical striking distance, approach from the centre-facing side.
+  if(distance>240){
+    const inward=Math.atan2(m.bounds.h/2-target.y,m.bounds.w/2-target.x);
+    for(const radius of [105,145,190])for(const deviation of [0,.65,-.65,1.3,-1.3,2.1,-2.1,Math.PI]){
+      const a=inward+deviation,x=target.x+radius*Math.cos(a),y=target.y+radius*Math.sin(a);
+      if(safePose(m,p,x,y,a+Math.PI/2)){place(m,p,x,y,a+Math.PI/2);m.last={type:'relocate',seat:p.player};advance(room,now);return true;}
+    }
+  }
+  const difficulty=m.settings.difficulty,spread=difficulty==='hard'?.06:difficulty==='medium'?.18:.4;
   const angle=Math.atan2(target.y-p.y,target.x-p.x)+(rand(m)-.5)*spread;
-  const strength=Math.max(30,Math.min(100,Math.sqrt(Math.hypot(target.x-p.x,target.y-p.y)/2)*5));
+  const strength=Math.max(30,Math.min(100,Math.sqrt(distance/2)*9));
   return doAction(room,{type:'flick',angle,strength,offset:0},now)===null;
 }
 function roomCommand(room,id,cmd,now,seed){
   const member=room.members.find(q=>q.id===id);
   if(!member||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return 'Invalid command.';
   if(cmd.type==='select'){
-    if(room.match||!Object.hasOwn(PEN_TYPES,cmd.model)||!TIERS.includes(cmd.tier))return 'Invalid selection.';
+    if(room.match||typeof cmd.model!=='string'||!Object.hasOwn(PEN_TYPES,cmd.model)||!TIERS.includes(cmd.tier))return 'Invalid selection.';
     member.model=cmd.model;member.tier=cmd.tier;member.ready=false;return null;
   }
   if(cmd.type==='ready'){
@@ -143,11 +152,11 @@ function roomCommand(room,id,cmd,now,seed){
     room.match=null;clearReady(room);return null;
   }
   const m=room.match,p=m&&current(m);
-  if(!m||!p||p.ownerId!==id||cmd.seq!==m.seq||now>=m.due)return 'Not your turn, or this action is stale.';
+  if(!m||!p||p.ownerId!==id||cmd.matchId!==m.id||cmd.seq!==m.seq||now>=m.due)return 'Not your turn, or this action is stale.';
   return doAction(room,cmd,now);
 }
 function publicMatch(m){
   if(!m)return null;
-  return {bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,seq:m.seq,winner:m.winner,last:m.last,settings:m.settings,due:m.due,pens:m.pens.map(({player,ownerId,name,model,tier,placed,eliminated,x,y,angle})=>({player,ownerId,name,model,tier,placed,eliminated,x,y,angle}))};
+  return {id:m.id,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,seq:m.seq,winner:m.winner,last:m.last,settings:m.settings,due:m.due,pens:m.pens.map(({player,ownerId,name,model,tier,placed,eliminated,x,y,angle})=>({player,ownerId,name,model,tier,placed,eliminated,x,y,angle}))};
 }
 export {selection,settings,roomCommand,automatic,publicMatch,cpuTurn,safePose,makeMatch,doAction};
