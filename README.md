@@ -12,45 +12,15 @@ Run `python3 build.py` with esbuild on PATH to create the offline edition in rel
 
 Run `python tests/menu.py` to exercise these routes.
 
-## Power update
+## Balance update
 
-Pentémon has 33 selectable powers. How to Play includes tips and animated previews with sound. Run `node tests/fates.mjs` for the nine newest powers.
+Read the [30-power guide](docs/powers.md), [eight-player balance results](docs/balance.md), [matchup counts](docs/matchups.csv) and [CPU measurements](docs/performance.md).
 
-- Phoenix Rebirth saves one knockout and returns the uncapped pen near the centre with 25% more incoming knockback. Silence prevents the save.
-- Absolute Infinity slows approaching pens progressively until the caster’s next turn. Hold position or relocate. Iron Shield blocks the slowdown once per activation.
-- Temporal Rewind restores the previous round’s opening positions and angles for surviving pens on the desk. Shields hold position. The smaller desk uses proportional coordinates and occupied destinations use nearby clear space. Inventories, turn order, cap loss, statuses and knockouts persist.
-- Puppet Strings lets the caster bend one committed shot by up to 45° using a live arrow and slider. The effect expires at the end of the target’s next turn.
-- Zero Gravity removes desk friction equally for every pen touching the fixed one-length field until the caster’s next turn. After three seconds of uninterrupted drift inside the field, the game pauses motion for the next decision and keeps momentum for the next physics step.
-- Reaper’s Contract predicts the next permanent knockout. A save leaves the prediction open. A correct prediction awards two moves total on the next playable turn. A miss incurs two Penalty turns.
-- Eight Gates grants two consecutive flicks at up to 150%, followed by one skipped turn. Existing force caps still apply.
-- Soul Exchange swaps pen traits and their spent uses without changing either model or its equipped power.
-- Memory Erasure strips pen traits and clears active statuses within 1.5 lengths. It leaves equipped powers, inventory, and physical cap loss intact.
+Round 1 is for positioning. A player who knocks a rival off in this round is eliminated in their place. All active powers, automatic powers and intrinsic traits unlock in Round 2. Eliminations during one action resolve together. If nobody survives, the credited final attacker can still win.
 
-### Existing powers
+Areas use both endpoints of the casting pen. Contact with either disk, including exact tangency, counts once. Opponents do not see an aiming preview. The original caster sees the resolved area. Each power has an [illustrated sequence](src/render/ultimates) and a [synthesized sound](src/audio/powers.js). These share the guide and match renderers.
 
-- Penalty caps flicks at 30% and disables normal relocation on the next scheduled turn. Time Turner applies two turns. A losing Roulette flip affects the current move immediately. One flip is allowed per turn and two per match.
-- Freezer provides three moves at 125%, 125% and 100%. Collaboration provides three moves with Overdrive on the third. Switcheroo grants one boosted move. Successful theft and Freezer apply Penalty.
-- Thunder Burst reaches 1.8 pen lengths. Its caster takes 25% stronger hits until the next turn. Thunder Crush only eliminates incoming strikers, including chain impacts. Its owner flicks at up to 30% while charged.
-- Iron Shield blocks three hostile casts and reduces physical knockback by 35%, reflecting 25%. Invisible ends the return turn on placement. Spirit Realm Protection halves hit strength until the next turn without blocking powers.
-- Telesoul can control a rival within two pen lengths at up to 50% force. Both pens receive Penalty. Bind & pass forfeits the action. If the caster is eliminated before round end, the caster replaces the surviving host on the desk.
-- Blackhole highlights legal destinations. For ranged casts, each physical tip at activation defines a disk with radius equal to current length times reach. The outer contour appears only after human commitment. A rival’s rounded body touching either disk counts once, including tangency and overlap. Global and unrestricted single-target powers retain their targeting rules. CPU casts keep their boundaries hidden. Melter uses each target’s own length as its pool radius. Polarity’s hit resistance lasts for the match.
-- Each power has its own animated scene in [ultimates](src/render/ultimates). The match and guide use the same [scene registry](src/render/cinematic.js). The coin displays the resolved Roulette result. [Arena effects](src/render/arena.js) run behind the pens. Timed lava escapes keep the desk visible. Freezer persists across the three moves, and Time Turner rewinds the clock faces. Victories animate the winged trophy, winner’s name and confetti without delaying replay or restart. Reduced motion keeps compact cues. They use no match randomness or gameplay timers. Icons use Microsoft Fluent Emoji Flat under the [MIT license](assets/fluent-emoji-LICENSE.txt).
-
-Every power has an individual [sound design](src/audio/powers.js) shared by matches and the guide. The [synthesizer](src/audio/synth.js) creates 24 kHz mono audio locally. Timing comes from the animation score. Only public gem counts and coin results affect the sound, and no cue consumes match randomness. Run `node tests/power-audio.mjs` to check level, timing, outcome variants and distinct sound profiles.
-
-Use Node 24 to run `node tests/expansion.mjs` for the new interactions and `node tests/tactics.mjs` for command, collision and planner cases. Run `python tests/feedback.py` with Playwright after building to check previews, touch input and the offline game.
-
-## Historical simulation check · before the 21-power update
-
-Node 24 runs `node tests/rate.mjs 0 1 1` for a 1,092-match batch across six difficulties. Each JSON line records the match ID, desk, level, round count, completion flag and six seat records. Seat records contain power, model, personality, win, first activation round, targets affected on that activation and knockouts. A zero activation round means unused.
-
-| Power | Earlier matches with a hit | New matches with a hit | Earlier wins | New wins |
-| --- | ---: | ---: | ---: | ---: |
-| Sleeper | 20 | 63 | 61 | 49 |
-| Thunder Burst | 30 | 64 | 52 | 61 |
-
-Each power appeared 468 times in each seeded batch. Results measure CPU play across all changes combined. The test does not isolate the effect of any single rule or predict human fairness.
-
+Dimension Break needs at least three other surviving pens. Invisible survivors count. This rule also applies to stolen charges and echoes. Recovery friction only applies to external motion. Death Penalty, Rebirth Debuff and ordinary Penalty are separate. The launch engine enforces permanent strength limits after boosts.
 
 ## Run locally
 
@@ -106,7 +76,7 @@ Tap to place or hold a rotation button to turn continuously. Twist two fingers a
 
 Each definition in src/abilities/definitions.js declares the activation, targeting, range, duration, charge limit, status, turn effects, stacking, responses, CPU policy, command shape, audiovisual identity and transition. The engine receives a trusted match state, command and authenticated seat. Commands contain a revision, inventory slot, area choice, target IDs and proposed moves. Tests reject forged effects, malformed moves, stale revisions and wrong seats. The host must still authenticate seats, isolate matches and serialize commands if multiplayer is introduced. No online server ships here.
 
-The authoritative transition mutates the supplied state after validation and returns events for resolution. The match controller handles the turn, revive and elimination rules. Fixed simulation time controls deadlines. Animations, sound and replay are consumers. Match setup is randomized. From the same initialized match, identical timed inputs use a reproducible gameplay stream. CPU planning uses a separate estimate stream. CPU snapshot fields are whitelisted. The HUD and planner can use assigned powers, visible statuses and vault counts. No away coordinates, vault contents of rivals, private choices, circle tests or future rolls are provided to the planner. Local browser code cannot enforce secrecy against someone inspecting the game source.
+The authoritative transition mutates the supplied state after validation and returns events for resolution. The match controller handles the turn, revive and elimination rules. Fixed simulation time controls deadlines. Animations, sound and replay are consumers. Match setup is randomized. From the same initialized match, identical timed inputs use a reproducible gameplay stream. CPU planning uses a separate estimate stream. CPU snapshot fields are whitelisted. The HUD and planner can use assigned powers, visible statuses and vault counts. Away pens contribute a count. The planner receives no away coordinates, rival vault contents, private choices or future rolls. It computes its own attack area from public geometry and estimates opponents’ lingering fields. Local browser code cannot enforce secrecy against someone inspecting the game source.
 
 ## Pen collection
 
@@ -124,22 +94,17 @@ The desk contracts from 1440 × 900 to 800 × 500 mm after a resolved action lea
 
 ## CPU and performance
 
-All planners use the same fixed 120 Hz solver with adaptive collision substeps. Each shot prediction has a 180-tick horizon. The six difficulties consider up to 1, 2, 5, 7, 10 and 13 flicks respectively, plus up to five relocations. Hard explores one reply. Expert explores two plies of replies. Grandmaster uses two reply branches. Replies use estimated targets and force. Ability utility is estimated separately to avoid exposing hidden hit tests. The planner uses public event history capped at 64 entries, recent aggression changes, KO counts, turn order and expected retaliation. Team IDs are respected when present. The current match is free-for-all.
+Medium is the default. The internal identifiers preserve the original upper three planners.
 
-The worker receives a fresh snapshot and returns a proposed action. Stale work is ignored. If the platform blocks workers or the worker exceeds 2.5 seconds, the game uses a single-candidate fallback. Low graphics settings reduce candidate counts, visual detail and replay sampling. The simulation rate stays fixed. The static desk uses an independent layer.
+| Menu | Identifier | Shot candidates | Reply depth | Reply branches | Lava escape candidates |
+|---|---|---:|---:|---:|---:|
+| Easy | hard | 7 | 1 | 1 | 16 |
+| Medium | expert | 10 | 2 | 1 | 32 |
+| Hard | grandmaster | 13 | 2 | 2 | 64 |
 
-### Chromium measurements
+A worker evaluates a bounded set of shots, relocations and abilities. It can also test Blackhole destinations with the collision solver. The same fixed 120 Hz solver evaluates up to 180 ticks per trajectory, or 240 with a frictionless field. The 16 personalities use a 64-event public history. The planner samples aim uncertainty, counts vulnerable rivals and rescue charges, weighs the next player’s reply and checks retaliation risk. Puppet Strings compares legal directions after commitment. Melter escape attempts start two seconds into the three-second deadline. Hard also searches a finite grid if nearby escape candidates fail.
 
-The test used a 390 × 844 touch viewport, 2× pixel ratio, software rendering, 4× CPU throttling and the economy setting. Numbers are JS timings in milliseconds. They do not measure physical phone GPU performance, input latency or full worker completion time. The original and final runs used the same test scripts. Shared host performance varies.
-
-| Work | Original median | Tactics median | Original over 50 ms | Tactics over 50 ms |
-| --- | ---: | ---: | ---: | ---: |
-| Restart into lobby | 1477.2 | 80.4 | 12/12 | 11/12 |
-| Hard CPU main-thread work | 53.7 | 3.8 | 8/12 | 0/12 |
-| Three cold draws per match | 10.7 | 24.3 | 6/36 | 14/36 |
-| Warm six-pen update and draw | 11.45 | 9.35 | 9/120 | 4/120 |
-
-Cold draws regressed in this run. Loading a desk, creating sprites and fonts and initial browser work can still hitch. The warm test discards ten iterations and measures two simulation ticks plus a draw with six moving pens. Its 95th percentile went from 57.6 to 43.1 ms. Tests used synthetic motion and seeded games. No physical low-end phone was tested.
+The main thread checks the turn and revision before acting. A failed worker or a 2.5-second timeout selects a smaller search. Economy mode reduces the number of candidates and visual detail. Physics precision stays fixed.
 
 ## Theme and service boundary
 
@@ -147,22 +112,24 @@ Setup → Options → Theme applies immediately. System follows the OS, includin
 
 The project has no account backend or profile screens. The optional preference adapter is tested with a mock. A signed-in host may supply window.PFAccount before initialization or call window.PenFightPreferences.connect(adapter) at sign-in. Provide user-scoped async read() returning an object with a theme property, async write({theme}) for a partial update and an optional onError callback. Pass null on logout. Only the theme is synchronized. Local play requires no account or credentials.
 
-## Further checks and build
+## Verification
 
-Run with Node 24 and Python with Playwright. The optional bundle script requires esbuild on PATH. The JS simulations exercise game logic synchronously and skip real waiting time. Browser interaction tests also verify the actual worker. The 72 matches cover each difficulty on each desk once. These checks cover regressions. Win rates require larger samples.
+Use Node 24, Python 3, Playwright Chromium and esbuild on the PATH for the offline edition. The site itself uses native modules.
 
 ```sh
-node tests/parity.mjs
-node tests/afterglow.mjs
-node tests/tactics.mjs
+set -e
+for test in tests/*.mjs; do
+  case "$test" in *balance.mjs|*rate.mjs|*benchmark.mjs) continue ;; esac
+  node "$test"
+done
 python3 build.py
-python3 tests/feedback.py
-node tests/victory.mjs
-node tests/balance.mjs 0 72 random
+python3 tests/menu.py
 python3 tests/interaction.py
-python3 tests/benchmark.py
-python3 tests/motion_benchmark.py
-python3 build.py
+python3 tests/feedback.py
+python3 tests/check.py
+node tests/planner-benchmark.mjs
 ```
+
+See the [balance report](docs/balance.md) for the seeded batch command. The shorter smoke harness runs with `node tests/balance.mjs 0 36 random`. The optional browser probes are `tests/benchmark.py` and `tests/motion_benchmark.py`.
 
 The bundled [Montserrat font](assets/montserrat.woff2) and Open Props styles retain their licence notices in [vendor.css](styles/vendor.css).

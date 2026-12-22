@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { definitions as D } from '../src/abilities/definitions.js';
 import { transition, validate } from '../src/abilities/engine.js';
 import { PEN_TYPES } from '../src/data/pens.js';
-import { POWER_KEYS } from '../src/data/powers.js';
+import { POWER_KEYS, echoText } from '../src/data/powers.js';
 import { support, tipping } from '../src/physics/support.js';
 import { integrate } from '../src/physics/kernel.js';
 import { plan, budgets } from '../src/ai/planner.js';
@@ -56,7 +56,7 @@ for (const d of Object.values(D)) {
     cmd = {
       slot: 0,
       area: d.target === 'area',
-      ids: ['one', 'choice'].includes(d.target) ? [2] : [],
+      ids: d.key === 'reaper' ? [2, 3] : ['one', 'choice'].includes(d.target) ? [2] : [],
       moves:
         d.target === 'point'
           ? [{ x: 250, y: 240 }]
@@ -82,31 +82,46 @@ for (const d of Object.values(D)) {
     const p = s.pens[0];
     p.shieldRounds = 3;
     p.timeTurner = 1;
-    if (d.key==='phoenix'){
-      p.phoenix=1;
-      d.apply({p});
-      assert.ok(p.used&&p.reborn&&p.capless&&!p.phoenix);
+    if (d.key === 'phoenix') {
+      p.phoenix = 1;
+      d.apply({ p });
+      assert.ok(p.used && p.reborn && p.capless && !p.phoenix);
       continue;
     }
     if (d.key === 'dimension') {
       p.portals = 1;
       d.apply({ p });
       assert.equal(p.portals, 0);
-      assert.equal(p.pendingPenalty, 1);
+      assert.equal(p.dimensionSkip, true);
       continue;
     }
     d.apply({ p });
-    assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.penalty === 2 && p.used);
+    assert.ok(d.key === 'shield' ? p.shieldRounds === 2 : p.deathPenalty === 2 && p.used);
     continue;
   }
   assert.equal(validate({ ...s, round: 1 }, cmd, 1), null);
+  // Weakness comes from the Vault, never from a client flag.
+  assert.ok(echoText[d.key], d.key);
+  const vault = state('ringstealer');
+  Object.assign(vault.pens[0], { used: true, bank: [{ key: d.key, weak: true }] });
+  const weakCmd = {
+    ...cmd,
+    ids: d.key === 'reaper' ? [2] : cmd.ids,
+    moves: d.target === 'placement' ? [{ id: 2, x: 300, y: 350 }] : cmd.moves,
+  };
+  const copy = structuredClone(vault);
+  const outcome = transition(vault, weakCmd, 1);
+  assert.ok(outcome?.weak, d.key);
+  assert.deepEqual(outcome, transition(copy, weakCmd, 1));
+  assert.deepEqual(vault, copy);
+  assert.equal(transition(vault, weakCmd, 1), null);
   const other = structuredClone(s),
     a = transition(s, cmd, 1);
   assert.ok(a, d.key);
   assert.deepEqual(a, transition(other, cmd, 1));
   assert.deepEqual(s, other);
   assert.equal(transition(s, cmd, 1), null);
-  if (d.target !== 'self' && d.key!=='reaper') {
+  if (d.target !== 'self' && !['reaper', 'erasure'].includes(d.key)) {
     const guard = state(d.key);
     guard.pens[1].shieldRounds = 2;
     const res = transition(guard, cmd, 1);
@@ -158,5 +173,5 @@ for (const [style] of profiles)
     assert.deepEqual(plan(structuredClone(test)), plan(structuredClone(test)));
   }
 console.log(
-  'Passed 33 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
+  'Passed 30 definitions, command checks, sweep, support, desk parity and 48 deterministic planner cases.',
 );

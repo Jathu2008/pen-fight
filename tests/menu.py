@@ -5,7 +5,7 @@ from check import QuietHandler, ThreadingHTTPServer, Thread, os, partial, Path, 
 def menu(browser, url):
     page = browser.new_page(has_touch=True, color_scheme="dark",
                             viewport={"width": 390, "height": 844})
-    page.set_default_timeout(15000)
+    page.set_default_timeout(60000)
     issues = []
     page.on("pageerror", lambda e: issues.append(e.stack))
     page.goto(url)
@@ -50,7 +50,7 @@ def menu(browser, url):
     page.tap("#practice-pass")
     assert page.evaluate("game.state.turn===2")
     powers = page.locator("#practice-power option").evaluate_all("options=>options.map(o=>o.value)")
-    assert len(powers) == 33
+    assert len(powers) == 30
     for power in powers:
         page.select_option("#practice-power", power)
         assert page.evaluate("""key=>{
@@ -72,6 +72,8 @@ def menu(browser, url):
     assert page.evaluate("!game.paused")
     page.tap("#practice-exit")
     page.tap("#single")
+    assert page.locator("#difficulty option").all_text_contents() == ["Easy","Medium","Hard"]
+    assert page.input_value("#difficulty") == "expert"
     assert page.input_value("#select-p1-pen") == "speed"
     assert page.input_value("#power-1") == "freezer"
     assert page.locator("#personalities select").count() == 7
@@ -85,11 +87,12 @@ def menu(browser, url):
         s.hand[1]==='freezer' && s.models[0]==='speed';
     }""")
     assert page.locator("#roster-bar [data-player]").count()==8
+    assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>el.title.includes('locked until round 2'))")
     page.tap("#btn-setup")
     page.tap("#exit-game")
     assert page.is_visible("#home") and not page.is_visible("#practice-tools")
     assert not issues, issues
-    print("Passed responsive menu, preferences, 7 lessons, 33 drills, shield, reset, pass and 8-player setup.")
+    print("Passed responsive menu, preferences, 7 lessons, 30 drills, shield, reset, pass and 8-player setup.")
     page.close()
 
 

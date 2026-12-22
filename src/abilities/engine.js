@@ -13,16 +13,18 @@ export function inventory(s) {
     p.anchored ||
     p.badLuck ||
     p.infinity ||
-    p.gates ||
     s.round < 2
   )
     return [];
-  if (s.controlledPlayer) return s.echo ? [s.echo] : [];
+  if (s.controlledPlayer) return [];
   return [
-    ...(!p.used && !passive(p.assignedPower) && !(p.assignedPower === 'roulette' && p.flipped)
+    ...(!p.used &&
+    Object.hasOwn(D, p.assignedPower) &&
+    !passive(p.assignedPower) &&
+    !(p.assignedPower === 'roulette' && p.flipped)
       ? [{ key: p.assignedPower }]
       : []),
-    ...p.bank.filter((item) => item.key !== 'roulette' || !p.flipped),
+    ...p.bank.filter((item) => Object.hasOwn(D, item.key) && (item.key !== 'roulette' || !p.flipped)),
   ];
 }
 export function eligible(s, key, weak = false) {
@@ -30,26 +32,7 @@ export function eligible(s, key, weak = false) {
     a = actor(s, s.controlledPlayer || s.turn);
   if (!d || !a) return [];
   return s.pens.filter(
-    (q) =>
-      visible(q) &&
-      q.player !== s.turn &&
-      q !== a &&
-      !(key === 'switcheroo' && q.anchored) &&
-      (!d.eligible || d.eligible(q, weak)) &&
-      (key !== 'switcheroo' ||
-        a.capless === q.capless ||
-        [
-          [q, a],
-          [a, q],
-        ].every(([src, to]) =>
-          s.pens.every(
-            (r) =>
-              !visible(r) ||
-              r === a ||
-              r === q ||
-              !contact({ ...src, x: to.x, y: to.y, angle: to.angle }, r, -0.001),
-          ),
-        )),
+    (q) => visible(q) && q.player !== s.turn && q !== a && (!d.eligible || d.eligible(q, weak, s)),
   );
 }
 // Desk units are millimetres. Allow only floating point rounding at tangency.
@@ -109,10 +92,11 @@ export function validate(s, cmd, seat) {
   if (!a || !visible(a) || !d.network({ ...cmd, weak })) return null;
   if (s.pendingPower && (s.pendingPower.key !== spell.key || !!s.pendingPower.weak !== weak)) return null;
   const pool = eligible(s, spell.key, weak);
+  if (d.key === 'reaper' && !weak && cmd.ids.length !== Math.min(2, pool.length)) return null;
   let targets = [];
   if (d.target === 'point') {
     const point = cmd.moves[0],
-      margin = lengthOf(a);
+      margin = 0.8 * lengthOf(a);
     if (
       !s.bounds ||
       !point ||
@@ -161,7 +145,7 @@ export function validate(s, cmd, seat) {
       if (targets.some((q) => !q)) return null;
     } else {
       if (cmd.ids.length) return null;
-      if (area || (d.target === 'all' && !(weak && d.key === 'rewind'))) targets = pool;
+      if (area || d.target === 'all') targets = pool;
     }
   }
   return { d, spell, p, a, area, weak, targets };
@@ -185,8 +169,9 @@ export function transition(s, cmd, seat) {
   } else p.used = true;
   for (const q of targets) {
     if (field && !intersectsField(field, q)) continue;
-    if (q.shieldRounds && d.key !== 'reaper') {
-      D.shield.apply({ p: q });
+    if ((q.shieldRounds || q.echoShield) && !['reaper', 'erasure'].includes(d.key)) {
+      if (q.echoShield) q.echoShield = 0;
+      else D.shield.apply({ p: q });
       blocked.push(q.player);
       events.push({ type: 'block', id: q.player });
     } else hits.push(q);

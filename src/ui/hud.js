@@ -1,3 +1,4 @@
+import { dimensionOpen } from '../physics/body.js';
 import { flickLimit } from '../game/traits.js';
 import { $, canvas, config, game } from '../runtime.js';
 import { minds } from '../ai/strategy.js';
@@ -55,7 +56,11 @@ function updateBar() {
   $('edit-box').hidden = !game.state.edit;
   $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim';
   $('move-pen').hidden =
-    !!game.state.controlledPlayer || !!owner()?.penalty || !!owner()?.badLuck || !!owner()?.gates;
+    !!game.state.controlledPlayer ||
+    !!owner()?.deathPenalty ||
+    !!owner()?.rebirthDebuff ||
+    !!owner()?.penalty ||
+    !!owner()?.badLuck;
   $('bind-soul').hidden = !(
     game.state.canBind &&
     game.state.controlledPlayer &&
@@ -120,11 +125,16 @@ function updateBar() {
     label('Vault  /  ' + p.bank.length);
     spells.forEach(choices);
   } else if (aiming && s) choices(s);
-  const info = p?.silence
-    ? 'Powers suppressed. Pen traits remain active.'
-    : s?.weak
-      ? echoText[key]
-      : m?.desc;
+  const info =
+    game.state.round === 1
+      ? 'Powers and pen traits unlock in Round 2.'
+      : p?.portals && !dimensionOpen(game.state, p) && !s
+        ? 'Dimensional Collapse · Needs at least three other survivors.'
+        : p?.silence
+          ? 'Silenced. Powers and pen traits are suppressed.'
+          : s?.weak
+            ? echoText[key]
+            : m?.desc;
   powerButton.disabled = !aiming || !s || !!vault;
   $('active-power-icon').innerHTML = key ? iconHTML(key) : '';
   $('active-power-name').textContent =
@@ -143,43 +153,60 @@ function updateBar() {
       ? ' — ' + info
       : '';
   powerButton.title = info || '';
+  if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
   $('power-bar-label').textContent = !p
     ? ''
-    : p.gates
-      ? 'Eight Gates · ' + p.gates + ' flicks'
-      : game.state.controlledPlayer
-        ? 'Control ' +
-          tag(active()?.player || game.state.controlledPlayer) +
-          (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
+    : game.state.controlledPlayer
+      ? 'Control ' +
+        tag(active()?.player || game.state.controlledPlayer) +
+        (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
+      : game.state.round === 1
+        ? 'Unlocks in Round 2'
         : p.silence
           ? 'Silenced · ' + p.silence
-          : p.penalty || p.badLuck
-            ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
-            : p.enraged || p.overdrive || p.charged
-              ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
-              : p.thunderRounds && !p.silence
-                ? '30% max'
-                : p.assignedPower === 'roulette' && !p.used && !p.flipped
-                  ? 2 - (p.flips || 0) + (p.flips ? ' flip left' : ' flips left')
-                  : p.shieldRounds
-                    ? 'Passive · ' + p.shieldRounds + ' blocks'
-                    : p.portals
-                      ? 'Passive · 1 crossing'
-                      : p.phoenix
-                        ? 'Passive · Rebirth'
-                        : p.timeTurner
-                          ? 'Passive · ' + p.timeTurner + ' revive'
-                          : game.state.round === 1
-                            ? 'Locked'
-                            : p.freezerShotsLeft
-                              ? 1 + p.freezerShotsLeft + ' moves'
-                              : s
-                                ? ''
-                                : 'Used';
-  $('power-bar').hidden =
-    game.state.phase !== 'aim' ||
-    vault ||
-    (!s && p?.used && !p.silence && !p.overdrive && !p.enraged && !game.state.controlledPlayer);
+          : p.deathPenalty || p.rebirthDebuff || p.penalty || p.badLuck
+            ? (p.rebirthDebuff
+                ? 'Rebirth Debuff · '
+                : p.deathPenalty
+                  ? 'Death Penalty · '
+                  : p.badLuck
+                    ? 'Short Straw-ed · '
+                    : 'Penalty · ') +
+              flickLimit(p) * 100 +
+              '% max'
+            : p.luckyBreak
+              ? 'Lucky Break · ' + (1 + p.freezerShotsLeft) + ' moves · +30% mass'
+              : p.paralyzed
+                ? Math.round(flickLimit(p) * 100) + '% max · Paralyzed'
+                : p.reborn || p.timeScar || p.dimensionVulnerable
+                  ? Math.round(flickLimit(p) * 100) + '% max · recovery scar'
+                  : p.freezeCount || p.enraged || p.overdrive || p.charged
+                    ? (p.freezeCount ? { 3: 150, 2: 125, 1: 120 }[p.freezeCount] : p.enraged ? 150 : 125) +
+                      '% · ' +
+                      (1 + p.freezerShotsLeft) +
+                      ' moves'
+                    : p.thunderRounds && !p.silence
+                      ? '30% max'
+                      : p.assignedPower === 'roulette' && !p.used && !p.flipped
+                        ? 2 - (p.flips || 0) + (p.flips ? ' flip left' : ' flips left')
+                        : p.shieldRounds
+                          ? 'Passive · ' + p.shieldRounds + ' blocks'
+                          : p.portals
+                            ? dimensionOpen(game.state, p)
+                              ? 'Passive · ' + p.portals + ' crossing'
+                              : 'Dimensional Collapse · unavailable'
+                            : p.phoenix
+                              ? 'Passive · Rebirth'
+                              : p.timeTurner
+                                ? 'Passive · ' + p.timeTurner + ' revive'
+                                : game.state.round === 1
+                                  ? 'Locked'
+                                  : p.freezerShotsLeft
+                                    ? 1 + p.freezerShotsLeft + ' moves'
+                                    : s
+                                      ? ''
+                                      : 'Used';
+  $('power-bar').hidden = game.state.phase !== 'aim' || vault || !!p?.isCPU;
   if (game.state.controlledPlayer && !s) powerButton.hidden = true;
   else powerButton.hidden = false;
 }
@@ -207,7 +234,16 @@ function updateHUD() {
     gravity_pick: 'Choose a gravity point',
     aim: game.state.controlledPlayer
       ? 'Controlling ' + tag(id)
-      : tag(id) + (p?.penalty || p?.badLuck ? ' · Penalty ' + flickLimit(p) * 100 + '%' : ' to move'),
+      : tag(id) +
+        (p?.rebirthDebuff
+          ? ' · Rebirth Debuff 20%'
+          : p?.deathPenalty
+            ? ' · Death Penalty 20%'
+            : p?.badLuck
+              ? ' · Short Straw-ed · 50%'
+              : p?.penalty
+                ? ' · Penalty ' + flickLimit(p) * 100 + '%'
+                : ' to move'),
   };
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
@@ -255,12 +291,22 @@ function updateHUD() {
       ? p?.infinity
         ? 'Absolute Infinity · No flick'
         : p?.badLuck
-          ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
-          : p?.penalty
-            ? 'Penalty · ' + flickLimit(p) * 100 + '% max · ' + p.penalty + ' left'
-            : p.gates
-              ? 'Eight Gates · ' + p.gates + ' left · skip next turn'
-              : 'Pull back to flick'
+          ? (p.rebirthDebuff
+              ? 'Rebirth Debuff · '
+              : p.deathPenalty
+                ? 'Death Penalty · '
+                : p.badLuck
+                  ? 'Short Straw-ed · '
+                  : 'Penalty · ') +
+            flickLimit(p) * 100 +
+            '% max'
+          : p?.rebirthDebuff
+            ? 'Rebirth Debuff · 20% max · ' + p.rebirthDebuff + ' left'
+            : p?.deathPenalty
+              ? 'Death Penalty · 20% max · ' + p.deathPenalty + ' left'
+              : p?.penalty
+                ? 'Penalty · ' + flickLimit(p) * 100 + '% max · ' + p.penalty + ' left'
+                : 'Pull back to flick'
       : null,
   ]
     .filter(Boolean)

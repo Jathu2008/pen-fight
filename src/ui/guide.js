@@ -28,40 +28,34 @@ function initGuide() {
       'Use it after a rival takes the centre. Shields hold their ground. On a smaller desk, positions scale to fit.',
     puppet: 'Drag the angle slider, check the new arrow, then release. A relocation wastes the strings.',
     zero: 'Use a light flick. Even your own pen coasts until it leaves the field or collides.',
-    reaper:
-      'A revival is a save. Predict a vulnerable pen and finish it yourself. Your prediction can pass through a shield.',
-    gates:
-      'You cannot relocate between flicks. Use the first to line up the second. Existing strength caps still apply.',
-    exchange: 'Inspect their trait first. Your pen model, equipped power, and cap stay with you.',
-    erasure: 'This clears harmful effects too. Erasing a sleeping rival can wake them up.',
-    dimension: 'Watch your exit. A second fall is final.',
+    reaper: 'A revival is a save. Pick two vulnerable rivals. Your prediction can pass through a shield.',
+    exchange:
+      'Steal nearby traits temporarily, with stronger benefits. Shields block theft. Your original trait stays with you.',
+    erasure: 'Your trait gets 50% stronger. Rivals lose theirs for two rounds. Shields cannot stop this.',
+    dimension: 'Three other pens must survive. Invisible pens count. You stop at the opposite edge.',
     pandora: 'Open early to see both options. Stored powers can be stolen.',
     berserker: 'Close the distance before you attack. Aim drift matters more on long shots.',
     polarity: 'Get between a cluster and the centre so the wave pushes them toward the edge.',
     anchor: 'Brace against incoming hits, but watch for Thunder Burst. It can still eliminate you.',
     hypnosis: 'Pick a pen that needs a precise escape. Only the cast is announced.',
-    blackhole: 'Tap inside the highlighted region. The pull also moves you, so leave room for a follow-up.',
-    quickclaw: 'Use this late in the round to act twice in quick succession.',
-    borrowed: 'Finish the last opponent before the skipped turn comes due.',
+    blackhole: 'Tap inside the highlighted region. Your pen stays put.',
+    borrowed: 'Your extra move has Overdrive. You cannot be knocked out until this round ends.',
     roulette: 'Try this from a safe spot where even a weak flick can help.',
-    switcheroo:
-      'Trade an exposed edge for a central position. Then flick or relocate. Each pen keeps its traits and effects.',
     silencer:
       'Choose two threats, or cast after one pick. You can even interrupt a charged guard or prevent revival.',
     freezer: 'Line up with a relocation, then flick twice. Falling off ends your sequence.',
     thunder:
-      'An incoming hit knocks out the attacker. Your own hits cannot trigger it. Stay where rivals need to pass.',
+      'Incoming hits trigger retaliation. When three or fewer pens remain, the same attacker must strike twice. Stay where rivals need to pass.',
     thunderburst: 'Wait for a cluster. Judge the distance by eye. A miss spends the power.',
     melter: 'Escape the lava before time runs out. Sleeping pens cannot dodge.',
-    timeturner: 'You return once. Penalty limits you to 30% strength. You cannot relocate for two turns.',
-    shield: 'Each incoming power spends one block. Physical hits can still push you off.',
+    timeturner: 'Use short shots after revival. Aim can drift either way, even after Death Penalty ends.',
+    shield: 'Watch your three charges. Memory Erasure and predictions bypass them.',
     invisible: 'This turn counts. Pick a safe return spot. Powers can still hit you after you return.',
-    sleeper: 'Select a close rival or sweep the group. Sleeping pens can still be pushed.',
+    sleeper: 'Select any rival or sweep the nearby group. Sleeping pens can still be pushed.',
     telesoul:
       'Try Bind & pass. If you fall this round, you take the host’s spot. Their trait stays with them.',
     ringstealer: 'Sweep nearby pens or pick one. Shields block theft. Try stolen powers in the vault.',
-    headstealer:
-      'Aim for a line of pens. The cap leaves the desk and the rolling barrel can push the next pen.',
+    headstealer: 'Aim for a line of pens. The cap leaves the desk. The barrel stays in place.',
     collaboration: 'Arrange two pens for a chain hit. A shield can block forced repositioning.',
   };
   function leave() {
@@ -191,7 +185,7 @@ function initGuide() {
         [
           'Round one is for positioning. Stay on the desk.',
           'Knock a rival off in round one and they return. You go out instead.',
-          'From round two, knock rivals off to eliminate them. Active powers unlock now.',
+          'From round two, knock rivals off to eliminate them. All powers and pen traits unlock now.',
           'Most powers have one use. Russian Roulette has two. Iron Shield can block three powers.',
           'Tap a player in the turn bar to check effects and turns left.',
         ],
@@ -227,7 +221,7 @@ function initGuide() {
         '<p>' +
           (pens
             ? 'All pens have equal base stats. Each has a different trait. Pick one to try.'
-            : 'Each player gets a different power. Tap an active power from round two. Automatic powers trigger on their own.') +
+            : 'Each player gets a different power. Tap an active power from round two. Automatic powers and pen traits also unlock in round two.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
@@ -275,7 +269,7 @@ function initGuide() {
     el.innerHTML =
       '<canvas width="660" height="112" id="sample" aria-hidden="true"></canvas><small>' +
       spec.name +
-      ' · Always on</small><h3>' +
+      ' · From round 2</small><h3>' +
       trait +
       '</h3><p>' +
       desc +
@@ -325,15 +319,12 @@ function initGuide() {
     }
     const pose =
       {
-        gates: 0.7,
         erasure: 0.51,
         timeturner: 0.68,
         ringstealer: 0.7,
         roulette: 0.76,
         headstealer: 0.43,
         invisible: 0.39,
-        quickclaw: 0.69,
-        switcheroo: 0.73,
         shield: 0.56,
         melter: 0.64,
         pandora: 0.68,

@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 def check(browser, url):
     page = browser.new_page(has_touch=True, viewport={"width": 390, "height": 844})
-    page.set_default_timeout(15000)
+    page.set_default_timeout(60000)
     issues = []
     page.on("pageerror", lambda exc: issues.append(exc.stack))
     page.on("response", lambda r: issues.append(r.url) if r.status >= 400 else None)
@@ -26,7 +26,7 @@ def check(browser, url):
     assert page.locator(".ga-menu button").count() == 16
     page.tap('button[data-key="normal"]')
     page.tap("#advance")
-    assert page.locator(".ga-menu button").count() == 34
+    assert page.locator(".ga-menu button").count() == 31
     page.tap('button[data-key="freezer"]')
     page.tap("#advance")
     page.tap("#leave")

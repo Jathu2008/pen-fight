@@ -4,11 +4,11 @@ await import('./balance.mjs');
 const { config, game, MAX_PULL } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
 const { createPen } = await import('../src/game/roster.js');
-const seats=[1,2,3,4,5,6]; // Six-seat fixture with scripted turn order.
+const seats = [1, 2, 3, 4, 5, 6]; // Six-seat fixture with scripted turn order.
 const { usePower, pickTarget, options } = await import('../src/game/powers.js');
 const { startEdit, commitEdit } = await import('../src/game/placement.js');
 const { validate } = await import('../src/abilities/engine.js');
-const { launch } = await import('../src/physics/kernel.js');
+const { launch, launchMultiplier } = await import('../src/physics/kernel.js');
 const { sfx } = await import('../src/audio.js');
 const { POWER_KEYS } = await import('../src/data/powers.js');
 config.humanCount = 6;
@@ -40,8 +40,8 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   const s = setup('freezer'),
     p = s.pens[0];
   usePower();
-  for (const boost of [true, true, false]) {
-    assert.equal(p.overdrive, boost);
+  for (const boost of [1.5, 1.25, 1.2]) {
+    assert.equal(launchMultiplier(p), boost);
     assert.equal(s.turn, 1);
     finishTurn();
   }
@@ -59,7 +59,8 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   r.y = p.y + 266.000001;
   usePower();
   assert.ok(q.eliminated && !r.eliminated);
-  approx(hitFactor(p), 1.25);
+  approx(hitFactor(p), 1.2);
+  assert.equal(s.limit, 0.7);
   advance(5);
   approx(hitFactor(p), 1);
 }
@@ -67,7 +68,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   const s = setup('melter');
   usePower();
   assert.equal(s.pens[0].freezerShotsLeft, 1);
-  assert.ok(s.melter.targets.every((t) => t.r === lengthOf(s.pens[t.player - 1])));
+  assert.ok(s.melter.targets.every((t) => t.r === 0.8 * lengthOf(s.pens[t.player - 1])));
 }
 {
   const s = setup('polarity'),
@@ -81,12 +82,12 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
 {
   const s = setup('blackhole'),
     [p, q] = s.pens;
-  approx(massOf(p), 11.5);
+  approx(massOf(p), 14);
   usePower();
-  pickGravity({ x: 144, y: 200 });
+  pickGravity({ x: 115, y: 200 });
   assert.equal(s.phase, 'gravity_pick');
   pickGravity({ x: 300, y: 200 });
-  assert.ok(p.vx > 0 && q.vx < 0);
+  assert.ok(p.vx === 0 && p.vy === 0 && q.vx < 0);
   assert.equal(s.pens[3].vx, 0);
 }
 {
@@ -94,7 +95,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
     p = s.pens[0];
   usePower();
   assert.equal(s.turn, 2);
-  approx(hitFactor(p), 0.15);
+  approx(hitFactor(p), 0.25);
   p.x = -10;
   edges(p);
   assert.ok(!p.eliminated);
@@ -104,18 +105,6 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   advance(6);
   assert.equal(s.phase, 'aim');
   approx(hitFactor(p), 1);
-}
-{
-  const s = setup('quickclaw');
-  s.pens[1].assignedPower = 'quickclaw';
-  finishTurn();
-  usePower();
-  advance(5);
-  assert.equal(s.turn, 2);
-  assert.ok(s.pens[1].overdrive);
-  advance(6);
-  assert.equal(s.turn, 1);
-  assert.ok(!s.pens[1].overdrive);
 }
 {
   const s = setup('borrowed');
@@ -136,7 +125,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   advance(8);
   s.randomState = 1000;
   usePower();
-  assert.equal(s.limit, 0.3);
+  assert.equal(s.limit, 0.5);
   advance(6);
   assert.equal(options().length, 0);
   assert.equal(s.limit, 1);
@@ -153,7 +142,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   assert.ok(!JSON.stringify(snapshot().pens).includes('hypnosis":'));
   shoot(q, q, MAX_PULL, 0);
   assert.ok(q.vx < 0);
-  assert.equal(p.penalty, 1);
+  assert.equal(p.penalty, 0);
 }
 {
   const s = setup('telesoul'),
@@ -162,10 +151,11 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   usePower();
   pickTarget(q);
   assert.equal(s.limit, 0.5);
+  assert.equal(options().length, 0);
   assert.equal(p.shieldRounds, 0);
   bindSoul();
   assert.equal(s.turn, 2);
-  assert.equal(s.limit, 0.3);
+  assert.equal(s.limit, 1);
   assert.equal(kill(p, 'ringout'), 'saved');
   assert.ok(q.eliminated && !p.eliminated);
   assert.equal(p.x, q.x);
@@ -177,7 +167,8 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   q.x = p.x + 435.000001;
   usePower();
   pickTarget(q);
-  assert.ok(!s.controlledPlayer && !p.pendingPenalty);
+  assert.equal(s.controlledPlayer, q.player);
+  assert.equal(p.pendingPenalty, 1);
 }
 {
   const s = setup('ringstealer'),
@@ -203,17 +194,21 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
 {
   const s = setup('ringstealer');
   const [p, q, , shield] = s.pens;
-  q.bank.push({ key: 'quickclaw' }, { key: 'polarity' });
+  q.bank.push({ key: 'borrowed' }, { key: 'polarity' });
   q.x = p.x + 180;
   shield.y = p.y + 75;
   usePower(options()[0], true);
   assert.equal(s.casts[0].stolen, 3);
   assert.equal(shield.shieldRounds, 2);
   assert.equal(p.bank.length, 3);
-  assert.ok(!JSON.stringify(s.casts).includes('quickclaw'));
+  assert.ok(!JSON.stringify(s.casts).includes('borrowed'));
 }
 {
   const s = setup('ringstealer');
+  // Isolate the caster from every rival for a true empty-area cast.
+  s.pens[0].x = 100;
+  s.pens[0].y = 100;
+  for (const q of s.pens.slice(1)) q.x += 350;
   usePower(options()[0], true);
   assert.equal(s.casts[0].stolen, 0);
 }
@@ -229,7 +224,7 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
     ],
   );
   assert.equal(p.shieldRounds, 0);
-  for (const boost of [false, false, true]) {
+  for (const boost of [false, true]) {
     assert.equal(p.overdrive, boost);
     assert.equal(s.turn, 1);
     finishTurn();
@@ -271,7 +266,7 @@ console.log(
 }
 for (const finalContact of [false, true]) {
   const { ward } = await import('../src/game/powers.js');
-  const s = setup('switcheroo');
+  const s = setup('headstealer');
   const [a, , , guard] = s.pens;
   const shields = () => s.casts.filter((f) => f.key === 'shield').length;
   a.y = guard.y - 9;
@@ -285,16 +280,16 @@ for (const finalContact of [false, true]) {
     pickTarget(guard);
   } else ward(guard);
   assert.equal(guard.shieldRounds, 1);
-  assert.equal(shields(), 0);
+  assert.equal(shields(), 2);
   if (finalContact) ward(guard);
   else {
     usePower();
     pickTarget(guard);
   }
   assert.equal(guard.shieldRounds, 0);
-  assert.equal(shields(), 1);
+  assert.equal(shields(), 3);
   assert.equal(ward(guard), false);
-  assert.equal(shields(), 1);
+  assert.equal(shields(), 3);
 }
 console.log('Quiet relocation, physical shield impacts and last-charge effects passed.');
 
@@ -302,7 +297,15 @@ const { powerField, intersectsField } = await import('../src/abilities/engine.js
 for (const key of ['sleeper', 'thunderburst', 'polarity', 'headstealer', 'ringstealer']) {
   const s = setup(key),
     [p, q] = s.pens;
-  const r = lengthOf(p) * (key === 'thunderburst' ? 1.8 : key === 'polarity' ? 1.5 : 1);
+  const r =
+    lengthOf(p) *
+    (key === 'thunderburst'
+      ? 1.4
+      : key === 'polarity'
+        ? 1.8
+        : ['headstealer', 'ringstealer', 'sleeper'].includes(key)
+          ? 1.2
+          : 1);
   const field = powerField(p, { key, reach: r / lengthOf(p) });
   q.x = p.x + lengthOf(p) / 2 + r + lengthOf(q) / 2;
   assert.ok(intersectsField(field, q));
@@ -330,7 +333,7 @@ for (const key of ['sleeper', 'thunderburst', 'polarity', 'headstealer', 'ringst
   const s = setup('sleeper'),
     [p, q, , guard] = s.pens;
   const field = powerField(p, { key: 'sleeper' });
-  Object.assign(q, { angle: Math.PI / 2, x: p.x, y: p.y + lengthOf(q) / 2 + 140 });
+  Object.assign(q, { angle: Math.PI / 2, x: p.x, y: p.y + lengthOf(q) / 2 + 170 });
   assert.ok(!intersectsField(field, q));
   Object.assign(guard, { x: p.x, y: p.y + 50 });
   usePower(options()[0], true);
@@ -374,13 +377,13 @@ console.log('Power circle tangency, one-nanometre overlap and gap, and hidden CP
     usePower(options()[0], true);
     assert.deepEqual(cues.splice(0), [
       ['ringstealer', 1],
-      ['block', undefined],
+      ['shield', undefined],
     ]);
     const { ward } = await import('../src/game/powers.js');
     ward(next.pens[3]);
     ward(next.pens[3]);
     assert.deepEqual(cues.splice(0), [
-      ['block', undefined],
+      ['shield', undefined],
       ['shield', undefined],
     ]);
   } finally {

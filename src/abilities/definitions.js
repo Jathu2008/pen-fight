@@ -1,7 +1,7 @@
-import { rewind, swapTraits, erase } from './rounds.js';
+import { rewind, stealTraits, suppressTraits } from './rounds.js';
 import { hostileDuration } from '../game/traits.js';
 import { nextRandom } from '../game/random.js';
-import { lengthOf } from '../physics/body.js';
+import { dimensionOpen, lengthOf } from '../physics/body.js';
 function penalize(p) {
   p.pendingPenalty = Math.max(p.pendingPenalty || 0, 1);
 }
@@ -10,12 +10,14 @@ function field(p, q, sign, strength) {
     dy = q.y - p.y,
     d = Math.hypot(dx, dy) || 1;
   const speed =
-    sign * strength * (q.anchored || q.anchorTail ? 0.15 : 1) * (q.spirit ? 0.5 : 1) * (q.magnetic ? 0.9 : 1);
+    sign * strength * (q.anchored || q.anchorTail ? 0.25 : 1) * (q.spirit ? 0.5 : 1) * (q.magnetic ? 0.9 : 1);
+  q.direct = false;
+  q.externalMotion = true;
   q.vx += (speed * dx) / d;
   q.vy += (speed * dy) / d;
 }
 // Rules are functions of the validated cast context. Presentation consumes the emitted events.
-import { passive } from '../data/powers.js';
+import { passive, echoText } from '../data/powers.js';
 function define(key, target, range, duration, turn, status, counter, cpu, audio, apply, extra = {}) {
   const automatic = target === 'passive';
   return Object.freeze({
@@ -54,7 +56,7 @@ export const definitions = Object.freeze({
     'passive',
     'self',
     'match',
-    'no extra move',
+    'Rebirth Debuff for two turns; permanent 70% flick cap',
     'reborn',
     'Silence before a knockout or strike the exposed barrel',
     'automatic',
@@ -63,15 +65,17 @@ export const definitions = Object.freeze({
       p.phoenix--;
       if (!p.phoenix && p.assignedPower === 'phoenix') p.used = true;
       p.capless = p.reborn = true;
+      p.rebirthDebuff = Math.max(p.rebirthDebuff || 0, 2);
       p.rollAngle = 0;
       p.freezerShotsLeft = 0;
-      p.gates = 0;
+      p.freezeCount = 0;
+
       p.overdrive = false;
     },
     {
       activation: 'on elimination',
-      collision: '25% more incoming knockback',
-      elimination: 'return near centre once',
+      collision: 'uncapped only',
+      elimination: 'return near edge once',
     },
   ),
   infinity: define(
@@ -102,12 +106,21 @@ export const definitions = Object.freeze({
     'board',
     0,
     'keep turn',
-    'restore poses',
+    'restore rival poses and gain an extra move',
     'A shield keeps its position',
     'rewind',
     'rewind',
-    ({ s, a, hits, weak }) => {
-      rewind(s, weak ? [a] : [a, ...hits]);
+    ({ s, a, p, hits, weak }) => {
+      rewind(
+        s,
+        weak
+          ? hits
+              .slice()
+              .sort((q, r) => Math.hypot(q.x - a.x, q.y - a.y) - Math.hypot(r.x - a.x, r.y - a.y))
+              .slice(0, 1)
+          : hits,
+      );
+      if (!weak) p.freezerShotsLeft++;
     },
     {
       collision: 'resolve blocked destinations on the current desk',
@@ -153,80 +166,82 @@ export const definitions = Object.freeze({
     'one',
     'any',
     'next elimination',
-    'two moves next turn or two turns of Penalty',
+    'two moves next turn or one turn of Penalty',
     'contract',
     'Keep the predicted rival alive',
     'predict',
     'reaper',
     ({ p, hits, weak }) => {
-      if (hits.length) p.contract = { id: hits[0].player, weak };
+      if (hits.length) p.contract = { ids: hits.map((q) => q.player), weak, remaining: weak ? 1 : 2 };
     },
-    { shield: 'prediction only', elimination: 'first permanent elimination resolves the wager' },
-  ),
-  gates: define(
-    'gates',
-    'self',
-    'self',
-    1,
-    'extra flick then skip next turn',
-    'exhaustion',
-    'Dodge the double attack and punish the skipped turn',
-    'rush',
-    'gates',
-    ({ p, weak }) => {
-      p.gates = weak ? 1 : 2;
-      p.gateForce = weak ? 1.25 : 1.5;
-      if (!weak) p.freezerShotsLeft++;
-      p.exhausted = true;
+    {
+      shield: 'prediction only',
+      elimination: 'either of next two permanent eliminations resolves a full wager',
+      network: ({ area, ids, moves, weak }) =>
+        !area &&
+        !moves.length &&
+        ids.length >= 1 &&
+        ids.length <= (weak ? 1 : 2) &&
+        new Set(ids).size === ids.length,
     },
-    { collision: 'boost replaces other boosts, respect existing caps' },
   ),
   exchange: define(
     'exchange',
-    'one',
-    'any',
-    'match',
+    'area',
+    'near',
+    2,
     'keep turn',
-    'swap pen traits',
-    'Protect an unused trait with a shield',
+    'steal nearby intrinsic traits',
+    'Iron Shield blocks theft; stay outside the field',
     'trade',
     'exchange',
-    ({ p, hits }) => {
-      if (hits.length) swapTraits(p, hits[0]);
+    ({ s, p, hits, weak }) => stealTraits(p, hits, s.round + (weak ? 1 : 3), weak ? 1 : 1.5),
+    {
+      reach: 1.8,
+      eligible: (q) => !!q.spec.passive,
+      stacking: 'distinct traits, boosted benefits; preserve use history',
     },
-    { stacking: 'transfer current traits and their remaining uses' },
   ),
   erasure: define(
     'erasure',
-    'area',
-    'near',
-    'match',
+    'all',
+    'board',
+    2,
     'keep turn',
-    'erase traits and clear applied statuses',
-    'Spread out or block with a shield',
-    'cluster',
+    'suppress intrinsic traits of all surviving pens',
+    'Wait for traits to return',
+    'erase',
     'erasure',
-    ({ hits, weak }) => {
-      for (const q of hits) erase(q, weak);
+    ({ s, p, weak }) => {
+      for (const q of s.pens) if (!q.eliminated && q !== p) suppressTraits(q, s.round + (weak ? 1 : 2));
+      if (!weak) p.erasureBoostUntil = s.round + 2;
     },
-    { reach: 1.5, stacking: 'clear statuses once, keep power inventory' },
+    {
+      shield: 'global trait suppression bypasses shield',
+      stacking: 'refresh expiry, preserve spent uses and other statuses',
+    },
   ),
   dimension: define(
     'dimension',
     'passive',
     'edge',
     1,
-    'Penalty next turn',
+    'skip next turn; permanent 80% flick cap',
     'cross the desk',
-    'Silence it or force another fall',
+    'Silence it, force another fall, or survive until three pens remain',
     'passive',
     'dimension',
     ({ p }) => {
       p.portals--;
       if (!p.portals && p.assignedPower === 'dimension') p.used = true;
-      penalize(p);
+      p.dimensionSkip = true;
+      p.vx = p.vy = p.omega = 0;
+      p.dimensionVulnerable = true;
     },
-    { collision: 'retain linear and angular momentum', elimination: 'intercept a fall once' },
+    {
+      collision: 'zero linear and angular momentum; 40% more knockback permanently',
+      elimination: 'intercept a fall once; requires three other surviving pens',
+    },
   ),
   pandora: define(
     'pandora',
@@ -239,6 +254,16 @@ export const definitions = Object.freeze({
     'draw',
     'pandora',
     ({ s, p, weak, events }) => {
+      if (!weak) {
+        p.overdrive = true;
+        p.pandoraGrip = true;
+        if (nextRandom(s) < 0.001) {
+          events.push({ type: 'cataclysm' });
+          for (const q of s.pens)
+            if (q !== p && !q.eliminated) events.push({ type: 'cataclysmKO', id: q.player });
+          return;
+        }
+      }
       // Only powers with a reduced, standalone variant. No theft, recursion or passive grants.
       const pool = [
         'freezer',
@@ -248,7 +273,6 @@ export const definitions = Object.freeze({
         'polarity',
         'blackhole',
         'hypnosis',
-        'quickclaw',
         'borrowed',
         'collaboration',
         'berserker',
@@ -273,8 +297,13 @@ export const definitions = Object.freeze({
     'berserker',
     ({ a, weak }) => {
       a.enraged = Math.max(a.enraged || 0, weak ? 1 : 2);
+      if (!weak) a.freezerShotsLeft++;
     },
-    { collision: '15% less knockback', stacking: 'refresh duration, never multiply Overdrive' },
+    {
+      aimDeviation: 5,
+      collision: '25% more incoming knockback, 30% more outgoing direct knockback',
+      stacking: 'refresh duration, never multiply Overdrive',
+    },
   ),
   freezer: define(
     'freezer',
@@ -308,6 +337,8 @@ export const definitions = Object.freeze({
     'thunder',
     ({ a, weak }) => {
       a.thunderRounds = Math.max(a.thunderRounds, weak ? 1 : 2);
+      a.thunderStrikes = {};
+      a.paralyzed = true;
     },
     {
       collision: 'incoming striker only',
@@ -358,10 +389,10 @@ export const definitions = Object.freeze({
       activation: 'incoming hostile power',
       uses: 3,
       stacking: 'add charges',
-      collision: 'resist and reflect while charged',
+      collision: 'resist while charged',
       elimination: 'falls bypass shield',
-      resist: 0.35,
-      reflect: 0.25,
+      resist: 0.2,
+      reflect: 0,
     },
   ),
   timeturner: define(
@@ -369,15 +400,16 @@ export const definitions = Object.freeze({
     'passive',
     'self',
     'one revive',
-    'next two turns capped at 30%, no relocation',
-    'Penalty',
+    'next two turns capped at 20%, no relocation',
+    'Death Penalty',
     'Push again during recovery',
     'automatic',
     'timeturner',
     ({ p }) => {
       p.timeTurner--;
       if (!p.timeTurner && p.assignedPower === 'timeturner') p.used = true;
-      p.penalty = 2;
+      p.deathPenalty = Math.max(p.deathPenalty || 0, 2);
+      p.timeScar = true;
       p.freezerShotsLeft = 0;
       p.overdrive = false;
     },
@@ -385,30 +417,6 @@ export const definitions = Object.freeze({
       activation: 'on elimination',
       elimination: 'replace knockout with respawn',
       stacking: 'add revives',
-    },
-  ),
-  switcheroo: define(
-    'switcheroo',
-    'one',
-    'any',
-    0,
-    'one move after a successful swap',
-    'swap',
-    'Stay away from unstable rivals',
-    'escape',
-    'switcheroo',
-    ({ a, hits, s, weak }) => {
-      const q = hits[0];
-      if (q) {
-        for (const f of ['x', 'y', 'angle']) [a[f], q[f]] = [q[f], a[f]];
-        s.contacts.clear();
-        if (!weak) {
-          a.overdrive = true;
-          a.swapBoost = true;
-        }
-        return 'continue';
-      }
-      return 'finish';
     },
   ),
   silencer: define(
@@ -440,17 +448,17 @@ export const definitions = Object.freeze({
   sleeper: define(
     'sleeper',
     'choice',
-    'near',
-    3,
+    'any',
+    2,
     'skip target turns',
     'asleep',
     'Spread out before the cast',
     'cluster',
     'sleeper',
     ({ hits, weak }) => {
-      for (const q of hits) q.sleepRounds = Math.max(q.sleepRounds, hostileDuration(q, weak ? 1 : 3));
+      for (const q of hits) q.sleepRounds = Math.max(q.sleepRounds, hostileDuration(q, weak ? 1 : 2));
     },
-    { stacking: 'longest', collision: 'sleepers remain physical' },
+    { reach: 1.2, stacking: 'longest', collision: 'sleepers remain physical' },
   ),
   thunderburst: define(
     'thunderburst',
@@ -466,7 +474,7 @@ export const definitions = Object.freeze({
       a.paralyzed = true;
       for (const q of hits) events.push({ type: 'knockout', id: q.player });
     },
-    { elimination: 'credit source, revival allowed', reach: 1.8 },
+    { elimination: 'credit source, revival allowed', reach: 1.4 },
   ),
   melter: define(
     'melter',
@@ -482,39 +490,37 @@ export const definitions = Object.freeze({
       if (!weak) p.freezerShotsLeft++;
       if (hits.length) return 'heat';
     },
-    { elimination: 'resolve all remaining victims at deadline', radius: lengthOf, weakRadius: 54 },
+    {
+      elimination: 'resolve all remaining victims at deadline',
+      radius: (q) => 0.8 * lengthOf(q),
+      weakRadius: 54,
+    },
   ),
   headstealer: define(
     'headstealer',
     'choice',
     'any',
     0,
-    'roll then continue',
+    'continue',
     'uncapped',
     'Keep space along your sides',
     'edge',
     'headstealer',
     ({ hits, a, s, weak }) => {
       for (const q of hits) {
-        const dx = Math.cos(q.angle),
-          dy = Math.sin(q.angle),
-          f = q.spec.capFraction;
         q.capless = true;
         q.hitBy = a;
-        q.x -= (dx * 46 * f) / (1 - f);
-        q.y -= (dy * 46 * f) / (1 - f);
-        const impulse = (Math.sign((q.y - a.y) * dx - (q.x - a.x) * dy) || 1) * (weak ? 3.4 : 6.5);
-        q.vx = -dy * impulse;
-        q.vy = dx * impulse;
+        q.vx = q.vy = q.omega = 0;
         q.rollAngle = 0;
       }
       if (hits.length) {
         s.contacts.clear();
-        return 'roll';
+        return 'continue';
       }
     },
     {
       duration: 'match',
+      reach: 1.2,
       eligible: (q) => !q.capless,
       collision: 'lighter rolling barrel',
       elimination: 'credit cap remover',
@@ -524,7 +530,7 @@ export const definitions = Object.freeze({
     'collaboration',
     'placement',
     'board',
-    3,
+    2,
     'extra move',
     'final move overdrive',
     'Guard against forced movement',
@@ -539,7 +545,7 @@ export const definitions = Object.freeze({
           );
       s.contacts.clear();
       if (!weak) {
-        p.freezerShotsLeft += 2;
+        p.freezerShotsLeft += 1;
         p.finalBoost = true;
       }
     },
@@ -548,7 +554,7 @@ export const definitions = Object.freeze({
   telesoul: define(
     'telesoul',
     'one',
-    'near',
+    'any',
     1,
     'substitute shooter',
     'control',
@@ -560,20 +566,32 @@ export const definitions = Object.freeze({
       if (!q) return;
       if (!weak) {
         penalize(p);
-        q.pendingPenalty = Math.max(q.pendingPenalty || 0, hostileDuration(q, 1));
+        // Only the caster receives Penalty; the controlled rival keeps its next turn.
         s.canBind = true;
       }
       s.controlledPlayer = q.player;
-      s.controlLimit = s.limit = weak ? 0.4 : 0.5;
-      s.echo =
-        !weak && !q.silence && !q.used && !passive(q.assignedPower)
-          ? { key: q.assignedPower, weak: true }
-          : null;
+      s.controlLimit = s.limit = weak ? 0.2 : 0.5;
+      s.echo = null;
+      if (!weak) {
+        s.controlFollowup = true;
+        const k = q.assignedPower;
+        if (!q.used && k !== 'telesoul' && k !== 'ringstealer' && k !== 'pandora' && echoText[k])
+          p.bank.push({ key: k, weak: true });
+        else if (!q.used && passive(k)) {
+          if (k === 'shield' && q.shieldRounds) p.echoShield = 1;
+          else if (
+            (k === 'phoenix' && q.phoenix) ||
+            (k === 'dimension' && q.portals && dimensionOpen(s, q)) ||
+            (k === 'timeturner' && q.timeTurner)
+          )
+            p.echoRescue = k;
+        }
+      }
     },
     {
       reach: 2,
       eligible: (q) => !q.anchored && !q.infinity,
-      collision: 'controlled flick capped at half',
+      collision: 'controlled flick capped at 50%',
       elimination: 'controlled pen can fall',
     },
   ),
@@ -587,7 +605,7 @@ export const definitions = Object.freeze({
     'Spend powers early',
     'collect',
     'ringstealer',
-    ({ hits, p, weak, area, events }) => {
+    ({ hits, p, weak, area, events, s }) => {
       let count = 0;
       for (const q of hits) {
         if (area) {
@@ -599,7 +617,7 @@ export const definitions = Object.freeze({
           count++;
           continue;
         }
-        if (!weak && q.portals) {
+        if (!weak && q.portals && dimensionOpen(s, q)) {
           p.portals = (p.portals || 0) + 1;
           q.portals--;
           count++;
@@ -629,6 +647,10 @@ export const definitions = Object.freeze({
         }
         if (!q.used && !passive(q.assignedPower)) {
           p.bank.push({ key: q.assignedPower, weak });
+          if (q.assignedPower === 'polarity') {
+            q.magnetic = false;
+            p.magnetic = true;
+          }
           if (q.assignedPower === 'blackhole') {
             q.dense = false;
             p.dense = true;
@@ -646,11 +668,12 @@ export const definitions = Object.freeze({
       events.push({ type: 'theft', count });
     },
     {
-      eligible: (q, w) =>
+      reach: 1.2,
+      eligible: (q, w, s) =>
         q.shieldRounds ||
         q.bank.length ||
         (!q.used && !passive(q.assignedPower)) ||
-        (!w && (q.portals || q.phoenix || q.timeTurner || q.thunderRounds)),
+        (!w && ((q.portals && (!s || dimensionOpen(s, q))) || q.phoenix || q.timeTurner || q.thunderRounds)),
       stacking: 'append to vault without recharging',
       collision: 'stolen guard carries remaining duration',
     },
@@ -675,7 +698,7 @@ export const definitions = Object.freeze({
       if (hits.length) return 'roll';
     },
     {
-      reach: 1.5,
+      reach: 1.8,
       collision: '10% resistance',
       stacking: 'no repeated resistance',
       elimination: 'credit source',
@@ -696,7 +719,7 @@ export const definitions = Object.freeze({
       p.freezerShotsLeft = 0;
       return 'finish';
     },
-    { collision: '85% resistance', elimination: 'edge lock while anchored, vulnerable to powers' },
+    { collision: '75% resistance', elimination: 'edge lock while anchored, vulnerable to powers' },
   ),
   hypnosis: define(
     'hypnosis',
@@ -709,7 +732,6 @@ export const definitions = Object.freeze({
     'deceive',
     'hypnosis',
     ({ p, hits, weak }) => {
-      if (!weak) penalize(p);
       for (const q of hits) if (hostileDuration(q, 1)) q.hypnosis = weak ? 'weak' : 'full';
     },
     { stacking: 'refresh only', feedback: 'hypnosis' },
@@ -726,12 +748,12 @@ export const definitions = Object.freeze({
     'blackhole',
     ({ p, a, hits, moves, weak }) => {
       const point = moves[0];
-      for (const q of [...hits, a]) {
+      for (const q of hits) {
         field(
           point,
           q,
           -1,
-          Math.min(weak ? 6 : 14, Math.sqrt(Math.hypot(q.x - point.x, q.y - point.y)) * 0.8),
+          Math.min(weak ? 6 : 28, Math.sqrt(Math.hypot(q.x - point.x, q.y - point.y)) * (weak ? 0.8 : 1.45)),
         );
         if (q !== a) q.hitBy = p;
       }
@@ -739,22 +761,8 @@ export const definitions = Object.freeze({
     },
     {
       network: ({ ids, area, moves }) => !ids.length && !area && moves.length === 1,
-      collision: 'owner mass +15%',
+      collision: 'owner mass +40%',
       elimination: 'credit caster',
-    },
-  ),
-  quickclaw: define(
-    'quickclaw',
-    'self',
-    'self',
-    1,
-    'first next round',
-    'priority',
-    'Prepare for a double turn',
-    'priority',
-    'quickclaw',
-    ({ p, weak }) => {
-      p.priority = weak ? 'weak' : 'boost';
     },
   ),
   borrowed: define(
@@ -767,10 +775,14 @@ export const definitions = Object.freeze({
     'Retaliate next round',
     'borrow',
     'borrowed',
-    ({ p, weak }) => {
+    ({ p, weak, s }) => {
       p.freezerShotsLeft++;
       p.debt = true;
       if (weak) p.weakBorrow = true;
+      else {
+        p.finalBoost = true;
+        p.borrowedImmune = s.round;
+      }
     },
   ),
   roulette: define(
@@ -785,8 +797,10 @@ export const definitions = Object.freeze({
     'roulette',
     ({ p, s, events, weak }) => {
       const win = nextRandom(s) < 0.5;
-      if (win) p.freezerShotsLeft += weak ? 1 : 2;
-      else p.badLuck = true;
+      if (win) {
+        p.freezerShotsLeft += weak ? 1 : 2;
+        if (!weak) p.luckyBreak = true;
+      } else p.badLuck = true;
       events.push({ type: 'flip', win });
     },
     { uses: 2, stacking: 'one flip per turn' },

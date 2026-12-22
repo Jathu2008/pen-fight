@@ -166,8 +166,7 @@ function render() {
     fx &&
     (s.phase === 'melter_escape' ||
       s.phase === 'moving' ||
-      s.phase === 'match_over' ||
-      fx.key === 'switcheroo');
+      (s.phase === 'match_over' && fx.stolen !== 'cataclysm'));
   function playIllustration(behind) {
     view.ctx.save();
     view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -187,31 +186,8 @@ function render() {
   if (behindDesk) playIllustration(true);
   drawPowerPreviewsAndFX();
   labels.length = 0;
-  const swap = game.state.casts.find((f) => f.key === 'switcheroo' && f.to && game.clock - f.start < 360);
   for (const pen of game.state.pens) {
-    const old =
-      swap && !game.state.drag.active && [swap, swap.to].some((pt) => pen.x === pt.x && pen.y === pt.y)
-        ? { ...(pen.x === swap.x && pen.y === swap.y ? swap.to : swap), time: swap.start }
-        : null;
-    if (old && !view.reduced && game.clock - old.time < 360 && !pen.eliminated && !moving(pen)) {
-      const t = clamp((game.clock - old.time) / 360, 0, 1),
-        u = t * t * (3 - 2 * t),
-        dx = pen.x - old.x,
-        dy = pen.y - old.y;
-      const bow = Math.min(0.18, 43 / (Math.hypot(dx, dy) || 1)) * Math.sin(u * Math.PI);
-      // A faint destination stays visible and interactive throughout the trade.
-      view.ctx.save();
-      view.ctx.globalAlpha = 0.38 * (1 - u);
-      drawPen(pen);
-      labels.pop();
-      view.ctx.restore();
-      drawPen({
-        ...pen,
-        x: old.x + dx * u - dy * bow,
-        y: old.y + dy * u + dx * bow,
-        angle: pen.angle + 0.32 * Math.sin(u * Math.PI),
-      });
-    } else if (game.state.shift?.p === pen) {
+    if (game.state.shift?.p === pen) {
       const { x, y, angle, start } = game.state.shift;
       const t = view.reduced ? 1 : clamp((game.clock - start) / 620, 0, 1),
         u = t * t * t * (10 + t * (-15 + 6 * t));

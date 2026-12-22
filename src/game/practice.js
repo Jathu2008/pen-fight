@@ -47,7 +47,7 @@ export function practice(key) {
   const hints = {
     shield: 'Pass to P2. Use Polarity to test P1’s shield.',
     phoenix: 'Flick off the edge to test rebirth.',
-    dimension: 'Flick off one edge to cross the desk.',
+    dimension: 'With three other pens surviving, flick off one edge to cross the desk.',
     timeturner: 'Flick off the edge to turn back time.',
     thunder: 'Activate, then pass and hit P1 with P2.',
     infinity: 'Activate, hold, then flick P2 toward P1.',

@@ -213,63 +213,35 @@ export function reaper(c, t) {
   c.restore();
 }
 
-export function gates(c, t, lean) {
-  wind(c, t, lean ? 7 : 20, '#ffef976e', -0.24);
-  for (let i = 0; i < 8; i++) {
-    const u = smooth((t - i * 0.065) * 5);
-    at(c, 0, 100, 0, 0.19 + i * 0.145);
-    path(c, 'M-117 44V-167H-94V44ZM117 44V-167H94V44Z', u > 0.5 ? '#e94114' : ink, ink, 3);
-    path(
-      c,
-      'M-150 -189Q-73 -172 0 -177Q87 -171 150 -189L142 -167L0 -157L-144 -169ZM-136 -142H136V-130H-136Z',
-      u > 0.5 ? gold : '#7b2133',
-      ink,
-      3,
-    );
-    twins(c, () => {
-      at(c, 93, 0, 0, 0.99 - 0.95 * u, 1);
-      path(c, 'M0 0H-92V-130H0Z', '#a62724', ink, 3);
-      path(c, 'M-85 0V-128H-79V0Z', gold);
-      c.restore();
-    });
+export function exchange(c, t, lean) {
+  const u = smooth((t - 0.12) * 1.7),
+    flare = sin(Math.PI * u);
+  glow(c, 0, 0, 160, '#9b7cfb');
+  // Distinct souls spiral toward a single receiving vessel, never swapping positions.
+  for (let i = 0; i < (lean ? 4 : 7); i++) {
+    const a = (i * tau) / 7 + u * 2.6,
+      rad = 156 * (1 - u) + 14,
+      col = ['#7dfddd', '#ff87bd', '#ffd184', '#ae9dff'][i % 4];
+    const x = rad * cos(a),
+      y = 0.7 * rad * sin(a);
+    nib(c, x + 36 * cos(a - 0.5), y + 25 * sin(a - 0.5), x, y, 6 * (1 - u) + 2, col, 18);
+    at(c, x, y, a + Math.PI / 2, 1 - u * 0.65);
+    path(c, 'M0-24Q32-10 18 11Q9 25 0 19Q-10 24-19 8Q-29-12 0-24Z', col, ink, 2);
+    oval(c, -6, -2, 3, 4, milk);
+    oval(c, 6, -2, 3, 4, milk);
     c.restore();
   }
-  const blast = ease((t - 0.59) * 5);
-  twins(c, () => {
-    at(c, 0, 87, 0, blast, blast);
-    path(c, 'M0 41Q-63 -3 -120 -168L-38 -69L-64 -212L-11 -128L0 -241Z', '#ffb727');
-    path(c, 'M0 41L-68 -98L-21 -52L0 -174Z', milk);
-    c.restore();
-  });
-  glint(c, 0, 32, 160 * blast);
-}
-
-export function exchange(c, t) {
-  const u = smooth((t - 0.07) * 1.23);
-  for (const s of [-1, 1]) {
-    const a = u * Math.PI + (s < 0 ? Math.PI : 0);
-    const col = s < 0 ? '#7dfddd' : '#ff87bd';
-    at(c, 112 * cos(a), 51 * sin(a), a + 1.57);
-    glow(c, 0, 0, 89, col);
-    path(c, 'M23 22Q-15 78 -111 12Q-54 38 -22 6Q-6 -59 30 -14Q48 14 23 22Z', col, ink, 3);
-    path(c, 'M22 0Q23 31 -48 32Q-10 24 -7 2Q1 -26 22 0Z', milk);
-    star(c, 2, -3, 13, ink);
-    c.restore();
-  }
-  const x = 130 * (1 - ease(t * 3));
-  twins(c, () => {
-    at(c, x, 0);
-    path(
-      c,
-      'M235 61L128 44L75 52L36 37L30 30L66 34L86 27L39 16L19 23L8 20L35 1L94 7L138 26L223 15Z',
-      '#271537',
-      '#ffe6ad',
-      2,
-    );
-    nib(c, 39, 6, 103, 15, 3, '#a578a3');
-    c.restore();
-  });
-  glint(c, 0, 16, 106 * sin(Math.PI * u));
+  at(c, 0, 12, 0, 0.85 + u * 0.24);
+  path(
+    c,
+    'M-67 82L-45-40L-26-70L-15-47L0-81L15-47L26-70L45-40L67 82L0 103Z',
+    grad(c, -81, 105, '#22172e', '#754a8d', '#1c1837'),
+    gold,
+    3,
+  );
+  oval(c, 0, -9, 34 + 12 * flare, 36 + 12 * flare, '#44306e', gold, 2);
+  glint(c, 0, -9, 45 + 55 * flare);
+  c.restore();
 }
 
 export function erasure(c, t, lean) {

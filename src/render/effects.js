@@ -102,7 +102,7 @@ export function drawPowerPreviewsAndFX() {
   const c = view.ctx;
   if (game.state.phase === 'gravity_pick' && active()) {
     const { w, h } = game.state.bounds,
-      m = lengthOf(active());
+      m = 0.8 * lengthOf(active());
     c.save();
     c.beginPath();
     c.rect(m, m, w - 2 * m, h - 2 * m);
@@ -223,9 +223,9 @@ function contactCue(c, event, t, col) {
     c.restore();
   } else if (key === 'telesoul') {
     for (const bend of [-31, -17, 6]) nib(c, event.x, event.y, to.x, to.y, 2, col, bend * (1 - t));
-  } else if (key === 'ringstealer') {
+  } else if (key === 'ringstealer' || key === 'exchange') {
     arc(c, to, event, u, col, -34);
-  } else if (key === 'collaboration' || key === 'switcheroo') {
+  } else if (key === 'collaboration') {
     arc(c, event, to, u, col, 28);
     arc(c, to, event, u, '#f8ead1', 28);
   } else if (key === 'polarity' || key === 'blackhole') {
@@ -296,11 +296,7 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   c.scale(1 / scale, 1 / scale);
   const u = reduced ? 1 : Math.sin(pi * t);
   // The field identifies the affected region. A compact badge marks each confirmed contact.
-  if (
-    reduced ||
-    (to && !['switcheroo', 'melter', 'sleeper', 'blackhole', 'polarity'].includes(key)) ||
-    key === 'return'
-  ) {
+  if (reduced || (to && !['melter', 'sleeper', 'blackhole', 'polarity'].includes(key)) || key === 'return') {
     const above = vertical ? pos.x : pos.y;
     const y = (above * scale < 65 && c === view.ctx ? 1 : -1) * (29 + u * 8);
     oval(c, 0, y + 1, 14 + 2 * u, 14 + 2 * u, '#19263bea');

@@ -59,9 +59,7 @@ function sample(pool) {
 for (let i = +start; i < +start + +count; i++) {
   Math.random = randomStream(351772 + i);
   const desk = surfaces[i % surfaces.length];
-  config.aiDifficulty = ['beginner', 'easy', 'medium', 'hard', 'expert', 'grandmaster'][
-    Math.floor(i / surfaces.length) % 6
-  ];
+  config.aiDifficulty = ['hard', 'expert', 'grandmaster'][Math.floor(i / surfaces.length) % 3];
   const surface = makeSurface(desk);
   game.state = { surface, drag: {}, phase: 'dice_roll' };
   startNewMatch(true);

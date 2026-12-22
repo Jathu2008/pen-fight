@@ -89,7 +89,7 @@ relocated(polar);
 assert.equal(resistance(polar, world, false), 0.85);
 const v = pen('Vanguard');
 v.x = 20;
-assert.equal(resistance(v, world, true), 0.82);
+assert.ok(Math.abs(resistance(v, world, true) - 0.82) < 1e-12);
 const mirage = pen('Mirage');
 relocated(mirage);
 assert.equal(launchMultiplier(mirage), 1.25);

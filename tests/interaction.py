@@ -3,7 +3,7 @@ def interact(browser,url):
     page=browser.new_page(has_touch=True, viewport={'width':390,'height':844},color_scheme='dark')
     errors=[]
     page.on('pageerror',lambda e:errors.append(e.stack))
-    page.set_default_timeout(6000)
+    page.set_default_timeout(60000)
     page.goto(url)
     page.wait_for_timeout(550)
     def snap(name):

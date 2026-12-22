@@ -4,17 +4,26 @@ import { minds } from '../ai/strategy.js';
 import { traits, PEN_TYPES } from '../data/pens.js';
 import { POWER_META, passive } from '../data/powers.js';
 import { tag } from '../game/roster.js';
-import { massOf, lengthOf, visible } from '../physics/body.js';
+import { dimensionOpen, massOf, lengthOf, visible } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
 import { roundRect } from '../render/scene.js';
 const labelWidths = new Map();
 
 import { glyphs, iconHTML, symbol } from './icons.js';
 function currentTrait(p) {
+  if (p.silence) return ['Trait silenced', 'Returns when Silence ends.'];
+  if (p.traitSuppression) return ['Trait suppressed', 'Returns when the suppression expires.'];
+  if (p.powersLocked) return [traits[p.spec.id][0], 'Unlocks in round 2.'];
   const model = Object.values(PEN_TYPES).find((t) => t.passive === p.spec.passive);
   if (!model) return ['Trait erased', 'No pen trait remains.'];
   const [name, desc] = traits[model.id];
-  return [model.id === p.spec.id ? name : model.name + ' · ' + name, desc];
+  const stolen = Object.entries(p.stolenTraits || {}).map(
+    ([id, t]) => id + ' ×' + t.boost + ' until round ' + t.until,
+  );
+  return [
+    model.id === p.spec.id ? name : model.name + ' · ' + name,
+    desc + (stolen.length ? ' · Soul Stealer · ' + stolen.join(', ') : ''),
+  ];
 }
 function conditions(p) {
   const a = [],
@@ -27,37 +36,101 @@ function conditions(p) {
   if (p.silence) add('silencer', p.silence, 'Silenced');
   if (p.afterglow) add('shield', '', 'Afterglow · 15% knockback resistance');
   if (p.encore) add('boost', '', 'Encore · next unrestricted flick 115%');
-  if (!p.gates && (p.overdrive || p.charged) && !p.penalty && !p.badLuck && !p.thunderRounds)
-    add('boost', '', 'Overdrive · 125% force');
+  if (
+    (p.freezeCount || p.overdrive || p.charged) &&
+    !p.penalty &&
+    !p.badLuck &&
+    !p.thunderRounds &&
+    !p.paralyzed
+  )
+    add(
+      'boost',
+      '',
+      'Overdrive · ' +
+        (p.freezeCount ? { 3: 150, 2: 125, 1: 120 }[p.freezeCount] : p.enraged ? 150 : 125) +
+        '% force',
+    );
   if (p.sleepRounds) add('sleeper', p.sleepRounds, 'Asleep');
   if (p.thunderRounds && !p.silence) add('thunder', p.thunderRounds, 'Thunder Crush · 30% maximum · turns');
   if (p.shieldRounds) add('shield', p.shieldRounds, 'Blocks');
   if (p.penalty)
     add('penalty', p.penalty, 'Penalty · ' + flickLimit(p) * 100 + '% max, no relocation · turns');
   if (p.spirit) add('spirit', '', 'Spirit Realm Protection · 50% resistance until next turn');
-  if (p.paralyzed) add('paralyzed', '', 'Paralyzed · 25% stronger direct hits until next turn');
-  if (p.anchored || p.anchorTail) add('anchor', p.anchored || '', 'Anchored · 85% resistance, edge locked');
+  if (p.paralyzed)
+    add(
+      'paralyzed',
+      '',
+      'Paralyzed · 20% stronger direct hits, ' +
+        (p.thunderRounds && !p.silence ? '30%' : '70%') +
+        ' maximum flick until next turn',
+    );
+  if (p.anchored || p.anchorTail) add('anchor', p.anchored || '', 'Anchored · 75% resistance, edge locked');
   if (p.debt) add('borrowed', '', 'Next turn skipped');
-  if (p.priority || p.clawBoost) add('quickclaw', '', 'Next round priority');
-  if (p.magnetic) add('polarity', '', '10% hit resistance');
-  if (p.dense) add('blackhole', '', '15% extra mass');
+  if (p.borrowedImmune === game.state.round) add('borrowed', '', 'Immune to elimination this round');
+  if (p.magnetic && !p.silence) add('polarity', '', '10% hit resistance');
+  if (p.dense && !p.silence) add('blackhole', '', '40% extra mass');
   if (p.host) add('telesoul', '', 'Bound until round end');
   if (p.pendingPenalty) add('penalty', p.pendingPenalty, 'Penalty starting next turn');
-  if (p.badLuck) add('penalty', '', 'Penalty flick · ' + flickLimit(p) * 100 + '% max');
+  if (p.erasureBoostUntil)
+    add('erasure', p.erasureBoostUntil - game.state.round, 'Trait amplified by 50% · rounds');
+  if (p.luckyBreak) add('lucky', '', 'Lucky Break · 150% force · 30% extra mass');
+  if (p.pandoraGrip) add('pandora', '', 'Permanent +0.2 friction');
+  if (p.echoShield) add('shield', 1, 'Faint soul shield · one block only');
+  if (p.echoRescue)
+    add(
+      'telesoul',
+      '',
+      p.echoRescue === 'dimension' && !dimensionOpen(game.state, p)
+        ? 'Dimensional Collapse · echo unavailable'
+        : 'Faint soul rescue · 20% chance once',
+    );
+  if (p.badLuck) add('straw', '', 'Short Straw-ed · ' + flickLimit(p) * 100 + '% max');
 
-  if (p.enraged) add('berserker', p.enraged, 'Enraged · +25% force, −15% knockback, aim drift · turns');
-  if (p.portals && !p.silence) add('dimension', p.portals, 'Dimension Break available');
-  if (!p.spec.passive) add('erasure', '', 'Trait erased');
+  if (p.enraged)
+    add(
+      'berserker',
+      p.enraged,
+      'Enraged · +50% force, +30% outgoing / +25% incoming knockback, aim drift · turns',
+    );
+  if (p.portals && !p.silence)
+    add(
+      dimensionOpen(game.state, p) ? 'dimension' : 'collapse',
+      dimensionOpen(game.state, p) ? p.portals : '',
+      dimensionOpen(game.state, p)
+        ? 'Dimension Break available'
+        : 'Dimensional Collapse · requires three other surviving pens',
+    );
+  if (p.powersLocked) add(p.assignedPower, '', 'Powers and traits locked until round 2');
+  else if (p.traitSuppression)
+    add('erasure', p.traitSuppression.until - game.state.round, 'Trait suppressed · rounds');
+  else if (!p.spec.passive) add('erasure', '', 'Trait erased');
   else if (p.spec.passive !== PEN_TYPES[p.spec.id]?.passive) add('exchange', '', currentTrait(p)[0]);
   if (p.phoenix && !p.silence) add('phoenix', p.phoenix, 'Rebirth available');
-  if (p.reborn) add('phoenix', '', 'Reborn · 25% more knockback');
+  if (p.reborn && !p.rebirthDebuff) add('phoenix', '', 'Reborn · Uncapped · 70% max · +10% knockback');
+  if (p.rebirthDebuff)
+    add('rebirth', p.rebirthDebuff, 'Rebirth Debuff · 20% max · hit friction 0.05 · +50% knockback');
+  if (p.stolenTraits && Object.keys(p.stolenTraits).length)
+    add(
+      'exchange',
+      Object.keys(p.stolenTraits).length,
+      'Stolen traits · ' + Object.keys(p.stolenTraits).join(', '),
+    );
+  if (p.deathPenalty) add('timeturner', p.deathPenalty, 'Death Penalty · 20% max · no relocation');
+  if (p.timeScar)
+    add(
+      'timeturner',
+      '',
+      'Time scar · hit friction 0.05 · +15% knockback · 5–10° drift · ' +
+        Math.round(flickLimit(p) * 100) +
+        '% max',
+    );
+  if (p.dimensionVulnerable) add('dimension', '', 'Dimension fatigue · +40% knockback · 80% max');
+  if (p.dimensionSkip) add('dimension', '', 'Next turn skipped');
   if (p.strings) add('puppet', '', 'Next flick controlled by ' + tag(p.strings.id) + ' until turn end');
   if (p.infinity) add('infinity', '', 'Approach slows until next turn');
   if (p.weightless) add('zero', '', 'Frictionless zone until next turn');
-  if (p.contract) add('reaper', '', 'Predicting ' + tag(p.contract.id) + ' out next');
+  if (p.contract) add('reaper', p.contract.remaining, 'Contract · eliminations left');
   if (p.reward) add('extra', 2, 'Contract won · moves next turn');
-  if (p.gates) add('gates', p.gates, 'Eight Gates · flicks remaining');
-  if (p.exhausted) add('gates', '', 'Exhaustion · skip next turn');
   if (p.timeTurner && !p.silence) add('timeturner', p.timeTurner, 'Revives');
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
 
@@ -222,11 +295,7 @@ function rosterChip(el, p) {
             (p.capless ? 'Uncapped' : 'Intact'),
         ],
         currentTrait(p),
-        [
-          meta.name +
-            (p.used ? ' · Spent' : state.round === 1 && !passive(p.assignedPower) ? ' · Locked' : ''),
-          meta.desc,
-        ],
+        [meta.name + (p.used ? ' · Spent' : state.round === 1 ? ' · Locked' : ''), meta.desc],
         [
           'Current effects',
           conditions(p)
@@ -235,16 +304,12 @@ function rosterChip(el, p) {
                 label +
                 (n ? ' · ' + n : '') +
                 (key === 'silencer'
-                  ? ' rounds'
+                  ? ' turns'
                   : ['sleeper', 'invisible'].includes(key)
                     ? ' turns'
                     : key === 'melter'
                       ? ' · ' + Math.max(0, (state.melter.end - game.clock) / 1000).toFixed(1) + ' s'
-                      : key === 'timeturner' && !n
-                        ? ' · next turn'
-                        : key === 'telesoul' || key === 'collaboration' || key === 'freezer'
-                          ? ' · this turn'
-                          : ''),
+                      : ''),
             )
             .join('  /  ') || (p.eliminated ? 'Eliminated' : 'None'),
         ],

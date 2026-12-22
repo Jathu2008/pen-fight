@@ -7,10 +7,11 @@ import { sfx } from '../audio.js';
 import { POWER_META } from '../data/powers.js';
 import { wake } from './loop.js';
 import { finishTurn, kill, phase, ready } from './match.js';
-import { placeAt } from './placement.js';
+import { placeAt, legal } from './placement.js';
 import { captureFrame, startClip } from './replay.js';
 import { active, byID, living, owner, tag } from './roster.js';
-import { lengthOf } from '../physics/body.js';
+import { lengthOf, edgeSpace } from '../physics/body.js';
+import { getPenEndpoints, nearest } from '../physics/geometry.js';
 import { edges } from '../physics/collisions.js';
 
 import { banner, showToast } from '../ui/hud.js';
@@ -32,17 +33,16 @@ function castFX(key, p, q = null) {
 }
 // Both contact retaliation and targeted casts consume the charge before feedback.
 function shieldFeedback(q) {
-  // Public block receipt at the deflector. Only depletion gets a full scene.
+  // Public block receipt and shield animation on every successfully blocked cast.
   castFX('block', q, q);
   remember('cast', q.player, [], 'shield');
-  if (q.shieldRounds === 0) {
-    sfx.playPower(D.shield.audio);
-    castFX('shield', q);
-  } else sfx.play('block');
+  sfx.playPower(D.shield.audio);
+  castFX('shield', q);
 }
 function ward(q) {
-  if (!q.shieldRounds) return false;
-  D.shield.apply({ p: q });
+  if (!q.shieldRounds && !q.echoShield) return false;
+  if (q.echoShield) q.echoShield = 0;
+  else D.shield.apply({ p: q });
   shieldFeedback(q);
   showToast('🛡 ' + tag(q.player) + ' blocked • ' + q.shieldRounds + ' left');
   return true;
@@ -78,7 +78,9 @@ function resolveCast(spell, targets = [], moves = []) {
   remember('cast', p.player, key === 'hypnosis' ? [] : hits.map((q) => q.player), key);
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
+  const cataclysm = events.some((e) => e.type === 'cataclysm');
   castFX(d.feedback, focus);
+  if (cataclysm) s.casts.at(-1).stolen = 'cataclysm';
   const flip = events.find((e) => e.type === 'flip');
   s.casts.at(-1).weak = weak;
   if (flip) s.casts.at(-1).heads = flip.win;
@@ -92,15 +94,20 @@ function resolveCast(spell, targets = [], moves = []) {
     fx.showUntil = game.clock + 2700;
     fx.turnSerial = s.turnSerial;
   }
-  if (key !== 'hypnosis') for (const q of hits) castFX(key, focus, key === 'switcheroo' ? a : q);
+  if (key !== 'hypnosis') for (const q of hits) castFX(key, focus, q);
   if (blocked.length) {
     for (const id of blocked) shieldFeedback(byID(id));
     showToast('Blocked · ' + blocked.map(tag).join(', '));
   } else if (!hits.length && (area || ids.length)) showToast('Missed · No target in reach');
   else showToast(tag(p.player) + ' · ' + POWER_META[key].name);
   for (const e of events) {
-    if (e.type === 'flip') showToast(e.win ? 'Heads · Three moves' : 'Tails · Penalty flick');
+    if (e.type === 'flip')
+      showToast(
+        e.win ? (weak ? 'Two moves' : 'Lucky Break · Three boosted moves') : 'Short Straw-ed · 50% flick',
+      );
     if (e.type === 'knockout') kill(byID(e.id), 'thunder', p);
+    if (e.type === 'cataclysmKO' && byID(e.id)) kill(byID(e.id), 'pandora-cataclysm', p);
+    if (e.type === 'cataclysm') showToast('PANDORA · CATACLYSM');
     if (e.type === 'theft' && e.count) showToast(e.count + ' stolen' + (weak ? '' : ' · +1 move'));
   }
   if (next === 'roll') {
@@ -164,7 +171,11 @@ function usePower(s = options()[0], area = false) {
   phase('select_target');
   banner(
     POWER_META[k].name +
-      (k === 'silencer' && !s.weak && qs.length > 1 ? ' · Pick up to two pens' : ' · Pick one pen'),
+      (['silencer', 'reaper'].includes(k) && !s.weak && qs.length > 1
+        ? k === 'reaper'
+          ? ' · Pick two pens'
+          : ' · Pick up to two pens'
+        : ' · Pick one pen'),
     true,
   );
   canvas.focus({ preventScroll: true });
@@ -173,7 +184,7 @@ export function pickGravity({ x, y }) {
   const s = game.state,
     a = active();
   if (!a || s.phase !== 'gravity_pick') return;
-  if (Math.min(x, y, s.bounds.w - x, s.bounds.h - y) < lengthOf(a))
+  if (Math.min(x, y, s.bounds.w - x, s.bounds.h - y) < 0.8 * lengthOf(a))
     return showToast('Choose inside the highlighted area');
   resolveCast(s.pendingPower, [], [{ x, y }]);
 }
@@ -181,9 +192,9 @@ function pickTarget(q) {
   const s = game.state.pendingPower;
   const picks = game.state.picks;
   if (picks.includes(q) || !candidates(s).includes(q)) return;
-  if (s.key === 'silencer' && !s.weak && !picks.length && candidates(s).length > 1) {
+  if (['silencer', 'reaper'].includes(s.key) && !s.weak && !picks.length && candidates(s).length > 1) {
     picks.push(q);
-    $('cast-one').hidden = false;
+    $('cast-one').hidden = s.key === 'reaper';
     banner(tag(q.player) + ' selected · Pick another', true);
     wake();
     return;
@@ -209,9 +220,7 @@ function cancelAction() {
   canvas.focus({ preventScroll: true });
 }
 function startLava(p, targets, weak) {
-  const delay = { beginner: 2400, easy: 2000, medium: 1550, hard: 1050, expert: 900, grandmaster: 800 }[
-    config.aiDifficulty
-  ];
+  const delay = 2000;
   game.state.melter = {
     casterId: p.player,
     showCircles: !owner().isCPU,
@@ -227,6 +236,55 @@ function startLava(p, targets, weak) {
   phase('melter_escape');
   banner('🌋 Move away from the heat', false);
 }
+// All three levels wait two seconds. Higher levels sample more safe exits.
+export function escapeLava(q, origin, pools, difficulty = config.aiDifficulty) {
+  const budget = { hard: 16, expert: 32, grandmaster: 64 }[difficulty] ?? 32;
+  let best = null,
+    bestScore = -Infinity,
+    accepted = 0;
+  const evaluate = (pt) => {
+    const candidate = { ...q, ...pt };
+    if (!legal(candidate)) return;
+    accepted++;
+    const body = getPenEndpoints(candidate);
+    const clearance = Math.min(
+      ...pools.map((pool) => {
+        const close = nearest(pool, body);
+        return Math.hypot(close.x - pool.x, close.y - pool.y) - body.r - pool.r;
+      }),
+    );
+    const score =
+      (clearance > 0 ? 10000 : 0) +
+      clearance * 2 +
+      Math.min(180, edgeSpace(candidate)) * 0.6 +
+      (budget >= 32
+        ? Math.min(
+            200,
+            ...living()
+              .filter((p) => p !== q)
+              .map((p) => Math.hypot(p.x - pt.x, p.y - pt.y)),
+          ) * 0.25
+        : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = pt;
+    }
+  };
+  for (let i = 0; i < budget * 12 && accepted < budget; i++) {
+    const a = nextRandom(game.state) * Math.PI * 2;
+    const d = 60 + nextRandom(game.state) * 200;
+    evaluate({ x: origin.x + d * Math.cos(a), y: origin.y + d * Math.sin(a) });
+  }
+  if (budget === 64 && (!best || pools.some((pool) => touchesCircle(pool, pool.r, { ...q, ...best })))) {
+    // Exhaustive fallback across the legal desk when nearby options are unsafe.
+    for (let x = 20; x < view.DESK_W; x += 24)
+      for (let y = 20; y < view.DESK_H; y += 24) {
+        const pt = { x, y };
+        if (!pools.some((pool) => touchesCircle(pool, pool.r, { ...q, ...pt }))) evaluate(pt);
+      }
+  }
+  return best ? placeAt(q, best) : false;
+}
 function lavaStep() {
   const m = game.state.melter,
     rem = m.end - game.clock;
@@ -237,16 +295,7 @@ function lavaStep() {
     t.react = null;
     const q = byID(t.player);
     if (!q) continue;
-    const d =
-      { beginner: 107, easy: 115, medium: 127, hard: 136, expert: 141, grandmaster: 149 }[
-        config.aiDifficulty
-      ] +
-      nextRandom(game.state) * 68;
-    const start = nextRandom(game.state) * Math.PI * 2;
-    for (let i = 0; i < 24; i++) {
-      const a = start + (i * Math.PI) / 12;
-      if (placeAt(q, { x: t.x + d * Math.cos(a), y: t.y + d * Math.sin(a) })) break;
-    }
+    escapeLava(q, t, m.targets);
   }
   if (game.state.ticks % 2 === 0) captureFrame();
   if (rem > 0) return;

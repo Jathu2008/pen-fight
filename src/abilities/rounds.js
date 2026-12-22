@@ -68,60 +68,49 @@ export function rewind(s, targets) {
 export function settleContracts(s, id) {
   for (const p of s.pens) {
     if (p.eliminated || !p.contract) continue;
-    if (p.contract.id === id) p.reward = true;
-    else p.pendingPenalty = Math.max(p.pendingPenalty || 0, p.contract.weak ? 3 : 2);
+    if ((p.contract.ids || [p.contract.id]).includes(id)) p.reward = true;
+    else if ((p.contract.remaining = (p.contract.remaining || 1) - 1) > 0) continue;
+    else p.pendingPenalty = Math.max(p.pendingPenalty || 0, p.contract.weak ? 3 : 1);
     p.contract = null;
   }
 }
 
-// Swap the trait and its history together. Shared chassis and cosmetic IDs
-// stay untouched, and a spent first-use trait cannot be refreshed by trading.
+// Keep the one-use history with each suppressed or captured trait.
 const traitFlags = ['phased', 'feint', 'charged', 'encore', 'afterglow', 'rekindled', 'flicked', 'glide'];
-export function swapTraits(p, q) {
-  const left = p.spec.passive,
-    right = q.spec.passive;
-  p.spec = { ...p.spec, passive: right };
-  q.spec = { ...q.spec, passive: left };
-  for (const k of traitFlags) [p[k], q[k]] = [q[k], p[k]];
-}
-export function erase(p, weak) {
-  if (!weak) {
+export function suppressTraits(p, until) {
+  if (!p.traitSuppression) {
+    p.traitSuppression = {
+      passive: p.spec.passive,
+      flags: Object.fromEntries(traitFlags.map((k) => [k, p[k]])),
+      until,
+    };
     p.spec = { ...p.spec, passive: null };
     for (const k of traitFlags) p[k] = false;
+  } else p.traitSuppression.until = Math.max(p.traitSuppression.until, until);
+}
+export function restoreTraits(p, round) {
+  const t = p.traitSuppression;
+  if (!t || round < t.until) return;
+  p.spec = { ...p.spec, passive: t.passive };
+  for (const k of traitFlags) p[k] = t.flags[k];
+  // Turn-local effects do not persist through the suppression period.
+  p.afterglow = p.glide = false;
+  p.traitSuppression = null;
+}
+export function stealTraits(p, hits, until, boost) {
+  p.stolenTraits ||= {};
+  for (const q of hits) {
+    const k = q.spec.passive;
+    if (!k || q.traitSuppression) continue;
+    if (k !== p.spec.passive && (!p.stolenTraits[k] || p.stolenTraits[k].boost < boost))
+      p.stolenTraits[k] = { boost, until, flags: Object.fromEntries(traitFlags.map((f) => [f, q[f]])) };
+    else if (p.stolenTraits[k]) p.stolenTraits[k].until = Math.max(p.stolenTraits[k].until, until);
+    suppressTraits(q, until);
   }
-  // A missing cap, an unused passive power and stored casts are physical
-  // state or inventory. Erasure only dispels effects already on the target.
-  for (const k of [
-    'sleepRounds',
-    'silence',
-    'penalty',
-    'pendingPenalty',
-    'thunderRounds',
-    'anchored',
-    'enraged',
-  ])
-    p[k] = 0;
-  for (const k of [
-    'overdrive',
-    'afterglow',
-    'charged',
-    'encore',
-    'paralyzed',
-    'spirit',
-    'anchorTail',
-    'magnetic',
-    'reborn',
-    'debt',
-    'exhausted',
-    'priority',
-    'clawBoost',
-    'host',
-    'hypnosis',
-    'strings',
-    'infinity',
-    'weightless',
-    'reward',
-    'contract',
-  ])
-    p[k] = null;
+}
+export function expireStolen(p, round) {
+  if (p.erasureBoostUntil && round >= p.erasureBoostUntil) p.erasureBoostUntil = 0;
+  if (p.stolenTraits)
+    for (const k of Object.keys(p.stolenTraits))
+      if (round >= p.stolenTraits[k].until) delete p.stolenTraits[k];
 }

@@ -1,5 +1,5 @@
-import { recordRound, clearPose, settleContracts } from '../abilities/rounds.js';
-import { credited, flickLimit } from './traits.js';
+import { recordRound, clearPose, settleContracts, restoreTraits, expireStolen } from '../abilities/rounds.js';
+import { credited, flickLimit, traitPower, setTraitFlag } from './traits.js';
 import { support } from '../physics/support.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { nextRandom } from './random.js';
@@ -12,10 +12,10 @@ import { wake } from './loop.js';
 import { cpuPlace, findSpot, respawn, startEdit, startPlacement } from './placement.js';
 import { castFX } from './powers.js';
 import { captureFrame, endPlayback, film, resetFilm, showResult } from './replay.js';
-import { active, byID, dealModels, owner, seats, shuffle, survivors, tag } from './roster.js';
-import { edgeSpace, visible } from '../physics/body.js';
+import { active, byID, dealModels, owner, seats, shuffle, survivors, tag, unlockPowers } from './roster.js';
+import { dimensionOpen, edgeSpace, visible, lengthOf, bodyOffset } from '../physics/body.js';
 import { clack } from '../physics/collisions.js';
-import { contact } from '../physics/geometry.js';
+import { contact, inside } from '../physics/geometry.js';
 import { makeSurface } from '../physics/terrain.js';
 import { prepareDesk } from '../render/desk.js';
 import { spawnSparks } from '../render/effects.js';
@@ -133,26 +133,90 @@ function resetCredit() {
   for (const p of game.state.pens) {
     p.hitBy = null;
     p.direct = p.glide = false;
+    p.externalMotion = false;
+    p.puppetProtected = false;
   }
+}
+// Fraction of the physical pen axis in the union of the four edge bands.
+export function edgeBandFraction(p, bounds, width = lengthOf(p)) {
+  const L = lengthOf(p),
+    c = Math.cos(p.angle),
+    d = Math.sin(p.angle);
+  const x = p.x + bodyOffset(p) * c - (L * c) / 2,
+    y = p.y + bodyOffset(p) * d - (L * d) / 2;
+  let lo = 0,
+    hi = 1;
+  for (const [a, v, min, max] of [
+    [x, L * c, width, bounds.w - width],
+    [y, L * d, width, bounds.h - width],
+  ]) {
+    if (max <= min) return 1;
+    if (Math.abs(v) < 1e-12) {
+      if (a < min || a > max) return 1;
+      continue;
+    }
+    const t = (min - a) / v,
+      u = (max - a) / v;
+    lo = Math.max(lo, Math.min(t, u));
+    hi = Math.min(hi, Math.max(t, u));
+  }
+  return 1 - Math.max(0, hi - lo);
+}
+export function phoenixPose(s, p) {
+  const L = lengthOf(p),
+    { w, h } = s.bounds;
+  const rivals = s.pens.filter((q) => q !== p && visible(q));
+  const valid = (q) =>
+    inside(q) && edgeBandFraction(q, s.bounds, L) >= 0.5 - 1e-10 && rivals.every((r) => !contact(q, r, 4));
+  for (let i = 0; i < 2048; i++) {
+    const angle = nextRandom(s) * Math.PI * 2,
+      side = Math.floor(nextRandom(s) * 4);
+    const a = nextRandom(s),
+      b = nextRandom(s) * L;
+    const q = {
+      ...p,
+      angle,
+      x: side === 0 ? b : side === 1 ? w - b : a * w,
+      y: side === 2 ? b : side === 3 ? h - b : a * h,
+    };
+    if (valid(q)) return { x: q.x, y: q.y, angle };
+  }
+  for (let x = 5; x < w; x += 10)
+    for (let y = 5; y < h; y += 10)
+      for (let a = 0; a < 16; a++) {
+        if (Math.min(x, y, w - x, h - y) > L) continue;
+        const q = { ...p, x, y, angle: (a * Math.PI) / 8 };
+        if (valid(q)) return { x, y, angle: q.angle };
+      }
+  return null;
 }
 function rebirth(p) {
   D.phoenix.apply({ p });
   const s = game.state;
-  clearPose(
-    s,
-    p,
-    { x: s.bounds.w / 2, y: s.bounds.h / 2, angle: p.angle },
-    s.pens.filter((q) => q !== p && visible(q)),
-    4,
-  );
+  if (p.player === s.turn) s.servingRebirthDebuff = false;
+  const pose = phoenixPose(s, p);
+  if (!pose) throw Error('No legal Phoenix edge return');
+  Object.assign(p, pose, { tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
   s.contacts.clear();
   remember('cast', p.player, [], 'phoenix');
   castFX('phoenix', p);
   sfx.playPower('phoenix');
-  showToast(tag(p.player) + ' reborn · Uncapped · +25% knockback');
+  showToast(tag(p.player) + ' reborn · Uncapped · Rebirth Debuff 2 turns');
 }
 function kill(p, cause, source = p.hitBy) {
   if (p.eliminated) return 'out';
+  if (
+    cause !== 'pandora-cataclysm' &&
+    (p.borrowedImmune === game.state.round || (cause === 'ringout' && p.puppetProtected && !p.externalMotion))
+  ) {
+    if (cause === 'ringout' || !support(p).stable) respawn(p);
+    p.hitBy = null;
+    showToast(
+      tag(p.player) +
+        (p.borrowedImmune === game.state.round ? ' · Borrowed Time protected' : ' · Redirect protected'),
+    );
+    return 'saved';
+  }
   if (game.state.round === 1 && p.player !== game.state.turn) {
     respawn(p);
     showToast(tag(p.player) + ' returned • Round 1 penalty');
@@ -160,12 +224,12 @@ function kill(p, cause, source = p.hitBy) {
     if (shooter) kill(shooter, 'penalty');
     return 'saved';
   }
-  const host = p.hostRound === game.state.round && byID(p.host);
-  if (host && visible(host) && !p.silence) {
+  const host = cause !== 'pandora-cataclysm' && p.hostRound === game.state.round && byID(p.host);
+  if (host && visible(host) && !p.silence && host.borrowedImmune !== game.state.round) {
     p.host = null;
     const { x, y, angle } = host;
     Object.assign(p, { x, y, angle, tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
-    if (host.phoenix && !host.silence) {
+    if (game.state.round >= 2 && host.phoenix && !host.silence) {
       rebirth(host);
       castFX('telesoul', p);
       sfx.playPower('telesoul');
@@ -184,22 +248,38 @@ function kill(p, cause, source = p.hitBy) {
     showToast(tag(p.player) + ' took ' + tag(host.player) + '’s place');
     return 'saved';
   }
-  if (p.timeTurner && !p.silence) {
+  if (cause !== 'pandora-cataclysm' && p.echoRescue && !p.silence) {
+    const echo = p.echoRescue;
+    p.echoRescue = null;
+    if (
+      (echo !== 'dimension' || (cause === 'ringout' && dimensionOpen(game.state, p))) &&
+      nextRandom(game.state) < 0.2
+    ) {
+      respawn(p);
+      p.deathPenalty = 3;
+      p.timeScar = true;
+      p.freezerShotsLeft = 0;
+      if (p.player === game.state.turn) game.state.servingDeathPenalty = false;
+      showToast(tag(p.player) + ' · Faint soul echo saved');
+      return 'saved';
+    }
+  }
+  if (cause !== 'pandora-cataclysm' && game.state.round >= 2 && p.timeTurner && !p.silence) {
     p.hitBy = null;
     D.timeturner.apply({ p });
     remember('cast', p.player, [], 'timeturner');
     respawn(p);
     const edgeReturn = findSpot(p, p, (v) => edgeSpace(v) < 105);
     if (edgeReturn) Object.assign(p, edgeReturn);
-    if (p.player === game.state.turn) game.state.servingPenalty = false;
+    if (p.player === game.state.turn) game.state.servingDeathPenalty = false;
     p.freezerShotsLeft = 0;
     p.overdrive = false;
     castFX('timeturner', p);
     sfx.playRegen();
-    showToast('⏳ ' + tag(p.player) + ' revived · Penalty · 2 turns');
+    showToast('⏳ ' + tag(p.player) + ' revived · Death Penalty · 2 turns');
     return 'saved';
   }
-  if (p.phoenix && !p.silence) {
+  if (cause !== 'pandora-cataclysm' && game.state.round >= 2 && p.phoenix && !p.silence) {
     rebirth(p);
     return 'saved';
   }
@@ -303,12 +383,19 @@ function result() {
   $('btn-replay').hidden = !film.frames.length;
   $('overlay-result').classList.toggle('reveal', !view.reduced);
   if (!view.reduced && game.state.pens.some((p) => p.eliminated && p.fallProgress < 1))
-    game.state.due = game.clock + 620;
+    game.state.due = game.clock + (game.state.casts.some((f) => f.stolen === 'cataclysm') ? 1820 : 620);
   else showResult();
   if (winner) sfx.playWin();
   return true;
 }
 function beginTurn() {
+  if (game.state.round >= 2)
+    for (const q of survivors()) {
+      unlockPowers(q);
+      restoreTraits(q, game.state.round);
+      expireStolen(q, game.state.round);
+      if (q.borrowedImmune !== game.state.round) q.borrowedImmune = null;
+    }
   recordRound(game.state);
   resetCredit();
   game.state.skipEcho = false;
@@ -325,7 +412,7 @@ function beginTurn() {
       return phase('moving');
     }
   }
-  if (p.thunderRounds) p.thunderRounds--;
+  if (p.thunderRounds && --p.thunderRounds === 0) p.thunderStrikes = {};
   if (p.pendingPenalty) {
     if (p.pendingPenalty >= 2)
       showToast(tag(p.player) + ' missed the contract · ' + p.pendingPenalty + ' Penalty turns');
@@ -333,19 +420,19 @@ function beginTurn() {
     p.pendingPenalty = 0;
   }
   s.servingPenalty = !!p.penalty;
+  s.servingDeathPenalty = !!p.deathPenalty;
+  s.servingRebirthDebuff = !!p.rebirthDebuff;
   p.afterglow = false;
+  setTraitFlag(p, 'aurora', 'afterglow', false);
   p.anchorTail = false;
   s.canBind = false;
   p.paralyzed = false;
   p.spirit = false;
-  if (p.clawBoost) {
-    p.overdrive = true;
-    p.clawBoost = false;
-  }
 
-  if (p.anchored || p.debt || p.exhausted) {
-    const note = p.anchored ? 'Anchored' : p.exhausted ? 'Exhausted' : 'Borrowed Time';
-    p.exhausted = false;
+  if (p.anchored || p.debt || p.dimensionSkip) {
+    const note = p.anchored ? 'Anchored' : p.dimensionSkip ? 'Dimension Break recovery' : 'Borrowed Time';
+
+    p.dimensionSkip = false;
     p.debt = false;
     showToast(tag(p.player) + ' · ' + note);
     phase('skip', 850);
@@ -371,7 +458,9 @@ function beginTurn() {
   if (p.reward) {
     p.reward = false;
     p.freezerShotsLeft++;
-    showToast(tag(p.player) + ' won the contract · Two moves');
+    p.overdrive = true;
+    p.finalBoost = true;
+    showToast(tag(p.player) + ' won the contract · Two Overdrive moves');
   }
   ready();
 }
@@ -400,6 +489,7 @@ export function bindSoul() {
   p.host = q.player;
   p.hostRound = s.round;
   s.canBind = false;
+  s.controlFollowup = false;
   p.freezerShotsLeft = 0;
   castFX('telesoul', p, q);
   showToast('Soul bound until round end');
@@ -419,24 +509,30 @@ function ready() {
 function finishTurn() {
   if (result()) return;
   const p = owner();
-  if (p?.gates) p.gates--;
+  if (p && game.state.controlledPlayer && game.state.controlFollowup) {
+    game.state.controlledPlayer = null;
+    game.state.controlFollowup = false;
+    game.state.canBind = false;
+    game.state.controlLimit = null;
+    game.state.aiUsed = false;
+    return ready();
+  }
   if (p && active() && p.freezerShotsLeft) {
     p.freezerShotsLeft--;
     if (p.freezeCount && --p.freezeCount === 1) p.overdrive = false;
     if (p.finalBoost && !p.freezerShotsLeft) p.overdrive = true;
-    if (p.swapBoost) {
-      p.overdrive = false;
-      p.swapBoost = false;
-    }
+
     showToast('↻ ' + tag(p.player) + ' • ' + (1 + p.freezerShotsLeft) + ' extra move(s)');
     return ready();
   }
   if (p) {
     if (p.enraged) p.enraged--;
     if (p.sleepRounds) p.sleepRounds--;
-    if (p.spec.passive === 'nova' && (p.badLuck || (game.state.servingPenalty && p.penalty)))
-      p.rekindled = true;
+    if (traitPower(p, 'nova') && (p.badLuck || (game.state.servingPenalty && p.penalty)))
+      setTraitFlag(p, 'nova', 'rekindled', true);
     if (game.state.servingPenalty && p.penalty) p.penalty--;
+    if (game.state.servingDeathPenalty && p.deathPenalty) p.deathPenalty--;
+    if (game.state.servingRebirthDebuff && p.rebirthDebuff) p.rebirthDebuff--;
     if (p.pendingPenalty) {
       p.penalty = Math.max(p.penalty || 0, p.pendingPenalty);
       p.pendingPenalty = 0;
@@ -444,9 +540,9 @@ function finishTurn() {
     if (p.silence) p.silence--;
     if (p.hypnosis) p.hypnosis = null;
     if (p.anchored && --p.anchored === 0) p.anchorTail = true;
-    p.badLuck = p.flipped = p.finalBoost = p.swapBoost = p.weakBorrow = false;
+    p.badLuck = p.luckyBreak = p.flipped = p.finalBoost = p.weakBorrow = false;
     p.freezeCount = 0;
-    p.gates = 0;
+
     p.strings = null;
     p.overdrive = false;
 
@@ -457,19 +553,16 @@ function finishTurn() {
   game.state.echo = null;
   game.state.limit = 1;
   game.state.controlledPlayer = null;
+  game.state.controlFollowup = false;
   game.state.remaining.delete(game.state.turn);
   const s = game.state;
   if (!survivors().some((q) => s.remaining.has(q.player))) {
     s.round++;
     s.remaining = new Set(survivors().map((q) => q.player));
-    if (s.round === 2) showToast('Round 2 • Powers unlocked');
-    s.initiative = [...s.order].sort((a, b) => Number(!!byID(b)?.priority) - Number(!!byID(a)?.priority));
+    if (s.round === 2) showToast('Round 2 • Powers and traits unlocked');
+    s.initiative = [...s.order];
     for (const q of survivors()) {
       q.host = null;
-      if (q.priority) {
-        q.clawBoost = q.priority === 'boost';
-        q.priority = null;
-      }
     }
     s.turn = s.initiative.find((id) => s.remaining.has(id));
   } else {

@@ -4,7 +4,7 @@ await import('./balance.mjs');
 const { config, game, MAX_PULL } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
 const { createPen } = await import('../src/game/roster.js');
-const seats=[1,2,3,4,5,6]; // Six-seat fixture with scripted turn order.
+const seats = [1, 2, 3, 4, 5, 6]; // Six-seat fixture with scripted turn order.
 const { usePower, pickTarget, options } = await import('../src/game/powers.js');
 const { startEdit, commitEdit } = await import('../src/game/placement.js');
 const { validate } = await import('../src/abilities/engine.js');
@@ -30,30 +30,30 @@ function advance(n) {
   while (n--) finishTurn();
 }
 function checkLimited(s, p) {
-  assert.equal(s.limit, 0.3);
+  assert.equal(s.limit, 0.2);
   assert.equal(s.phase, 'aim');
   startEdit('relocate', p);
   assert.equal(s.phase, 'aim');
-  const sim = { ...p, overdrive: true },
-    normal = { ...p, penalty: 0 };
-  assert.equal(launch(sim, p, 2 * MAX_PULL, 0, 0), 0.3);
+  const sim = { ...p, overdrive: true, flicked: true },
+    normal = { ...p, deathPenalty: 0, timeScar: false, flicked: true };
+  assert.equal(launch(sim, p, 2 * MAX_PULL, 0, 0), 0.2);
   launch(normal, p, MAX_PULL, 0, 0);
-  assert.ok(Math.abs(sim.vx / normal.vx - 0.3) < 1e-6);
+  assert.ok(Math.abs(sim.vx / normal.vx - 0.2) < 1e-6);
   assert.ok(Math.abs(launch({ ...p }, p, 0.1 * MAX_PULL, 0, 0) - 0.1) < 1e-6);
 }
 {
   const s = setup('timeturner'),
     p = s.pens[0];
   kill(p, 'ringout');
-  assert.equal(p.penalty, 2);
+  assert.equal(p.deathPenalty, 2);
   for (let i = 2; i; i--) {
     advance(6);
-    assert.equal(p.penalty, i);
+    assert.equal(p.deathPenalty, i);
     checkLimited(s, p);
   }
   advance(6);
-  assert.equal(p.penalty, 0);
-  assert.equal(s.limit, 1);
+  assert.equal(p.deathPenalty, 0);
+  assert.equal(s.limit, 0.8);
   startEdit('relocate', p);
   assert.equal(s.phase, 'relocate');
 }
@@ -72,26 +72,6 @@ function checkLimited(s, p) {
   advance(5);
   assert.equal(p.spirit, false);
   assert.equal(s.limit, 1);
-}
-{
-  const s = setup('switcheroo'),
-    [a, b] = s.pens;
-  const pos = [b.x, b.y, a.x, a.y];
-  usePower();
-  pickTarget(b);
-  assert.deepEqual([a.x, a.y, b.x, b.y], pos);
-  assert.equal(s.turn, 1);
-  assert.equal(s.phase, 'aim');
-  assert.equal(options().length, 0);
-  finishTurn();
-  assert.equal(s.turn, 2);
-}
-{
-  const s = setup('switcheroo');
-  usePower();
-  pickTarget(s.pens[3]);
-  assert.equal(s.turn, 2);
-  assert.equal(s.pens[3].shieldRounds, 2);
 }
 {
   const s = setup('silencer'),
@@ -151,7 +131,7 @@ for (const rate of [44100, 48000]) {
     seen.add(signature);
   }
 }
-console.log('Penalty, return, swap, multi-target silence, shielding and 43 sound cues passed.');
+console.log('Penalty, return, multi-target silence, shielding and sound cues passed.');
 
 const { edges, hitFactor, launchMultiplier } = await import('../src/physics/kernel.js');
 const { passive } = await import('../src/data/powers.js');
@@ -168,13 +148,13 @@ for (const axis of ['x', 'y'])
     assert.equal(p.portals, 0);
     assert.ok(p.used && !p.eliminated);
     assert.ok(sign === 1 ? p[axis] < size / 2 : p[axis] > size / 2);
-    assert.deepEqual([p.vx, p.vy, p.omega], [7 * sign, 11 * sign, 0.21]);
+    assert.deepEqual([p.vx, p.vy, p.omega], [0, 0, 0]);
     p.vx = p.vy = p.omega = 0;
     advance(6);
-    assert.equal(p.penalty, 1);
-    assert.equal(s.limit, 0.3);
+    assert.equal(s.phase, 'skip');
+    assert.equal(p.dimensionSkip, false);
     advance(6);
-    assert.equal(p.penalty, 0);
+    assert.equal(s.limit, 0.8);
     p[axis] = -100;
     edges(p);
     assert.ok(p.eliminated);
@@ -185,6 +165,10 @@ for (let i = 0; i < 200; i++) {
     p = s.pens[0];
   s.randomState = i * 8712;
   usePower();
+  if (s.phase === 'match_over') {
+    assert.ok(s.casts.some((f) => f.stolen === 'cataclysm'));
+    continue;
+  }
   assert.equal(options().length, 2);
   assert.notEqual(p.bank[0].key, p.bank[1].key);
   for (const item of p.bank) {
@@ -192,18 +176,19 @@ for (let i = 0; i < 200; i++) {
     drawn.add(item.key);
   }
 }
-assert.equal(drawn.size, 12);
+assert.equal(drawn.size, 11);
 {
   const s = setup('berserker'),
     p = s.pens[0];
   usePower();
   assert.equal(p.enraged, 2);
-  assert.equal(hitFactor(p), 0.85);
-  assert.equal(launchMultiplier(p), 1.25);
+  assert.equal(hitFactor(p), 1.25);
+  assert.equal(launchMultiplier(p), 1.5);
+  finishTurn();
   advance(6);
   assert.equal(p.enraged, 1);
   advance(6);
   assert.equal(p.enraged, 0);
   assert.equal(hitFactor(p), 1);
 }
-console.log('Four portal directions, one-use limit, Penalty, 200 box draws and Enraged passed.');
+console.log('Four portal directions, one-use limit, skipped recovery, 200 box draws and Enraged passed.');

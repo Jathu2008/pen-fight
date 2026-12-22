@@ -1,4 +1,7 @@
+import { snapshot } from '../ai/strategy.js';
+import { chooseBend } from '../ai/planner.js';
 import { nextRandom } from '../game/random.js';
+import { definitions as D } from '../abilities/definitions.js';
 import { integrate, launch, launchImpulse, launchMultiplier } from './kernel.js';
 import { MAX_PULL, MIN_PULL, game } from '../runtime.js';
 import { sfx } from '../audio.js';
@@ -62,30 +65,11 @@ function rotate(dx, dy, degrees) {
   const a = (degrees * Math.PI) / 180;
   return [dx * Math.cos(a) - dy * Math.sin(a), dy * Math.cos(a) + dx * Math.sin(a)];
 }
-// Pick a heading from public geometry only, favouring an open path to an
-// edge and keeping the committed shot away from the puppeteer.
+// Compare a bounded set of trajectories using the committed shot and the
+// observer's public snapshot. Never sample authoritative aim-error randomness.
 function cpuBend(s) {
-  const { p, dx, dy, max, caster } = s.redirect;
-  const owner = byID(caster);
-  let best = 0,
-    cost = Infinity;
-  for (let i = -max; i <= max; i += 5) {
-    let [x, y] = rotate(dx, dy, i);
-    const n = Math.hypot(x, y);
-    x /= n;
-    y /= n;
-    const exit = Math.min(
-      !x ? Infinity : x > 0 ? (s.bounds.w - p.x) / x : -p.x / x,
-      !y ? Infinity : y > 0 ? (s.bounds.h - p.y) / y : -p.y / y,
-    );
-    const along = (owner.x - p.x) * x + (owner.y - p.y) * y;
-    const risk = along > 0 && Math.abs((owner.x - p.x) * y - (owner.y - p.y) * x) < 100 ? 1000 : 0;
-    if (exit + risk < cost) {
-      cost = exit + risk;
-      best = i;
-    }
-  }
-  return best;
+  const { p, grab, dx, dy, max, caster } = s.redirect;
+  return chooseBend(snapshot(caster), { kind: 'shot', grab: { ...grab }, dx, dy }, p.player, max, s.limit);
 }
 export function redirect(seat, angle, commit = false) {
   const s = game.state,
@@ -103,6 +87,7 @@ export function redirect(seat, angle, commit = false) {
   if (commit) {
     s.redirect = null;
     release(r.p, r.grab, ...rotate(r.dx, r.dy, angle));
+    r.p.puppetProtected = angle !== 0;
   }
   return true;
 }
@@ -110,8 +95,13 @@ function release(p, grab, dx, dy) {
   const pull = Math.hypot(dx, dy);
   if (p.enraged) {
     // One authoritative sample per released flick, never during aim or planning.
-    const a = (2 * nextRandom(game.state) - 1) * Math.asin(0.2);
+    const a = (2 * nextRandom(game.state) - 1) * ((D.berserker.aimDeviation * Math.PI) / 180);
     [dx, dy] = [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
+  }
+  if (p.timeScar) {
+    const u = nextRandom(game.state);
+    const a = (u < 0.5 ? -1 : 1) * (5 + 10 * Math.abs(u - 0.5));
+    [dx, dy] = rotate(dx, dy, a);
   }
   if (p.hypnosis) {
     dx = -dx;
@@ -122,7 +112,14 @@ function release(p, grab, dx, dy) {
   resetCredit();
   startClip();
   const powerScale = Math.min(1, (MAX_PULL * game.state.limit) / pull);
-  const ratio = launch(p, grab, dx * powerScale, dy * powerScale, 0);
+  const ratio = launch(
+    p,
+    grab,
+    dx * powerScale,
+    dy * powerScale,
+    0,
+    game.state.controlledPlayer ? game.state.controlLimit : Infinity,
+  );
   sfx.playFlick(ratio);
   spawnSparks(grab.x, grab.y, 8, p.colorAccent);
   phase('moving');

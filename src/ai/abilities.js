@@ -1,5 +1,45 @@
-// Proximity is a noisy visual judgement. No hit queries or resolver calls.
-import { dist, edgeSpace } from '../physics/body.js';
+// Estimate tactical opportunities from public poses and visible status only.
+import { dimensionOpen, dist, edgeSpace } from '../physics/body.js';
+import { definitions as D } from '../abilities/definitions.js';
+import { powerField, intersectsField } from '../abilities/engine.js';
+import { traitPower } from '../game/traits.js';
+const shielded = (q) => !!(q.shieldRounds || q.echoShield);
+export const rescueReady = (q, world) =>
+  !q.silence && !!((q.portals && (!world || dimensionOpen(world, q))) || q.phoenix || q.timeTurner);
+export const threat = (q) =>
+  (rescueReady(q) ? 65 : 0) +
+  (q.ready ? 32 : 0) +
+  (q.stored || 0) * 12 +
+  (q.zone && q.ready ? 16 : 0) +
+  (q.thunderRounds ? 36 : 0) +
+  (q.next ? 25 : 0) +
+  (q.knockouts || 0) * 8 +
+  (q.aggression || 0) * 3;
+export function eliminationRisk(s, q, rivals) {
+  const edge = Math.max(0, 1 - Math.max(0, edgeSpace(q)) / 240);
+  const exposure = rivals
+    .filter((t) => t !== q && !t.sleepRounds && !t.anchored && !t.infinity && !t.debt && !t.dimensionSkip)
+    .reduce((v, t) => v + Math.max(0, 1 - dist(t, q) / 420) * (t.next ? 1.5 : 1), 0);
+  return (
+    95 * edge +
+    25 * exposure +
+    (q.sleepRounds ? 28 : 0) +
+    (q.rebirthDebuff || q.deathPenalty ? 45 : 0) +
+    (q.dimensionVulnerable ? 26 : 0) +
+    (q.timeScar ? 14 : 0) +
+    (q.capless ? 12 : 0) -
+    (rescueReady(q) ? 85 : 0) -
+    (q.anchored || q.infinity ? 75 : 0) -
+    (q.thunderRounds ? 32 : 0) -
+    (q.borrowedImmune === s.round ? 200 : 0)
+  );
+}
+export function reaperTargets(s, p, rivals) {
+  return [...rivals].sort(
+    (a, b) =>
+      eliminationRisk(s, b, [p, ...rivals]) - eliminationRisk(s, a, [p, ...rivals]) || a.player - b.player,
+  );
+}
 export function consider(s, p, rivals, random, threshold) {
   let best = null;
   const incoming = rivals.filter((q) => !q.sleepRounds && dist(p, q) < (q.next ? 375 : 230));
@@ -8,32 +48,31 @@ export function consider(s, p, rivals, random, threshold) {
   threshold -= Math.min(32, pressure * 0.6) + (s.round >= 3 ? 10 : 0);
   for (const spell of s.spells) {
     const { key, weak, policy } = spell;
-    let pool = rivals.filter((q) =>
-      key === 'silencer'
-        ? !q.silence && (q.ready || q.portals || q.phoenix || q.timeTurner || q.thunderRounds)
-        : key === 'headstealer'
-          ? !q.capless
-          : key === 'ringstealer'
-            ? q.ready ||
-              q.portals ||
-              q.phoenix ||
-              q.stored ||
-              q.thunderRounds ||
-              q.timeTurner ||
-              q.shieldRounds
-            : true,
-    );
-    if (['collaboration', 'switcheroo', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
+    let pool = rivals
+      .filter((q) => !spell.eligibleIds || spell.eligibleIds.includes(q.player))
+      .filter((q) =>
+        key === 'silencer'
+          ? !q.silence &&
+            (q.ready || q.portals || q.phoenix || q.timeTurner || q.thunderRounds || q.spec.passive)
+          : key === 'headstealer'
+            ? !q.capless
+            : key === 'ringstealer'
+              ? q.ready ||
+                q.portals ||
+                q.phoenix ||
+                q.stored ||
+                q.thunderRounds ||
+                q.timeTurner ||
+                q.shieldRounds
+              : true,
+      );
+    if (['collaboration', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
     if (key === 'telesoul') pool = pool.filter((t) => !t.infinity);
     if (!pool.length) continue;
-    const nearby = pool.filter(
-      (q) =>
-        dist(p, q) <
-        (key === 'thunderburst' || key === 'polarity' || key === 'erasure'
-          ? 140 + random() * 115
-          : 85 + random() * 105),
-    );
-    let q = pool.find((q) => !q.shieldRounds) || pool[0],
+    const field = powerField(p, D[key], weak);
+    const nearby = pool.filter((q) => intersectsField(field, q));
+    const exposed = nearby.filter((q) => !shielded(q));
+    let q = pool.find((q) => !shielded(q)) || pool[0],
       area = false;
     let score = 35 + (s.compact ? 24 : 0) + (edgeSpace(p) < 100 ? 30 : 0);
     switch (policy) {
@@ -42,59 +81,59 @@ export function consider(s, p, rivals, random, threshold) {
         break;
       case 'rewind':
         if (!s.previous) continue;
-        score += (edgeSpace(s.previous) - edgeSpace(p)) * 0.52 - 25;
+        score += pressure + 20 + (pool.length > 2 ? 15 : 0);
         break;
       case 'drift':
-        score += nearby.length * 26 + (edgeSpace(p) < 90 ? -65 : 5);
+        score += exposed.length * 26 + (edgeSpace(p) < 120 ? -80 : 5);
+        if (!exposed.length && edgeSpace(p) < 240) continue;
         break;
       case 'predict': {
-        const risk = (t) =>
-          edgeSpace(t) + (t.timeTurner || t.phoenix || t.portals ? 300 : 0) + (t.anchored ? 145 : 0);
-        q = pool.reduce((a, b) => (risk(a) < risk(b) ? a : b));
-        score += 65 - risk(q) * 0.33;
+        pool = reaperTargets(s, p, pool);
+        q = pool[0];
+        score += Math.min(85, Math.max(-25, eliminationRisk(s, q, [p, ...pool]) * 0.65));
         break;
       }
       case 'trade': {
-        const value = (t) =>
-          !t.spec.passive
-            ? 0
-            : ['origin', 'titan', 'ronin', 'monarch', 'vanguard'].includes(t.spec.passive)
-              ? 3
-              : t.flicked && t.spec.passive === 'velocity'
-                ? 0
-                : 1;
-        q = pool.reduce((a, b) =>
-          value(a) - Number(!!a.shieldRounds) * 4 >= value(b) - Number(!!b.shieldRounds) * 4 ? a : b,
+        const candidates = pool.filter(
+          (t) => t.spec.passive && traitPower(t, t.spec.passive) > 0 && !shielded(t) && nearby.includes(t),
         );
-        if (value(q) <= value(p)) continue;
-        score += 24 * (value(q) - value(p));
+        if (!candidates.length) continue;
+        area = true;
+        q = candidates[0];
+        score += pressure + 38 * candidates.length;
         break;
       }
       case 'rush':
-        if (p.penalty || p.thunderRounds) continue;
+        if (p.deathPenalty || p.rebirthDebuff || p.penalty || p.thunderRounds) continue;
         score += pressure + nearby.length * 30;
         break;
       case 'draw':
         score += 45;
         break;
       case 'rage':
-        score += pressure + nearby.length * 15 - (p.enraged ? 80 : 0);
+        score += pressure + exposed.length * 20 + 25 - (p.enraged ? 80 : 0) - (edgeSpace(p) < 110 ? 50 : 0);
         break;
       case 'brace':
         score += pressure + (edgeSpace(p) < 80 ? 55 : -20);
         break;
+      case 'erase':
+        score +=
+          15 * pool.filter((t) => t.spec.passive && traitPower(t, t.spec.passive) > 0).length +
+          (p.spec.passive && !p.traitSuppression ? 24 : 0);
+        break;
       case 'gravity':
-        score += pressure + (edgeSpace(p) < 140 ? 40 : 12);
+        score +=
+          pressure +
+          12 * pool.filter((t) => !t.shieldRounds && !t.anchored).length +
+          (edgeSpace(p) < 140 ? 40 : 12);
         break;
       case 'deceive':
-        q = pool.find((t) => t.next && !t.shieldRounds) || q;
-        score += q.next ? 55 : 12;
-        break;
-      case 'priority':
-        score += pressure + 18;
+        pool.sort((a, b) => threat(b) - (shielded(b) ? 100 : 0) - (threat(a) - (shielded(a) ? 100 : 0)));
+        q = pool[0];
+        score += (q.next ? 45 : 12) + Math.min(35, threat(q) * 0.35);
         break;
       case 'borrow':
-        score += nearby.length * 32 + (rivals.length === 1 ? 52 : 12);
+        score += nearby.length * 32 + (rivals.length === 1 ? 52 : 25);
         break;
       case 'gamble':
         score += pressure + 15;
@@ -103,44 +142,70 @@ export function consider(s, p, rivals, random, threshold) {
         score += p.thunderRounds ? -80 : 10;
         break;
       case 'escape':
-        if (key === 'switcheroo') q = pool.reduce((a, b) => (edgeSpace(a) > edgeSpace(b) ? a : b));
-        score += key === 'switcheroo' ? (edgeSpace(q) - edgeSpace(p)) * 0.3 : nearby.length * 12 - 20;
+        score += nearby.length * 12 - 20;
         break;
       case 'guard':
-        score += nearby.length * 16 - 8 + pressure;
+        score +=
+          incoming.filter((t) => !shielded(t) && t.borrowedImmune !== s.round).length * 24 - 12 + pressure;
+        if (rivals.length <= 2) score -= 20;
         break;
       case 'cluster':
-        if (!nearby.some((t) => !t.shieldRounds)) continue;
+        if (key === 'sleeper' && !weak && exposed.length < 2) {
+          q = [...pool].sort(
+            (a, b) =>
+              threat(b) -
+              (shielded(b) ? 100 : 0) -
+              (b.sleepRounds ? 80 : 0) -
+              (threat(a) - (shielded(a) ? 100 : 0) - (a.sleepRounds ? 80 : 0)),
+          )[0];
+          area = false;
+          score += pressure + 30;
+          break;
+        }
+        if (!exposed.length) continue;
         area = !weak || key === 'thunderburst' || key === 'polarity' || key === 'erasure';
-        q = nearby[0];
-        score += nearby.length * 34 + pressure + 33;
+        q = exposed[0];
+        score += exposed.filter((t) => t.borrowedImmune !== s.round).length * 34 + pressure + 33;
+        if (key === 'thunderburst') score -= exposed.filter((t) => rescueReady(t, s)).length * 18;
         break;
       case 'trap':
         score += pool.some((r) => r.sleepRounds) ? 70 : 9;
         break;
       case 'collect':
       case 'edge':
-        area = !weak && nearby.length >= 2;
-        score += area ? 55 : 12;
+        area = !weak && exposed.length >= 2;
+        if (area) score += 55;
+        else {
+          pool.sort(
+            (a, b) =>
+              Number(!!b.portals || !!b.phoenix || !!b.timeTurner) * 80 -
+              Number(!!a.portals || !!a.phoenix || !!a.timeTurner) * 80 +
+              edgeSpace(a) -
+              edgeSpace(b),
+          );
+          q = pool.find((t) => !t.shieldRounds) || pool[0];
+          score += 28;
+        }
         break;
       case 'deny':
         const urgency = (r) =>
-          (r.timeTurner ? 55 : 0) +
-          (r.thunderRounds ? 34 : 0) +
-          (r.next ? 38 : 0) +
-          (r.zone ? 19 : 0) +
-          (r.aggression || 0) * 6 -
-          (r.shieldRounds ? 100 : 0);
+          threat(r) + (r.spec.passive ? 15 : 0) - (shielded(r) ? 115 : 0) - (r.sleepRounds ? 25 : 0);
         pool.sort((a, b) => urgency(b) - urgency(a));
         q = pool[0];
         score += pressure + urgency(q) * 0.6;
         break;
       case 'control':
-        pool = pool.filter((t) => !t.shieldRounds && dist(p, t) < (weak ? 115 : 205) + random() * 95);
+        pool = pool.filter((t) => !shielded(t) && (!weak || nearby.includes(t)));
         if (key === 'telesoul') pool = pool.filter((t) => !t.infinity);
         if (!pool.length) continue;
-        q = pool.reduce((a, b) => (edgeSpace(a) < edgeSpace(b) ? a : b));
-        score += edgeSpace(q) < 110 ? 32 : 4;
+        pool.sort(
+          (a, b) =>
+            eliminationRisk(s, b, [p, ...pool]) +
+            threat(b) * 0.35 -
+            (eliminationRisk(s, a, [p, ...pool]) + threat(a) * 0.35),
+        );
+        q = pool[0];
+        score += edgeSpace(q) < 160 ? 65 : 35;
         break;
       case 'arrange':
         score += 14;
@@ -148,15 +213,17 @@ export function consider(s, p, rivals, random, threshold) {
     }
     if (['escape', 'arrange', 'control', 'collect', 'sequence', 'trap'].includes(policy))
       score += pressure * 0.65;
+    if (D[key].target === 'area') area = true;
     if (weak && spell.single && !nearby.includes(q)) continue;
-    if (key !== 'reaper' && q.shieldRounds && spell.single && !area) score -= 28;
+    if (!['reaper', 'erasure'].includes(key) && shielded(q) && spell.single && !area) score -= 28;
     if (s.style === 'Manipulator' && ['control', 'deny', 'collect'].includes(policy)) score += 30;
     if (score > threshold && (!best || best.score < score))
       best = {
         kind: 'cast',
         slot: spell.slot,
         id: q.player,
-        ids: key === 'silencer' && !weak ? pool.slice(0, 2).map((t) => t.player) : undefined,
+        ids:
+          ['silencer', 'reaper'].includes(key) && !weak ? pool.slice(0, 2).map((t) => t.player) : undefined,
         area,
         score,
       };

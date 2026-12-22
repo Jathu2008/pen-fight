@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 process.argv = [process.execPath, import.meta.filename, '0', '0'];
 await import('./balance.mjs');
 const { config, game, MAX_PULL } = await import('../src/runtime.js');
-const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
+const { startNewMatch, beginTurn, finishTurn, kill, edgeBandFraction } = await import('../src/game/match.js');
 const { createPen } = await import('../src/game/roster.js');
-const seats=[1,2,3,4,5,6]; // Six-seat fixture with scripted turn order.
+const seats = [1, 2, 3, 4, 5, 6]; // Six-seat fixture with scripted turn order.
 const { usePower, pickTarget, options } = await import('../src/game/powers.js');
 const { startEdit } = await import('../src/game/placement.js');
 const { launchMultiplier, hitFactor, integrate } = await import('../src/physics/kernel.js');
@@ -31,6 +31,10 @@ function setup(key, second = 'freezer') {
 function cast(q) {
   usePower();
   pickTarget(q);
+  if (game.state.pendingPower?.key === 'reaper') {
+    const second = game.state.pens.find((p) => p.player >= 5 && p !== q);
+    pickTarget(second);
+  }
 }
 function until(id) {
   for (let i = 0; i < 12; i++) {
@@ -46,8 +50,8 @@ function until(id) {
   assert.equal(options().length, 0);
   assert.equal(kill(p, 'ringout', q), 'saved');
   assert.ok(p.used && p.capless && p.reborn && !p.phoenix && !p.eliminated);
-  assert.ok(Math.hypot(p.x - 720, p.y - 450) < 85 && !contact(p, q));
-  assert.equal(hitFactor(p), 1.25);
+  assert.ok(edgeBandFraction(p, s.bounds) >= 0.5 - 1e-10 && !contact(p, q));
+  assert.equal(hitFactor(p), 1.5);
   assert.equal(kill(p, 'lava', q), 'out');
 }
 {
@@ -87,7 +91,7 @@ function until(id) {
   guard.y = 550;
   kill(out, 'ringout', q);
   usePower();
-  assert.deepEqual([p.x, p.y, p.angle, q.x, q.angle], [180, 160, 0, 490, 0]);
+  assert.deepEqual([p.x, p.y, p.angle, q.x, q.angle], [670, 210, 1.6, 490, 0]);
   assert.ok(p.capless && p.used && q.used && q.penalty && out.eliminated && r.timeTurner);
   assert.equal(guard.y, 550);
   assert.equal(guard.shieldRounds, 2);
@@ -101,7 +105,7 @@ function until(id) {
   assert.ok(s.compact);
   p.x = 700;
   usePower();
-  assert.equal(p.x, 100);
+  assert.equal(p.x, 700);
   assert.ok(s.pens.filter((t) => !t.eliminated).every((t) => t.x < s.bounds.w && t.y < s.bounds.h));
 }
 {
@@ -112,9 +116,9 @@ function until(id) {
   shoot(q, q, MAX_PULL, 0);
   assert.equal(s.phase, 'redirect');
   assert.ok(!redirect(2, 0, true) && !redirect(1, 46, true) && !redirect(1, NaN, true));
-  assert.ok(redirect(1, -45) && q.vx === 0);
-  assert.ok(redirect(1, 45, true));
-  assert.ok(!q.strings && Math.abs(q.vx - q.vy) < 1e-8 && q.vx > 0);
+  assert.ok(redirect(1, -30) && q.vx === 0);
+  assert.ok(redirect(1, 30, true));
+  assert.ok(!q.strings && Math.abs(q.vy / q.vx - Math.tan(Math.PI / 6)) < 1e-8 && q.vx > 0);
   assert.ok(!redirect(1, 0, true));
 }
 {
@@ -173,57 +177,43 @@ function until(id) {
   cast(guard);
   assert.equal(guard.shieldRounds, 3);
   kill(q, 'lava', p);
+  if (p.contract) {
+    const notPredicted = s.pens.find(
+      (t) => t !== p && !t.eliminated && !p.contract.ids.includes(t.player) && !t.timeTurner && !t.phoenix,
+    );
+    if (notPredicted) kill(notPredicted, 'lava', p);
+  }
   finishTurn();
-  for (const left of [2, 1, 0]) {
+  for (const left of [1, 0]) {
     until(1);
     assert.equal(p.penalty, left);
     finishTurn();
   }
 }
 {
-  const s = setup('gates'),
-    [p] = s.pens;
-  usePower();
-  for (const i of [2, 1]) {
-    assert.equal(s.turn, 1);
-    assert.equal(p.gates, i);
-    assert.equal(launchMultiplier(p), 1.5);
-    startEdit('relocate', p);
-    assert.ok(!s.edit);
-    shoot(p, p, 14, 0);
-    for (let j = 0; j < 300 && s.phase === 'moving'; j++) physics();
-  }
-  until(1);
-  assert.equal(s.phase, 'skip');
-  finishTurn();
-  until(1);
-  assert.equal(s.phase, 'aim');
-  assert.equal(launchMultiplier(p), 1);
-}
-{
   const s = setup('exchange'),
     [p, q] = s.pens;
+  q.x = p.x + 170;
+  q.y = p.y;
   q.flicked = true;
-  cast(q);
-  assert.equal(p.spec.passive, 'velocity');
-  assert.equal(q.spec.passive, 'origin');
-  assert.equal(p.spec.id, 'normal');
-  assert.ok(p.flicked && !q.flicked);
+  usePower();
+  assert.equal(p.spec.passive, 'origin');
+  assert.equal(q.spec.passive, null);
+  assert.equal(p.stolenTraits.velocity.boost, 1.5);
+  assert.equal(p.stolenTraits.velocity.flags.flicked, true);
   assert.equal(PEN_TYPES.normal.passive, 'origin');
 }
 {
   const s = setup('erasure'),
     [p, q, r, guard] = s.pens;
-  Object.assign(q, { sleepRounds: 2, penalty: 1, spirit: true, bank: [{ key: 'gates' }], x: p.x + 362.5 });
+  Object.assign(q, { sleepRounds: 2, penalty: 1, spirit: true, bank: [{ key: 'freezer' }], x: p.x + 362.5 });
   Object.assign(r, { x: p.x + 362.500001 });
   guard.x = p.x;
   guard.y = p.y + 35;
   usePower();
-  assert.ok(!q.spec.passive && !q.penalty && !q.sleepRounds && !q.spirit);
-  assert.ok(!q.used && q.bank.length === 1 && r.spec.passive && guard.spec.passive);
-  assert.equal(guard.shieldRounds, 2);
-  assert.equal(s.casts[0].radius, 217.5);
+  assert.ok(!q.spec.passive && q.penalty && q.sleepRounds && q.spirit);
+  assert.ok(!q.used && q.bank.length === 1 && !r.spec.passive && !guard.spec.passive && p.spec.passive);
+  assert.equal(guard.shieldRounds, 3);
+  assert.equal(s.casts[0].radius, undefined);
 }
-console.log(
-  'All nine powers passed, including rebirth, turn order, shield, geometry and redirection checks.',
-);
+console.log('Fates powers passed, including rebirth, turn order, shield, geometry and redirection checks.');

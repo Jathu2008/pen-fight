@@ -1,7 +1,7 @@
 const POWER_META = {
   phoenix: {
     name: 'Phoenix Rebirth',
-    desc: 'Once, return near the centre after a knockout. Lose your cap and take 25% more knockback for the rest of the match.',
+    desc: 'Revive once near a random edge and lose your cap. Two turns of Rebirth Debuff: 20% flicks, no relocation, friction 0.05 when knocked, 50% more knockback. Then take 10% extra knockback permanently. Permanent 70% flick cap.',
   },
   infinity: {
     name: 'Absolute Infinity',
@@ -9,11 +9,11 @@ const POWER_META = {
   },
   rewind: {
     name: 'Temporal Rewind',
-    desc: 'Return surviving pens to their positions and angles at the start of the previous round. Keep eliminations, effects and spent powers.',
+    desc: 'Return surviving rivals to their positions and angles at the start of the previous round. Stay in place and take one extra move. Keep eliminations, effects and spent powers.',
   },
   puppet: {
     name: 'Puppet Strings',
-    desc: 'After a rival commits their next flick, bend it by up to 45° either way. Expires after their next turn.',
+    desc: 'Bend a rival’s committed flick by up to 45° either way. The redirected pen cannot be directly eliminated by its own redirected flick. Expires after its next turn.',
   },
   zero: {
     name: 'Zero Gravity',
@@ -21,103 +21,103 @@ const POWER_META = {
   },
   reaper: {
     name: 'Reaper’s Contract',
-    desc: 'Predict the next rival out. A correct call gives two moves on your next playable turn. A miss gives two turns of Penalty.',
-  },
-  gates: {
-    name: 'Eight Gates',
-    desc: 'Take two consecutive flicks at up to 150% strength. Exhaustion skips your next turn.',
+    desc: 'Predict two rivals, or the last one left. If either is one of the next two permanent eliminations, gain two 125% Overdrive moves next playable turn. Otherwise receive one Penalty turn.',
   },
   exchange: {
-    name: 'Soul Exchange',
-    desc: 'Swap your pen trait with one rival for the rest of the match. Any spent trait uses travel with it.',
+    name: 'Soul Stealer',
+    desc: 'Steal nearby rival traits within 1.8 pen lengths through the next two full rounds. Retain yours and amplify stolen benefits by 50%.',
   },
   erasure: {
     name: 'Memory Erasure',
-    desc: 'Erase pen traits and clear current statuses from rivals within 1.5 pen lengths. Equipped powers, stored powers and lost caps stay as they are.',
+    desc: 'Suppress every rival’s intrinsic traits for two rounds. Keep and amplify your own trait by 50%. Shields do not block the effect.',
   },
   dimension: {
     name: 'Dimension Break',
-    desc: 'Once, a fall sends you through the opposite edge with momentum and spin intact. Penalty on your next turn.',
+    desc: 'Once, return stationary through the opposite edge, only if at least three other pens survive. Skip next turn. Permanently take 40% more knockback and cap flicks at 80%.',
   },
   pandora: {
     name: 'Pandora’s Box',
-    desc: 'Draw two different weakened active powers. Use each once from your Vault, now or later.',
+    desc: 'Draw two different weakened powers and gain Overdrive. Friction rises by 0.2 permanently. On a 0.1% roll, unleash Cataclysm and eliminate all rivals instead.',
   },
   berserker: {
     name: 'Berserker',
-    desc: 'Enraged for this turn and the next. Gain 25% flick force and 15% knockback resistance. Aim can drift up to 11.5° either way.',
-  },
-  switcheroo: {
-    name: 'Switcheroo',
-    desc: 'Swap positions and angles. Your follow-up move has 125% Overdrive. A block ends your turn.',
+    desc: 'Enraged this turn and next: extra activation flick, 50% more flick force, 30% more outgoing direct knockback, 25% more incoming knockback, ±5° aim drift.',
   },
   silencer: {
     name: 'Silencer',
-    desc: 'Suppress up to two rivals’ powers for two turns each. Traits stay active. Shields block independently.',
+    desc: 'Suppress up to two rivals’ powers and traits for two turns each. Shields block independently.',
   },
-  freezer: { name: 'Freezer', desc: 'Take three moves at 125%, 125% and 100%. Penalty next turn.' },
+  freezer: {
+    name: 'Freezer',
+    desc: 'Take three consecutive moves at 150%, 125% and 120% strength. Penalty next turn.',
+  },
   thunder: {
     name: 'Thunder Crush',
-    desc: 'For two rounds, eliminate incoming strikers, even from chain hits. Your own attacks cannot trigger it. Flicks cap at 30%.',
+    desc: 'For two rounds, eliminate incoming strikers, even from chain hits. With two or three pens remaining, each striker requires two separate hits. Your own attacks cannot trigger it. Flicks cap at 30%. Paralyzed until your next turn.',
   },
   thunderburst: {
     name: 'Thunder Burst',
-    desc: 'Knock out every rival within 1.8 pen lengths. Paralyzed until your next turn, you take 25% stronger direct hits.',
+    desc: 'Knock out every rival within 1.4 pen lengths. Paralyzed until your next turn: 20% stronger direct hits and 70% maximum flick strength.',
   },
   melter: {
     name: 'Melter',
-    desc: 'Each lava pool has the radius of its target’s pen length. Rivals have 3 seconds to escape. Take two moves.',
+    desc: 'Each lava pool has a radius of 0.8 times its target’s pen length. Rivals have 3 seconds to escape. Take two moves.',
   },
   timeturner: {
     name: 'Time Turner',
-    desc: 'Revive once. Penalty limits your next two turns to 30% flicks with no relocation.',
+    desc: 'Revive once. Death Penalty for two turns: 20% flicks, no relocation. Permanently: friction 0.05 when knocked, 15% more knockback, 80% flick cap and random 5–10° aim error.',
   },
   shield: {
     name: 'Iron Shield',
-    desc: 'Block three powers. While charged, resist 35% of knockback and reflect 25%.',
+    desc: 'Block three hostile powers. While charged, resist 20% of knockback without additional reflection. Each block spends one charge.',
   },
   invisible: {
     name: 'Invisible',
     desc: 'Leave for two turns. Return placement ends your turn. Spirit Realm Protection halves hits until your next turn. Powers still work.',
   },
-  sleeper: { name: 'Sleeper', desc: 'One or all rivals within a pen length skip three turns.' },
+  sleeper: {
+    name: 'Sleeper',
+    desc: 'Put one rival anywhere or all rivals within 1.2 pen lengths to sleep. They skip two turns and remain vulnerable.',
+  },
   telesoul: {
     name: 'Telesoul',
-    desc: 'Control a pen within two pen lengths at up to 50% force, or bind instead. Both get Penalty next turn. No shield.',
+    desc: 'Control any rival at up to 50%, then take your normal move. Alternatively bind and pass to take their place if eliminated that round. Penalty next turn. Copy an eligible unused active as a weakened Vault power, or gain a very weak passive echo.',
   },
   ringstealer: {
     name: 'Ring Stealer',
-    desc: 'Steal one power anywhere or sweep all nearby. Success grants an extra move and Penalty next turn.',
+    desc: 'Steal one available power anywhere or sweep all available powers within 1.2 pen lengths. Store them in the Vault. Success grants one extra move and Penalty next turn.',
   },
   headstealer: {
     name: 'Head Stealer',
-    desc: 'Remove one cap anywhere or all nearby. Exposed barrels roll sideways.',
+    desc: 'Remove one cap anywhere or all caps within 1.2 pen lengths. Uncapped pens stay in place, become lighter and shorter, and roll more easily.',
   },
   collaboration: {
     name: 'Collaboration',
-    desc: 'Reposition two pens. Take three moves with 125% Overdrive on the last. No shield.',
+    desc: 'Reposition two different pens. Take two moves with 125% Overdrive on the last.',
   },
   polarity: {
     name: 'Polarity',
-    desc: 'Repel rivals within 1.5 pen lengths. Gain 10% hit resistance for the rest of the match.',
+    desc: 'Repel all opponents within 1.8 pen lengths. While equipped and unsilenced, resist 10% of knockback.',
   },
   anchor: {
     name: 'Anchor',
-    desc: 'Resist 85% of hits and hold the edge for two turns, including this one. You cannot act. Powers still work.',
+    desc: 'Resist 75% of hits and hold the edge for two turns. Cannot act during activation. Hostile powers still work.',
   },
   hypnosis: {
     name: 'Hypnosis',
-    desc: 'Secretly reverse a rival’s flicks for one turn. Relocation scatters them near the centre or a pen. Penalty next turn.',
+    desc: 'Secretly reverse a rival’s flicks for one turn. Relocation scatters them near the centre or a pen. No caster Penalty.',
   },
   blackhole: {
     name: 'Blackhole',
-    desc: 'Pull everyone toward a point at least one pen length from every edge. Holding this power adds 15% mass.',
+    desc: 'Pull every other pen toward a point at least 0.8 pen lengths from every edge. Gain 40% mass while equipped and unsilenced.',
   },
-  quickclaw: { name: 'Quick Claw', desc: 'Go first next round with 125% Overdrive for that turn.' },
-  borrowed: { name: 'Borrowed Time', desc: 'Take one extra move now. Skip your next turn.' },
+  borrowed: {
+    name: 'Borrowed Time',
+    desc: 'Take one extra move at 125% Overdrive. You cannot be eliminated for the rest of this round. Skip your next turn.',
+  },
   roulette: {
     name: 'Russian Roulette',
-    desc: 'Flip once per turn, twice per match. Heads gives three moves, tails gives one Penalty flick capped at 30%.',
+    desc: 'Flip once per turn, twice per match. Lucky Break: three 150% flicks and 30% extra mass for the turn. Short Straw-ed: one 50% flick, no relocation.',
   },
 };
 const POWER_KEYS = Object.keys(POWER_META);
@@ -125,33 +125,30 @@ const passive = (k) => k === 'phoenix' || k === 'dimension' || k === 'timeturner
 const radial = ['sleeper', 'thunderburst', 'ringstealer', 'headstealer'];
 const echoText = {
   infinity: 'Weaker slowdown, no flick',
-  rewind: 'Rewind only the controlled pen',
+  rewind: 'Rewind one nearest rival; no extra move',
   puppet: 'Bend a nearby rival’s flick up to 20°',
   zero: 'Smaller frictionless field',
   reaper: 'Predict a nearby rival. A miss costs three Penalty turns',
-  gates: 'One boosted flick, then exhaustion',
-  exchange: 'Exchange traits with a nearby rival',
-  erasure: 'Clear statuses only',
+  exchange: 'Steal nearby traits for one round without amplification',
+  erasure: 'Suppress rivals’ intrinsic traits for one round',
   pandora: 'Draw one weakened power',
   berserker: 'Enraged for this turn only',
   polarity: 'Smaller shove without resistance',
   anchor: 'Anchor for one turn',
   hypnosis: 'Reverse flicks only',
   blackhole: 'Weaker pull',
-  quickclaw: 'First without Overdrive',
   borrowed: 'Two capped moves, then skip',
-  roulette: 'Two moves or one Penalty flick',
-  switcheroo: 'Swap with a nearby rival, then flick',
-  silencer: 'Silence one nearby rival for one turn',
+  roulette: 'Two moves or one Short Straw-ed flick',
+  silencer: 'Silence one nearby rival’s powers and trait for one turn',
   freezer: 'Two controlled flicks',
   thunder: 'Reactive until the next turn',
   invisible: 'Leave for one turn and return protected',
   melter: 'Smaller pools, one flick',
   thunderburst: 'Smaller burst',
   sleeper: 'One nearby pen skips one turn',
-  headstealer: 'Remove one nearby cap for a smaller roll',
+  headstealer: 'Remove one nearby cap without moving the pen',
   collaboration: 'Move one pen up to 70 mm',
   ringstealer: 'Take one nearby unused active as a weaker copy',
-  telesoul: 'Redirect one nearby pen at up to 40% power',
+  telesoul: 'Redirect one nearby pen at up to 20% power',
 };
 export { POWER_KEYS, POWER_META, echoText, passive, radial };

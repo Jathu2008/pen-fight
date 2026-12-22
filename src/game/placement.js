@@ -86,7 +86,10 @@ function cpuPlace(p) {
   game.state.contacts.clear();
 }
 function startEdit(kind, p) {
-  if (kind === 'relocate' && (p.gates || p.penalty || p.badLuck || p.anchored || game.state.controlledPlayer))
+  if (
+    kind === 'relocate' &&
+    (p.deathPenalty || p.rebirthDebuff || p.penalty || p.badLuck || p.anchored || game.state.controlledPlayer)
+  )
     return;
   const pt =
     kind === 'relocate'

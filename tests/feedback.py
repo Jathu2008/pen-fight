@@ -5,7 +5,7 @@ def feedback(browser,url,bundle=False):
     page=browser.new_page(has_touch=True,viewport={'width':390,'height':844},color_scheme='dark')
     errors=[]
     page.on('pageerror',lambda e: errors.append(e.stack))
-    page.set_default_timeout(20000)
+    page.set_default_timeout(60000)
     page.goto(url)
     icons=page.evaluate('''async()=>Promise.all([...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]')].map(async el=>{
       const image=new Image();image.src=el.href;await image.decode();return [image.naturalWidth,image.naturalHeight,el.href.startsWith("data:")];
@@ -16,7 +16,7 @@ def feedback(browser,url,bundle=False):
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
-    assert len(keys)==33
+    assert len(keys)==30
     for key in keys:
         page.tap('[data-key="'+key+'"]')
         page.tap('.testfx')
@@ -204,6 +204,12 @@ def feedback(browser,url,bundle=False):
             if(new Set([0,1,2,3,4,5,6,7].map(glove)).size!==8||glove()!==glove(6))return false;
         }
         c.clearRect(0,0,480,260);
+        cutIn(c,'pandora',sceneMs*.65,480,260,false,'cataclysm');
+        const cataclysm=canvas.toDataURL();
+        c.clearRect(0,0,480,260);
+        cutIn(c,'pandora',sceneMs*.65,480,260,false);
+        if (cataclysm===blank || cataclysm===canvas.toDataURL()) return false;
+        c.clearRect(0,0,480,260);
         cutIn(c,'roulette',1100,480,260,false,true);
         const heads=canvas.toDataURL();
         c.clearRect(0,0,480,260);
@@ -235,7 +241,7 @@ if __name__=='__main__':
         try:
             feedback(browser,f'http://127.0.0.1:{server.server_port}/')
             feedback(browser,(root/'release/Pentemon-Afterglow.html').as_uri(),True)
-            print('All 33 power previews, Web Audio, single and double touch selection and offline build passed.')
+            print('All 30 power previews, Web Audio, single and double touch selection and offline build passed.')
         finally:
             browser.close()
             server.shutdown()

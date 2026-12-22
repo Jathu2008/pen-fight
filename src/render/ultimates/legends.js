@@ -55,6 +55,32 @@ export function dimension(c, t, lean) {
   twins(c, () => glint(c, 128, 0, 75 * unit(1 - Math.abs(t - 0.5) * 5)));
 }
 export function pandora(c, t, lean, heads, weak) {
+  if (heads === 'cataclysm') {
+    const pulse = ease((t - 0.2) * 2.7);
+    c.save();
+    c.fillStyle = '#10051b';
+    c.fillRect(-260, -180, 520, 360);
+    for (let i = 0; i < 7; i++) {
+      const a = (i * 2 * Math.PI) / 7 + t * 0.4;
+      const r = 110 * (1 - pulse);
+      at(c, Math.cos(a) * r, Math.sin(a) * r, a);
+      path(c, 'M-22 -4H22V4H-22Z', '#ee637b');
+      c.restore();
+    }
+    for (let i = 0; i < (lean ? 8 : 24); i++) {
+      const a = (i * Math.PI) / 12;
+      at(c, 0, 0, a);
+      nib(c, 15, 0, 30 + 210 * pulse, 0, 2 + 5 * pulse, '#ffdb9a');
+      c.restore();
+    }
+    star(c, 0, 0, 18 + 75 * pulse, '#fff4da', t);
+    c.font = 'bold 20px system-ui';
+    c.fillStyle = '#fff4da';
+    c.textAlign = 'center';
+    c.fillText('CATACLYSM', 0, 122);
+    c.restore();
+    return;
+  }
   const open = ease((t - 0.29) * 5),
     release = ease((t - 0.37) * 3.8);
   cloud(c, 129 - 72 * t, -30, 1.08, '#672645');

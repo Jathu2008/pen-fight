@@ -4,7 +4,6 @@ import { synth } from './synth.js';
 // Small loudness trims after matching energy. Short high-frequency cuts carry
 // farther than low sustained tones, particularly through a phone speaker.
 const trimDb = {
-  quickclaw: -4,
   freezer: -2,
   headstealer: -2,
   dimension: -1,
@@ -62,17 +61,6 @@ export function powerSound(key, rate, result) {
       knock(hit, 81, 0.57, 0.34);
       air(hit, 0.245, 4410, 95, 0.36);
       tone(hit + 0.13, 0.62, 86, 60, 0.15, 0.12, 1.07, 3);
-      break;
-    case 'gates':
-      for (let i = 0; i < 8; i++) {
-        const t = hit * (1 - (1 - i / 8) ** 1.43);
-        knock(t, 127 + i * 28, 0.15, 0.25);
-        air(t, 0.13, 240 + i * 240, 2700, 0.1);
-      }
-      for (const t of [hit, hit + 0.27]) {
-        tone(t, 0.41, 195, 44, 0.39, 0.008, 1.76, 2.6);
-        air(t, 0.36, 4020, 160, 0.37);
-      }
       break;
     case 'exchange':
       for (const f of [330, 495]) {
@@ -231,14 +219,6 @@ export function powerSound(key, rate, result) {
         tone(hit + i * 0.029, 0.78, f * 0.991, f, 0.105, 0.063, 2, 0.49),
       );
       break;
-    case 'switcheroo':
-      // Two koi pass each other, exchanging high and low pitches.
-      tone(0, hit + 0.11, 233, 932, 0.153, 0.168);
-      tone(0.046, hit + 0.095, 932, 233, 0.125, 0.19);
-      air(hit - 0.27, 0.59, 385, 2940, 0.164, 0.241);
-      for (const [i, f] of [880, 440, 1109, 554].entries())
-        tone(hit + i * 0.095, 0.192, f * 0.45, f, 0.17, 0.021);
-      break;
     case 'silencer':
       // A bell and its harmonic decay are cut dead at the seal.
       for (const [i, f] of [246, 494, 739, 1189].entries()) {
@@ -272,16 +252,6 @@ export function powerSound(key, rate, result) {
         tone(0.072 * i, hit - 0.072 * i - 0.04, f, f / 5, 0.109, 0.36, 1.03, 0.77);
       air(0, hit - 0.04, 2810, 119, 0.17, 0.58);
       tone(hit + 0.061, 0.68, 109, 41, 0.34, 0.027, 2.02, 1.02);
-      break;
-    case 'quickclaw':
-      // Hawk call and three talon strokes.
-      tone(0, 0.35, 1230, 2250, 0.112, 0.031, 2.04, 0.91);
-      tone(0.21, 0.265, 2230, 721, 0.094, 0.054);
-      for (let i = 0; i < 3; i++) {
-        const t = hit + 0.108 * i;
-        air(t, 0.19, 8000 - i * 1330, 753, 0.27, 0.012);
-        tone(t, 0.128, 1510 - i * 201, 270, 0.169, 0.003, 2.7, 1.32);
-      }
       break;
     case 'borrowed':
       // Paired heartbeats. The last beat splits into ticking halves.

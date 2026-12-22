@@ -1,24 +1,34 @@
 import { intersectsField, powerField } from '../abilities/engine.js';
-import { resistance, flickLimit } from '../game/traits.js';
+import { resistance, flickLimit, permanentCap, traitPower, traitFlag, setTraitFlag } from '../game/traits.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { game, view, MAX_PULL } from '../runtime.js';
-import { bodyOffset, invI, lengthOf, massOf } from './body.js';
+import { dimensionOpen, bodyOffset, invI, lengthOf, massOf } from './body.js';
 import { clamp, contact } from './geometry.js';
 import { surfaceDrag } from './friction.js';
 import { tipping } from './support.js';
 export const events = {};
-export function hitFactor(q) {
+export function hitFactor(q, direct = true) {
   return (
-    (q.reborn ? 1.25 : 1) *
-    (q.enraged ? 0.85 : 1) *
-    (q.paralyzed ? 1.25 : 1) *
+    (q.enraged ? 1.25 : 1) *
+    (q.rebirthDebuff ? 1.5 : q.reborn ? 1.1 : 1) *
+    (q.timeScar ? 1.15 : 1) *
+    (q.dimensionVulnerable ? 1.4 : 1) *
+    (q.paralyzed && direct ? 1.2 : 1) *
     (q.spirit ? 0.5 : 1) *
-    (q.magnetic ? 0.9 : 1) *
-    (q.anchored || q.anchorTail ? 0.15 : 1)
+    (q.magnetic && !q.silence ? 0.9 : 1) *
+    (q.anchored || q.anchorTail ? 0.25 : 1)
   );
 }
 export function restricted(p) {
-  return !!(p.penalty || p.badLuck || p.weakBorrow || (p.thunderRounds && !p.silence));
+  return !!(
+    p.deathPenalty ||
+    p.rebirthDebuff ||
+    p.penalty ||
+    p.badLuck ||
+    p.weakBorrow ||
+    p.paralyzed ||
+    (p.thunderRounds && !p.silence)
+  );
 }
 
 function impact(a, b, c, world) {
@@ -83,24 +93,20 @@ function impact(a, b, c, world) {
       victim = fromA ? b : a,
       sign = fromA ? 1 : -1;
     const transfer =
-      (striker.direct && striker.spec.passive === 'ronin' ? 1.1 : 1) *
+      (striker.direct ? (1 + 0.1 * traitPower(striker, 'ronin')) * (striker.enraged ? 1.3 : 1) : 1) *
       resistance(
         victim,
         world,
         before.every((v) => v === 0),
       );
-    if (victim.spec.passive === 'requiem' && speed >= 25) victim.encore = true;
+    if (traitPower(victim, 'requiem') && speed >= 25) setTraitFlag(victim, 'requiem', 'encore', true);
     victim.direct = false;
+    victim.externalMotion = true;
     victim.glide = false;
     const delta =
       (sign * j * (transfer * (victim.shieldRounds ? 1 - D.shield.resist : 1) - 1)) / massOf(victim);
     victim.vx += nx * delta;
     victim.vy += ny * delta;
-    if (victim.shieldRounds && victim.assignedPower === 'shield' && !victim.used) {
-      const rebound = (sign * D.shield.reflect * j) / massOf(striker);
-      striker.vx -= nx * rebound;
-      striker.vy -= ny * rebound;
-    }
   }
   if (b && world === game.state && speed > 0.1 && j > 0) {
     const hitter = fromA ? a : b,
@@ -110,10 +116,10 @@ function impact(a, b, c, world) {
   if (j > 0) impulse(-ny, nx, 0, j * 0.25);
   if (b && j > 0 && speed > 0.1) {
     const q = recipient,
-      factor = hitFactor(q);
+      factor = hitFactor(q, !!(fromA ? a : b).direct);
     q.vx = before[0] + (q.vx - before[0]) * factor;
     q.vy = before[1] + (q.vy - before[1]) * factor;
-    q.omega = before[2] + (q.omega - before[2]) * factor * (q.spec.passive === 'eclipse' ? 0.65 : 1);
+    q.omega = before[2] + (q.omega - before[2]) * factor * (1 - 0.35 * traitPower(q, 'eclipse'));
   }
   if (world === game.state && soft && speed > 1) {
     for (const p of [a, b]) if (p && material(p) === 'rubber') p.compression = clamp(speed / 32, 0.15, 1);
@@ -144,16 +150,24 @@ function collide(a, b, world = game.state) {
         guard.player !== (world.controlledPlayer || world.turn) &&
         D.thunder.retaliates(guard, Math.max(va, vb), Math.min(va, vb))
       ) {
-        if (world !== game.state) {
-          if (striker.shieldRounds) striker.shieldRounds--;
-          else {
-            striker.eliminated = true;
+        if (striker.borrowedImmune != null && striker.borrowedImmune === world.round) {
+          /* immune */
+        } else if (striker.shieldRounds || striker.echoShield) {
+          if (world === game.state) events.ward(striker);
+          else if (striker.echoShield) striker.echoShield = 0;
+          else striker.shieldRounds--;
+        } else {
+          const hits = (guard.thunderStrikes ||= {});
+          hits[striker.player] = (hits[striker.player] || 0) + 1;
+          const needed =
+            world.pens.filter((q) => !q.eliminated).length + (world.hiddenSurvivors || 0) <= 3 ? 2 : 1;
+          if (world === game.state) events.bolt(guard, striker);
+          if (hits[striker.player] >= needed) {
+            hits[striker.player] = 0;
+            if (world === game.state) events.kill(striker, 'thunder', guard);
+            else striker.eliminated = true;
             return c.depth;
           }
-        } else if (!events.ward(striker)) {
-          events.bolt(guard, striker);
-          events.kill(striker, 'thunder', guard);
-          return c.depth;
         }
       }
     }
@@ -175,7 +189,21 @@ function edges(p, world = game.state, dt = 0) {
     return;
   }
   if (!p.eliminated && tipping(p, dt)) {
-    if (p.portals && !p.silence) {
+    if (
+      (p.puppetProtected && !p.externalMotion) ||
+      (p.borrowedImmune != null && p.borrowedImmune === world.round)
+    ) {
+      if (world === game.state) events.kill(p, 'ringout');
+      else {
+        const margin = lengthOf(p) / 2 + 10;
+        p.x = clamp(p.x, margin, world.bounds.w - margin);
+        p.y = clamp(p.y, margin, world.bounds.h - margin);
+        p.vx = p.vy = p.omega = 0;
+        p.tip = null;
+      }
+      return;
+    }
+    if (p.portals && !p.silence && dimensionOpen(world, p)) {
       const { w, h } = world.bounds || { w: view.DESK_W, h: view.DESK_H };
       const gaps = [p.x, w - p.x, p.y, h - p.y];
       const side = gaps.indexOf(Math.min(...gaps));
@@ -199,8 +227,7 @@ function edges(p, world = game.state, dt = 0) {
 function bodies(world) {
   return world.pens.filter((p) => !p.invisibleTurns);
 }
-function solve(world = game.state) {
-  const pens = bodies(world);
+function solve(world = game.state, pens = bodies(world)) {
   for (let pass = 0; pass < 12; pass++) {
     let correction = 0;
     for (let i = 0; i < pens.length; i++) {
@@ -231,8 +258,9 @@ function slowApproach(world, guard, p, dt, field) {
   if (!c) return;
   const closing = (p.vx - p.omega * (c.y - p.y)) * c.nx + (p.vy + p.omega * (c.x - p.x)) * c.ny;
   if (closing <= 0) return;
-  if (p.shieldRounds) {
+  if (p.shieldRounds || p.echoShield) {
     if (world === game.state) events.ward(p);
+    else if (p.echoShield) p.echoShield = 0;
     else p.shieldRounds--;
     p.infinityBlock = guard.infinityCast;
     return;
@@ -251,7 +279,7 @@ function integrate(world, duration = 0.5) {
   while (remaining > 1e-8) {
     let fastest = 0;
     for (const p of objects)
-      if (!p.eliminated)
+      if (!p.eliminated && (p.vx || p.vy || p.omega))
         fastest = Math.max(fastest, Math.hypot(p.vx, p.vy) + (Math.abs(p.omega) * lengthOf(p)) / 2);
     const dt = Math.min(remaining, 0.25, 2 / Math.max(1, fastest));
     for (const guard of guards)
@@ -269,7 +297,7 @@ function integrate(world, duration = 0.5) {
       p.y += p.vy * dt;
       p.angle += p.omega * dt;
     }
-    solve(world);
+    solve(world, objects);
     for (const p of objects) if (!p.eliminated) edges(p, world, dt);
     remaining -= dt;
   }
@@ -289,24 +317,53 @@ function launchImpulse(p) {
 function launchMultiplier(p) {
   const base = p.capless ? 0.58 : 1;
   if (restricted(p)) return base;
-  if (p.gates) return base * p.gateForce;
-  const first = p.spec.passive === 'velocity' && !p.flicked;
-  return base * (p.enraged || p.overdrive || p.charged ? 1.25 : first ? 1.1 : p.encore ? 1.15 : 1);
+
+  const first = traitPower(p, 'velocity') && !traitFlag(p, 'velocity', 'flicked');
+  if (p.freezeCount) return base * ({ 3: 1.5, 2: 1.25, 1: 1.2 }[p.freezeCount] || 1);
+  return (
+    base *
+    Math.max(
+      1,
+      p.enraged ? 1.5 : 1,
+      p.overdrive ? 1.25 : 1,
+      p.luckyBreak ? 1.5 : 1,
+      traitFlag(p, 'monarch', 'charged') ? 1 + 0.25 * traitPower(p, 'monarch') : 1,
+      traitFlag(p, 'mirage', 'charged') ? 1 + 0.25 * traitPower(p, 'mirage') : 1,
+      first ? 1 + 0.1 * traitPower(p, 'velocity') : 1,
+      traitFlag(p, 'requiem', 'encore') ? 1 + 0.15 * traitPower(p, 'requiem') : 1,
+    )
+  );
 }
-function launch(p, grab, dx, dy, wobble) {
+function launch(p, grab, dx, dy, wobble, forceCap = Infinity) {
   if (p.infinity) return 0;
   const pull = Math.hypot(dx, dy),
     ratio = Math.min(flickLimit(p), pull / MAX_PULL);
   // A finite flick budget is split between translation and spin.
   // The effective inverse mass at the strike point is 1/m + rCrossN²/I.
   let arm = ((grab.x - p.x) * dy - (grab.y - p.y) * dx) / pull;
-  p.glide = p.spec.passive === 'spectre' && ratio < 0.5;
-  if (p.spec.passive === 'oracle' && ratio < 0.5) arm *= 0.5;
+  p.glide = !!traitPower(p, 'spectre') && ratio < 0.5;
+  if (ratio < 0.5) arm *= 1 - 0.5 * traitPower(p, 'oracle');
   const factor = Math.sqrt(1 + massOf(p) * invI(p) * arm * arm);
-  const impulse = (launchImpulse(p) * ratio * launchMultiplier(p)) / factor;
+  const impulse =
+    (launchImpulse(p) *
+      Math.min(
+        ratio * launchMultiplier(p),
+        Math.min(forceCap, permanentCap(p) < 1 ? permanentCap(p) : Infinity) * (p.capless ? 0.58 : 1),
+      )) /
+    factor;
   p.direct = true;
+  p.externalMotion = false;
   p.flicked = true;
-  if (!restricted(p)) p.charged = p.encore = false;
+  setTraitFlag(p, 'velocity', 'flicked', true);
+  if (!restricted(p)) {
+    p.charged = p.encore = false;
+    for (const [k, f] of [
+      ['monarch', 'charged'],
+      ['mirage', 'charged'],
+      ['requiem', 'encore'],
+    ])
+      setTraitFlag(p, k, f, false);
+  }
   p.vx += ((dx / pull) * impulse) / massOf(p);
   p.vy += ((dy / pull) * impulse) / massOf(p);
   p.omega += arm * impulse * invI(p) + wobble;

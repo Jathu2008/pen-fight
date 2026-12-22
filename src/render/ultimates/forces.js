@@ -89,28 +89,6 @@ export function blackhole(c, t, lean) {
   c.restore();
 }
 // A hunting hawk folds its wing, dives, and rakes the panel.
-export function quickclaw(c, t, lean) {
-  const strike = ease((t - 0.24) * 4);
-  wind(c, t * 1.5, lean ? 10 : 26, '#ffdb8eac', -0.45);
-  at(c, 135 - 161 * strike, -105 + 107 * strike, -0.34 + 0.28 * strike);
-  const wing =
-    'M-111 46Q-107 -2 -57 -6Q-23 -50 45 -37Q123 -126 296 -123L154 -87L262 -83L112 -47L196 -53L76 -19L142 -19L45 14L90 21L20 45L-26 44L-68 61Z';
-  path(c, wing, ink);
-  path(c, 'M-105 20Q-81 -28 -27 -12L-52 1L-22 10L-58 11L-31 20L-84 35L-109 31Z', milk);
-  path(c, 'M-87 12L-47 0L-69 21ZM-96 17L-110 31L-124 51L-111 52L-79 32Z', ink);
-  path(c, 'M-97 25L-85 31L-117 48ZM-76 12L-65 10L-72 16Z', gold);
-  path(c, 'M31 -12L132 -84L87 -42L181 -74L59 -21L99 -29Z', '#a4392a');
-  if (!lean) etch(c, wing, 90, -118, 34, 79, '#e17b3688');
-  c.restore();
-  for (let i = -1; i < 2; i++) {
-    const u = ease((t - 0.32 - i * 0.043) * 4);
-    at(c, i * 39, 0, -0.53, 1, u);
-    c.globalAlpha *= 1 - smooth((t - 0.47) * 3);
-    path(c, 'M-22 -182Q-35 -15 28 152Q-8 -9 -22 -182', ink);
-    path(c, 'M-22 -182Q-24 -11 28 152Q-15 -9 -22 -182', milk);
-    c.restore();
-  }
-}
 export function silencer(c, t, lean) {
   const hush = ease((t - 0.44) * 5);
   for (let i = -23; i < 24; i++) {
@@ -165,27 +143,3 @@ export function collaboration(c, t, lean) {
   glint(c, 0, 67 - 37 * rise, 31 * rise);
 }
 // Koi trade streams. Bodies bank, tails precess, and wakes curve opposite ways.
-export function switcheroo(c, t, lean) {
-  const u = smooth((t - 0.14) * 1.39);
-  for (let i = 0; i < 6; i++) {
-    const y = 86 * sin(i * 7 + t * 2);
-    nib(c, -340, y, 340, y + 12, 3, '#9ecee951', 55 * cos(i * 8 + t));
-  }
-  for (const s of [-1, 1]) {
-    const a = u * PI,
-      x = s * 108 * cos(a),
-      y = s * 49 * sin(a);
-    const col = s < 0 ? '#ff824f' : '#66e9df';
-    nib(c, s * 124, 0, x, y, 12, col + '88', s * 79);
-    at(c, x, y, Math.atan2(s * 0.5 * cos(a), -s * sin(a)), 0.85);
-    at(c, -44, 0, sin(t * 17) * 0.54);
-    path(c, 'M9 0Q-32 -33 -68 -26L-36 -3L-56 26Q-29 25 9 0', col, ink, 2);
-    c.restore();
-    path(c, 'M4 -18Q-35 -56 -33 -26L-22 0L-33 32Q-8 42 4 18Z', col);
-    path(c, 'M-57 0C-13 -19 21 -47 57 -5L58 8Q32 45 -57 0', milk, ink, 2);
-    path(c, 'M-39 5Q-8 6 -17 -15L4 -23L11 -4L-9 14ZM21 -21Q46 -23 54 -4L28 -1Z', col);
-    oval(c, 40, 10, 3, 3, ink);
-    oval(c, 40, -11, 3, 3, ink);
-    c.restore();
-  }
-}

@@ -1,0 +1,436 @@
+Power A,Power B,Meetings,A wins,B wins,Others win,A share of A or B wins,95% Wilson interval
+Anchor,Berserker,135,23,7,105,76.7%,59.1–88.2%
+Anchor,Blackhole,136,23,26,87,46.9%,33.7–60.6%
+Anchor,Borrowed Time,141,21,17,103,55.3%,39.7–69.9%
+Anchor,Collaboration,145,23,12,110,65.7%,49.2–79.2%
+Anchor,Dimension Break,138,20,22,96,47.6%,33.4–62.3%
+Anchor,Memory Erasure,144,25,18,101,58.1%,43.3–71.6%
+Anchor,Soul Stealer,136,23,6,107,79.3%,61.6–90.2%
+Anchor,Freezer,127,19,18,90,51.4%,35.9–66.6%
+Anchor,Head Stealer,157,29,13,115,69.0%,54.0–80.9%
+Anchor,Hypnosis,137,20,21,96,48.8%,34.3–63.5%
+Anchor,Absolute Infinity,133,23,12,98,65.7%,49.2–79.2%
+Anchor,Invisible,125,22,20,83,52.4%,37.7–66.6%
+Anchor,Melter,147,19,16,112,54.3%,38.2–69.5%
+Anchor,Pandora’s Box,136,16,26,94,38.1%,25.0–53.2%
+Anchor,Phoenix Rebirth,153,25,24,104,51.0%,37.5–64.4%
+Anchor,Polarity,143,27,12,104,69.2%,53.6–81.4%
+Anchor,Puppet Strings,146,27,13,106,67.5%,52.0–79.9%
+Anchor,Reaper’s Contract,147,22,12,113,64.7%,47.9–78.5%
+Anchor,Temporal Rewind,116,25,12,79,67.6%,51.5–80.4%
+Anchor,Ring Stealer,132,18,18,96,50.0%,34.5–65.5%
+Anchor,Russian Roulette,146,28,8,110,77.8%,61.9–88.3%
+Anchor,Iron Shield,153,24,17,112,58.5%,43.4–72.2%
+Anchor,Silencer,142,26,14,102,65.0%,49.5–77.9%
+Anchor,Sleeper,132,20,16,96,55.6%,39.6–70.5%
+Anchor,Telesoul,140,17,23,100,42.5%,28.5–57.8%
+Anchor,Thunder Crush,134,15,20,99,42.9%,28.0–59.1%
+Anchor,Thunder Burst,156,21,15,120,58.3%,42.2–72.9%
+Anchor,Time Turner,131,23,36,72,39.0%,27.6–51.7%
+Anchor,Zero Gravity,124,20,10,94,66.7%,48.8–80.8%
+Berserker,Blackhole,148,13,19,116,40.6%,25.5–57.7%
+Berserker,Borrowed Time,140,10,16,114,38.5%,22.4–57.5%
+Berserker,Collaboration,127,13,19,95,40.6%,25.5–57.7%
+Berserker,Dimension Break,126,6,22,98,21.4%,10.2–39.5%
+Berserker,Memory Erasure,152,13,8,131,61.9%,40.9–79.2%
+Berserker,Soul Stealer,149,14,11,124,56.0%,37.1–73.3%
+Berserker,Freezer,135,17,12,106,58.6%,40.7–74.5%
+Berserker,Head Stealer,157,15,10,132,60.0%,40.7–76.6%
+Berserker,Hypnosis,133,11,18,104,37.9%,22.7–56.0%
+Berserker,Absolute Infinity,141,10,26,105,27.8%,15.8–44.0%
+Berserker,Invisible,140,12,29,99,29.3%,17.6–44.5%
+Berserker,Melter,133,11,15,107,42.3%,25.5–61.1%
+Berserker,Pandora’s Box,120,12,26,82,31.6%,19.1–47.5%
+Berserker,Phoenix Rebirth,130,6,25,99,19.4%,9.2–36.3%
+Berserker,Polarity,135,10,13,112,43.5%,25.6–63.2%
+Berserker,Puppet Strings,151,14,18,119,43.8%,28.2–60.7%
+Berserker,Reaper’s Contract,153,15,17,121,46.9%,30.9–63.6%
+Berserker,Temporal Rewind,128,11,14,103,44.0%,26.7–62.9%
+Berserker,Ring Stealer,132,5,12,115,29.4%,13.3–53.1%
+Berserker,Russian Roulette,128,10,8,110,55.6%,33.7–75.4%
+Berserker,Iron Shield,144,12,25,107,32.4%,19.6–48.5%
+Berserker,Silencer,132,8,21,103,27.6%,14.7–45.7%
+Berserker,Sleeper,129,7,12,110,36.8%,19.1–59.0%
+Berserker,Telesoul,145,14,21,110,40.0%,25.6–56.4%
+Berserker,Thunder Crush,142,13,16,113,44.8%,28.4–62.5%
+Berserker,Thunder Burst,160,14,21,125,40.0%,25.6–56.4%
+Berserker,Time Turner,147,9,35,103,20.5%,11.2–34.5%
+Berserker,Zero Gravity,140,17,17,106,50.0%,34.1–65.9%
+Blackhole,Borrowed Time,140,26,19,95,57.8%,43.3–71.0%
+Blackhole,Collaboration,135,25,12,98,67.6%,51.5–80.4%
+Blackhole,Dimension Break,133,26,26,81,50.0%,36.9–63.1%
+Blackhole,Memory Erasure,140,23,13,104,63.9%,47.6–77.5%
+Blackhole,Soul Stealer,137,23,11,103,67.6%,50.8–80.9%
+Blackhole,Freezer,136,24,16,96,60.0%,44.6–73.7%
+Blackhole,Head Stealer,154,28,8,118,77.8%,61.9–88.3%
+Blackhole,Hypnosis,135,28,17,90,62.2%,47.6–74.9%
+Blackhole,Absolute Infinity,126,20,14,92,58.8%,42.2–73.6%
+Blackhole,Invisible,139,16,21,102,43.2%,28.7–59.1%
+Blackhole,Melter,132,28,13,91,68.3%,53.0–80.4%
+Blackhole,Pandora’s Box,141,24,23,94,51.1%,37.2–64.7%
+Blackhole,Phoenix Rebirth,146,27,26,93,50.9%,37.9–63.9%
+Blackhole,Polarity,149,24,20,105,54.5%,40.1–68.3%
+Blackhole,Puppet Strings,140,16,21,103,43.2%,28.7–59.1%
+Blackhole,Reaper’s Contract,146,20,4,122,83.3%,64.1–93.3%
+Blackhole,Temporal Rewind,129,17,16,96,51.5%,35.2–67.5%
+Blackhole,Ring Stealer,140,19,22,99,46.3%,32.1–61.3%
+Blackhole,Russian Roulette,144,25,11,108,69.4%,53.1–82.0%
+Blackhole,Iron Shield,138,21,27,90,43.8%,30.7–57.7%
+Blackhole,Silencer,147,27,10,110,73.0%,57.0–84.6%
+Blackhole,Sleeper,133,18,13,102,58.1%,40.8–73.6%
+Blackhole,Telesoul,130,18,18,94,50.0%,34.5–65.5%
+Blackhole,Thunder Crush,118,14,14,90,50.0%,32.6–67.4%
+Blackhole,Thunder Burst,139,29,13,97,69.0%,54.0–80.9%
+Blackhole,Time Turner,159,27,28,104,49.1%,36.4–61.9%
+Blackhole,Zero Gravity,142,20,10,112,66.7%,48.8–80.8%
+Borrowed Time,Collaboration,140,23,10,107,69.7%,52.7–82.6%
+Borrowed Time,Dimension Break,130,17,24,89,41.5%,27.8–56.6%
+Borrowed Time,Memory Erasure,135,19,9,107,67.9%,49.3–82.1%
+Borrowed Time,Soul Stealer,148,26,5,117,83.9%,67.4–92.9%
+Borrowed Time,Freezer,140,18,12,110,60.0%,42.3–75.4%
+Borrowed Time,Head Stealer,119,17,13,89,56.7%,39.2–72.6%
+Borrowed Time,Hypnosis,146,20,12,114,62.5%,45.3–77.1%
+Borrowed Time,Absolute Infinity,157,21,23,113,47.7%,33.8–62.1%
+Borrowed Time,Invisible,126,17,15,94,53.1%,36.4–69.1%
+Borrowed Time,Melter,140,20,31,89,39.2%,27.0–52.9%
+Borrowed Time,Pandora’s Box,137,21,30,86,41.2%,28.8–54.8%
+Borrowed Time,Phoenix Rebirth,125,13,24,88,35.1%,21.8–51.2%
+Borrowed Time,Polarity,151,27,21,103,56.2%,42.3–69.3%
+Borrowed Time,Puppet Strings,146,25,10,111,71.4%,54.9–83.7%
+Borrowed Time,Reaper’s Contract,140,26,13,101,66.7%,51.0–79.4%
+Borrowed Time,Temporal Rewind,134,16,10,108,61.5%,42.5–77.6%
+Borrowed Time,Ring Stealer,133,18,17,98,51.4%,35.6–67.0%
+Borrowed Time,Russian Roulette,138,20,11,107,64.5%,46.9–78.9%
+Borrowed Time,Iron Shield,119,17,22,80,43.6%,29.3–59.0%
+Borrowed Time,Silencer,137,19,16,102,54.3%,38.2–69.5%
+Borrowed Time,Sleeper,143,22,17,104,56.4%,41.0–70.7%
+Borrowed Time,Telesoul,139,24,12,103,66.7%,50.3–79.8%
+Borrowed Time,Thunder Crush,143,24,13,106,64.9%,48.8–78.2%
+Borrowed Time,Thunder Burst,153,29,14,110,67.4%,52.5–79.5%
+Borrowed Time,Time Turner,144,19,33,92,36.5%,24.8–50.1%
+Borrowed Time,Zero Gravity,148,32,16,100,66.7%,52.5–78.3%
+Collaboration,Dimension Break,142,15,30,97,33.3%,21.4–47.9%
+Collaboration,Memory Erasure,149,13,14,122,48.1%,30.7–66.0%
+Collaboration,Soul Stealer,135,14,12,109,53.8%,35.5–71.2%
+Collaboration,Freezer,151,19,14,118,57.6%,40.8–72.8%
+Collaboration,Head Stealer,143,20,14,109,58.8%,42.2–73.6%
+Collaboration,Hypnosis,146,11,22,113,33.3%,19.8–50.4%
+Collaboration,Absolute Infinity,138,12,15,111,44.4%,27.6–62.7%
+Collaboration,Invisible,136,19,21,96,47.5%,32.9–62.5%
+Collaboration,Melter,144,13,18,113,41.9%,26.4–59.2%
+Collaboration,Pandora’s Box,140,14,18,108,43.8%,28.2–60.7%
+Collaboration,Phoenix Rebirth,125,13,26,86,33.3%,20.6–49.0%
+Collaboration,Polarity,141,9,13,119,40.9%,23.3–61.3%
+Collaboration,Puppet Strings,137,12,10,115,54.5%,34.7–73.1%
+Collaboration,Reaper’s Contract,138,14,12,112,53.8%,35.5–71.2%
+Collaboration,Temporal Rewind,130,12,14,104,46.2%,28.8–64.5%
+Collaboration,Ring Stealer,137,15,17,105,46.9%,30.9–63.6%
+Collaboration,Russian Roulette,161,23,11,127,67.6%,50.8–80.9%
+Collaboration,Iron Shield,144,17,19,108,47.2%,32.0–63.0%
+Collaboration,Silencer,134,14,16,104,46.7%,30.2–63.9%
+Collaboration,Sleeper,129,27,13,89,67.5%,52.0–79.9%
+Collaboration,Telesoul,123,10,16,97,38.5%,22.4–57.5%
+Collaboration,Thunder Crush,141,13,25,103,34.2%,21.2–50.1%
+Collaboration,Thunder Burst,137,18,12,107,60.0%,42.3–75.4%
+Collaboration,Time Turner,157,14,37,106,27.5%,17.1–40.9%
+Collaboration,Zero Gravity,127,13,12,102,52.0%,33.5–70.0%
+Dimension Break,Memory Erasure,129,30,6,93,83.3%,68.1–92.1%
+Dimension Break,Soul Stealer,145,27,6,112,81.8%,65.6–91.4%
+Dimension Break,Freezer,135,29,17,89,63.0%,48.6–75.5%
+Dimension Break,Head Stealer,144,26,9,109,74.3%,57.9–85.8%
+Dimension Break,Hypnosis,148,33,17,98,66.0%,52.2–77.6%
+Dimension Break,Absolute Infinity,135,32,19,84,62.7%,49.0–74.7%
+Dimension Break,Invisible,133,20,17,96,54.1%,38.4–69.0%
+Dimension Break,Melter,138,25,19,94,56.8%,42.2–70.3%
+Dimension Break,Pandora’s Box,156,35,26,95,57.4%,44.9–69.0%
+Dimension Break,Phoenix Rebirth,155,26,33,96,44.1%,32.2–56.7%
+Dimension Break,Polarity,143,26,16,101,61.9%,46.8–75.0%
+Dimension Break,Puppet Strings,142,29,13,100,69.0%,54.0–80.9%
+Dimension Break,Reaper’s Contract,128,23,10,95,69.7%,52.7–82.6%
+Dimension Break,Temporal Rewind,147,34,12,101,73.9%,59.7–84.4%
+Dimension Break,Ring Stealer,147,22,16,109,57.9%,42.2–72.1%
+Dimension Break,Russian Roulette,154,30,12,112,71.4%,56.4–82.8%
+Dimension Break,Iron Shield,134,31,22,81,58.5%,45.1–70.7%
+Dimension Break,Silencer,145,35,9,101,79.5%,65.5–88.8%
+Dimension Break,Sleeper,134,27,11,96,71.1%,55.2–83.0%
+Dimension Break,Telesoul,130,24,14,92,63.2%,47.3–76.6%
+Dimension Break,Thunder Crush,136,27,21,88,56.2%,42.3–69.3%
+Dimension Break,Thunder Burst,147,27,15,105,64.3%,49.2–77.0%
+Dimension Break,Time Turner,124,27,25,72,51.9%,38.7–64.9%
+Dimension Break,Zero Gravity,134,29,13,92,69.0%,54.0–80.9%
+Memory Erasure,Soul Stealer,123,13,9,101,59.1%,38.7–76.7%
+Memory Erasure,Freezer,147,10,15,122,40.0%,23.4–59.3%
+Memory Erasure,Head Stealer,131,14,10,107,58.3%,38.8–75.5%
+Memory Erasure,Hypnosis,132,9,16,107,36.0%,20.2–55.5%
+Memory Erasure,Absolute Infinity,130,17,17,96,50.0%,34.1–65.9%
+Memory Erasure,Invisible,123,8,18,97,30.8%,16.5–50.0%
+Memory Erasure,Melter,145,9,20,116,31.0%,17.3–49.2%
+Memory Erasure,Pandora’s Box,147,12,22,113,35.3%,21.5–52.1%
+Memory Erasure,Phoenix Rebirth,145,6,26,113,18.8%,8.9–35.3%
+Memory Erasure,Polarity,148,14,17,117,45.2%,29.2–62.2%
+Memory Erasure,Puppet Strings,129,8,13,108,38.1%,20.8–59.1%
+Memory Erasure,Reaper’s Contract,151,12,13,126,48.0%,30.0–66.5%
+Memory Erasure,Temporal Rewind,143,14,11,118,56.0%,37.1–73.3%
+Memory Erasure,Ring Stealer,143,13,18,112,41.9%,26.4–59.2%
+Memory Erasure,Russian Roulette,134,12,11,111,52.2%,33.0–70.8%
+Memory Erasure,Iron Shield,137,8,25,104,24.2%,12.8–41.0%
+Memory Erasure,Silencer,146,8,22,116,26.7%,14.2–44.4%
+Memory Erasure,Sleeper,135,12,15,108,44.4%,27.6–62.7%
+Memory Erasure,Telesoul,130,12,20,98,37.5%,22.9–54.7%
+Memory Erasure,Thunder Crush,137,11,28,98,28.2%,16.5–43.8%
+Memory Erasure,Thunder Burst,144,16,14,114,53.3%,36.1–69.8%
+Memory Erasure,Time Turner,130,6,30,94,16.7%,7.9–31.9%
+Memory Erasure,Zero Gravity,153,10,17,126,37.0%,21.5–55.8%
+Soul Stealer,Freezer,142,9,14,119,39.1%,22.2–59.2%
+Soul Stealer,Head Stealer,124,9,14,101,39.1%,22.2–59.2%
+Soul Stealer,Hypnosis,137,8,13,116,38.1%,20.8–59.1%
+Soul Stealer,Absolute Infinity,156,10,26,120,27.8%,15.8–44.0%
+Soul Stealer,Invisible,143,7,20,116,25.9%,13.2–44.7%
+Soul Stealer,Melter,143,12,17,114,41.4%,25.5–59.3%
+Soul Stealer,Pandora’s Box,132,11,21,100,34.4%,20.4–51.7%
+Soul Stealer,Phoenix Rebirth,135,10,31,94,24.4%,13.8–39.3%
+Soul Stealer,Polarity,142,10,16,116,38.5%,22.4–57.5%
+Soul Stealer,Puppet Strings,133,8,13,112,38.1%,20.8–59.1%
+Soul Stealer,Reaper’s Contract,129,5,12,112,29.4%,13.3–53.1%
+Soul Stealer,Temporal Rewind,134,7,8,119,46.7%,24.8–69.9%
+Soul Stealer,Ring Stealer,153,11,19,123,36.7%,21.9–54.5%
+Soul Stealer,Russian Roulette,134,9,11,114,45.0%,25.8–65.8%
+Soul Stealer,Iron Shield,133,8,21,104,27.6%,14.7–45.7%
+Soul Stealer,Silencer,149,8,14,127,36.4%,19.7–57.0%
+Soul Stealer,Sleeper,132,4,15,113,21.1%,8.5–43.3%
+Soul Stealer,Telesoul,126,5,17,104,22.7%,10.1–43.4%
+Soul Stealer,Thunder Crush,156,12,27,117,30.8%,18.6–46.4%
+Soul Stealer,Thunder Burst,144,3,14,127,17.6%,6.2–41.0%
+Soul Stealer,Time Turner,149,10,40,99,20.0%,11.2–33.0%
+Soul Stealer,Zero Gravity,133,9,18,106,33.3%,18.6–52.2%
+Freezer,Head Stealer,142,17,12,113,58.6%,40.7–74.5%
+Freezer,Hypnosis,135,14,19,102,42.4%,27.2–59.2%
+Freezer,Absolute Infinity,145,12,25,108,32.4%,19.6–48.5%
+Freezer,Invisible,152,12,24,116,33.3%,20.2–49.7%
+Freezer,Melter,141,11,24,106,31.4%,18.6–48.0%
+Freezer,Pandora’s Box,146,16,23,107,41.0%,27.1–56.6%
+Freezer,Phoenix Rebirth,140,13,27,100,32.5%,20.1–48.0%
+Freezer,Polarity,132,16,20,96,44.4%,29.5–60.4%
+Freezer,Puppet Strings,132,11,11,110,50.0%,30.7–69.3%
+Freezer,Reaper’s Contract,141,16,12,113,57.1%,39.1–73.5%
+Freezer,Temporal Rewind,142,14,7,121,66.7%,45.4–82.8%
+Freezer,Ring Stealer,136,11,12,113,47.8%,29.2–67.0%
+Freezer,Russian Roulette,132,10,7,115,58.8%,36.0–78.4%
+Freezer,Iron Shield,141,17,26,98,39.5%,26.4–54.4%
+Freezer,Silencer,149,14,14,121,50.0%,32.6–67.4%
+Freezer,Sleeper,127,11,18,98,37.9%,22.7–56.0%
+Freezer,Telesoul,164,17,18,129,48.6%,33.0–64.4%
+Freezer,Thunder Crush,134,11,18,105,37.9%,22.7–56.0%
+Freezer,Thunder Burst,121,12,9,100,57.1%,36.5–75.5%
+Freezer,Time Turner,135,10,35,90,22.2%,12.5–36.3%
+Freezer,Zero Gravity,132,16,13,103,55.2%,37.5–71.6%
+Head Stealer,Hypnosis,140,18,16,106,52.9%,36.7–68.5%
+Head Stealer,Absolute Infinity,133,7,22,104,24.1%,12.2–42.1%
+Head Stealer,Invisible,142,11,24,107,31.4%,18.6–48.0%
+Head Stealer,Melter,131,9,18,104,33.3%,18.6–52.2%
+Head Stealer,Pandora’s Box,133,13,20,100,39.4%,24.7–56.3%
+Head Stealer,Phoenix Rebirth,150,13,28,109,31.7%,19.6–47.0%
+Head Stealer,Polarity,136,19,14,103,57.6%,40.8–72.8%
+Head Stealer,Puppet Strings,112,9,14,89,39.1%,22.2–59.2%
+Head Stealer,Reaper’s Contract,145,11,16,118,40.7%,24.5–59.3%
+Head Stealer,Temporal Rewind,131,9,10,112,47.4%,27.3–68.3%
+Head Stealer,Ring Stealer,155,14,24,117,36.8%,23.4–52.7%
+Head Stealer,Russian Roulette,131,14,12,105,53.8%,35.5–71.2%
+Head Stealer,Iron Shield,145,11,25,109,30.6%,18.0–46.9%
+Head Stealer,Silencer,138,15,11,112,57.7%,38.9–74.5%
+Head Stealer,Sleeper,152,11,16,125,40.7%,24.5–59.3%
+Head Stealer,Telesoul,134,9,11,114,45.0%,25.8–65.8%
+Head Stealer,Thunder Crush,138,16,9,113,64.0%,44.5–79.8%
+Head Stealer,Thunder Burst,133,8,10,115,44.4%,24.6–66.3%
+Head Stealer,Time Turner,138,7,35,96,16.7%,8.3–30.6%
+Head Stealer,Zero Gravity,144,16,17,111,48.5%,32.5–64.8%
+Hypnosis,Absolute Infinity,136,15,23,98,39.5%,25.6–55.3%
+Hypnosis,Invisible,147,21,20,106,51.2%,36.5–65.7%
+Hypnosis,Melter,136,15,14,107,51.7%,34.4–68.6%
+Hypnosis,Pandora’s Box,147,16,21,110,43.2%,28.7–59.1%
+Hypnosis,Phoenix Rebirth,143,15,24,104,38.5%,24.9–54.1%
+Hypnosis,Polarity,141,19,18,104,51.4%,35.9–66.6%
+Hypnosis,Puppet Strings,147,23,20,104,53.5%,38.9–67.5%
+Hypnosis,Reaper’s Contract,123,18,10,95,64.3%,45.8–79.3%
+Hypnosis,Temporal Rewind,135,16,8,111,66.7%,46.7–82.0%
+Hypnosis,Ring Stealer,131,19,15,97,55.9%,39.5–71.1%
+Hypnosis,Russian Roulette,133,16,14,103,53.3%,36.1–69.8%
+Hypnosis,Iron Shield,138,16,23,99,41.0%,27.1–56.6%
+Hypnosis,Silencer,130,17,7,106,70.8%,50.8–85.1%
+Hypnosis,Sleeper,144,17,19,108,47.2%,32.0–63.0%
+Hypnosis,Telesoul,148,18,19,111,48.6%,33.4–64.1%
+Hypnosis,Thunder Crush,144,19,15,110,55.9%,39.5–71.1%
+Hypnosis,Thunder Burst,117,14,11,92,56.0%,37.1–73.3%
+Hypnosis,Time Turner,150,14,32,104,30.4%,19.1–44.8%
+Hypnosis,Zero Gravity,153,25,19,109,56.8%,42.2–70.3%
+Absolute Infinity,Invisible,126,14,24,88,36.8%,23.4–52.7%
+Absolute Infinity,Melter,137,12,18,107,40.0%,24.6–57.7%
+Absolute Infinity,Pandora’s Box,150,16,25,109,39.0%,25.7–54.3%
+Absolute Infinity,Phoenix Rebirth,160,19,37,104,33.9%,22.9–47.0%
+Absolute Infinity,Polarity,138,16,13,109,55.2%,37.5–71.6%
+Absolute Infinity,Puppet Strings,135,19,13,103,59.4%,42.3–74.5%
+Absolute Infinity,Reaper’s Contract,124,20,7,97,74.1%,55.3–86.8%
+Absolute Infinity,Temporal Rewind,152,22,15,115,59.5%,43.5–73.7%
+Absolute Infinity,Ring Stealer,131,22,15,94,59.5%,43.5–73.7%
+Absolute Infinity,Russian Roulette,145,22,11,112,66.7%,49.6–80.2%
+Absolute Infinity,Iron Shield,132,13,14,105,48.1%,30.7–66.0%
+Absolute Infinity,Silencer,131,17,13,101,56.7%,39.2–72.6%
+Absolute Infinity,Sleeper,139,25,18,96,58.1%,43.3–71.6%
+Absolute Infinity,Telesoul,136,15,14,107,51.7%,34.4–68.6%
+Absolute Infinity,Thunder Crush,145,23,22,100,51.1%,37.0–65.0%
+Absolute Infinity,Thunder Burst,139,23,14,102,62.2%,46.1–75.9%
+Absolute Infinity,Time Turner,132,18,25,89,41.9%,28.4–56.7%
+Absolute Infinity,Zero Gravity,150,15,20,115,42.9%,28.0–59.1%
+Invisible,Melter,145,21,18,106,53.8%,38.6–68.4%
+Invisible,Pandora’s Box,146,17,32,97,34.7%,22.9–48.7%
+Invisible,Phoenix Rebirth,145,23,27,95,46.0%,33.0–59.6%
+Invisible,Polarity,123,21,15,87,58.3%,42.2–72.9%
+Invisible,Puppet Strings,133,23,11,99,67.6%,50.8–80.9%
+Invisible,Reaper’s Contract,142,27,14,101,65.9%,50.5–78.4%
+Invisible,Temporal Rewind,147,22,14,111,61.1%,44.9–75.2%
+Invisible,Ring Stealer,135,21,19,95,52.5%,37.5–67.1%
+Invisible,Russian Roulette,148,23,17,108,57.5%,42.2–71.5%
+Invisible,Iron Shield,134,18,19,97,48.6%,33.4–64.1%
+Invisible,Silencer,133,27,9,97,75.0%,58.9–86.2%
+Invisible,Sleeper,151,23,12,116,65.7%,49.2–79.2%
+Invisible,Telesoul,145,26,23,96,53.1%,39.4–66.3%
+Invisible,Thunder Crush,139,17,16,106,51.5%,35.2–67.5%
+Invisible,Thunder Burst,132,20,18,94,52.6%,37.3–67.5%
+Invisible,Time Turner,147,14,31,102,31.1%,19.5–45.7%
+Invisible,Zero Gravity,155,20,14,121,58.8%,42.2–73.6%
+Melter,Pandora’s Box,145,15,20,110,42.9%,28.0–59.1%
+Melter,Phoenix Rebirth,130,17,31,82,35.4%,23.4–49.6%
+Melter,Polarity,132,17,7,108,70.8%,50.8–85.1%
+Melter,Puppet Strings,141,16,17,108,48.5%,32.5–64.8%
+Melter,Reaper’s Contract,119,20,13,86,60.6%,43.7–75.3%
+Melter,Temporal Rewind,149,20,15,114,57.1%,40.9–72.0%
+Melter,Ring Stealer,141,16,22,103,42.1%,27.9–57.8%
+Melter,Russian Roulette,149,20,16,113,55.6%,39.6–70.5%
+Melter,Iron Shield,126,7,22,97,24.1%,12.2–42.1%
+Melter,Silencer,129,18,13,98,58.1%,40.8–73.6%
+Melter,Sleeper,152,32,17,103,65.3%,51.3–77.1%
+Melter,Telesoul,142,12,20,110,37.5%,22.9–54.7%
+Melter,Thunder Crush,144,17,20,107,45.9%,31.0–61.6%
+Melter,Thunder Burst,148,21,13,114,61.8%,45.0–76.1%
+Melter,Time Turner,141,14,36,91,28.0%,17.5–41.7%
+Melter,Zero Gravity,132,15,15,102,50.0%,33.2–66.8%
+Pandora’s Box,Phoenix Rebirth,133,19,27,87,41.3%,28.3–55.7%
+Pandora’s Box,Polarity,133,17,15,101,53.1%,36.4–69.1%
+Pandora’s Box,Puppet Strings,121,14,11,96,56.0%,37.1–73.3%
+Pandora’s Box,Reaper’s Contract,130,16,9,105,64.0%,44.5–79.8%
+Pandora’s Box,Temporal Rewind,141,25,14,102,64.1%,48.4–77.3%
+Pandora’s Box,Ring Stealer,146,27,14,105,65.9%,50.5–78.4%
+Pandora’s Box,Russian Roulette,149,26,12,111,68.4%,52.5–80.9%
+Pandora’s Box,Iron Shield,147,30,20,97,60.0%,46.2–72.4%
+Pandora’s Box,Silencer,153,25,16,112,61.0%,45.7–74.3%
+Pandora’s Box,Sleeper,123,27,11,85,71.1%,55.2–83.0%
+Pandora’s Box,Telesoul,126,20,18,88,52.6%,37.3–67.5%
+Pandora’s Box,Thunder Crush,134,25,19,90,56.8%,42.2–70.3%
+Pandora’s Box,Thunder Burst,151,24,17,110,58.5%,43.4–72.2%
+Pandora’s Box,Time Turner,127,20,26,81,43.5%,30.2–57.8%
+Pandora’s Box,Zero Gravity,142,24,13,105,64.9%,48.8–78.2%
+Phoenix Rebirth,Polarity,122,27,13,82,67.5%,52.0–79.9%
+Phoenix Rebirth,Puppet Strings,132,27,12,93,69.2%,53.6–81.4%
+Phoenix Rebirth,Reaper’s Contract,159,33,14,112,70.2%,56.0–81.3%
+Phoenix Rebirth,Temporal Rewind,120,29,8,83,78.4%,62.8–88.6%
+Phoenix Rebirth,Ring Stealer,155,33,16,106,67.3%,53.4–78.8%
+Phoenix Rebirth,Russian Roulette,139,38,11,90,77.6%,64.1–87.0%
+Phoenix Rebirth,Iron Shield,131,25,22,84,53.2%,39.2–66.7%
+Phoenix Rebirth,Silencer,141,26,16,99,61.9%,46.8–75.0%
+Phoenix Rebirth,Sleeper,144,29,11,104,72.5%,57.2–83.9%
+Phoenix Rebirth,Telesoul,141,32,20,89,61.5%,48.0–73.5%
+Phoenix Rebirth,Thunder Crush,132,27,18,87,60.0%,45.5–73.0%
+Phoenix Rebirth,Thunder Burst,140,27,17,96,61.4%,46.6–74.3%
+Phoenix Rebirth,Time Turner,126,32,22,72,59.3%,46.0–71.3%
+Phoenix Rebirth,Zero Gravity,135,25,13,97,65.8%,49.9–78.8%
+Polarity,Puppet Strings,130,18,11,101,62.1%,44.0–77.3%
+Polarity,Reaper’s Contract,147,15,11,121,57.7%,38.9–74.5%
+Polarity,Temporal Rewind,144,15,20,109,42.9%,28.0–59.1%
+Polarity,Ring Stealer,147,25,22,100,53.2%,39.2–66.7%
+Polarity,Russian Roulette,140,12,10,118,54.5%,34.7–73.1%
+Polarity,Iron Shield,132,13,15,104,46.4%,29.5–64.2%
+Polarity,Silencer,140,20,11,109,64.5%,46.9–78.9%
+Polarity,Sleeper,139,12,18,109,40.0%,24.6–57.7%
+Polarity,Telesoul,140,12,18,110,40.0%,24.6–57.7%
+Polarity,Thunder Crush,136,16,22,98,42.1%,27.9–57.8%
+Polarity,Thunder Burst,140,11,14,115,44.0%,26.7–62.9%
+Polarity,Time Turner,147,16,36,95,30.8%,19.9–44.3%
+Polarity,Zero Gravity,141,13,6,122,68.4%,46.0–84.6%
+Puppet Strings,Reaper’s Contract,140,12,12,116,50.0%,31.4–68.6%
+Puppet Strings,Temporal Rewind,151,13,19,119,40.6%,25.5–57.7%
+Puppet Strings,Ring Stealer,129,19,17,93,52.8%,37.0–68.0%
+Puppet Strings,Russian Roulette,145,18,10,117,64.3%,45.8–79.3%
+Puppet Strings,Iron Shield,158,16,26,116,38.1%,25.0–53.2%
+Puppet Strings,Silencer,143,14,15,114,48.3%,31.4–65.6%
+Puppet Strings,Sleeper,132,14,13,105,51.9%,34.0–69.3%
+Puppet Strings,Telesoul,158,23,20,115,53.5%,38.9–67.5%
+Puppet Strings,Thunder Crush,146,9,19,118,32.1%,17.9–50.7%
+Puppet Strings,Thunder Burst,127,12,17,98,41.4%,25.5–59.3%
+Puppet Strings,Time Turner,151,11,33,107,25.0%,14.6–39.4%
+Puppet Strings,Zero Gravity,145,14,18,113,43.8%,28.2–60.7%
+Reaper’s Contract,Temporal Rewind,145,8,16,121,33.3%,18.0–53.3%
+Reaper’s Contract,Ring Stealer,137,7,18,112,28.0%,14.3–47.6%
+Reaper’s Contract,Russian Roulette,132,16,12,104,57.1%,39.1–73.5%
+Reaper’s Contract,Iron Shield,143,7,27,109,20.6%,10.3–36.8%
+Reaper’s Contract,Silencer,139,7,16,116,30.4%,15.6–50.9%
+Reaper’s Contract,Sleeper,135,9,17,109,34.6%,19.4–53.8%
+Reaper’s Contract,Telesoul,142,7,24,111,22.6%,11.4–39.8%
+Reaper’s Contract,Thunder Crush,137,10,18,109,35.7%,20.7–54.2%
+Reaper’s Contract,Thunder Burst,155,15,23,117,39.5%,25.6–55.3%
+Reaper’s Contract,Time Turner,126,13,25,88,34.2%,21.2–50.1%
+Reaper’s Contract,Zero Gravity,139,12,9,118,57.1%,36.5–75.5%
+Temporal Rewind,Ring Stealer,162,18,18,126,50.0%,34.5–65.5%
+Temporal Rewind,Russian Roulette,141,11,13,117,45.8%,27.9–64.9%
+Temporal Rewind,Iron Shield,132,22,19,91,53.7%,38.7–67.9%
+Temporal Rewind,Silencer,138,21,15,102,58.3%,42.2–72.9%
+Temporal Rewind,Sleeper,136,11,15,110,42.3%,25.5–61.1%
+Temporal Rewind,Telesoul,148,12,23,113,34.3%,20.8–50.8%
+Temporal Rewind,Thunder Crush,155,11,24,120,31.4%,18.6–48.0%
+Temporal Rewind,Thunder Burst,134,9,21,104,30.0%,16.7–47.9%
+Temporal Rewind,Time Turner,134,17,28,89,37.8%,25.1–52.4%
+Temporal Rewind,Zero Gravity,134,17,15,102,53.1%,36.4–69.1%
+Ring Stealer,Russian Roulette,131,11,7,113,61.1%,38.6–79.7%
+Ring Stealer,Iron Shield,126,18,19,89,48.6%,33.4–64.1%
+Ring Stealer,Silencer,144,21,12,111,63.6%,46.6–77.8%
+Ring Stealer,Sleeper,135,18,13,104,58.1%,40.8–73.6%
+Ring Stealer,Telesoul,134,12,14,108,46.2%,28.8–64.5%
+Ring Stealer,Thunder Crush,140,23,24,93,48.9%,35.3–62.8%
+Ring Stealer,Thunder Burst,115,16,9,90,64.0%,44.5–79.8%
+Ring Stealer,Time Turner,138,18,35,85,34.0%,22.7–47.4%
+Ring Stealer,Zero Gravity,147,16,18,113,47.1%,31.5–63.3%
+Russian Roulette,Iron Shield,144,15,20,109,42.9%,28.0–59.1%
+Russian Roulette,Silencer,138,10,12,116,45.5%,26.9–65.3%
+Russian Roulette,Sleeper,138,12,13,113,48.0%,30.0–66.5%
+Russian Roulette,Telesoul,136,15,17,104,46.9%,30.9–63.6%
+Russian Roulette,Thunder Crush,142,17,18,107,48.6%,33.0–64.4%
+Russian Roulette,Thunder Burst,131,13,13,105,50.0%,32.1–67.9%
+Russian Roulette,Time Turner,129,15,26,88,36.6%,23.6–51.9%
+Russian Roulette,Zero Gravity,120,11,14,95,44.0%,26.7–62.9%
+Iron Shield,Silencer,144,25,10,109,71.4%,54.9–83.7%
+Iron Shield,Sleeper,150,28,16,106,63.6%,48.9–76.2%
+Iron Shield,Telesoul,163,28,10,125,73.7%,58.0–85.0%
+Iron Shield,Thunder Crush,136,18,21,97,46.2%,31.6–61.4%
+Iron Shield,Thunder Burst,138,24,17,97,58.5%,43.4–72.2%
+Iron Shield,Time Turner,142,22,35,85,38.6%,27.1–51.6%
+Iron Shield,Zero Gravity,128,17,10,101,63.0%,44.2–78.5%
+Silencer,Sleeper,146,10,15,121,40.0%,23.4–59.3%
+Silencer,Telesoul,116,14,11,91,56.0%,37.1–73.3%
+Silencer,Thunder Crush,141,20,15,106,57.1%,40.9–72.0%
+Silencer,Thunder Burst,143,16,18,109,47.1%,31.5–63.3%
+Silencer,Time Turner,146,8,26,112,23.5%,12.4–40.0%
+Silencer,Zero Gravity,118,12,13,93,48.0%,30.0–66.5%
+Sleeper,Telesoul,156,23,19,114,54.8%,39.9–68.8%
+Sleeper,Thunder Crush,140,9,22,109,29.0%,16.1–46.6%
+Sleeper,Thunder Burst,140,11,14,115,44.0%,26.7–62.9%
+Sleeper,Time Turner,132,13,16,103,44.8%,28.4–62.5%
+Sleeper,Zero Gravity,154,17,18,119,48.6%,33.0–64.4%
+Telesoul,Thunder Crush,131,20,20,91,50.0%,35.2–64.8%
+Telesoul,Thunder Burst,134,21,16,97,56.8%,40.9–71.3%
+Telesoul,Time Turner,141,15,35,91,30.0%,19.1–43.8%
+Telesoul,Zero Gravity,134,15,13,106,53.6%,35.8–70.5%
+Thunder Crush,Thunder Burst,139,18,16,105,52.9%,36.7–68.5%
+Thunder Crush,Time Turner,129,8,27,94,22.9%,12.1–39.0%
+Thunder Crush,Zero Gravity,143,16,18,109,47.1%,31.5–63.3%
+Thunder Burst,Time Turner,135,15,25,95,37.5%,24.2–53.0%
+Thunder Burst,Zero Gravity,140,14,17,109,45.2%,29.2–62.2%
+Time Turner,Zero Gravity,145,36,14,95,72.0%,58.3–82.5%

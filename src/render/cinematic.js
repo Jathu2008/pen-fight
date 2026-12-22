@@ -7,7 +7,7 @@ import { freezer, melter, thunder, thunderburst } from './ultimates/elements.js'
 import { telesoul, hypnosis, sleeper, invisible, headstealer } from './ultimates/characters.js';
 import { ringstealer } from './ultimates/gauntlet.js';
 import { timeturner, borrowed, anchor, shield, roulette } from './ultimates/relics.js';
-import { switcheroo, collaboration, silencer, quickclaw, blackhole, polarity } from './ultimates/forces.js';
+import { collaboration, silencer, blackhole, polarity } from './ultimates/forces.js';
 import { dimension, pandora, berserker } from './ultimates/legends.js';
 export const scenes = Object.freeze({
   ...fates,
@@ -29,10 +29,8 @@ export const scenes = Object.freeze({
   ringstealer,
   shield,
   roulette,
-  switcheroo,
   collaboration,
   silencer,
-  quickclaw,
   blackhole,
   polarity,
 });
@@ -99,7 +97,14 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
     c.font = 'italic 900 19px Montserrat,system-ui,sans-serif';
     c.textBaseline = 'middle';
     c.textAlign = 'left';
-    const title = POWER_META[key].name.toUpperCase(),
+    const title =
+        key === 'roulette' && typeof result === 'boolean' && t >= 0.58
+          ? result
+            ? weak
+              ? 'EXTRA MOVE'
+              : 'LUCKY BREAK'
+            : 'SHORT STRAW-ED'
+          : POWER_META[key].name.toUpperCase(),
       width = c.measureText(title).width;
     poly(c, [-76, -13, width + 21, -15, width + 3, -9, width + 29, -10, width + 2, 12, -78, 17], ink);
     nib(c, -14, 15, width + 36, 10, 2, rim);

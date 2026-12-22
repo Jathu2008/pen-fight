@@ -164,7 +164,6 @@ function field(c, w, h, f, t) {
         c.restore();
       }
       break;
-    case 'quickclaw':
     case 'berserker':
       for (let i = -1; i <= 1; i++) {
         const x = i * 42;

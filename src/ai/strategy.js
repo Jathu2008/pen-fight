@@ -1,4 +1,5 @@
 import { config, game, view, pick, center } from '../runtime.js';
+import { eligible } from '../abilities/engine.js';
 import { previousPose } from '../abilities/rounds.js';
 import { profiles, favorites } from '../data/personalities.js';
 import { POWER_KEYS, passive } from '../data/powers.js';
@@ -7,11 +8,11 @@ import { bindSoul, finishTurn, phase } from '../game/match.js';
 import { findSpot, legal } from '../game/placement.js';
 import { options, resolveCast } from '../game/powers.js';
 import { active, byID, living, owner, seats, shuffle } from '../game/roster.js';
-import { dist, edgeSpace, lengthOf } from '../physics/body.js';
+import { dimensionOpen, dist, edgeSpace, lengthOf } from '../physics/body.js';
 import { shoot } from '../physics/motion.js';
 import { wake } from '../game/loop.js';
 import { history, remember } from './memory.js';
-import { plan } from './planner.js';
+import { plan, gravityTarget } from './planner.js';
 export const minds = new Map();
 let worker,
   serial = 0,
@@ -62,41 +63,56 @@ export function dealPowers() {
   }
   return hand;
 }
-export function snapshot() {
+export function snapshot(observer = game.state.turn) {
   const s = game.state,
-    me = s.turn,
+    me = observer,
     m = minds.get(me),
     init = s.initiative || s.order,
-    i = init.indexOf(me);
+    i = init.indexOf(s.turn);
   const order = [...init.slice(i), ...init.slice(0, i)],
     pens = living();
   const next = order.slice(1).find((id) => pens.some((q) => q.player === id && !q.sleepRounds));
-  const team = owner().team;
+  const team = pens.find((q) => q.player === me)?.team;
   return {
     me,
     canBind: !!s.canBind,
+    hiddenSurvivors: s.pens.filter((q) => !q.eliminated && q.invisibleTurns).length,
     remainingThisRound: s.pens.filter((q) => !q.eliminated && s.remaining.has(q.player)).length,
     order,
     active: active().player,
     limit: s.limit,
     setupZone:
+      me === s.turn &&
       !s.controlledPlayer &&
       !owner().silence &&
-      !owner().used &&
-      ['sleeper', 'thunderburst', 'polarity', 'erasure', 'telesoul'].includes(owner().assignedPower),
+      ((!owner().used &&
+        ['sleeper', 'thunderburst', 'polarity', 'exchange', 'headstealer', 'ringstealer'].includes(
+          owner().assignedPower,
+        )) ||
+        owner().bank.some((item) =>
+          ['sleeper', 'thunderburst', 'polarity', 'exchange', 'headstealer', 'ringstealer'].includes(
+            item.key,
+          ),
+        )),
     previous: previousPose(s, active()),
-    restricted: !!(active().gates || active().penalty || active().badLuck),
+    restricted: !!(
+      active().deathPenalty ||
+      active().rebirthDebuff ||
+      active().penalty ||
+      active().badLuck ||
+      active().weakBorrow
+    ),
     round: s.round,
     revision: s.revision,
     bounds: s.bounds,
     compact: s.compact,
     level: config.aiDifficulty,
     lean: view.economy,
-    style: m.name,
-    lastMove: m.lastMove,
-    focus: m.focus,
+    style: m?.name || 'Calculist',
+    lastMove: m?.lastMove,
+    focus: m?.focus,
     spells:
-      s.aiUsed && (!s.echo || s.skipEcho)
+      me !== s.turn || (s.aiUsed && (!s.echo || s.skipEcho))
         ? []
         : options().map(({ key, weak }, slot) => ({
             key,
@@ -104,6 +120,7 @@ export function snapshot() {
             slot,
             policy: definitions[key].cpu,
             single: ['one', 'choice'].includes(definitions[key].target),
+            eligibleIds: eligible(s, key, weak).map((q) => q.player),
           })),
     pens: pens.map((q) => {
       const {
@@ -169,7 +186,7 @@ export function snapshot() {
         used,
         capless,
         enraged,
-        portals: silence ? 0 : portals,
+        portals: silence || !dimensionOpen(s, q) ? 0 : portals,
         timeTurner: silence ? 0 : timeTurner,
 
         overdrive,
@@ -181,20 +198,39 @@ export function snapshot() {
         knockouts,
         phoenix: silence ? 0 : q.phoenix,
         reborn: q.reborn,
-        gates: q.gates,
-        gateForce: q.gateForce,
+        rebirthDebuff: q.rebirthDebuff,
+        timeScar: q.timeScar,
+        traitSuppression: !!q.traitSuppression,
+        stolenTraits: q.stolenTraits ? structuredClone(q.stolenTraits) : undefined,
+        deathPenalty: q.deathPenalty,
+        dimensionSkip: !!q.dimensionSkip,
+        weakBorrow: !!q.weakBorrow,
+        powersLocked: !!q.powersLocked,
+        // The caster knows their own field; rivals only reveal a visible field-active flag.
+        ownField: q.player === me && q.weightless ? structuredClone(q.weightless) : undefined,
+        dimensionVulnerable: q.dimensionVulnerable,
+        pandoraGrip: q.pandoraGrip,
+        luckyBreak: q.luckyBreak,
+        externalMotion: q.externalMotion,
+        echoShield: q.echoShield,
+        erasureBoostUntil: q.erasureBoostUntil,
+        freezeCount: q.freezeCount,
+        borrowedImmune: q.borrowedImmune,
+        thunderStrikes: { ...q.thunderStrikes },
+
         infinity: silence ? 0 : q.infinity,
         drifting: !!q.weightless,
         stored: q.bank.length,
         team: q.team,
         ally: team != null && q.team === team,
         next: player === next,
-        ready: !silence && ((!used && !passive(assignedPower)) || q.bank.length > 0),
+        ready: s.round >= 2 && !silence && ((!used && !passive(assignedPower)) || q.bank.length > 0),
         zone: [
           'thunderburst',
           'sleeper',
           'headstealer',
           'ringstealer',
+          'exchange',
           'polarity',
           'erasure',
           'telesoul',
@@ -220,12 +256,7 @@ function execute(move) {
     if (spell.weak) s.skipEcho = true;
     const moves = [];
     if (spell.key === 'blackhole') {
-      const min = lengthOf(p);
-      const bound = (x, max) => Math.max(min, Math.min(max - min, x));
-      moves.push({
-        x: bound(q.x + (center.x - q.x) * 0.64, s.bounds.w),
-        y: bound(q.y + (center.y - q.y) * 0.64, s.bounds.h),
-      });
+      moves.push(move.destination ?? gravityTarget(snapshot(), p, spell.weak));
     }
     if (spell.key === 'collaboration') {
       for (const t of spell.weak ? [q] : [q, owner()]) {
@@ -242,7 +273,14 @@ function execute(move) {
     return resolveCast({ ...spell, area: move.area }, move.ids ? move.ids.map(byID) : [q], moves);
   }
   m.lastMove = move.kind === 'move';
-  if (m.lastMove && !p.penalty && !p.badLuck && legal({ ...p, ...move.pt })) {
+  if (
+    m.lastMove &&
+    !p.deathPenalty &&
+    !p.rebirthDebuff &&
+    !p.penalty &&
+    !p.badLuck &&
+    legal({ ...p, ...move.pt })
+  ) {
     s.shift = { p, ...move.pt, start: game.clock };
     return phase('ai_move', 620);
   }
@@ -263,7 +301,7 @@ export function cpu() {
     id = ++serial;
   if (globalThis.PF_SYNC || !globalThis.Worker || failed) {
     const fallback = failed || (!globalThis.Worker && globalThis.document && !document.hidden);
-    return execute(plan(fallback ? { ...state, level: 'beginner' } : state));
+    return execute(plan(fallback ? { ...state, lean: true } : state));
   }
   const done = (action) => {
     if (serial !== id || game.state !== s || s.revision !== state.revision || s.phase !== 'ai_thinking')
@@ -279,7 +317,7 @@ export function cpu() {
     worker?.terminate();
     worker = null;
     failed = true;
-    done(plan({ ...state, level: 'beginner' }));
+    done(plan({ ...state, lean: true }));
   };
   try {
     worker ??= new Worker(globalThis.PFWorker || new URL('./src/ai/worker.js', document.baseURI), {

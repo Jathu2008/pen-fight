@@ -56,7 +56,7 @@ config.humanCount = 0;
 const { minds } = await import('../src/ai/strategy.js');
 const { view } = await import('../src/runtime.js');
 view.economy = false;
-const levels = ['beginner', 'easy', 'medium', 'hard', 'expert', 'grandmaster'];
+const levels = ['hard', 'expert', 'grandmaster'];
 const [worker = 0, stride = 1, batches = 1] = process.argv.slice(2).map(Number);
 function rng(i) {
   let t = i + 845393;
@@ -83,9 +83,9 @@ function assignment(pool, n, level, base) {
     keys = permutation(pool, b + 1);
   return seats.map((_, i) => keys[(n + offsets[i]) % k]);
 }
-for (let i = worker; i < 1092 * batches; i += stride) {
-  const level = i % 6,
-    n = Math.floor(i / 6);
+for (let i = worker; i < 2160 * batches; i += stride) {
+  const level = i % 3,
+    n = Math.floor(i / 3);
   Math.random = rng(i);
   config.aiDifficulty = levels[level];
   const desk = surfaces[(n + level) % 12];
@@ -106,14 +106,22 @@ for (let i = worker; i < 1092 * batches; i += stride) {
     s.models[id - 1] = models[j];
   }
 
+  const start = performance.now();
   startPlacement(s.order[0]);
   let ticks = 0;
   while (s.phase !== 'match_over' && ticks++ < 50000) {
     if (s.due !== null) game.clock = s.due;
-    step();
+    try {
+      step();
+    } catch (error) {
+      console.error(i, error.stack);
+      break;
+    }
   }
   const winner = survivors()[0] || s.finisher;
   const ok =
+    !!winner &&
+    s.pens.length === 8 &&
     s.phase === 'match_over' &&
     survivors().length <= 1 &&
     s.pens.every((p) => Number.isFinite(p.x + p.y + p.angle));
@@ -130,5 +138,7 @@ for (let i = worker; i < 1092 * batches; i += stride) {
       p.knockouts || 0,
     ];
   });
-  console.log(JSON.stringify([i, desk.kind, config.aiDifficulty, s.round, ok, rows]));
+  console.log(
+    JSON.stringify([i, desk.kind, config.aiDifficulty, s.round, ok, rows, ticks, performance.now() - start]),
+  );
 }
