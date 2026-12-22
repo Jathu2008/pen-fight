@@ -149,7 +149,7 @@ for (const rate of [44100, 48000]) {
     seen.add(signature);
   }
 }
-console.log('Penalty, return, swap, multi-target silence, shielding and 34 sound cues passed.');
+console.log('Penalty, return, swap, multi-target silence, shielding and 43 sound cues passed.');
 
 const { edges, hitFactor, launchMultiplier } = await import('../src/physics/kernel.js');
 const { passive } = await import('../src/data/powers.js');

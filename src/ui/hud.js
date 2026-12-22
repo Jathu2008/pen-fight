@@ -43,9 +43,19 @@ function hideBanner() {
   layoutToast();
 }
 function updateBar() {
+  const r = game.state.redirect;
+  $('strings-control').hidden = !r;
+  if (r) {
+    $('puppeteer').textContent = tag(r.caster) + ' · Bend';
+    $('bend').min = -r.max;
+    $('bend').max = r.max;
+    $('bend').value = r.angle;
+    $('bend-value').value = r.angle + '°';
+  }
   $('edit-box').hidden = !game.state.edit;
   $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim';
-  $('move-pen').hidden = !!game.state.controlledPlayer || !!owner()?.penalty || !!owner()?.badLuck;
+  $('move-pen').hidden =
+    !!game.state.controlledPlayer || !!owner()?.penalty || !!owner()?.badLuck || !!owner()?.gates;
   $('bind-soul').hidden = !(
     game.state.canBind &&
     game.state.controlledPlayer &&
@@ -53,6 +63,10 @@ function updateBar() {
     !game.state.drag.active &&
     !owner()?.isCPU
   );
+  const holding = !!active()?.infinity;
+  $('flick-mode').textContent = holding ? 'Hold position' : 'Flick';
+  $('flick-mode').setAttribute('aria-pressed', String(!holding));
+  $('gain').parentElement.hidden = holding;
   $('gain').disabled = game.state.drag.active;
   $('move-mode')
     .querySelectorAll('button')
@@ -131,33 +145,37 @@ function updateBar() {
   powerButton.title = info || '';
   $('power-bar-label').textContent = !p
     ? ''
-    : game.state.controlledPlayer
-      ? 'Control ' +
-        tag(active()?.player || game.state.controlledPlayer) +
-        (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
-      : p.silence
-        ? 'Silenced · ' + p.silence
-        : p.penalty || p.badLuck
-          ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
-          : p.enraged || p.overdrive || p.charged
-            ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
-            : p.thunderRounds && !p.silence
-              ? '30% max'
-              : p.assignedPower === 'roulette' && !p.used && !p.flipped
-                ? 2 - (p.flips || 0) + (p.flips ? ' flip left' : ' flips left')
-                : p.shieldRounds
-                  ? 'Passive · ' + p.shieldRounds + ' blocks'
-                  : p.portals
-                    ? 'Passive · 1 crossing'
-                    : p.timeTurner
-                      ? 'Passive · ' + p.timeTurner + ' revive'
-                      : game.state.round === 1
-                        ? 'Locked'
-                        : p.freezerShotsLeft
-                          ? 1 + p.freezerShotsLeft + ' moves'
-                          : s
-                            ? ''
-                            : 'Used';
+    : p.gates
+      ? 'Eight Gates · ' + p.gates + ' flicks'
+      : game.state.controlledPlayer
+        ? 'Control ' +
+          tag(active()?.player || game.state.controlledPlayer) +
+          (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
+        : p.silence
+          ? 'Silenced · ' + p.silence
+          : p.penalty || p.badLuck
+            ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
+            : p.enraged || p.overdrive || p.charged
+              ? '125% · ' + (1 + p.freezerShotsLeft) + ' moves'
+              : p.thunderRounds && !p.silence
+                ? '30% max'
+                : p.assignedPower === 'roulette' && !p.used && !p.flipped
+                  ? 2 - (p.flips || 0) + (p.flips ? ' flip left' : ' flips left')
+                  : p.shieldRounds
+                    ? 'Passive · ' + p.shieldRounds + ' blocks'
+                    : p.portals
+                      ? 'Passive · 1 crossing'
+                      : p.phoenix
+                        ? 'Passive · Rebirth'
+                        : p.timeTurner
+                          ? 'Passive · ' + p.timeTurner + ' revive'
+                          : game.state.round === 1
+                            ? 'Locked'
+                            : p.freezerShotsLeft
+                              ? 1 + p.freezerShotsLeft + ' moves'
+                              : s
+                                ? ''
+                                : 'Used';
   $('power-bar').hidden =
     game.state.phase !== 'aim' ||
     vault ||
@@ -176,6 +194,7 @@ function updateHUD() {
     relocate: 'Relocate ' + tag(id),
     returning: tag(id) + ' returns',
     moving: 'Pens in motion',
+    redirect: 'Puppet Strings · ' + tag(game.state.redirect?.caster) + ' chooses',
     match_over: 'Match complete',
     sleep: tag(game.state.turn) + ' asleep',
     ai_move: tag(game.state.turn) + ' relocating',
@@ -230,11 +249,15 @@ function updateHUD() {
     p?.spec.name,
     style?.name,
     phase === 'aim'
-      ? p?.badLuck
-        ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
-        : p?.penalty
-          ? 'Penalty · ' + flickLimit(p) * 100 + '% max · ' + p.penalty + ' left'
-          : 'Pull back to flick'
+      ? p?.infinity
+        ? 'Absolute Infinity · No flick'
+        : p?.badLuck
+          ? 'Penalty · ' + flickLimit(p) * 100 + '% max'
+          : p?.penalty
+            ? 'Penalty · ' + flickLimit(p) * 100 + '% max · ' + p.penalty + ' left'
+            : p.gates
+              ? 'Eight Gates · ' + p.gates + ' left · skip next turn'
+              : 'Pull back to flick'
       : null,
   ]
     .filter(Boolean)

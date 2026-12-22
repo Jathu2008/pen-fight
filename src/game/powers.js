@@ -148,7 +148,7 @@ function usePower(s = options()[0], area = false) {
     return;
   }
   if (D[k].target === 'self') return resolveCast(s);
-  if (k === 'melter')
+  if (D[k].target === 'all')
     return resolveCast(
       s,
       living().filter((q) => q !== active() && q !== p),

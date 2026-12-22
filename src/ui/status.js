@@ -1,8 +1,8 @@
 import { flickLimit } from '../game/traits.js';
 import { game, view } from '../runtime.js';
 import { minds } from '../ai/strategy.js';
-import { traits } from '../data/pens.js';
-import { POWER_META } from '../data/powers.js';
+import { traits, PEN_TYPES } from '../data/pens.js';
+import { POWER_META, passive } from '../data/powers.js';
 import { tag } from '../game/roster.js';
 import { massOf, lengthOf, visible } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
@@ -10,6 +10,12 @@ import { roundRect } from '../render/scene.js';
 const labelWidths = new Map();
 
 import { glyphs, iconHTML, symbol } from './icons.js';
+function currentTrait(p) {
+  const model = Object.values(PEN_TYPES).find((t) => t.passive === p.spec.passive);
+  if (!model) return ['Trait erased', 'No pen trait remains.'];
+  const [name, desc] = traits[model.id];
+  return [model.id === p.spec.id ? name : model.name + ' · ' + name, desc];
+}
 function conditions(p) {
   const a = [],
     add = (key, n, label) => a.push({ key, n, label });
@@ -21,7 +27,7 @@ function conditions(p) {
   if (p.silence) add('silencer', p.silence, 'Silenced');
   if (p.afterglow) add('shield', '', 'Afterglow · 15% knockback resistance');
   if (p.encore) add('boost', '', 'Encore · next unrestricted flick 115%');
-  if ((p.overdrive || p.charged) && !p.penalty && !p.badLuck && !p.thunderRounds)
+  if (!p.gates && (p.overdrive || p.charged) && !p.penalty && !p.badLuck && !p.thunderRounds)
     add('boost', '', 'Overdrive · 125% force');
   if (p.sleepRounds) add('sleeper', p.sleepRounds, 'Asleep');
   if (p.thunderRounds && !p.silence) add('thunder', p.thunderRounds, 'Thunder Crush · 30% maximum · turns');
@@ -36,11 +42,22 @@ function conditions(p) {
   if (p.magnetic) add('polarity', '', '10% hit resistance');
   if (p.dense) add('blackhole', '', '15% extra mass');
   if (p.host) add('telesoul', '', 'Bound until round end');
-  if (p.pendingPenalty) add('penalty', 1, 'Penalty next turn');
+  if (p.pendingPenalty) add('penalty', p.pendingPenalty, 'Penalty starting next turn');
   if (p.badLuck) add('penalty', '', 'Penalty flick · ' + flickLimit(p) * 100 + '% max');
 
   if (p.enraged) add('berserker', p.enraged, 'Enraged · +25% force, −15% knockback, aim drift · turns');
   if (p.portals && !p.silence) add('dimension', p.portals, 'Dimension Break available');
+  if (!p.spec.passive) add('erasure', '', 'Trait erased');
+  else if (p.spec.passive !== PEN_TYPES[p.spec.id]?.passive) add('exchange', '', currentTrait(p)[0]);
+  if (p.phoenix && !p.silence) add('phoenix', p.phoenix, 'Rebirth available');
+  if (p.reborn) add('phoenix', '', 'Reborn · 25% more knockback');
+  if (p.strings) add('puppet', '', 'Next flick controlled by ' + tag(p.strings.id) + ' until turn end');
+  if (p.infinity) add('infinity', '', 'Approach slows until next turn');
+  if (p.weightless) add('zero', '', 'Frictionless zone until next turn');
+  if (p.contract) add('reaper', '', 'Predicting ' + tag(p.contract.id) + ' out next');
+  if (p.reward) add('extra', 2, 'Contract won · moves next turn');
+  if (p.gates) add('gates', p.gates, 'Eight Gates · flicks remaining');
+  if (p.exhausted) add('gates', '', 'Exhaustion · skip next turn');
   if (p.timeTurner && !p.silence) add('timeturner', p.timeTurner, 'Revives');
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
 
@@ -177,7 +194,7 @@ function rosterChip(el, p) {
   ]
     .filter(Boolean)
     .join(' · ');
-  el.title = text + ' — ' + meta.desc + ' ' + traits[p.spec.id].join(' · ');
+  el.title = text + ' — ' + meta.desc + ' ' + currentTrait(p).join(' · ');
   el.setAttribute('aria-label', el.title);
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
@@ -204,14 +221,10 @@ function rosterChip(el, p) {
             ' mm · ' +
             (p.capless ? 'Uncapped' : 'Intact'),
         ],
-        traits[p.spec.id],
+        currentTrait(p),
         [
           meta.name +
-            (p.used
-              ? ' · Spent'
-              : state.round === 1 && !['shield', 'dimension', 'timeturner'].includes(p.assignedPower)
-                ? ' · Locked'
-                : ''),
+            (p.used ? ' · Spent' : state.round === 1 && !passive(p.assignedPower) ? ' · Locked' : ''),
           meta.desc,
         ],
         [

@@ -1,3 +1,4 @@
+import { recordRound, clearPose, settleContracts } from '../abilities/rounds.js';
 import { credited, flickLimit } from './traits.js';
 import { support } from '../physics/support.js';
 import { definitions as D } from '../abilities/definitions.js';
@@ -126,6 +127,22 @@ function resetCredit() {
     p.direct = p.glide = false;
   }
 }
+function rebirth(p) {
+  D.phoenix.apply({ p });
+  const s = game.state;
+  clearPose(
+    s,
+    p,
+    { x: s.bounds.w / 2, y: s.bounds.h / 2, angle: p.angle },
+    s.pens.filter((q) => q !== p && visible(q)),
+    4,
+  );
+  s.contacts.clear();
+  remember('cast', p.player, [], 'phoenix');
+  castFX('phoenix', p);
+  sfx.playPower('phoenix');
+  showToast(tag(p.player) + ' reborn · Uncapped · +25% knockback');
+}
 function kill(p, cause, source = p.hitBy) {
   if (p.eliminated) return 'out';
   if (game.state.round === 1 && p.player !== game.state.turn) {
@@ -139,10 +156,17 @@ function kill(p, cause, source = p.hitBy) {
   if (host && visible(host) && !p.silence) {
     p.host = null;
     const { x, y, angle } = host;
+    Object.assign(p, { x, y, angle, tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
+    if (host.phoenix && !host.silence) {
+      rebirth(host);
+      castFX('telesoul', p);
+      sfx.playPower('telesoul');
+      return 'saved';
+    }
     host.eliminated = true;
+    settleContracts(game.state, host.player);
     host.fallProgress = 1;
     host.hitBy = null;
-    Object.assign(p, { x, y, angle, tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
     if (game.state.pens.some((q) => q !== p && visible(q) && contact(p, q, 0))) respawn(p);
     credited(p);
     game.state.finisher = p;
@@ -167,12 +191,17 @@ function kill(p, cause, source = p.hitBy) {
     showToast('⏳ ' + tag(p.player) + ' revived · Penalty · 2 turns');
     return 'saved';
   }
+  if (p.phoenix && !p.silence) {
+    rebirth(p);
+    return 'saved';
+  }
   if (game.state.round > 1 && source && source !== p) {
     game.state.finisher = source;
     credited(source);
   }
   remember('out', source?.player, [p.player], cause);
   p.eliminated = true;
+  settleContracts(game.state, p.player);
   p.fallProgress = view.reduced ? 1 : 0;
   p.fall = { vx: p.vx, vy: p.vy, spin: p.omega, rate: p.tip?.rate || 0, pitch: p.tip?.pitch || 0 };
   // Thunder Burst has one strike per cast. Thunder Crush sounds at contact.
@@ -209,6 +238,13 @@ function finalDesk(left) {
     dot.x *= ratio;
     dot.y *= ratio;
   }
+  for (const q of left)
+    if (q.weightless) {
+      for (const tip of [q.weightless.left, q.weightless.right]) {
+        tip.x *= ratio;
+        tip.y *= ratio;
+      }
+    }
   game.state.bounds = { ...FINAL };
   setDesk(FINAL);
   game.state.compact = true;
@@ -264,14 +300,26 @@ function result() {
   return true;
 }
 function beginTurn() {
+  recordRound(game.state);
   resetCredit();
   game.state.skipEcho = false;
   game.state.aiUsed = false;
   const p = owner();
-  if (p?.thunderRounds) p.thunderRounds--;
+
   if (!p) return finishTurn();
   const s = game.state;
+  p.infinity = 0;
+  if (p.weightless) {
+    p.weightless = null;
+    if (s.pens.some((q) => visible(q) && q.floating && (q.vx || q.vy || q.omega))) {
+      s.settling = true;
+      return phase('moving');
+    }
+  }
+  if (p.thunderRounds) p.thunderRounds--;
   if (p.pendingPenalty) {
+    if (p.pendingPenalty >= 2)
+      showToast(tag(p.player) + ' missed the contract · ' + p.pendingPenalty + ' Penalty turns');
     p.penalty = Math.max(p.penalty || 0, p.pendingPenalty);
     p.pendingPenalty = 0;
   }
@@ -286,8 +334,9 @@ function beginTurn() {
     p.clawBoost = false;
   }
 
-  if (p.anchored || p.debt) {
-    const note = p.anchored ? 'Anchored' : 'Borrowed Time';
+  if (p.anchored || p.debt || p.exhausted) {
+    const note = p.anchored ? 'Anchored' : p.exhausted ? 'Exhausted' : 'Borrowed Time';
+    p.exhausted = false;
     p.debt = false;
     showToast(tag(p.player) + ' · ' + note);
     phase('skip', 850);
@@ -309,6 +358,11 @@ function beginTurn() {
     showToast('💤 ' + tag(p.player) + ' is asleep');
     phase('sleep', 900);
     return;
+  }
+  if (p.reward) {
+    p.reward = false;
+    p.freezerShotsLeft++;
+    showToast(tag(p.player) + ' won the contract · Two moves');
   }
   ready();
 }
@@ -356,6 +410,7 @@ function ready() {
 function finishTurn() {
   if (result()) return;
   const p = owner();
+  if (p?.gates) p.gates--;
   if (p && active() && p.freezerShotsLeft) {
     p.freezerShotsLeft--;
     if (p.freezeCount && --p.freezeCount === 1) p.overdrive = false;
@@ -382,6 +437,8 @@ function finishTurn() {
     if (p.anchored && --p.anchored === 0) p.anchorTail = true;
     p.badLuck = p.flipped = p.finalBoost = p.swapBoost = p.weakBorrow = false;
     p.freezeCount = 0;
+    p.gates = 0;
+    p.strings = null;
     p.overdrive = false;
 
     p.freezerShotsLeft = 0;

@@ -21,7 +21,7 @@ function selectable(p) {
   if (!p || !visible(p)) return false;
   switch (game.state.phase) {
     case 'aim':
-      return p === active() && !owner()?.isCPU;
+      return p === active() && !p.infinity && !owner()?.isCPU;
     case 'melter_escape':
       return (
         !p.isCPU &&

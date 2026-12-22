@@ -4,7 +4,19 @@ Run `python3 build.py` with esbuild on PATH to create the offline edition in rel
 
 ## Power update
 
-Pentémon has 24 selectable powers. The field guide includes the rules, tips and previews. The new additions are Polarity, Anchor, Hypnosis, Blackhole, Quick Claw, Borrowed Time and Russian Roulette.
+Pentémon has 33 selectable powers. The field guide includes tips and animated previews with sound. Run `node tests/fates.mjs` for the nine newest powers.
+
+- Phoenix Rebirth saves one knockout and returns the uncapped pen near the centre with 25% more incoming knockback. Silence prevents the save.
+- Absolute Infinity slows approaching pens progressively until the caster’s next turn. Hold position or relocate. Iron Shield blocks the slowdown once per activation.
+- Temporal Rewind restores the previous round’s opening positions and angles for surviving pens on the desk. Shields hold position. The smaller desk uses proportional coordinates and occupied destinations use nearby clear space. Inventories, turn order, cap loss, statuses and knockouts persist.
+- Puppet Strings lets the caster bend one committed shot by up to 45° using a live arrow and slider. The effect expires at the end of the target’s next turn.
+- Zero Gravity removes desk friction equally for every pen touching the fixed one-length field until the caster’s next turn. After three seconds of uninterrupted drift inside the field, the game pauses motion for the next decision and keeps momentum for the next physics step.
+- Reaper’s Contract predicts the next permanent knockout. A save leaves the prediction open. A correct prediction awards two moves total on the next playable turn. A miss incurs two Penalty turns.
+- Eight Gates grants two consecutive flicks at up to 150%, followed by one skipped turn. Existing force caps still apply.
+- Soul Exchange swaps pen traits and their spent uses without changing either model or its equipped power.
+- Memory Erasure strips pen traits and clears active statuses within 1.5 lengths. It leaves equipped powers, inventory, and physical cap loss intact.
+
+### Existing powers
 
 - Penalty caps flicks at 30% and disables normal relocation on the next scheduled turn. Time Turner applies two turns. A losing Roulette flip affects the current move immediately. One flip is allowed per turn and two per match.
 - Freezer provides three moves at 125%, 125% and 100%. Collaboration provides three moves with Overdrive on the third. Switcheroo grants one boosted move. Successful theft and Freezer apply Penalty.

@@ -10,24 +10,70 @@ export function consider(s, p, rivals, random, threshold) {
     const { key, weak, policy } = spell;
     let pool = rivals.filter((q) =>
       key === 'silencer'
-        ? !q.silence && (q.ready || q.portals || q.timeTurner || q.thunderRounds)
+        ? !q.silence && (q.ready || q.portals || q.phoenix || q.timeTurner || q.thunderRounds)
         : key === 'headstealer'
           ? !q.capless
           : key === 'ringstealer'
-            ? q.ready || q.portals || q.stored || q.thunderRounds || q.timeTurner || q.shieldRounds
+            ? q.ready ||
+              q.portals ||
+              q.phoenix ||
+              q.stored ||
+              q.thunderRounds ||
+              q.timeTurner ||
+              q.shieldRounds
             : true,
     );
     if (['collaboration', 'switcheroo', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
+    if (key === 'telesoul') pool = pool.filter((t) => !t.infinity);
     if (!pool.length) continue;
     const nearby = pool.filter(
       (q) =>
         dist(p, q) <
-        (key === 'thunderburst' || key === 'polarity' ? 140 + random() * 115 : 85 + random() * 105),
+        (key === 'thunderburst' || key === 'polarity' || key === 'erasure'
+          ? 140 + random() * 115
+          : 85 + random() * 105),
     );
     let q = pool.find((q) => !q.shieldRounds) || pool[0],
       area = false;
     let score = 35 + (s.compact ? 24 : 0) + (edgeSpace(p) < 100 ? 30 : 0);
     switch (policy) {
+      case 'barrier':
+        score += pressure * 1.3 + (incoming.length ? 10 : -55);
+        break;
+      case 'rewind':
+        if (!s.previous) continue;
+        score += (edgeSpace(s.previous) - edgeSpace(p)) * 0.52 - 25;
+        break;
+      case 'drift':
+        score += nearby.length * 26 + (edgeSpace(p) < 90 ? -65 : 5);
+        break;
+      case 'predict': {
+        const risk = (t) =>
+          edgeSpace(t) + (t.timeTurner || t.phoenix || t.portals ? 300 : 0) + (t.anchored ? 145 : 0);
+        q = pool.reduce((a, b) => (risk(a) < risk(b) ? a : b));
+        score += 65 - risk(q) * 0.33;
+        break;
+      }
+      case 'trade': {
+        const value = (t) =>
+          !t.spec.passive
+            ? 0
+            : ['origin', 'titan', 'ronin', 'monarch', 'vanguard'].includes(t.spec.passive)
+              ? 3
+              : t.flicked && t.spec.passive === 'velocity'
+                ? 0
+                : 1;
+        q = pool.reduce((a, b) =>
+          value(a) - Number(!!a.shieldRounds) * 4 >= value(b) - Number(!!b.shieldRounds) * 4 ? a : b,
+        );
+        if (value(q) <= value(p)) continue;
+        score += 24 * (value(q) - value(p));
+        break;
+      }
+      case 'rush':
+        if (p.penalty || p.thunderRounds) continue;
+        score += pressure + nearby.length * 30;
+        break;
       case 'draw':
         score += 45;
         break;
@@ -65,7 +111,7 @@ export function consider(s, p, rivals, random, threshold) {
         break;
       case 'cluster':
         if (!nearby.some((t) => !t.shieldRounds)) continue;
-        area = !weak || key === 'thunderburst' || key === 'polarity';
+        area = !weak || key === 'thunderburst' || key === 'polarity' || key === 'erasure';
         q = nearby[0];
         score += nearby.length * 34 + pressure + 33;
         break;
@@ -91,6 +137,7 @@ export function consider(s, p, rivals, random, threshold) {
         break;
       case 'control':
         pool = pool.filter((t) => !t.shieldRounds && dist(p, t) < (weak ? 115 : 205) + random() * 95);
+        if (key === 'telesoul') pool = pool.filter((t) => !t.infinity);
         if (!pool.length) continue;
         q = pool.reduce((a, b) => (edgeSpace(a) < edgeSpace(b) ? a : b));
         score += edgeSpace(q) < 110 ? 32 : 4;
@@ -102,7 +149,7 @@ export function consider(s, p, rivals, random, threshold) {
     if (['escape', 'arrange', 'control', 'collect', 'sequence', 'trap'].includes(policy))
       score += pressure * 0.65;
     if (weak && spell.single && !nearby.includes(q)) continue;
-    if (q.shieldRounds && spell.single && !area) score -= 28;
+    if (key !== 'reaper' && q.shieldRounds && spell.single && !area) score -= 28;
     if (s.style === 'Manipulator' && ['control', 'deny', 'collect'].includes(policy)) score += 30;
     if (score > threshold && (!best || best.score < score))
       best = {

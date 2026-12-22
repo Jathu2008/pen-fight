@@ -20,6 +20,20 @@ function initGuide() {
     back = $('prev');
   let step, model, power, animation, settings;
   const advice = {
+    phoenix:
+      'Silence can stop your rebirth. After returning, keep the side of your barrel out of the firing line.',
+    infinity:
+      'Activate before a rival lines up a long shot. Ranged powers and point-blank hits can still get through.',
+    rewind:
+      'Use it after a rival takes the centre. Shields hold their ground. On a smaller desk, positions scale to fit.',
+    puppet: 'Drag the angle slider, check the new arrow, then release. A relocation wastes the strings.',
+    zero: 'Use a light flick. Even your own pen coasts until it leaves the field or collides.',
+    reaper:
+      'A revival is a save. Predict a vulnerable pen and finish it yourself. Your prediction can pass through a shield.',
+    gates:
+      'You cannot relocate between flicks. Use the first to line up the second. Existing strength caps still apply.',
+    exchange: 'Inspect their trait first. Your pen model, equipped power, and cap stay with you.',
+    erasure: 'This clears harmful effects too. Erasing a sleeping rival can wake them up.',
     dimension: 'Watch your exit. A second fall is final.',
     pandora: 'Open early to see both options. Stored powers can be stolen.',
     berserker: 'Close the distance before you attack. Aim drift matters more on long shots.',
@@ -129,8 +143,10 @@ function initGuide() {
         'beforeend',
         '<p>' +
           (pens
-            ? 'All 16 pens share the same base stats. Scroll and tap a model to explore its permanent trait.'
-            : 'Choose one of 24 powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Local range extends from both tips. Touching either circle counts once. Missed casts are spent.') +
+            ? 'All 16 pens share the same base stats. Scroll and tap a model to explore its starting trait.'
+            : 'Choose one of ' +
+              POWER_KEYS.length +
+              ' powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Local range extends from both tips. Touching either circle counts once. Missed casts are spent.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
@@ -241,8 +257,10 @@ function initGuide() {
     }
     const pose =
       {
+        gates: 0.7,
+        erasure: 0.51,
         timeturner: 0.68,
-        ringstealer: 0.70,
+        ringstealer: 0.7,
         roulette: 0.76,
         headstealer: 0.43,
         invisible: 0.39,

@@ -82,6 +82,12 @@ for (const d of Object.values(D)) {
     const p = s.pens[0];
     p.shieldRounds = 3;
     p.timeTurner = 1;
+    if (d.key==='phoenix'){
+      p.phoenix=1;
+      d.apply({p});
+      assert.ok(p.used&&p.reborn&&p.capless&&!p.phoenix);
+      continue;
+    }
     if (d.key === 'dimension') {
       p.portals = 1;
       d.apply({ p });
@@ -100,7 +106,7 @@ for (const d of Object.values(D)) {
   assert.deepEqual(a, transition(other, cmd, 1));
   assert.deepEqual(s, other);
   assert.equal(transition(s, cmd, 1), null);
-  if (d.target !== 'self') {
+  if (d.target !== 'self' && d.key!=='reaper') {
     const guard = state(d.key);
     guard.pens[1].shieldRounds = 2;
     const res = transition(guard, cmd, 1);
@@ -152,5 +158,5 @@ for (const [style] of profiles)
     assert.deepEqual(plan(structuredClone(test)), plan(structuredClone(test)));
   }
 console.log(
-  'Passed 24 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
+  'Passed 33 definitions, command checks, sweep, support, desk parity and 96 deterministic planner cases.',
 );

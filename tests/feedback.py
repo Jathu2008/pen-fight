@@ -16,7 +16,7 @@ def feedback(browser,url,bundle=False):
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")
-    assert len(keys)==24
+    assert len(keys)==33
     for key in keys:
         page.tap('[data-key="'+key+'"]')
         page.tap('.testfx')
@@ -121,6 +121,31 @@ def feedback(browser,url,bundle=False):
         page.wait_for_timeout(310)
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/muted.png')
+    page.evaluate("silenceTest('infinity')")
+    page.tap('#active-power-btn')
+    assert page.locator('#flick-mode').inner_text()=='Hold position' and page.is_hidden('#gain')
+    page.tap('#move-pen')
+    page.tap('#undo-place')
+    page.tap('#flick-mode')
+    assert page.evaluate('game.state.turn===2 && !!game.state.pens[0].infinity')
+    page.evaluate("silenceTest('puppet')")
+    page.tap('#active-power-btn')
+    target(1)
+    page.evaluate("""async()=>{
+        const {finishTurn}=await import('./src/game/match.js');
+        const {shoot}=await import('./src/physics/motion.js');
+        finishTurn();
+        const q=game.state.pens[1];
+        shoot(q,q,95,0);
+    }""")
+    assert page.evaluate("game.state.phase==='redirect'")
+    page.wait_for_timeout(250)
+    page.locator('#bend').press('End')
+    assert page.evaluate('game.state.redirect.angle===45')
+    if os.getenv('PF_SCREENSHOTS'):
+        page.screenshot(path='/tmp/redirect.png')
+    page.tap('#release-strings')
+    assert page.evaluate("!game.state.redirect && !game.state.pens[1].strings")
     page.evaluate("silenceTest('blackhole')")
     page.tap('#active-power-btn')
     assert page.evaluate("game.state.phase==='gravity_pick'")
@@ -209,7 +234,7 @@ if __name__=='__main__':
         try:
             feedback(browser,f'http://127.0.0.1:{server.server_port}/')
             feedback(browser,(root/'release/Pentemon-Afterglow.html').as_uri(),True)
-            print('All 24 power previews, Web Audio, single and double touch selection and offline build passed.')
+            print('All 33 power previews, Web Audio, single and double touch selection and offline build passed.')
         finally:
             browser.close()
             server.shutdown()

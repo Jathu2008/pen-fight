@@ -1,8 +1,9 @@
+import { rewind, swapTraits, erase } from './rounds.js';
 import { hostileDuration } from '../game/traits.js';
 import { nextRandom } from '../game/random.js';
 import { lengthOf } from '../physics/body.js';
 function penalize(p) {
-  p.pendingPenalty = 1;
+  p.pendingPenalty = Math.max(p.pendingPenalty || 0, 1);
 }
 function field(p, q, sign, strength) {
   const dx = q.x - p.x,
@@ -48,6 +49,168 @@ function define(key, target, range, duration, turn, status, counter, cpu, audio,
   });
 }
 export const definitions = Object.freeze({
+  phoenix: define(
+    'phoenix',
+    'passive',
+    'self',
+    'match',
+    'no extra move',
+    'reborn',
+    'Silence before a knockout or strike the exposed barrel',
+    'automatic',
+    'phoenix',
+    ({ p }) => {
+      p.phoenix--;
+      if (!p.phoenix && p.assignedPower === 'phoenix') p.used = true;
+      p.capless = p.reborn = true;
+      p.rollAngle = 0;
+      p.freezerShotsLeft = 0;
+      p.gates = 0;
+      p.overdrive = false;
+    },
+    {
+      activation: 'on elimination',
+      collision: '25% more incoming knockback',
+      elimination: 'return near centre once',
+    },
+  ),
+  infinity: define(
+    'infinity',
+    'self',
+    'near',
+    1,
+    'hold or relocate',
+    'slowing field',
+    'Use a ranged power or wait out the field',
+    'barrier',
+    'infinity',
+    ({ a, p, weak, s }) => {
+      a.infinityCast = s.revision;
+      a.infinity = weak ? 0.45 : 1;
+      p.freezerShotsLeft = 0;
+      if (a !== p) return 'finish';
+    },
+    {
+      reach: 1,
+      collision: 'slow approaching bodies, never retreating ones',
+      shield: 'block on first approach per cast',
+    },
+  ),
+  rewind: define(
+    'rewind',
+    'all',
+    'board',
+    0,
+    'keep turn',
+    'restore poses',
+    'A shield keeps its position',
+    'rewind',
+    'rewind',
+    ({ s, a, hits, weak }) => {
+      rewind(s, weak ? [a] : [a, ...hits]);
+    },
+    {
+      collision: 'resolve blocked destinations on the current desk',
+      elimination: 'never restore eliminated pens',
+    },
+  ),
+  puppet: define(
+    'puppet',
+    'one',
+    'any',
+    1,
+    'intercept next committed flick',
+    'strings',
+    'Relocate or skip the affected turn',
+    'deceive',
+    'puppet',
+    ({ p, hits, weak }) => {
+      for (const q of hits) if (hostileDuration(q, 1)) q.strings = { id: p.player, max: weak ? 20 : 45 };
+    },
+    { stacking: 'latest caster only', collision: 'preserve pull strength and point of contact' },
+  ),
+  zero: define(
+    'zero',
+    'self',
+    'near',
+    1,
+    'keep turn',
+    'frictionless field',
+    'Leave the area or use a light flick',
+    'drift',
+    'zero',
+    ({ a, field }) => {
+      a.weightless = { left: { ...field.left }, right: { ...field.right }, radius: field.radius };
+    },
+    {
+      reach: 1,
+      collision: 'no desk drag for any body touching the fixed field',
+      shield: 'neutral terrain affects everyone',
+    },
+  ),
+  reaper: define(
+    'reaper',
+    'one',
+    'any',
+    'next elimination',
+    'two moves next turn or two turns of Penalty',
+    'contract',
+    'Keep the predicted rival alive',
+    'predict',
+    'reaper',
+    ({ p, hits, weak }) => {
+      if (hits.length) p.contract = { id: hits[0].player, weak };
+    },
+    { shield: 'prediction only', elimination: 'first permanent elimination resolves the wager' },
+  ),
+  gates: define(
+    'gates',
+    'self',
+    'self',
+    1,
+    'extra flick then skip next turn',
+    'exhaustion',
+    'Dodge the double attack and punish the skipped turn',
+    'rush',
+    'gates',
+    ({ p, weak }) => {
+      p.gates = weak ? 1 : 2;
+      p.gateForce = weak ? 1.25 : 1.5;
+      if (!weak) p.freezerShotsLeft++;
+      p.exhausted = true;
+    },
+    { collision: 'boost replaces other boosts, respect existing caps' },
+  ),
+  exchange: define(
+    'exchange',
+    'one',
+    'any',
+    'match',
+    'keep turn',
+    'swap pen traits',
+    'Protect an unused trait with a shield',
+    'trade',
+    'exchange',
+    ({ p, hits }) => {
+      if (hits.length) swapTraits(p, hits[0]);
+    },
+    { stacking: 'transfer current traits and their remaining uses' },
+  ),
+  erasure: define(
+    'erasure',
+    'area',
+    'near',
+    'match',
+    'keep turn',
+    'erase traits and clear applied statuses',
+    'Spread out or block with a shield',
+    'cluster',
+    'erasure',
+    ({ hits, weak }) => {
+      for (const q of hits) erase(q, weak);
+    },
+    { reach: 1.5, stacking: 'clear statuses once, keep power inventory' },
+  ),
   dimension: define(
     'dimension',
     'passive',
@@ -397,7 +560,7 @@ export const definitions = Object.freeze({
       if (!q) return;
       if (!weak) {
         penalize(p);
-        q.pendingPenalty = hostileDuration(q, 1);
+        q.pendingPenalty = Math.max(q.pendingPenalty || 0, hostileDuration(q, 1));
         s.canBind = true;
       }
       s.controlledPlayer = q.player;
@@ -409,7 +572,7 @@ export const definitions = Object.freeze({
     },
     {
       reach: 2,
-      eligible: (q) => !q.anchored,
+      eligible: (q) => !q.anchored && !q.infinity,
       collision: 'controlled flick capped at half',
       elimination: 'controlled pen can fall',
     },
@@ -441,6 +604,13 @@ export const definitions = Object.freeze({
           q.portals--;
           count++;
           if (q.assignedPower === 'dimension') q.used = true;
+          if (!area) continue;
+        }
+        if (!weak && q.phoenix) {
+          p.phoenix = (p.phoenix || 0) + 1;
+          q.phoenix--;
+          if (q.assignedPower === 'phoenix') q.used = true;
+          count++;
           if (!area) continue;
         }
         if (!weak && q.timeTurner) {
@@ -480,7 +650,7 @@ export const definitions = Object.freeze({
         q.shieldRounds ||
         q.bank.length ||
         (!q.used && !passive(q.assignedPower)) ||
-        (!w && (q.portals || q.timeTurner || q.thunderRounds)),
+        (!w && (q.portals || q.phoenix || q.timeTurner || q.thunderRounds)),
       stacking: 'append to vault without recharging',
       collision: 'stolen guard carries remaining duration',
     },

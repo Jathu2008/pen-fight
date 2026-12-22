@@ -1,4 +1,5 @@
 import { config, game, view, pick, center } from '../runtime.js';
+import { previousPose } from '../abilities/rounds.js';
 import { profiles, favorites } from '../data/personalities.js';
 import { POWER_KEYS, passive } from '../data/powers.js';
 import { definitions } from '../abilities/definitions.js';
@@ -82,8 +83,9 @@ export function snapshot() {
       !s.controlledPlayer &&
       !owner().silence &&
       !owner().used &&
-      ['sleeper', 'thunderburst', 'polarity', 'telesoul'].includes(owner().assignedPower),
-    restricted: !!(active().penalty || active().badLuck),
+      ['sleeper', 'thunderburst', 'polarity', 'erasure', 'telesoul'].includes(owner().assignedPower),
+    previous: previousPose(s, active()),
+    restricted: !!(active().gates || active().penalty || active().badLuck),
     round: s.round,
     revision: s.revision,
     bounds: s.bounds,
@@ -177,14 +179,26 @@ export function snapshot() {
         afterglow,
         rekindled,
         knockouts,
+        phoenix: silence ? 0 : q.phoenix,
+        reborn: q.reborn,
+        gates: q.gates,
+        gateForce: q.gateForce,
+        infinity: silence ? 0 : q.infinity,
+        drifting: !!q.weightless,
         stored: q.bank.length,
         team: q.team,
         ally: team != null && q.team === team,
         next: player === next,
         ready: !silence && ((!used && !passive(assignedPower)) || q.bank.length > 0),
-        zone: ['thunderburst', 'sleeper', 'headstealer', 'ringstealer', 'polarity', 'telesoul'].includes(
-          assignedPower,
-        ),
+        zone: [
+          'thunderburst',
+          'sleeper',
+          'headstealer',
+          'ringstealer',
+          'polarity',
+          'erasure',
+          'telesoul',
+        ].includes(assignedPower),
         ...history(s, player, me),
       };
     }),

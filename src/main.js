@@ -1,8 +1,9 @@
+import { redirect } from './physics/motion.js';
 import { $, canvas, container, game, view } from './runtime.js';
 import { sfx } from './audio.js';
 import { surfaces } from './data/desks.js';
 import { freeze, wake } from './game/loop.js';
-import { bindSoul, randomDesk, roll, startNewMatch } from './game/match.js';
+import { bindSoul, finishTurn, randomDesk, roll, startNewMatch } from './game/match.js';
 import { commitEdit, movePreview, rotateTo, startEdit } from './game/placement.js';
 import { cancelAction, usePower, resolveCast } from './game/powers.js';
 import { endPlayback, film } from './game/replay.js';
@@ -22,6 +23,16 @@ import { initPreferences } from './ui/preferences.js';
 initSetup();
 initControls();
 initPreferences();
+$('bend').oninput = () => {
+  const degrees = +$('bend').value;
+  if (redirect(game.state.redirect?.caster, degrees)) {
+    $('bend-value').value = degrees + '°';
+    wake();
+  }
+};
+$('release-strings').onclick = () => {
+  if (redirect(game.state.redirect?.caster, +$('bend').value, true)) canvas.focus({ preventScroll: true });
+};
 // Short UI click, only after a user gesture. Power previews play their own cue.
 document.addEventListener(
   'click',
@@ -75,7 +86,10 @@ placeButton.addEventListener(
 );
 placeButton.onclick = commitEdit;
 $('undo-place').onclick = cancelAction;
-$('flick-mode').onclick = () => canvas.focus({ preventScroll: true });
+$('flick-mode').onclick = () => {
+  if (!game.paused && game.state.phase === 'aim' && active()?.infinity && !active().isCPU) finishTurn();
+  canvas.focus({ preventScroll: true });
+};
 $('bind-soul').onclick = bindSoul;
 $('move-pen').onclick = () => {
   if (!game.paused && game.state.phase === 'aim' && !game.state.controlledPlayer && !game.state.drag.active)

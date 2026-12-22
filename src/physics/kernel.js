@@ -1,3 +1,4 @@
+import { intersectsField, powerField } from '../abilities/engine.js';
 import { resistance, flickLimit } from '../game/traits.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { game, view, MAX_PULL } from '../runtime.js';
@@ -8,6 +9,7 @@ import { tipping } from './support.js';
 export const events = {};
 export function hitFactor(q) {
   return (
+    (q.reborn ? 1.25 : 1) *
     (q.enraged ? 0.85 : 1) *
     (q.paralyzed ? 1.25 : 1) *
     (q.spirit ? 0.5 : 1) *
@@ -214,15 +216,49 @@ function solve(world = game.state) {
 }
 // Recompute the speed bound after every impulse. Even the fastest tip
 // moves at most 2.5 units per step, below the smallest shrunk radius.
+// Distance to the two rounded barrels, not distance between their centres.
+// Increasing drag as clearance shrinks makes a close, fast hit possible.
+// Use the same substeps as collision detection to catch a moving tip.
+function slowApproach(world, guard, p, dt, field) {
+  if (
+    p === guard ||
+    (p.infinityBlock === guard.infinityCast && guard.infinityCast != null) ||
+    (!p.vx && !p.vy && !p.omega) ||
+    !intersectsField(field, p)
+  )
+    return;
+  const c = contact(p, guard, field.radius);
+  if (!c) return;
+  const closing = (p.vx - p.omega * (c.y - p.y)) * c.nx + (p.vy + p.omega * (c.x - p.x)) * c.ny;
+  if (closing <= 0) return;
+  if (p.shieldRounds) {
+    if (world === game.state) events.ward(p);
+    else p.shieldRounds--;
+    p.infinityBlock = guard.infinityCast;
+    return;
+  }
+  const depth = clamp(c.depth / field.radius, 0, 1);
+  const f = Math.exp(-dt * guard.infinity * depth * depth * 0.84);
+  p.vx *= f;
+  p.vy *= f;
+  p.omega *= f;
+}
 function integrate(world, duration = 0.5) {
   let remaining = duration;
   const objects = bodies(world);
+  const guards = objects.filter((q) => q.infinity && !q.silence);
+  const zones = objects.filter((q) => q.weightless);
   while (remaining > 1e-8) {
     let fastest = 0;
     for (const p of objects)
       if (!p.eliminated)
         fastest = Math.max(fastest, Math.hypot(p.vx, p.vy) + (Math.abs(p.omega) * lengthOf(p)) / 2);
     const dt = Math.min(remaining, 0.25, 2 / Math.max(1, fastest));
+    for (const guard of guards)
+      if (!guard.eliminated) {
+        const field = powerField(guard, guard.estimatedReach ? { reach: guard.estimatedReach } : D.infinity);
+        for (const p of objects) if (!p.eliminated) slowApproach(world, guard, p, dt, field);
+      }
     for (const p of objects) {
       if (p.eliminated) continue;
       if (p.capless)
@@ -239,7 +275,10 @@ function integrate(world, duration = 0.5) {
   }
   for (const p of objects)
     if (!p.eliminated) {
-      surfaceDrag(p, duration);
+      p.floating =
+        zones.length > 0 &&
+        zones.some((q) => !q.eliminated && q.weightless && intersectsField(q.weightless, p));
+      if (!p.floating) surfaceDrag(p, duration);
       if (world === game.state) events.updateInk(p, duration);
     }
 }
@@ -250,10 +289,12 @@ function launchImpulse(p) {
 function launchMultiplier(p) {
   const base = p.capless ? 0.58 : 1;
   if (restricted(p)) return base;
+  if (p.gates) return base * p.gateForce;
   const first = p.spec.passive === 'velocity' && !p.flicked;
   return base * (p.enraged || p.overdrive || p.charged ? 1.25 : first ? 1.1 : p.encore ? 1.15 : 1);
 }
 function launch(p, grab, dx, dy, wobble) {
+  if (p.infinity) return 0;
   const pull = Math.hypot(dx, dy),
     ratio = Math.min(flickLimit(p), pull / MAX_PULL);
   // A finite flick budget is split between translation and spin.

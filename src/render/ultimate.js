@@ -5,6 +5,15 @@ export const gemLanding = (i, count) =>
 
 // Sky, horizon, rim light, strike time and camera travel. Time is normalised to the panel.
 export const art = {
+  phoenix: ['#361433', '#d33332', '#ffdd70', 0.43, 0, 60],
+  infinity: ['#161a47', '#5758bf', '#8bfaff', 0.55, 52, 0],
+  rewind: ['#341b40', '#aa527d', '#ffdfa8', 0.48, -63, 0],
+  puppet: ['#281432', '#87314f', '#ffa7c1', 0.39, 0, -37],
+  zero: ['#121e49', '#3386a0', '#c1ffe0', 0.36, -23, 27],
+  reaper: ['#161427', '#48566a', '#a1ff95', 0.58, 35, -30],
+  gates: ['#321122', '#ca461f', '#fff399', 0.62, 0, 14],
+  exchange: ['#271643', '#846488', '#ffe6a7', 0.46, -35, 13],
+  erasure: ['#151f35', '#62879a', '#fcf9ee', 0.51, 65, -15],
   freezer: ['#0e2653', '#8edbcf', '#dcfffe', 0.42, -15, 25],
   thunder: ['#28162e', '#ce6625', '#ffe479', 0.34, 46, 12],
   thunderburst: ['#1f1a47', '#9889ba', '#c5f5ff', 0.49, 0, -42],

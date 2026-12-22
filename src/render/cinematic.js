@@ -1,3 +1,4 @@
+import * as fates from './ultimates/fates.js';
 // Stateless cuts. The only outcome inputs are already public presentation data.
 import { POWER_META } from '../data/powers.js';
 import { art, sceneMs } from './ultimate.js';
@@ -9,6 +10,7 @@ import { timeturner, borrowed, anchor, shield, roulette } from './ultimates/reli
 import { switcheroo, collaboration, silencer, quickclaw, blackhole, polarity } from './ultimates/forces.js';
 import { dimension, pandora, berserker } from './ultimates/legends.js';
 export const scenes = Object.freeze({
+  ...fates,
   dimension,
   pandora,
   berserker,

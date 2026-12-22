@@ -1,4 +1,40 @@
 const POWER_META = {
+  phoenix: {
+    name: 'Phoenix Rebirth',
+    desc: 'Once, return near the centre after a knockout. Lose your cap and take 25% more knockback for the rest of the match.',
+  },
+  infinity: {
+    name: 'Absolute Infinity',
+    desc: 'Hold or relocate without flicking. Incoming pens slow more as they approach you until your next turn.',
+  },
+  rewind: {
+    name: 'Temporal Rewind',
+    desc: 'Return surviving pens to their positions and angles at the start of the previous round. Keep eliminations, effects and spent powers.',
+  },
+  puppet: {
+    name: 'Puppet Strings',
+    desc: 'After a rival commits their next flick, bend it by up to 45° either way. Expires after their next turn.',
+  },
+  zero: {
+    name: 'Zero Gravity',
+    desc: 'Remove desk friction for every pen touching your field until your next turn. The field stays where you cast it.',
+  },
+  reaper: {
+    name: 'Reaper’s Contract',
+    desc: 'Predict the next rival out. A correct call gives two moves on your next playable turn. A miss gives two turns of Penalty.',
+  },
+  gates: {
+    name: 'Eight Gates',
+    desc: 'Take two consecutive flicks at up to 150% strength. Exhaustion skips your next turn.',
+  },
+  exchange: {
+    name: 'Soul Exchange',
+    desc: 'Swap your pen trait with one rival for the rest of the match. Any spent trait uses travel with it.',
+  },
+  erasure: {
+    name: 'Memory Erasure',
+    desc: 'Erase pen traits and clear current statuses from rivals within 1.5 pen lengths. Equipped powers, stored powers and lost caps stay as they are.',
+  },
   dimension: {
     name: 'Dimension Break',
     desc: 'Once, a fall sends you through the opposite edge with momentum and spin intact. Penalty on your next turn.',
@@ -85,9 +121,17 @@ const POWER_META = {
   },
 };
 const POWER_KEYS = Object.keys(POWER_META);
-const passive = (k) => k === 'dimension' || k === 'timeturner' || k === 'shield';
+const passive = (k) => k === 'phoenix' || k === 'dimension' || k === 'timeturner' || k === 'shield';
 const radial = ['sleeper', 'thunderburst', 'ringstealer', 'headstealer'];
 const echoText = {
+  infinity: 'Weaker slowdown, no flick',
+  rewind: 'Rewind only the controlled pen',
+  puppet: 'Bend a nearby rival’s flick up to 20°',
+  zero: 'Smaller frictionless field',
+  reaper: 'Predict a nearby rival. A miss costs three Penalty turns',
+  gates: 'One boosted flick, then exhaustion',
+  exchange: 'Exchange traits with a nearby rival',
+  erasure: 'Clear statuses only',
   pandora: 'Draw one weakened power',
   berserker: 'Enraged for this turn only',
   polarity: 'Smaller shove without resistance',

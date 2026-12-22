@@ -144,7 +144,7 @@ function render() {
     s.drag.active ||
     s.edit ||
     game.keyboard ||
-    ['select_target', 'gravity_pick', 'collab_move', 'ai_lineup'].includes(s.phase);
+    ['select_target', 'gravity_pick', 'collab_move', 'ai_lineup', 'redirect'].includes(s.phase);
   if (latest && busy) interrupted.add(latest);
   let fx = null,
     elapsed = 0;
@@ -236,6 +236,16 @@ function render() {
       0,
       true,
     );
+  }
+  if (s.redirect) {
+    const { grab, dx, dy, angle } = s.redirect;
+    const base = Math.atan2(dy, dx),
+      len = 24 + Math.min(MAX_PULL * s.limit, Math.hypot(dx, dy));
+    view.ctx.save();
+    view.ctx.globalAlpha = 0.38;
+    vector(grab.x, grab.y, base, len, 0, true);
+    view.ctx.restore();
+    vector(grab.x, grab.y, base + (angle * Math.PI) / 180, len, 0, true);
   }
   frostPens();
   paintLabels();

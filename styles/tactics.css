@@ -349,3 +349,26 @@ body:not(.lobby) #game-canvas {
   max-width: none;
   max-height: none;
 }
+
+#strings-control:not([hidden]) {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 6px;
+  background: var(--raised);
+  margin: 0 auto;
+  width: fit-content;
+  color: var(--text);
+  border-radius: 14px;
+  padding: 5px 9px;
+  font-size: 12px;
+  pointer-events: auto;
+}
+#bend {
+  touch-action: none;
+  width: clamp(70px, 25vw, 180px);
+  height: 44px;
+  accent-color: var(--focus);
+}
+#bend-value { min-width: 32px; font-variant-numeric: tabular-nums; }
+#release-strings { min-height: 44px; padding: 6px 10px; }

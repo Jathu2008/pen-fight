@@ -21,6 +21,76 @@ export function powerSound(key, rate, result) {
   const hit = art[key][3] * scene;
   const { tone, air, bell, knock, finish } = synth(rate, scene);
   switch (key) {
+    case 'phoenix':
+      // Cinders, a pair of wingbeats and a high rising call.
+      for (let i = 0; i < 8; i++) air(i * 0.071, 0.034, 4200, 800, 0.1 + i * 0.012);
+      for (const t of [hit - 0.18, hit + 0.22]) air(t, 0.52, 2300, 120, 0.43, 0.15);
+      tone(hit, 0.86, 313, 1290, 0.18, 0.16, 2.01, 1.24);
+      tone(hit + 0.18, 0.81, 670, 995, 0.11, 0.25);
+      break;
+    case 'infinity':
+      // A volley slows down until only the beating of two close pitches remains.
+      for (const [i, t] of [0, 0.053, 0.134, 0.27, 0.52, 0.96].entries())
+        tone(t, 0.09 + i * 0.052, 1480 - i * 206, 148 - i * 16, 0.19, 0.003, 2.83, 2);
+      for (const f of [196, 201]) tone(0.35, 1.46, 330, f, 0.13, 0.65);
+      break;
+    case 'rewind':
+      for (let i = 0; i < 11; i++) {
+        const t = 0.8 * (1 - (1 - i / 11) ** 2);
+        air(t, 0.041, 1000, 5400, 0.19, 0.036);
+        tone(t, 0.083, 290, 460 + i * 72, 0.155, 0.074);
+      }
+      knock(hit, 162, 0.35, 0.31);
+      tone(hit, 0.78, 1400, 85, 0.2, 0.016, 1.1, 1.9);
+      break;
+    case 'puppet':
+      for (const [i, f] of [294, 392, 466, 587, 349, 277].entries()) {
+        const t = [0, 0.17, 0.28, 0.46, hit, hit + 0.34][i];
+        tone(t, 0.55, f * 1.07, f, 0.21, 0.002, 3.02, 1.78);
+        air(t, 0.032, 8400, 2100, 0.1);
+      }
+      tone(hit, 0.69, 220, 245, 0.115, 0.12, 4, 1);
+      break;
+    case 'zero':
+      // Soft bubbles separate from a low suspended chord.
+      for (const f of [147, 220, 330]) tone(0, 1.79, f * 0.72, f, 0.099, hit);
+      for (let i = 0; i < 9; i++) tone(0.16 + i * 0.16, 0.19, 327 + i * 47, 830 + i * 101, 0.107, 0.04);
+      break;
+    case 'reaper':
+      bell(0.01, 155, 1.68, 0.23, 1.39);
+      air(0.29, 0.73, 535, 7190, 0.22, 0.69);
+      knock(hit, 81, 0.57, 0.34);
+      air(hit, 0.245, 4410, 95, 0.36);
+      tone(hit + 0.13, 0.62, 86, 60, 0.15, 0.12, 1.07, 3);
+      break;
+    case 'gates':
+      for (let i = 0; i < 8; i++) {
+        const t = hit * (1 - (1 - i / 8) ** 1.43);
+        knock(t, 127 + i * 28, 0.15, 0.25);
+        air(t, 0.13, 240 + i * 240, 2700, 0.1);
+      }
+      for (const t of [hit, hit + 0.27]) {
+        tone(t, 0.41, 195, 44, 0.39, 0.008, 1.76, 2.6);
+        air(t, 0.36, 4020, 160, 0.37);
+      }
+      break;
+    case 'exchange':
+      for (const f of [330, 495]) {
+        tone(0, hit, f, 660, 0.13, 0.39);
+        tone(hit, 0.9, 660, f, 0.14, 0.068);
+      }
+      bell(0.13, 990, 0.39, 0.09);
+      bell(hit, 1320, 0.64, 0.14);
+      bell(hit + 0.43, 660, 0.43, 0.13);
+      break;
+    case 'erasure':
+      // Scraped graphite, then a chord dissolving one note at a time.
+      for (let i = 0; i < 5; i++) {
+        air(0.177 * i, 0.15, i % 2 ? 1700 : 4760, i % 2 ? 4760 : 1700, 0.21, 0.065);
+        tone(0.08 * i, 1.4 - 0.22 * i, 196 * (i + 1), 197 * (i + 1), 0.083, 0.21);
+      }
+      air(hit, 0.58, 6100, 260, 0.18);
+      break;
     case 'freezer':
       // Expanding ice sheet. Stress cracks travel up to a brittle glass chord.
       air(0, hit + 0.08, 600, 7100, 0.14, hit * 0.91);

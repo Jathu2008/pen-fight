@@ -1,6 +1,15 @@
 // Microsoft Fluent Emoji Flat · MIT · see assets/fluent-emoji-LICENSE.txt
 import { view } from '../runtime.js';
 export const glyphs = {
+  phoenix: ['#ffdd70', '<path fill="#fc6633" d="M0 3l11 5 5 8 5-8 11-5-5 13-8 4-3 11-3-11-8-4z"/><path fill="#ffdd5c" d="M2 10l12 6V7l4-3 4 5h-4v7l12-6-14 14z"/>'],
+  infinity: ['#8bfaff', '<path fill="none" stroke="#8bfaff" stroke-width="4" d="M16 16C-3-9-3 41 16 16S35 41 16 16Z"/>'],
+  rewind: ['#ffdfa8', '<path fill="#ffca81" d="M2 16L16 4v24zM16 16L30 4v24z"/>'],
+  puppet: ['#ffa7c1', '<path fill="#ffb69b" d="M1 7l3-5 12 5 12-5 3 5-14 6v10h-2V13zM4 6h2v19H4zM26 6h2v19h-2z"/><path fill="#fb5279" d="M2 21h28v6H2zM11 17h10v14H11z"/>'],
+  zero: ['#c1ffe0', '<circle cx="16" cy="16" r="10" fill="#7ad6c7"/><ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-30 16 16)" fill="none" stroke="#fff4c3" stroke-width="3"/>'],
+  reaper: ['#a1ff95', '<path fill="#bf935a" d="M5 1l4-1 9 30-4 1z"/><path fill="#acffd0" d="M1 6Q23-5 31 23Q19 10 3 12z"/>'],
+  gates: ['#fff399', '<path fill="#ff5632" d="M1 3h30l-2 5H3zM6 7h4v23H6zM22 7h4v23h-4z"/><path fill="#ffe07a" d="M2 11h28v4H2zM13 17h6l-3 10z"/>'],
+  exchange: ['#ffe6a7', '<path fill="#75f2d9" d="M1 12L12 1v6h10l4 7H12v6z"/><path fill="#ff9abc" d="M31 20L20 31v-6H10l-4-7h14v-6z"/>'],
+  erasure: ['#fcf9ee', '<path fill="#a4d6ff" d="M4 1h17v6h6v3H16v5h7v4H10v5h9v6H4z"/><path fill="#fff" d="M24 1h5v5h-5zM24 13h5v5h-5zM21 22h7v6h-7z"/>'],
  dimension:['#6eeaff','<ellipse cx="16" cy="16" rx="11" ry="15" fill="#21bdeb"/><ellipse cx="16" cy="16" rx="7" ry="12" fill="#27205f"/><path d="M1 13h17V7l12 9-12 9v-6H1Z" fill="#fff"/>'],
  pandora:['#ffc875','<path fill="#d56834" d="M2 10h28v19H2z"/><path fill="#ffc451" d="M1 5h30v8H1zM13 2h6v27h-6z"/><path fill="#742f82" d="M16 8l6 7-6 7-6-7Z"/>'],
  berserker:['#ff7966','<path fill="#f04d22" d="M13 1q14 7 12 15l5-6q5 21-14 21T4 9l5 7Z"/><path fill="#ffe169" d="M15 12q15 17 1 17T15 12"/>'],

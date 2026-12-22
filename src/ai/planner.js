@@ -22,7 +22,7 @@ function priority(s, p, q, all, rnd) {
     q.aggression * 7 +
     (q.next ? 22 : 0) +
     (q.ready ? 10 : 0) -
-    (q.thunderRounds ? 140 : 0) -
+    (q.thunderRounds ? 140 : q.infinity ? 100 : 0) -
     (q.anchored || q.anchorTail ? 110 : q.spirit ? 45 : 0) +
     (q.paralyzed ? 45 : 0);
   switch (s.style) {
@@ -91,13 +91,13 @@ function trial(pens, id, move) {
 function utility(s, pens, safety, attack) {
   const me = pens.find((t) => t.player === s.me);
   const alive = pens.filter((t) => !t.eliminated);
-  if (me.eliminated) return me.timeTurner ? -185 : -900 * safety;
+  if (me.eliminated) return me.timeTurner || me.phoenix ? -185 : -900 * safety;
   let score = 0;
   for (const q of pens) {
     if (q === me) continue;
     if (q.eliminated) {
       if (s.round === 1) return -2000;
-      score += q.ally ? -900 : attack * (q.timeTurner ? 95 : 340);
+      score += q.ally ? -900 : attack * (q.timeTurner || q.phoenix ? 95 : 340);
       continue;
     }
     if (q.ally) continue;
@@ -152,7 +152,28 @@ export function plan(s) {
   if (s.lean) count = Math.max(1, Math.ceil(count * 0.65));
   const [, , safety, attack, threshold] = profiles.find((r) => r[0] === s.style) || profiles[2];
   s.approach = 245 + rnd() * 85;
+  // Estimate the two live fields from public status, never copy the true
+  // zone pivots, radius or upcoming outcomes into the worker.
+  s.pens = s.pens.map((q) => ({ ...q }));
+  for (const q of s.pens) {
+    if (q.drifting) {
+      const pivot = { x: q.x + 60 * rnd() - 30, y: q.y + 60 * rnd() - 30 };
+      q.weightless = { left: pivot, right: pivot, radius: 125 + 80 * rnd() };
+    }
+    if (q.infinity) {
+      q.estimatedReach = 0.7 + rnd() * 0.6;
+      q.infinityCast = q.player;
+    }
+  }
   const p = s.pens.find((q) => q.player === s.active);
+  if (p.infinity) {
+    if (s.restricted || edgeSpace(p) > 135) return { kind: 'wait' };
+    for (let i = 0; i < 8; i++) {
+      const pt = { x: s.bounds.w * (0.3 + 0.4 * rnd()), y: s.bounds.h * (0.3 + 0.4 * rnd()), angle: p.angle };
+      if (s.pens.every((q) => q === p || !contact({ ...p, ...pt }, q, 6))) return { kind: 'move', pt };
+    }
+    return { kind: 'wait' };
+  }
   const rivals = s.pens.filter((q) => q !== p && !q.ally && q.player !== s.me);
   for (const q of rivals) q.rank = priority(s, p, q, s.pens, rnd);
   rivals.sort((a, b) => b.rank - a.rank);
@@ -245,7 +266,9 @@ export function plan(s) {
   // Keep a single-use power when an ordinary flick can safely finish a rival.
   if (cast) {
     const survives = best.pens.some((q) => q.player === s.me && !q.eliminated);
-    const finish = best.pens.some((q) => q.player !== s.me && !q.ally && q.eliminated && !q.timeTurner);
+    const finish = best.pens.some(
+      (q) => q.player !== s.me && !q.ally && q.eliminated && !q.timeTurner && !q.phoenix,
+    );
     if (!survives || !finish || cast.score > 95 || s.style === 'Specialist' || edgeSpace(p) < 85) return cast;
   }
   return best.move;

@@ -5,7 +5,17 @@ import { passive } from '../data/powers.js';
 export const actor = (s, id) => s.pens.find((q) => q.player === id && !q.eliminated);
 export function inventory(s) {
   const p = actor(s, s.turn);
-  if (!p || p.silence || p.invisibleTurns || p.sleepRounds || p.anchored || p.badLuck || s.round < 2)
+  if (
+    !p ||
+    p.silence ||
+    p.invisibleTurns ||
+    p.sleepRounds ||
+    p.anchored ||
+    p.badLuck ||
+    p.infinity ||
+    p.gates ||
+    s.round < 2
+  )
     return [];
   if (s.controlledPlayer) return s.echo ? [s.echo] : [];
   return [
@@ -48,6 +58,7 @@ export function touchesCircle(center, radius, pen) {
   return dist(center, nearest(center, body)) <= radius + body.r + 1e-10;
 }
 export function powerRadius(a, d, weak) {
+  if (weak && d.key === 'zero') return lengthOf(a) * 0.55;
   return lengthOf(a) * (weak && d.key === 'thunderburst' ? 0.5 : d.reach || 1);
 }
 // The collision spine ends one cap radius inside each physical tip.
@@ -150,7 +161,7 @@ export function validate(s, cmd, seat) {
       if (targets.some((q) => !q)) return null;
     } else {
       if (cmd.ids.length) return null;
-      if (area || d.target === 'all') targets = pool;
+      if (area || (d.target === 'all' && !(weak && d.key === 'rewind'))) targets = pool;
     }
   }
   return { d, spell, p, a, area, weak, targets };
@@ -174,13 +185,13 @@ export function transition(s, cmd, seat) {
   } else p.used = true;
   for (const q of targets) {
     if (field && !intersectsField(field, q)) continue;
-    if (q.shieldRounds) {
+    if (q.shieldRounds && d.key !== 'reaper') {
       D.shield.apply({ p: q });
       blocked.push(q.player);
       events.push({ type: 'block', id: q.player });
     } else hits.push(q);
   }
-  const next = d.apply({ ...check, s, events, hits, blocked, moves: cmd.moves }) || 'continue';
+  const next = d.apply({ ...check, field, s, events, hits, blocked, moves: cmd.moves }) || 'continue';
   s.pendingPower = null;
   s.picks = [];
   s.revision++;

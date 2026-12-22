@@ -93,6 +93,12 @@ SOFTWARE. -->
 
     <!-- Bottom Power Bar & Hint -->
     <div id="power-dock">
+      <div id="strings-control" hidden role="group" aria-label="Puppet Strings">
+        <label for="bend" id="puppeteer"></label>
+        <input type="range" min="-45" max="45" value="0" id="bend" aria-label="Redirect angle">
+        <output for="bend" id="bend-value">0°</output>
+        <button id="release-strings">Release</button>
+      </div>
       <div id="move-mode" hidden role="group" aria-label="Choose your move">
   <button id="flick-mode" aria-pressed="true">Flick</button>
   <label class="gain" title="Flick sensitivity"><input type="range" min="10" max="100" step="1" value="100" id="gain" aria-label="Flick sensitivity"><output for="gain" id="percent">100%</output></label><button id="move-pen">Relocate</button><button id="bind-soul" hidden title="Give up control to take this pen’s place if eliminated this round">Bind &amp; pass</button>
