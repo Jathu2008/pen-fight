@@ -1,3 +1,4 @@
+import { trial } from '../src/ai/planner.js';
 import { definitions as D } from '../src/abilities/definitions.js';
 import { inventory, eligible, transition, touchesCircle } from '../src/abilities/engine.js';
 import { POWER_KEYS, passive } from '../src/data/powers.js';
@@ -278,7 +279,7 @@ function eliminate(m,p,cause,source){
   p.eliminated=true;settleContracts(m,p.player);p.vx=p.vy=p.omega=0;p.tip=null;
 }
 function settle(m){
-  const frames=[],frame=()=>m.pens.map(q=>[Math.round(q.x*10)/10,Math.round(q.y*10)/10,Math.round(q.angle*1000)/1000,q.eliminated||q.invisibleTurns?1:0]);
+  const frames=[],frame=()=>m.pens.map(q=>q.invisibleTurns?[null,null,null,1]:[Math.round(q.x*10)/10,Math.round(q.y*10)/10,Math.round(q.angle*1000)/1000,q.eliminated?1:0]);
   frames.push(frame());let ticks=0,drift=0;
   while(ticks<2400&&m.pens.some(q=>visible(q)&&moving(q))){
     integrate(m);ticks++;
@@ -384,7 +385,7 @@ function poweredAction(room,cmd,now){
       for(const e of ev)if(e.type==='knockout'||e.type==='cataclysmKO')eliminate(m,m.pens.find(q=>q.player===e.id),e.type==='cataclysmKO'?'pandora-cataclysm':'thunder',p);
       if(next==='roll'){for(const q of hits)edges(q,m);m.last={...m.last,...settle(m)};}
       if(next==='heat'){
-        m.reaction={kind:'melter',caster:p.player,end:now+3000,cpuAt:now+2000,cpuDone:false,targets:hits.map(q=>({player:q.player,x:q.x,y:q.y,r:weak?D.melter.weakRadius:D.melter.radius(q)}))};
+        m.reaction={id:m.seq+1,kind:'melter',caster:p.player,end:now+3000,cpuAt:now+2000,cpuDone:false,targets:hits.map(q=>({player:q.player,x:q.x,y:q.y,r:weak?D.melter.weakRadius:D.melter.radius(q)}))};
         m.phase='reaction';m.seq++;m.due=m.reaction.cpuAt;return null;
       }
       if(next==='finish')endPowered(room,now,true);else advanceOrContinue(room,now);
@@ -414,12 +415,12 @@ function poweredAction(room,cmd,now){
   if(cmd.type!=='flick'||!a||a.infinity||m.phase!=='aim'||![cmd.angle,cmd.strength,cmd.offset].every(finite)||Math.abs(cmd.angle)>TAU*2||cmd.strength<1||cmd.strength>100||Math.abs(cmd.offset)>lengthOf(a)/2-2)return 'Invalid flick.';
   return context(m,()=>{
     const caster=m.pens.find(q=>q.player===a.strings?.id&&!q.eliminated);
-    if(caster){m.reaction={kind:'puppet',caster:caster.player,victim:a.player,max:a.strings.max,shot:{angle:cmd.angle,strength:cmd.strength,offset:cmd.offset},end:now+10000};a.strings=null;m.phase='reaction';m.seq++;m.due=now+10000;m.last={type:'reaction',seat:a.player};return null;}
+    if(caster){m.reaction={id:m.seq+1,kind:'puppet',caster:caster.player,victim:a.player,max:a.strings.max,shot:{angle:cmd.angle,strength:cmd.strength,offset:cmd.offset},end:now+10000};a.strings=null;m.phase='reaction';m.seq++;m.due=(!caster.ownerId||!room.members.some(x=>x.id===caster.ownerId&&x.connection))?now+850:now+10000;m.last={type:'reaction',seat:a.player};return null;}
     return released(room,a,cmd,now);
   });
 }
 function reactionCommand(room,id,cmd,now){
-  const m=room.match,r=m.reaction;if(cmd.matchId!==m.id||cmd.seq!==m.seq||now>=r.end)return 'Reaction expired or stale.';
+  const m=room.match,r=m.reaction;if(cmd.matchId!==m.id||cmd.reactionId!==r.id||now>=r.end)return 'Reaction expired or stale.';
   if(r.kind==='puppet'){
     const caster=m.pens.find(q=>q.player===r.caster),p=m.pens.find(q=>q.player===r.victim&&!q.eliminated);
     if(cmd.type!=='bend'||caster?.ownerId!==id||!p||!finite(cmd.degrees)||Math.abs(cmd.degrees)>r.max)return 'Only the Puppet Strings caster can redirect this shot.';
@@ -438,8 +439,8 @@ function poweredAutomatic(room,now){
   if(m.reaction){
     const r=m.reaction;
     return context(m,()=>{
-      if(r.kind==='puppet'){m.reaction=null;const q=m.pens.find(q=>q.player===r.victim);released(room,q,r.shot,now,0);return true;}
-      if(!r.cpuDone){for(const t of r.targets){const q=m.pens.find(q=>q.player===t.player&&visible(q));if(q&&!q.sleepRounds&&!q.anchored&&(!q.ownerId||!room.members.some(x=>x.id===q.ownerId&&x.connection)))escapeCPU(m,q,r);}r.cpuDone=true;if(now<r.end){m.due=r.end;m.seq++;return true;}}
+      if(r.kind==='puppet'){m.reaction=null;const q=m.pens.find(q=>q.player===r.victim),caster=m.pens.find(q=>q.player===r.caster);const isCPU=!caster?.ownerId||!room.members.some(x=>x.id===caster.ownerId&&x.connection);let bend=0;if(isCPU){const target=Math.atan2(q.y-m.bounds.h/2,q.x-m.bounds.w/2);const delta=Math.atan2(Math.sin(target-r.shot.angle),Math.cos(target-r.shot.angle))*180/Math.PI;bend=Math.max(-r.max,Math.min(r.max,delta));}released(room,q,r.shot,now,bend);return true;}
+      if(!r.cpuDone){for(const t of r.targets){const q=m.pens.find(q=>q.player===t.player&&visible(q));if(q&&!q.sleepRounds&&!q.anchored&&(!q.ownerId||!room.members.some(x=>x.id===q.ownerId&&x.connection)))escapeCPU(m,q,r);}r.cpuDone=true;if(now<r.end){m.due=r.end;m.seq++;m.last={type:'reaction',seat:r.caster};return true;}}
       m.reaction=null;m.last={type:'power',seat:r.caster,key:'melter'};
       for(const t of r.targets){const q=m.pens.find(q=>q.player===t.player&&visible(q));if(q&&r.targets.some(pool=>touchesCircle(pool,pool.r,q)))eliminate(m,q,'lava',p);}
       advanceOrContinue(room,now);return true;
@@ -455,7 +456,7 @@ function poweredAutomatic(room,now){
   if(m.round>=2&&!m.controlledPlayer){
     for(const [slot,spell] of inventory(m).entries()){
       const d=D[spell.key],pool=eligible(m,spell.key,spell.weak);
-      if(d.target==='placement')continue; // CPU collaboration deferred; human cast is supported.
+      if(d.target==='placement')continue; // Human collaboration supported; CPU search remains deferred.
       const area=d.target==='area',ids=['one','choice'].includes(d.target)?pool.slice(0,spell.key==='reaper'||spell.key==='silencer'?2:1).map(q=>q.player):[];
       if(['one','choice'].includes(d.target)&&!ids.length)continue;
       if(area&&!pool.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<230))continue;
@@ -468,13 +469,28 @@ function poweredAutomatic(room,now){
     for(let i=0;i<48;i++){const ang=rand(m)*TAU,x=target.x+140*Math.cos(ang),y=target.y+140*Math.sin(ang);if(safePose(m,p,x,y,ang+Math.PI/2))return poweredAction(room,{type:'relocate',x,y,angle:ang+Math.PI/2},now)===null;}
   }
   const spread=m.settings.difficulty==='hard'?.06:m.settings.difficulty==='medium'?.18:.4;
-  const cmd={type:'flick',angle:Math.atan2(target.y-a.y,target.x-a.x)+(rand(m)-.5)*spread,strength:Math.max(20,Math.min(100,Math.sqrt(distance/2)*9)),offset:0};
+  let cmd={type:'flick',angle:Math.atan2(target.y-a.y,target.x-a.x)+(rand(m)-.5)*spread,strength:Math.max(20,Math.min(100,Math.sqrt(distance/2)*9)),offset:0};
+  // Reuse the original tactical trial solver, but cap online branching; no future RNG or hidden coordinates.
+  if(m.settings.difficulty!=='easy'){
+    bounds(m);
+    const visiblePens=m.pens.filter(visible).map(q=>({...q,hitBy:undefined,bank:undefined,strings:undefined,hypnosis:undefined,simulationRound:m.round,simulationHiddenSurvivors:m.pens.filter(p=>!p.eliminated&&p.invisibleTurns).length}));
+    const start=globalThis.performance?.now?.()??0;
+    let best=-Infinity;
+    for(const [delta,scale] of [[0,1],[.12,.8],[-.12,.75]].slice(0,m.settings.difficulty==='hard'?3:2)){
+      if(best!==-Infinity&&globalThis.performance&&performance.now()-start>8)break;
+      const angle=cmd.angle+delta,strength=cmd.strength*scale,pull=MAX_PULL*Math.min(strength/100,limit(m));
+      const result=trial(visiblePens,a.player,{kind:'shot',grab:{x:a.x,y:a.y},dx:Math.cos(angle)*pull,dy:Math.sin(angle)*pull},m.controlLimit??Infinity);
+      const self=result.find(q=>q.player===a.player);
+      const score=result.reduce((sum,q)=>sum+(q.player!==a.player&&q.eliminated?200:0),0)-(self.eliminated?500:0)+Math.min(150,self.x,self.y,m.bounds.w-self.x,m.bounds.h-self.y)*.25;
+      if(score>best){best=score;cmd={type:'flick',angle,strength,offset:0};}
+    }
+  }
   return poweredAction(room,cmd,now)===null;
 }
 function poweredPublic(m,viewer){
-  const owner=current(m),actor=activePen(m),mine=owner?.ownerId===viewer;
+  const owner=current(m),actor=activePen(m),mine=!!viewer&&owner?.ownerId===viewer;
   const r=m.reaction;
-  const reaction=r?{kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max})}:null;
+  const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
   const publicKeys=['capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore'];
   const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?!!p[k]:k==='weightless'?!!p[k]:p[k]]))}));
   return {id:m.id,powered:true,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,last:m.last,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
