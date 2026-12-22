@@ -152,7 +152,7 @@ SOFTWARE. -->
         <nav class="game-menu" aria-label="Main menu">
           <button id="single" class="primary"><svg viewBox="0 0 24 24"><path d="M6 4a1.6 1.6 0 0 1 2.4-1.3l13 8a1.5 1.5 0 0 1 0 2.6l-13 8A1.6 1.6 0 0 1 6 20Z"/></svg>Single Player<span aria-hidden="true">→</span></button>
           <button id="practice"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 3a7 7 0 1 1-7 7 7 7 0 0 1 7-7m0 3a4 4 0 1 0 4 4 4 4 0 0 0-4-4m0 2.5a1.5 1.5 0 1 1-1.5 1.5 1.5 1.5 0 0 1 1.5-1.5"/></svg>Practice Mode<span aria-hidden="true">→</span></button>
-          <button id="private-rooms"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="17.5" cy="9" r="3.3"/><path d="M1 20a7 7 0 0 1 14 0ZM16.8 20a9 9 0 0 0-2.1-5.7A6 6 0 0 1 23 20Z"/></svg>Multiplayer<small>Private Rooms · Alpha 0.3</small></button>
+          <button id="private-rooms"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="17.5" cy="9" r="3.3"/><path d="M1 20a7 7 0 0 1 14 0ZM16.8 20a9 9 0 0 0-2.1-5.7A6 6 0 0 1 23 20Z"/></svg>Multiplayer<small>Private Rooms · Alpha 0.5</small></button>
           <div class="links">
             <button id="learn"><svg viewBox="0 0 24 24"><path d="M1 4Q6 2 11 5V21Q6 18 1 20ZM23 4Q18 2 13 5V21Q18 18 23 20Z"/></svg>How to Play</button>
             <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
@@ -250,7 +250,7 @@ SOFTWARE. -->
 <dialog id="rooms-dialog" aria-labelledby="rooms-title">
   <div class="rooms-panel">
     <div class="rooms-header"><h2 id="rooms-title">Private Rooms</h2><button id="rooms-close" type="button" aria-label="Close private rooms">×</button></div>
-    <p class="rooms-note">Alpha 0.3 · Physics-only multiplayer. Powers and traits are disabled in online matches.</p>
+    <p class="rooms-note">Alpha 0.5 · Choose physics-only or experimental powered multiplayer in host settings.</p>
     <form id="rooms-form">
       <label for="rooms-name">Guest name</label><input id="rooms-name" required maxlength="48" autocomplete="nickname" placeholder="Your name">
       <button type="submit" id="rooms-create" class="primary">Create room</button>
@@ -264,9 +264,9 @@ SOFTWARE. -->
       <div id="rooms-setup">
         <label for="rooms-model">Pen model</label><select id="rooms-model"></select>
         <label for="rooms-tier">Edition</label><select id="rooms-tier"><option value="standard">Standard</option><option value="epic">Epic</option><option value="mythic">Mythic</option></select>
-        <button id="rooms-select" type="button">Save pen selection</button>
+        <label for="rooms-power">Power (powered matches)</label><select id="rooms-power"><option value="random">Random</option></select><button id="rooms-select" type="button">Save pen selection</button>
         <div id="rooms-host-settings"><label for="rooms-difficulty">CPU difficulty</label><select id="rooms-difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
-        <label for="rooms-desk">Desk</label><select id="rooms-desk"></select><button id="rooms-settings-save" type="button">Apply match settings</button></div>
+        <label for="rooms-desk">Desk</label><select id="rooms-desk"></select><label><input id="rooms-powered" type="checkbox"> Experimental powers and traits</label><button id="rooms-settings-save" type="button">Apply match settings</button></div>
         <button id="rooms-ready" type="button">Ready</button>
         <button id="rooms-start" class="primary" type="button">Start match</button>
         <p class="rooms-note">Two or more ready human players. CPUs fill the remaining seats.</p>
@@ -275,8 +275,10 @@ SOFTWARE. -->
         <h3 id="rooms-turn"></h3><p id="rooms-action-info" class="rooms-note"></p>
         <canvas id="rooms-arena" width="800" height="500" aria-label="Online arena. Tap to choose placement or flick direction."></canvas>
         <ul id="rooms-seats"></ul>
+        <section id="rooms-reaction" hidden><strong id="rooms-reaction-info"></strong><label for="rooms-bend" id="rooms-bend-label">Redirect angle (degrees)</label><input id="rooms-bend" type="number" min="-45" max="45" value="0"><button id="rooms-react" type="button">Respond</button></section>
+        <section id="rooms-cast-panel" hidden><label for="rooms-cast-slot">Available power</label><select id="rooms-cast-slot"></select><p id="rooms-cast-desc" class="rooms-note"></p><label id="rooms-area-label"><input id="rooms-cast-area" type="checkbox"> Area cast</label><div id="rooms-targets"></div><div id="rooms-moves" hidden><p class="rooms-note">Coordinates in mm. Choose legal destinations on the desk.</p><label>First pen / point <select id="rooms-move-id"></select></label><label>X <input type="number" id="rooms-move-x"></label><label>Y <input type="number" id="rooms-move-y"></label><div id="rooms-second-move"><label>Second pen <select id="rooms-move-id2"></select></label><label>X <input type="number" id="rooms-move-x2"></label><label>Y <input type="number" id="rooms-move-y2"></label></div></div><button id="rooms-cast" type="button">Activate power</button></section>
         <div id="rooms-actions">
-          <label for="rooms-action-mode">Action</label><select id="rooms-action-mode"><option value="flick">Flick</option><option value="relocate">Relocate</option></select>
+          <label for="rooms-action-mode">Action</label><select id="rooms-action-mode"><option value="flick">Flick</option><option value="relocate">Relocate</option><option value="hold">Hold (Infinity)</option><option value="bind">Bind soul (Telesoul)</option></select>
           <div id="rooms-position"><label for="rooms-x">X (mm)</label><input id="rooms-x" type="number" step="1"><label for="rooms-y">Y (mm)</label><input id="rooms-y" type="number" step="1"></div>
           <label for="rooms-angle">Direction / orientation (°)</label><input id="rooms-angle" type="range" min="0" max="359" value="0"><output id="rooms-angle-out">0°</output>
           <div id="rooms-flick-controls"><label for="rooms-strength">Flick strength (%)</label><input id="rooms-strength" type="range" min="1" max="100" value="60"><output id="rooms-strength-out">60%</output>

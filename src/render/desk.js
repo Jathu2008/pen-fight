@@ -280,4 +280,4 @@ function paintDesk() {
     'deg)';
 }
 
-export { paintDesk, prepareDesk };
+export { paintDesk, prepareDesk, drawDesk };

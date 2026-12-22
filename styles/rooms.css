@@ -27,3 +27,5 @@
 #rooms-seats li{padding:5px;overflow-wrap:anywhere}
 #rooms-position{grid-template-columns:1fr 1fr;align-items:center}
 #rooms-dialog input[type=range]{width:100%;padding:0}
+
+#rooms-arena{touch-action:none}#rooms-targets{display:flex;flex-wrap:wrap;gap:8px}#rooms-targets label{display:flex;align-items:center;gap:4px}#rooms-dialog input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:currentColor}#rooms-cast-panel,#rooms-reaction{border:1px solid var(--border);border-radius:12px;padding:12px}#rooms-moves,#rooms-second-move{display:grid;gap:6px}
