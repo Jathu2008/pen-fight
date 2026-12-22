@@ -58,7 +58,7 @@ function removeGuest(room,hash,now=Date.now()) {
 }
 
 function snapshot(room,viewer=null) {
-  return {code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match:publicMatch(room.match,viewer),members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
+  return {serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match:publicMatch(room.match,viewer),members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
 }
 
 function nextAlarm(room) {

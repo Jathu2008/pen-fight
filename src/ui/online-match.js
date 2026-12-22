@@ -12,7 +12,7 @@ import { surfaces } from '../data/desks.js';
 const COLORS=['#6474e8','#e05a65','#22a58c','#d99b35','#a575db','#46a6da','#df75a6','#8ba749'];
 export function initOnlineMatch(send){
   const $=id=>document.getElementById('rooms-'+id), canvas=$('arena'), ctx=canvas.getContext('2d');
-  let room=null,self=null,connected=false,seq=-1,turnKey='',pending=false,anim=0,playing=false,drag=null,texture=null,textureKey='',fxStart=0,fxList=[],effectAnim=0,reactionPoint=null,reactionKey=null,fxInterrupted=false;
+  let room=null,self=null,connected=false,seq=-1,turnKey='',pending=false,anim=0,playing=false,drag=null,texture=null,textureKey='',fxStart=0,fxList=[],effectAnim=0,reactionPoint=null,reactionKey=null,fxInterrupted=false,reactionTimer=null,clockOffset=0;
   const select=$('model'),tier=$('tier'),desk=$('desk'),diff=$('difficulty');
   for(const [id,p] of Object.entries(PEN_TYPES))select.add(new Option(p.name,id));
   for(const k of POWER_KEYS)$('power').add(new Option(POWER_META[k].name,k));
@@ -104,7 +104,7 @@ export function initOnlineMatch(send){
     anim=requestAnimationFrame(step);
   }
   function refresh(r,id,online){
-    const prior=room;room=r;self=id;connected=online;
+    const prior=room;room=r;self=id;connected=online;if(Number.isFinite(r.serverTime))clockOffset=r.serverTime-Date.now();
     const m=r?.match, me=r?.members.find(q=>q.id===id),host=r?.hostId===id;
     $('setup').hidden=!!m;$('match').hidden=!m;$('host-settings').hidden=!host;
     $('start').hidden=!host;$('start').disabled=!online||r.members.length<2||r.members.some(q=>!q.online||!q.ready);
@@ -169,11 +169,13 @@ export function initOnlineMatch(send){
     submit('cast',{slot:p.slot,area,ids,moves});
   };
   function refreshReaction(){
-    const m=room?.match,r=m?.reaction;$('reaction').hidden=!r;if(!r)return;
+    const m=room?.match,r=m?.reaction;$('reaction').hidden=!r;if(!r){clearInterval(reactionTimer);reactionTimer=null;return;}
     if(reactionKey!==r.id){reactionKey=r.id;reactionPoint=null;}
     const me=m.pens.find(p=>p.ownerId===self);
     const eligible=r.kind==='puppet'?me?.player===r.caster:r.targets.some(t=>t.player===me?.player)&&!me?.sleepRounds&&!me?.anchored;
-    $('reaction-info').textContent=r.kind==='puppet'?'Puppet Strings · redirect within 10 seconds':'Melter · tap a safe location on the desk within 3 seconds';
+    clearInterval(reactionTimer);
+    const countdown=()=>{const remaining=Math.max(0,(r.end-(Date.now()+clockOffset))/1000);$('reaction-info').textContent=(r.kind==='puppet'?'Puppet Strings · redirect':'Melter · tap a safe location')+' · '+remaining.toFixed(1)+' s';if(!remaining){clearInterval(reactionTimer);reactionTimer=null;$('react').disabled=true;}};
+    countdown();reactionTimer=setInterval(countdown,100);
     $('bend').hidden=$('bend-label').hidden=r.kind!=='puppet';$('bend').min=-r.max||-45;$('bend').max=r.max||45;
     $('react').hidden=!eligible;$('react').disabled=!connected||pending;$('react').textContent=r.kind==='puppet'?'Commit redirect':'Escape to selected location';
   }
@@ -201,5 +203,5 @@ export function initOnlineMatch(send){
   canvas.onpointerup=e=>{if(!drag||e.pointerId!==drag.id)return;const pt=point(e),distance=Math.hypot(drag.origin.x-pt.x,drag.origin.y-pt.y);drag=null;if(distance>=8&&canAct())submit('flick',{angle:rad(),strength:value('strength'),offset:value('offset')});};
   canvas.onpointercancel=()=>{drag=null;draw();};
   $('act').onclick=()=>{if(!canAct())return;const kind=mode();submit(kind,kind==='flick'?{angle:rad(),strength:value('strength'),offset:value('offset')}:['hold','bind'].includes(kind)?{}:{x:value('x'),y:value('y'),angle:rad()});};
-  return {refresh,offline(){connected=false;pending=false;drag=null;cancelAnimation();cancelAnimationFrame(effectAnim);updateControls();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(){pending=false;refreshReaction();updateControls();},reset(){cancelAnimation();cancelAnimationFrame(effectAnim);fxStart=0;fxList=[];reactionKey=null;room=null;seq=-1;pending=false;turnKey='';$('match').hidden=true;$('setup').hidden=false;}};
+  return {refresh,offline(){connected=false;pending=false;drag=null;clearInterval(reactionTimer);reactionTimer=null;cancelAnimation();cancelAnimationFrame(effectAnim);updateControls();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(){pending=false;refreshReaction();updateControls();},reset(){clearInterval(reactionTimer);reactionTimer=null;cancelAnimation();cancelAnimationFrame(effectAnim);fxStart=0;fxList=[];reactionKey=null;room=null;seq=-1;pending=false;turnKey='';$('match').hidden=true;$('setup').hidden=false;}};
 }
