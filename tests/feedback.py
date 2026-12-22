@@ -48,6 +48,7 @@ def feedback(browser,url,bundle=False):
           return muted && !sfx.failed;
         }''')
     if bundle:
+        page.tap('#single')
         page.tap('#btn-roll-dice')
         page.wait_for_selector('#apply-place',state='visible')
         assert not errors,errors
@@ -86,7 +87,7 @@ def feedback(browser,url,bundle=False):
         window.silenceTest=(key='silencer')=>{
          startNewMatch();startPlacement(1);
          const s=game.state;
-         Object.assign(s,{turn:1,phase:'aim',edit:null,round:2,remaining:new Set(s.order),hand:{1:key,2:'freezer',3:'timeturner',4:'shield',5:'melter',6:'sleeper'}});
+         s.order=[1,2,3,4,5,6];Object.assign(s,{turn:1,phase:'aim',edit:null,round:2,remaining:new Set(s.order),hand:{1:key,2:'freezer',3:'timeturner',4:'shield',5:'melter',6:'sleeper'}});
          s.pens=s.order.map((id,i)=>createPen(id,180+310*(i%3),160+300*Math.floor(i/3),0));
          if(key==='telesoul')s.pens[1].x=383;
          beginTurn();render();

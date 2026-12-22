@@ -31,15 +31,15 @@ def check(browser, url):
     page.tap("#advance")
     page.tap("#leave")
     assert page.evaluate("async () => (await document.fonts.load('600 16px Montserrat')).length > 0")
-    assert page.locator("#venue option").count() == 12
-    page.select_option("#venue", "rain")
-    assert page.inner_text("#desk-name") == "Rainy afternoon"
     page.set_viewport_size({"width": 844, "height": 390})
     page.tap("#open-config")
-    page.tap("#tabs button:last-child")
     page.select_option("#quality", "low")
     page.check("#reduce")
-    page.tap("#btn-start-match")
+    page.tap("#btn-close-setup")
+    page.tap("#single")
+    assert page.locator("#venue option").count() == 12
+    page.select_option("#venue", "rain")
+    assert page.inner_text("#venue option:checked") == "Rainy afternoon"
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#cw")

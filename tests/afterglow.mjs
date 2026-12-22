@@ -3,7 +3,8 @@ process.argv = [process.execPath, import.meta.filename, '0', '0'];
 await import('./balance.mjs');
 const { config, game, MAX_PULL } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
-const { createPen, seats } = await import('../src/game/roster.js');
+const { createPen } = await import('../src/game/roster.js');
+const seats=[1,2,3,4,5,6]; // Six-seat fixture with scripted turn order.
 const { usePower, pickTarget, options } = await import('../src/game/powers.js');
 const { startEdit, commitEdit } = await import('../src/game/placement.js');
 const { validate } = await import('../src/abilities/engine.js');
@@ -15,6 +16,7 @@ function setup(key) {
   startNewMatch();
   const s = game.state;
   Object.assign(s, {
+    order: seats,
     turn: 1,
     round: 2,
     remaining: new Set(seats),

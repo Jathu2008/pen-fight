@@ -22,7 +22,6 @@ import { spawnSparks } from '../render/effects.js';
 import { resizeCanvas } from '../render/viewport.js';
 import { displayOrder, hideBanner, humanSlots, showToast, updateHUD } from '../ui/hud.js';
 import { cancelDrag } from '../ui/input.js';
-import { showDeskInfo } from '../ui/lobby.js';
 
 function randomDesk() {
   return makeSurface(pick(surfaces.filter((s) => s.kind !== game.state?.surface?.kind)));
@@ -32,9 +31,8 @@ function setDesk({ w, h }) {
   view.DESK_H = h;
   center.x = w / 2;
   center.y = h / 2;
-  view.cache = null;
 }
-function startNewMatch(keepPreview = false) {
+function startNewMatch(keepPreview = false, practice = false) {
   endPlayback(false);
   resetFilm();
   setDesk(OPEN);
@@ -49,6 +47,7 @@ function startNewMatch(keepPreview = false) {
   game.keyboard = null;
   game.hover = false;
   game.state = {
+    practice,
     randomState: Math.floor(Math.random() * 4294967296),
     bounds: { ...OPEN },
     revision: 0,
@@ -90,20 +89,29 @@ function startNewMatch(keepPreview = false) {
     aiUsed: false,
   };
   $('game-canvas').classList.remove('close-in');
+  document.body.dataset.phase = 'dice_roll';
+  document.body.classList.remove('compact');
   $('overlay-result').classList.add('hidden');
-  $('overlay-dice').classList.remove('hidden');
+  $('practice-tools').hidden = !practice;
+  $('overlay-dice').classList.add('hidden');
+  $('home').hidden = practice;
+  $('shuffle').hidden = true;
+  $('solo-grid').hidden = false;
+  $('back-home').hidden = false;
+  if (!practice) document.body.classList.add('lobby');
+  else document.body.classList.remove('lobby');
   resizeCanvas();
-  showDeskInfo();
   $('dice-face').textContent = '';
+  $('dice-result-text').textContent = '';
   $('dice-face').style.transform = '';
   $('venue').disabled = false;
   $('btn-roll-dice').disabled = false;
-  $('another-desk').disabled = false;
+  $('learn').disabled = false;
   $('power-toast').classList.add('hidden');
   hideBanner();
   updateHUD();
   wake();
-  $('btn-roll-dice').focus({ preventScroll: true });
+  if (!practice) $('single').focus({ preventScroll: true });
 }
 
 // The simulation clock is the only source of delayed game actions.
@@ -275,7 +283,7 @@ function finalDesk(left) {
 }
 function result() {
   const left = survivors();
-  if (left.length > 1 && left.length <= 3 && !game.state.compact) finalDesk(left);
+  if (!game.state.practice && left.length > 1 && left.length <= 3 && !game.state.compact) finalDesk(left);
   if (left.length > 1) return false;
   game.state.controlledPlayer = null;
   game.state.melter = null;
@@ -286,6 +294,7 @@ function result() {
   game.state.winner = winner;
   $('overlay-result').classList.toggle('victory', !!winner);
   $('result-badge').textContent = winner ? 'Match victory' : 'Match drawn';
+  $('btn-play-again').textContent = game.state.practice ? 'Reset practice' : 'Play again';
   $('result-title').textContent = winner ? tag(winner.player) + ' wins!' : 'Draw';
   $('result-subtitle').textContent =
     (left.length ? 'Last pen standing' : winner ? 'Final blow • Mutual knockout' : 'No surviving pens') +
@@ -484,11 +493,13 @@ function roll() {
   else setTimeout(warm, 80);
   $('venue').disabled = true;
   $('learn').disabled = true;
-  $('another-desk').disabled = true;
+  $('back-home').hidden = true;
+  $('solo-grid').hidden = true;
+  $('shuffle').hidden = false;
   $('btn-roll-dice').disabled = true;
   $('btn-roll-dice').textContent = 'Shuffling…';
   game.state.order = shuffle();
-  game.state.dice = { winner: game.state.order[0], ticks: 0, next: game.clock };
+  game.state.dice = { winner: game.state.order[0], ticks: view.reduced ? 11 : 0, next: game.clock };
   wake();
 }
 function diceStep() {

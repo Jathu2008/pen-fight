@@ -1,13 +1,13 @@
-import { draft, closeSetup } from './setup.js';
+import { singlePlayer } from './setup.js';
 import { drawCancelZone, touchPull } from './touch-flick.js';
 import { sfx } from '../audio.js';
 import { cutIn, sceneMs } from '../render/cinematic.js';
 import { $, MIN_PULL, config, game, view } from '../runtime.js';
 import { PEN_TYPES, traits, tips } from '../data/pens.js';
-import { colorNames } from '../data/players.js';
+import { OPEN } from '../data/desks.js';
 import { POWER_KEYS, POWER_META, passive } from '../data/powers.js';
-import { roll, startNewMatch } from '../game/match.js';
-import { createPen, seats, types } from '../game/roster.js';
+import { practice as startPractice } from '../game/practice.js';
+import { createPen, types } from '../game/roster.js';
 import { moving } from '../physics/body.js';
 import { integrate, launch } from '../physics/motion.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
@@ -18,7 +18,7 @@ function initGuide() {
     body = $('ga-body'),
     next = $('advance'),
     back = $('prev');
-  let step, model, power, animation, settings;
+  let step, model, power, animation;
   const advice = {
     phoenix:
       'Silence can stop your rebirth. After returning, keep the side of your barrel out of the firing line.',
@@ -52,18 +52,14 @@ function initGuide() {
     thunder:
       'An incoming hit knocks out the attacker. Your own hits cannot trigger it. Stay where rivals need to pass.',
     thunderburst: 'Wait for a cluster. Judge the distance by eye. A miss spends the power.',
-    melter:
-      'Move out of lava before time runs out or lose your pen. Sleeping pens cannot dodge. Be ready to play your two moves after the countdown.',
-    timeturner:
-      'Your first knockout triggers this automatically. For the next two turns, aim carefully. You cannot relocate and force is capped at 30%.',
+    melter: 'Escape the lava before time runs out. Sleeping pens cannot dodge.',
+    timeturner: 'You return once. Penalty limits you to 30% strength. You cannot relocate for two turns.',
     shield: 'Each incoming power spends one block. Physical hits can still push you off.',
-    invisible:
-      'Activation counts as turn one. Pick a safe return spot. Protection softens hits but leaves you vulnerable to powers. You cannot collide or be targeted while away.',
+    invisible: 'This turn counts. Pick a safe return spot. Powers can still hit you after you return.',
     sleeper: 'Select a close rival or sweep the group. Sleeping pens can still be pushed.',
     telesoul:
-      'Bind and pass instead of flicking to replace your host if you fall this round. Otherwise choose a rival near the edge. Their passive stays with them and their original active remains available.',
-    ringstealer:
-      'Sweep counts even a tip in reach. Shields block theft. Spent powers and off-desk pens are excluded. Use stolen actives in the vault. Passives apply automatically.',
+      'Try Bind & pass. If you fall this round, you take the host’s spot. Their trait stays with them.',
+    ringstealer: 'Sweep nearby pens or pick one. Shields block theft. Try stolen powers in the vault.',
     headstealer:
       'Aim for a line of pens. The cap leaves the desk and the rolling barrel can push the next pen.',
     collaboration: 'Arrange two pens for a chain hit. A shield can block forced repositioning.',
@@ -73,22 +69,23 @@ function initGuide() {
     cancelAnimationFrame(animation);
     dialog.close();
   }
-  function open(fromOptions = false) {
-    if (dialog.open || (!fromOptions && (game.paused || game.state.phase !== 'dice_roll' || game.state.dice)))
-      return;
-    settings = fromOptions ? draft : config;
-    model = settings.p1Pen;
-    power =
-      settings.humanPowers[1] ||
-      ['shield', ...POWER_KEYS].find(
-        (k) => !seats.some((i) => i > 1 && i <= settings.humanCount && settings.humanPowers[i] === k),
-      );
+  const chapters = [
+    'Try a flick',
+    'Pick your pen',
+    'Pick your power',
+    'Check your reach',
+    'Your first turn',
+    'Survive the round',
+    'Win the match',
+  ];
+  $('learn').onclick = () => {
+    if (dialog.open || game.paused || game.state.phase !== 'dice_roll' || game.state.dice) return;
+    model = config.p1Pen;
+    power = POWER_META[config.humanPowers[1]] ? config.humanPowers[1] : 'shield';
     step = 0;
     dialog.showModal();
     render();
-  }
-  $('learn').onclick = () => open();
-  $('options-guide').onclick = () => open(true);
+  };
   $('leave').onclick = leave;
   dialog.oncancel = (e) => {
     e.preventDefault();
@@ -100,78 +97,149 @@ function initGuide() {
       render();
     }
   };
+  function saveChoices() {
+    config.p1Pen = model;
+    config.humanPowers[1] = power;
+    leave();
+  }
   next.onclick = () => {
-    if (step < 3) {
+    if (step < chapters.length - 1) {
       step++;
       render();
       return;
     }
-    settings.p1Pen = model;
-    settings.humanPowers[1] = power;
-    leave();
-    if (settings === draft) closeSetup(true);
-    else startNewMatch(true);
-    roll();
+    saveChoices();
+    singlePlayer();
   };
+  function reach() {
+    body.insertAdjacentHTML(
+      'beforeend',
+      `
+      <p>Area powers reach out from both tips. Even a tiny touch counts. A pen in both circles gets hit once.</p>
+      <svg id="range-demo" viewBox="0 0 380 240" role="img" aria-label="Two overlapping circles around your blue pen. Slide the red pen to test a hit.">
+        <g fill="#70caff" fill-opacity=".18" stroke="#8ed7ff" stroke-width="2" stroke-dasharray="5 4">
+          <circle cx="120" cy="120" r="100"/><circle cx="220" cy="120" r="100"/>
+        </g>
+        <rect x="120" y="115" width="100" height="10" rx="5" fill="#5aa9ff"/>
+        <path d="M194 115v10m6-10v10" stroke="#fff" stroke-width="2"/>
+        <g id="rival" transform="translate(338 0)"><rect x="-5" y="70" width="10" height="100" rx="5" fill="#ff876a"/>
+        <path d="M-5 93H5m-10 5H5" stroke="#fff" stroke-width="2"/></g>
+      </svg>
+      <label class="range-control">Move the red pen<input id="reach" type="range" min="170" max="365" value="338"></label>
+      <p role="status" id="in-range"></p>
+      <p>This example uses one pen length. Each power sets its own range. You see the area when you cast. A miss costs a use.</p>`,
+    );
+    const slider = $('reach');
+    slider.oninput = () => {
+      const x = Number(slider.value);
+      $('rival').setAttribute('transform', 'translate(' + x + ' 0)');
+      $('in-range').textContent =
+        x > 325
+          ? 'Out of reach. Slide left.'
+          : x === 325
+            ? 'Just touching. That counts!'
+            : x <= 225
+              ? 'Both circles. Still one hit.'
+              : 'In range. One hit.';
+    };
+    slider.oninput();
+  }
+  function quiz(lines, question, options, correct, answer) {
+    body.insertAdjacentHTML(
+      'beforeend',
+      `
+      <ul class="rules">${lines.map((line) => '<li>' + line + '</li>').join('')}</ul>
+      <div class="rule-check"><h3>${question}</h3>
+      <div role="group" aria-label="Choose an answer">${options.map((label) => '<button aria-pressed="false">' + label + '</button>').join('')}</div>
+      <p id="answer" role="status"></p></div>`,
+    );
+    const choices = [...body.querySelectorAll('.rule-check button')];
+    choices.forEach(
+      (btn, i) =>
+        (btn.onclick = () => {
+          choices.forEach((b) => b.setAttribute('aria-pressed', String(btn === b)));
+          $('answer').textContent = (i === correct ? 'Correct! ' : 'Almost. ') + answer;
+        }),
+    );
+  }
   function render() {
     sfx.stopPreview();
     cancelAnimationFrame(animation);
-    next.textContent = ['Pick a pen', 'Pick a power', 'Review', 'Start match'][step];
     back.disabled = !step;
-    $('progress').textContent = step + 1 + ' / 4';
-    body.innerHTML =
-      '<h2 id="lesson" tabindex="-1">' +
-      ['Last pen standing', 'Choose a pen', 'Choose a power', 'Ready to play?'][step] +
-      '</h2>';
-    if (!step) practice();
-    else if (step === 3) {
+    $('progress').textContent = step + 1 + ' / ' + chapters.length;
+    next.textContent = ['Pens', 'Powers', 'Range', 'First turn', 'Rounds', 'Winning', 'Single Player →'][
+      step
+    ];
+    body.innerHTML = '<h2 id="lesson" tabindex="-1">' + chapters[step] + '</h2>';
+    if (step === 0) practice();
+    else if (step === 3) reach();
+    else if (step === 4)
+      quiz(
+        [
+          'You face seven CPUs. Turn order is shuffled.',
+          'Tap a clear spot to place your pen. Twist with two fingers or use the rotation buttons. Confirm to lock it in.',
+          'On your turn, flick or relocate. Moving to a new spot uses your turn.',
+          'Pull from the middle for a straight shot. Pull near a tip for spin. Lower the slider for a softer flick.',
+        ],
+        'You just relocated. Can you flick too?',
+        ['Yes', 'No'],
+        1,
+        'Relocating uses the whole move.',
+      );
+    else if (step === 5)
+      quiz(
+        [
+          'Round one is for positioning. Stay on the desk.',
+          'Knock a rival off in round one and they return. You go out instead.',
+          'From round two, knock rivals off to eliminate them. Active powers unlock now.',
+          'Most powers have one use. Russian Roulette has two. Iron Shield can block three powers.',
+          'Tap a player in the turn bar to check effects and turns left.',
+        ],
+        'You knock a rival off in round one. Who goes out?',
+        ['You', 'The rival'],
+        0,
+        'Your rival returns. Save the big hits for round two.',
+      );
+    else if (step === 6) {
+      quiz(
+        [
+          'A pen can hang over the edge. It falls when it loses balance.',
+          'At three survivors, the desk shrinks. Leave space around you.',
+          'Be the last pen standing. If everyone falls together, the final hit wins.',
+        ],
+        'You land the last hit. Both pens fall. Who wins?',
+        ['You', 'Neither'],
+        0,
+        'You delivered the last hit.',
+      );
       body.insertAdjacentHTML(
         'beforeend',
-        '<p>Blue · ' +
-          game.state.surface.name +
-          ' · ' +
-          settings.humanCount +
-          ' human player' +
-          (settings.humanCount === 1 ? '' : 's') +
-          '</p><div class="ga-cols"><div class="ga-info" id="modelInfo"></div><div class="ga-info" id="powerInfo"></div></div><p>Turn order is shuffled. Tap to place. Twist with two fingers or hold a rotation button. Choose Free or a snap angle, then confirm. Reduce the flick slider for a gentler shot. Pull back from the centre for accuracy or an end for spin. Then flick or relocate. Tap your roster icon to check effects.</p>',
+        '<button id="try-power">Practice ' + (POWER_META[power]?.name || 'a power') + '</button>',
       );
-      showModel($('modelInfo'));
-      showPower($('powerInfo'));
+      $('try-power').onclick = () => {
+        saveChoices();
+        startPractice(POWER_META[power] ? power : 'freezer');
+      };
     } else {
       const pens = step === 1;
       body.insertAdjacentHTML(
         'beforeend',
         '<p>' +
           (pens
-            ? 'All 16 pens share the same base stats. Scroll and tap a model to explore its starting trait.'
-            : 'Choose one of ' +
-              POWER_KEYS.length +
-              ' powers. Actives unlock in round two. Each has one use except Russian Roulette, which gets two. Passive powers trigger automatically. Local range extends from both tips. Touching either circle counts once. Missed casts are spent.') +
+            ? 'All pens have equal base stats. Each has a different trait. Pick one to try.'
+            : 'Each player gets a different power. Tap an active power from round two. Automatic powers trigger on their own.') +
           '</p><div class="ga-cols"><div class="ga-info" aria-live="polite" id="detail"></div><div class="ga-menu" role="group" aria-label="Choices"></div></div>',
       );
       const menu = body.querySelector('.ga-menu');
       for (const k of pens ? ['normal', ...types.filter((t) => t !== 'normal')] : [...POWER_KEYS, 'random']) {
         const b = document.createElement('button'),
           m = POWER_META[k];
-        const taken =
-          !pens &&
-          k !== 'random' &&
-          seats.find((i) => i > 1 && i <= settings.humanCount && settings.humanPowers[i] === k);
         b.dataset.key = k;
-        b.disabled = !!taken;
         b.innerHTML =
           (pens ? '' : iconHTML(k)) +
           (pens ? PEN_TYPES[k].name : m ? m.name : 'Random') +
           '<span>' +
-          (pens
-            ? traits[k][0]
-            : taken
-              ? 'Taken by ' + colorNames[taken]
-              : !m
-                ? 'Surprise me'
-                : passive(k)
-                  ? 'Automatic'
-                  : 'Active') +
+          (pens ? traits[k][0] : !m ? 'Surprise me' : passive(k) ? 'Automatic' : 'Active') +
           '</span>';
         b.onclick = () => {
           if (pens) model = k;
@@ -219,7 +287,7 @@ function initGuide() {
     c.scale(4, 4);
     castShadow(c, 145, 10, 0);
     finishBarrel(
-      { ...createPen(1, 0, 0, 0, true), spec, tier: settings.looks[1]?.tier || 'standard' },
+      { ...createPen(1, 0, 0, 0, true), spec, tier: config.looks[1]?.tier || 'standard' },
       spec.length,
       spec.width,
       c,
@@ -300,31 +368,34 @@ function initGuide() {
   function practice() {
     body.insertAdjacentHTML(
       'beforeend',
-      '<p>In round one, knocking another pen off eliminates you. From round two, use powers and clear the desk. At three survivors it shrinks. Each turn, flick or relocate. Moving and rotating into place uses the turn.</p><canvas id="drill" width="1200" height="750" aria-label="Practice desk. Pull left from blue and release, or use Try flick."></canvas><p id="feedback" role="status">Pull blue left to hit red. On touch, lift inside the ring to cancel, or tap the desk with a second finger.</p><div class="trial"><button id="demo">Try flick</button><button id="retry">Reset</button></div>',
+      '<p>Be the last pen on the desk. Pull back on your pen and let go. A longer pull hits harder.</p><canvas id="drill" aria-label="Practice desk. Pull left from your pen or use Try flick."></canvas><p id="feedback" role="status"></p><div class="trial"><button id="demo">Try flick</button><button id="retry">Reset</button></div>',
     );
     const board = $('drill'),
       c = board.getContext('2d'),
       msg = $('feedback');
+    const { w, h } = OPEN;
+    board.width = w;
+    board.height = h;
     let world, p, q, drag, frames;
     function reset() {
       cancelAnimationFrame(animation);
       drag = null;
       frames = 0;
-      p = createPen(1, 410, 375, Math.PI / 2, true);
+      p = createPen(1, w * 0.34, h / 2, Math.PI / 2, true);
       p.spec = PEN_TYPES[model];
-      q = createPen(2, 850, 375, Math.PI / 2, true);
-      world = { pens: [p, q], contacts: new Set() };
+      q = createPen(2, w * 0.68, h / 2, Math.PI / 2, true);
+      world = { pens: [p, q], bounds: OPEN, contacts: new Set() };
       msg.style.minHeight = '';
       msg.textContent =
-        'Pull blue left to hit red. On touch, lift inside the ring to cancel, or tap the desk with a second finger.';
+        'Pull left to hit your rival. On touch, lift inside the ring or tap with a second finger to cancel.';
       draw();
     }
     function draw() {
-      c.clearRect(0, 0, 1200, 750);
+      c.clearRect(0, 0, w, h);
       c.strokeStyle = '#ffffff12';
       c.lineWidth = 2;
-      for (let x = 0; x <= 1200; x += 75) c.strokeRect(x, 0, 75, 750);
-      for (let y = 0; y <= 750; y += 75) c.strokeRect(0, y, 1200, 75);
+      for (let x = 0; x <= w; x += 75) c.strokeRect(x, 0, 75, h);
+      for (let y = 0; y <= h; y += 75) c.strokeRect(0, y, w, 75);
       for (const a of world.pens)
         if (!a.eliminated) {
           c.save();
@@ -335,7 +406,7 @@ function initGuide() {
           c.fillText(a === p ? 'YOU' : 'RIVAL', 0, -119);
           c.rotate(a.angle);
           castShadow(c, 145, 16, a.angle);
-          finishBarrel(a, 145, 16, c);
+          finishBarrel(a, a.spec.length, a.spec.width, c);
           c.restore();
         }
       if (drag) {
@@ -370,7 +441,7 @@ function initGuide() {
             ? 'Knockout! Delivering the final hit wins even if both pens fall.'
             : p.eliminated
               ? 'Over the edge! Try a shorter pull.'
-              : q.x > 860
+              : q.x > w * 0.68 + 10
                 ? 'Contact! Try a stronger pull for a knockout.'
                 : 'Try pulling straight left, then release.';
       }
@@ -378,7 +449,7 @@ function initGuide() {
     }
     function pos(e) {
       const r = board.getBoundingClientRect();
-      return [((e.clientX - r.left) * 1200) / r.width, ((e.clientY - r.top) * 750) / r.height];
+      return [((e.clientX - r.left) * w) / r.width, ((e.clientY - r.top) * h) / r.height];
     }
     board.onpointerdown = (e) => {
       if (!e.isPrimary) {
@@ -398,7 +469,7 @@ function initGuide() {
         dy: 0,
         touch,
         cancel: touch,
-        scale: board.getBoundingClientRect().width / 1200,
+        scale: board.getBoundingClientRect().width / w,
       };
       // Keep the practice desk still when its instructions shorten during a pull.
       msg.style.minHeight = msg.offsetHeight + 'px';

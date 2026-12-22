@@ -2,42 +2,6 @@ body.lobby :is(#power-dock, #power-toast, #action-banner, #playback),
 body.lobby > header {
   display: none !important;
 }
-#studio #editions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin: 18px 0 12px;
-}
-#modal-setup #editions button {
-  min-height: 44px;
-  padding: 6px 2px;
-  font-size: 14px;
-}
-#modal-setup #editions button[aria-pressed='true'] {
-  background: #c7bcf3 !important;
-  color: #19162d !important;
-  box-shadow: inset 0 0 0 2px #9482cc;
-}
-#modal-setup #pen-preview {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 0;
-  border-radius: 16px;
-  background: radial-gradient(ellipse at 45% 30%, #dae3f1, #acb7d1);
-}
-:root[data-theme='dark'] #modal-setup #pen-preview {
-  background: radial-gradient(ellipse at 50% 25%, #46546b, #171a2a);
-}
-#modal-setup #pen-trait {
-  font-size: 15px;
-  line-height: 1.55;
-}
-#options-guide {
-  min-height: 44px;
-  margin-top: 14px;
-  width: 100%;
-}
 #mythic-finale {
   position: absolute;
   inset: 0;

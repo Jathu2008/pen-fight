@@ -209,7 +209,8 @@ function drawDesk() {
 }
 function prepareDesk() {
   const { kind, base, light } = game.state.surface;
-  const first = kind + ':' + view.economy;
+  // A practice reset preserves the surface and dimensions. Reuse its texture.
+  const first = [kind, game.state.surface.seed, view.deskRatio, view.economy, view.DESK_W, view.DESK_H].join(':');
   if (!view.cache || first !== view.cacheRound) {
     if (view.economy) {
       // Render static materials directly at display resolution on small devices.

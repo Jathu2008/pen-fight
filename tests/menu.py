@@ -1,0 +1,105 @@
+"""End-to-end checks for the home screen, rules and practice desk."""
+from check import QuietHandler, ThreadingHTTPServer, Thread, os, partial, Path, sync_playwright
+
+
+def menu(browser, url):
+    page = browser.new_page(has_touch=True, color_scheme="dark",
+                            viewport={"width": 390, "height": 844})
+    page.set_default_timeout(15000)
+    issues = []
+    page.on("pageerror", lambda e: issues.append(e.stack))
+    page.goto(url)
+    page.evaluate("""async () => {
+      window.game=(await import('./src/runtime.js')).game;
+      await document.fonts.ready;
+    }""")
+    assert page.get_by_role("button", name="Multiplayer", exact=False).is_disabled()
+    for w, h in [(320, 568), (844, 390), (768, 1024), (1280, 800), (390, 844)]:
+        page.set_viewport_size({"width": w, "height": h})
+        assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)
+        assert page.is_visible("#single") and not page.is_visible("header")
+    page.tap("#open-config")
+    page.check("#reduce")
+    page.uncheck("#effects-on")
+    page.tap("#btn-close-setup")
+    page.reload()
+    page.evaluate("async()=>window.game=(await import('./src/runtime.js')).game")
+    assert page.is_checked("#reduce") and not page.is_checked("#effects-on")
+    page.tap("#learn")
+    page.tap("#demo")
+    assert page.inner_text("#feedback").startswith(("Knockout", "Contact"))
+    page.tap("#advance")
+    page.tap('[data-key="speed"]')
+    page.tap("#advance")
+    page.tap('[data-key="freezer"]')
+    page.tap("#advance")
+    assert page.locator("#range-demo").bounding_box()["height"] > 180
+    for x, label in [(325, "Just touching"), (326, "Out of reach"), (185, "Both circles")]:
+        page.fill("#reach", str(x))
+        assert page.inner_text("#in-range").startswith(label)
+    for answer in [1, 0, 0]:
+        page.tap("#advance")
+        page.locator(".rule-check button").nth(answer).tap()
+        assert page.inner_text("#answer").startswith("Correct!")
+    page.tap("#try-power")
+    assert page.evaluate("game.state.models[0]==='speed'")
+    assert page.input_value("#practice-power") == "freezer"
+    page.tap("#active-power-btn")
+    assert page.evaluate("game.state.pens[0].freezerShotsLeft===2")
+    page.tap("#practice-reset")
+    page.tap("#practice-pass")
+    assert page.evaluate("game.state.turn===2")
+    powers = page.locator("#practice-power option").evaluate_all("options=>options.map(o=>o.value)")
+    assert len(powers) == 33
+    for power in powers:
+        page.select_option("#practice-power", power)
+        assert page.evaluate("""key=>{
+          const s=game.state;
+          return s.practice && s.pens.length===4 && s.round===2 && s.turn===1 &&
+            s.pens.every(p=>!p.isCPU && !p.used) && s.pens[0].assignedPower===key &&
+            s.phase==='aim' && new Set(Object.values(s.hand)).size===4;
+        }""", power), power
+        assert page.is_enabled("#active-power-btn") == (power not in {"phoenix","shield","timeturner","dimension"}), power
+    page.select_option("#practice-power", "shield")
+    page.tap("#practice-pass")
+    page.tap("#active-power-btn")
+    assert page.evaluate("game.state.pens[0].shieldRounds===2")
+    page.tap("#practice-reset")
+    assert page.evaluate("game.state.pens[0].shieldRounds===3")
+    page.tap("#btn-setup")
+    assert page.evaluate("game.paused")
+    page.tap("#btn-close-setup")
+    assert page.evaluate("!game.paused")
+    page.tap("#practice-exit")
+    page.tap("#single")
+    assert page.input_value("#select-p1-pen") == "speed"
+    assert page.input_value("#power-1") == "freezer"
+    assert page.locator("#personalities select").count() == 7
+    page.tap("#btn-roll-dice")
+    page.wait_for_selector("#apply-place", state="visible")
+    page.tap("#apply-place")
+    assert page.evaluate("""()=>{
+        const s=game.state;
+        return !s.practice && s.bounds.w===1440 && s.bounds.h===900 && s.pens.length===8 &&
+        s.pens.filter(p=>p.isCPU).length===7 && new Set(Object.values(s.hand)).size===8 &&
+        s.hand[1]==='freezer' && s.models[0]==='speed';
+    }""")
+    assert page.locator("#roster-bar [data-player]").count()==8
+    page.tap("#btn-setup")
+    page.tap("#exit-game")
+    assert page.is_visible("#home") and not page.is_visible("#practice-tools")
+    assert not issues, issues
+    print("Passed responsive menu, preferences, 7 lessons, 33 drills, shield, reset, pass and 8-player setup.")
+    page.close()
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1]
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        try:
+            menu(browser, f"http://127.0.0.1:{server.server_port}/")
+        finally:
+            browser.close()
+            server.shutdown()

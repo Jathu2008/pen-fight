@@ -1,240 +1,184 @@
-import { iconHTML } from './icons.js';
-import { $, config, container, game, lean, view } from '../runtime.js';
+import { $, config, game, lean, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
 import { profiles } from '../data/personalities.js';
-import { PLAYER_COLORS, colorNames } from '../data/players.js';
+import { colorNames } from '../data/players.js';
 import { POWER_KEYS, POWER_META } from '../data/powers.js';
 import { freeze, wake } from '../game/loop.js';
-import { startNewMatch } from '../game/match.js';
+import { startNewMatch, roll } from '../game/match.js';
 import { film } from '../game/replay.js';
-import { seats, types } from '../game/roster.js';
+import { createPen, seats } from '../game/roster.js';
 import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
-import { setTier } from '../render/viewport.js';
+import { resizeCanvas, setTier } from '../render/viewport.js';
+import { showDeskInfo } from './lobby.js';
 
-function option(value, text) {
-  return new Option(text, value);
-}
-const modal = $('modal-setup'),
-  penSelect = $('select-p1-pen'),
+const settings = $('settings'),
   sound = $('btn-sound');
-let draft, previous;
-let editing = 1;
-const design = () => (draft.looks[editing] ??= { model: editing === 2 ? 'speed' : types[editing - 1] });
-function chooseModel(id) {
-  return id === 1 ? draft.p1Pen : design().model;
-}
-function refreshStudio() {
-  const seatsBox = $('custom-seat');
-  seatsBox.replaceChildren();
-  if (editing > draft.humanCount) editing = 1;
-  for (let i = 1; i <= draft.humanCount; i++) seatsBox.add(option(i, colorNames[i]));
-  seatsBox.value = editing;
-  $('seat-field').hidden = draft.humanCount === 1;
-  penSelect.value = chooseModel(editing);
-  previewPen();
-}
-function previewPen() {
-  const spec = PEN_TYPES[chooseModel(editing)],
-    col = PLAYER_COLORS[editing],
-    p = {
-      spec,
-      tier: design().tier || 'standard',
-      colorPrimary: col.primary,
-      colorAccent: col.accent,
-      colorDark: col.dark,
-    };
+const option = (value, text) => new Option(text, value);
 
+function previewPen() {
+  const spec = PEN_TYPES[config.p1Pen],
+    p = { ...createPen(1, 0, 0, 0, true), spec };
   const c = $('pen-preview').getContext('2d');
   for (const button of $('editions').children)
     button.setAttribute('aria-pressed', String(button.dataset.tier === p.tier));
   c.clearRect(0, 0, c.canvas.width, c.canvas.height);
-  function paint() {
+  previewMythic(c, p, () => {
     c.save();
     c.translate(660, 140);
     c.scale(8, 8);
     castShadow(c, spec.length, spec.width, 0);
     finishBarrel(p, spec.length, spec.width, c);
     c.restore();
-  }
-  previewMythic(c, p, paint);
-  $('pen-trait').textContent = traits[spec.id].join(' · ');
-  c.canvas.setAttribute('aria-label', p.spec.name + ' · ' + p.tier);
-}
-function renderSetup() {
-  for (const b of document.querySelectorAll('.human-btn'))
-    b.setAttribute('aria-pressed', String(+b.dataset.humans === draft.humanCount));
-  for (const b of document.querySelectorAll('.diff-btn'))
-    b.setAttribute('aria-pressed', String(b.dataset.diff === draft.aiDifficulty));
-  const count = seats.length - draft.humanCount;
-  $('humans-desc').textContent = count
-    ? draft.humanCount +
-      ' human' +
-      (draft.humanCount === 1 ? '' : 's') +
-      ' · ' +
-      count +
-      ' CPU' +
-      (count === 1 ? '' : 's')
-    : 'Six humans • Pass and play';
-  $('ai-diff-section').classList.toggle('hidden', !count);
-  refreshStudio();
-  $('persona').classList.toggle('hidden', !count);
-  const list = $('personalities');
-  list.replaceChildren();
-  for (const id of seats.slice(draft.humanCount)) {
-    const row = document.createElement('div'),
-      sel = document.createElement('select'),
-      lab = document.createElement('label'),
-      note = document.createElement('p');
-    lab.textContent = colorNames[id];
-    lab.htmlFor = sel.id = 'style-' + id;
-    sel.add(option('', 'Auto'));
-    for (const [name] of profiles) sel.add(option(name, name));
-    sel.value = draft.styles[id] || '';
-    sel.onchange = () => {
-      draft.styles[id] = sel.value;
-      note.textContent = profiles.find((v) => v[0] === sel.value)?.[1] || '';
-    };
-    sel.onchange();
-    row.append(lab, sel);
-    list.append(row, note);
-  }
-  const box = $('human-powers-container');
-  box.replaceChildren();
-  const reserved = new Set();
-  for (let i = 1; i <= draft.humanCount; i++) {
-    const key = draft.humanPowers[i];
-    if (reserved.has(key)) draft.humanPowers[i] = 'random';
-    else if (POWER_META[key]) reserved.add(key);
-  }
-  function lockPowers() {
-    for (const sel of box.querySelectorAll('select'))
-      for (const opt of sel.options) {
-        const taken = seats.find(
-          (id) => id <= draft.humanCount && draft.humanPowers[id] === opt.value && sel.id !== 'power-' + id,
-        );
-        if (opt.value === 'random') continue;
-        opt.disabled = !!taken;
-        const m = POWER_META[opt.value];
-        opt.textContent = m.name + (taken ? ' · ' + colorNames[taken] : '');
-      }
-  }
-  for (let i = 1; i <= draft.humanCount; i++) {
-    const row = document.createElement('div'),
-      label = document.createElement('label'),
-      sel = document.createElement('select');
-    sel.id = label.htmlFor = 'power-' + i;
-    label.textContent = colorNames[i];
-    sel.add(option('random', 'Random power'));
-    for (const key of POWER_KEYS) {
-      const m = POWER_META[key];
-      sel.add(option(key, m.name));
-    }
-    sel.value = draft.humanPowers[i] || 'random';
-    const description = document.createElement('p');
-    description.id = 'note-' + i;
-    description.className = 'choice-note';
-    sel.setAttribute('aria-describedby', description.id);
-    function describe() {
-      label.innerHTML = iconHTML(sel.value) + ' ' + colorNames[i];
-      description.textContent = POWER_META[sel.value]?.desc || '';
-    }
-    sel.onchange = () => {
-      draft.humanPowers[i] = sel.value;
-      describe();
-      lockPowers();
-    };
-    describe();
-    row.append(label, sel);
-    box.append(row, description);
-  }
-  lockPowers();
-}
-function pauseUI(on) {
-  document.querySelector('header').inert = on;
-  for (const c of container.children) if (c !== modal) c.inert = on;
-  modal.classList.toggle('hidden', !on);
-}
-const sections = ['ruleset', 'studio', 'loadout', 'prefs'];
-function selectSection(i) {
-  [...$('tabs').children].forEach((b, j) => {
-    b.setAttribute('aria-pressed', i === j);
-    $(sections[j]).hidden = i !== j;
   });
-  $('tabs').parentElement.scrollTop = 0;
+  $('pen-trait').textContent = traits[spec.id].join(' · ');
+  c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);
 }
-function openSetup() {
+function describe() {
+  $('power-note').textContent =
+    POWER_META[config.humanPowers[1]]?.desc || 'Draw one of the available powers at the start.';
+}
+export function singlePlayer() {
+  if (game.paused || game.state.dice) return;
+  $('home').hidden = true;
+  $('overlay-dice').classList.remove('hidden');
+  $('overlay-dice').scrollTop = 0;
+  $('select-p1-pen').value = config.p1Pen;
+  $('power-1').value = config.humanPowers[1] || 'random';
+  $('difficulty').value = config.aiDifficulty;
+  showDeskInfo();
+  previewPen();
+  describe();
+  $('back-home').focus({ preventScroll: true });
+}
+function start() {
+  if (game.paused || game.state.dice) return;
+  // Commit the choices before dealing. Keep the previewed surface.
+  startNewMatch(true);
+  $('home').hidden = true;
+  $('overlay-dice').classList.remove('hidden');
+  $('overlay-dice').scrollTop = 0;
+  roll();
+}
+function openSettings() {
   if (game.paused || film.playing) return;
-  previous = document.activeElement;
   game.paused = true;
   freeze();
-  editing = 1;
-  draft = {
-    ...config,
-    looks: JSON.parse(JSON.stringify(config.looks)),
-    styles: { ...config.styles },
-    humanPowers: { ...config.humanPowers },
-  };
-  $('btn-start-match').textContent = game.state.phase === 'dice_roll' ? 'Apply' : 'Restart match';
-  $('quality').value = view.quality;
-
-  $('reduce').checked = view.reduced;
-  $('volume').value = sfx.volume * 100;
-  selectSection(0);
-  renderSetup();
-  pauseUI(true);
-  $('btn-close-setup').focus();
+  const playing = game.state.phase !== 'dice_roll';
+  $('exit-game').hidden = !playing;
+  $('btn-close-setup').textContent = playing ? 'Resume' : 'Done';
+  settings.showModal();
 }
-function closeSetup(commit = false) {
-  if (!game.paused) return;
+function closeSettings() {
+  if (!settings.open) return;
+  settings.close();
   game.paused = false;
-  pauseUI(false);
-  if (commit) {
-    Object.assign(config, draft);
-    view.quality = $('quality').value;
-
-    setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
-    view.reduced = $('reduce').checked;
-    document.body.classList.toggle('reduced', view.reduced);
-    sfx.volume = Number($('volume').value) / 100;
-    if (sfx.output) sfx.output.gain.value = sfx.muted ? 0 : sfx.volume;
-    startNewMatch(true);
-  } else {
-    previous?.focus({ preventScroll: true });
-    wake();
-  }
+  wake();
 }
-
+function save() {
+  try {
+    localStorage.setItem(
+      'pf.play',
+      JSON.stringify({ volume: sfx.volume, muted: sfx.muted, reduced: view.reduced, quality: view.quality }),
+    );
+  } catch {}
+}
+function syncSound() {
+  if (sfx.output) sfx.output.gain.value = sfx.muted ? 0 : sfx.volume;
+  sound.setAttribute('aria-pressed', String(sfx.muted));
+  sound.setAttribute('aria-label', sfx.muted ? 'Unmute sound' : 'Mute sound');
+  $('icon-sound-on').classList.toggle('hidden', sfx.muted);
+  $('icon-sound-off').classList.toggle('hidden', !sfx.muted);
+  $('effects-on').checked = !sfx.muted;
+  $('volume').disabled = sfx.muted;
+  $('volume').value = Math.round(sfx.volume * 100);
+  $('level').value = $('volume').value + '%';
+}
+function initSettings() {
+  let prefs = {};
+  try {
+    prefs = JSON.parse(localStorage.getItem('pf.play')) || {};
+  } catch {}
+  if (['auto', 'high', 'low'].includes(prefs.quality)) view.quality = prefs.quality;
+  if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced;
+  if (typeof prefs.muted === 'boolean') sfx.muted = prefs.muted;
+  if (Number.isFinite(prefs.volume) && prefs.volume >= 0 && prefs.volume <= 1) sfx.volume = prefs.volume;
+  $('quality').value = view.quality;
+  setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
+  $('reduce').checked = view.reduced;
+  syncSound();
+  $('quality').onchange = (e) => {
+    view.quality = e.target.value;
+    setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
+    resizeCanvas();
+    save();
+  };
+  $('reduce').onchange = (e) => {
+    view.reduced = e.target.checked;
+    document.body.classList.toggle('reduced', view.reduced);
+    save();
+  };
+  $('volume').oninput = (e) => {
+    sfx.volume = Number(e.target.value) / 100;
+    syncSound();
+    save();
+  };
+  $('effects-on').onchange = sound.onclick = () => {
+    sfx.muted = !sfx.muted;
+    if (!sfx.muted) sfx.init();
+    syncSound();
+    save();
+  };
+  $('open-config').onclick = $('btn-setup').onclick = openSettings;
+  $('btn-close-setup').onclick = closeSettings;
+  settings.oncancel = (e) => {
+    e.preventDefault();
+    closeSettings();
+  };
+  $('exit-game').onclick = () => {
+    closeSettings();
+    startNewMatch();
+  };
+}
 function initSetup() {
+  initSettings();
+  const pen = $('select-p1-pen');
+  for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
+  pen.onchange = () => {
+    config.p1Pen = pen.value;
+    previewPen();
+    showDeskInfo();
+  };
   for (const button of $('editions').children)
     button.onclick = () => {
-      design().tier = button.dataset.tier;
+      config.looks[1] = { tier: button.dataset.tier };
       previewPen();
+      showDeskInfo();
     };
-  for (const spec of Object.values(PEN_TYPES)) penSelect.add(option(spec.id, spec.name));
-  $('custom-seat').onchange = (e) => {
-    editing = Number(e.target.value);
-    refreshStudio();
+  const powers = $('power-1');
+  powers.add(option('random', 'Random power'));
+  for (const key of [...POWER_KEYS].sort((a, b) => POWER_META[a].name.localeCompare(POWER_META[b].name))) {
+    powers.add(option(key, POWER_META[key].name));
+    $('practice-power').add(option(key, POWER_META[key].name));
+  }
+  powers.onchange = () => {
+    config.humanPowers[1] = powers.value;
+    describe();
   };
-  [...$('tabs').children].forEach((b, i) => (b.onclick = () => selectSection(i)));
-  for (const b of document.querySelectorAll('.human-btn'))
-    b.onclick = () => {
-      draft.humanCount = +b.dataset.humans;
-      renderSetup();
-    };
-  for (const b of document.querySelectorAll('.diff-btn'))
-    b.onclick = () => {
-      draft.aiDifficulty = b.dataset.diff;
-      renderSetup();
-    };
-  penSelect.onchange = () => {
-    if (editing === 1) draft.p1Pen = penSelect.value;
-    else design().model = penSelect.value;
-    previewPen();
-  };
-  $('open-config').onclick = $('btn-setup').onclick = $('btn-open-setup-from-result').onclick = openSetup;
-  $('btn-close-setup').onclick = () => closeSetup();
-  $('btn-start-match').onclick = () => closeSetup(true);
+  $('difficulty').onchange = (e) => (config.aiDifficulty = e.target.value);
+  for (const id of seats.slice(1)) {
+    const label = document.createElement('label'),
+      sel = document.createElement('select');
+    label.textContent = colorNames[id];
+    sel.add(option('', 'Auto'));
+    for (const [name] of profiles) sel.add(option(name, name));
+    sel.onchange = () => (config.styles[id] = sel.value);
+    label.append(sel);
+    $('personalities').append(label);
+  }
+  $('single').onclick = singlePlayer;
+  $('back-home').onclick = $('btn-open-setup-from-result').onclick = () => startNewMatch();
+  $('btn-roll-dice').onclick = start;
 }
-export { draft, initSetup, closeSetup, modal, option, sound };
+export { initSetup, option };

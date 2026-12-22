@@ -72,6 +72,6 @@ const surfaces = [
     light: '#dec3a9',
   },
 ];
-const OPEN = { w: 1200, h: 750 },
+const OPEN = { w: 1440, h: 900 },
   FINAL = { w: 800, h: 500 };
 export { OPEN, FINAL, surfaces };

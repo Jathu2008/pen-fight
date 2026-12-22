@@ -3,7 +3,8 @@ process.argv = [process.execPath, import.meta.filename, '0', '0'];
 await import('./balance.mjs');
 const { config, game, MAX_PULL } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
-const { createPen, seats } = await import('../src/game/roster.js');
+const { createPen } = await import('../src/game/roster.js');
+const seats=[1,2,3,4,5,6]; // Six-seat fixture with scripted turn order.
 const { usePower, pickTarget, options } = await import('../src/game/powers.js');
 const { startEdit } = await import('../src/game/placement.js');
 const { launchMultiplier, hitFactor, integrate } = await import('../src/physics/kernel.js');
@@ -15,6 +16,7 @@ function setup(key, second = 'freezer') {
   startNewMatch();
   const s = game.state;
   Object.assign(s, {
+    order: seats,
     turn: 1,
     round: 1,
     remaining: new Set(seats),
@@ -40,11 +42,11 @@ function until(id) {
 {
   const s = setup('phoenix'),
     [p, q] = s.pens;
-  Object.assign(q, { x: 600, y: 375 });
+  Object.assign(q, { x: 720, y: 450 });
   assert.equal(options().length, 0);
   assert.equal(kill(p, 'ringout', q), 'saved');
   assert.ok(p.used && p.capless && p.reborn && !p.phoenix && !p.eliminated);
-  assert.ok(Math.hypot(p.x - 600, p.y - 375) < 85 && !contact(p, q));
+  assert.ok(Math.hypot(p.x - 720, p.y - 450) < 85 && !contact(p, q));
   assert.equal(hitFactor(p), 1.25);
   assert.equal(kill(p, 'lava', q), 'out');
 }
@@ -99,7 +101,7 @@ function until(id) {
   assert.ok(s.compact);
   p.x = 700;
   usePower();
-  assert.equal(p.x, 120);
+  assert.equal(p.x, 100);
   assert.ok(s.pens.filter((t) => !t.eliminated).every((t) => t.x < s.bounds.w && t.y < s.bounds.h));
 }
 {

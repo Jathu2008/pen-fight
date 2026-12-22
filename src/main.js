@@ -1,9 +1,11 @@
+import { initPractice } from './game/practice.js';
+import { cover } from './render/cover.js';
 import { redirect } from './physics/motion.js';
 import { $, canvas, container, game, view } from './runtime.js';
 import { sfx } from './audio.js';
 import { surfaces } from './data/desks.js';
 import { freeze, wake } from './game/loop.js';
-import { bindSoul, finishTurn, randomDesk, roll, startNewMatch } from './game/match.js';
+import { bindSoul, finishTurn, startNewMatch } from './game/match.js';
 import { commitEdit, movePreview, rotateTo, startEdit } from './game/placement.js';
 import { cancelAction, usePower, resolveCast } from './game/powers.js';
 import { endPlayback, film } from './game/replay.js';
@@ -16,13 +18,15 @@ import { initGuide } from './ui/guide.js';
 import { powerButton, showToast, updateHUD } from './ui/hud.js';
 import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/input.js';
 import { showDeskInfo } from './ui/lobby.js';
-import { initSetup, closeSetup, modal, option, sound } from './ui/setup.js';
+import { initSetup, option } from './ui/setup.js';
 
 import { initControls } from './ui/controls.js';
 import { initPreferences } from './ui/preferences.js';
 initSetup();
 initControls();
 initPreferences();
+initPractice();
+cover();
 $('bend').oninput = () => {
   const degrees = +$('bend').value;
   if (redirect(game.state.redirect?.caster, degrees)) {
@@ -179,6 +183,7 @@ $('venue').onchange = (e) => {
 $('btn-replay').onclick = () => {
   if (!film.frames.length || film.playing || game.state.phase !== 'match_over') return;
   film.playing = true;
+  $('practice-tools').inert = true;
   film.last = 0;
   film.elapsed = 0;
   $('overlay-result').classList.add('hidden');
@@ -189,15 +194,6 @@ $('btn-replay').onclick = () => {
 };
 $('stop-replay').onclick = () => endPlayback(true);
 
-$('btn-play-again').onclick = startNewMatch;
-$('btn-roll-dice').onclick = roll;
-$('another-desk').onclick = () => {
-  if (game.state.phase !== 'dice_roll' || game.state.dice || game.paused) return;
-  game.state.surface = randomDesk();
-  showDeskInfo();
-  updateHUD();
-  wake();
-};
 $('cast-one').onclick = () => {
   const s = game.state;
   if (
@@ -219,34 +215,21 @@ powerButton.onmouseleave = () => {
   wake();
 };
 powerButton.onfocus = powerButton.onblur = () => wake();
-sound.onclick = () => {
-  sfx.muted = !sfx.muted;
-  if (!sfx.muted) sfx.init();
-  if (sfx.output) sfx.output.gain.value = sfx.muted ? 0 : sfx.volume;
-  sound.setAttribute('aria-pressed', String(sfx.muted));
-  $('icon-sound-on').classList.toggle('hidden', sfx.muted);
-  $('icon-sound-off').classList.toggle('hidden', !sfx.muted);
-  if (sfx.failed) showToast('Sound unavailable • Play can continue');
-};
 document.addEventListener('keydown', (e) => {
   if (film.playing) {
     if (e.key === 'Escape') endPlayback(true);
     return;
   }
-  if ($('inspect').open || $('academy').open) return;
+  if ($('inspect').open || $('academy').open || game.paused) return;
   if (e.key === 'Escape') {
-    if (game.paused) closeSetup();
+    if (
+      game.state.phase === 'dice_roll' &&
+      !game.state.dice &&
+      !$('overlay-dice').classList.contains('hidden')
+    )
+      startNewMatch();
     else if (game.state.drag.active) cancelDrag();
     else cancelAction();
-  }
-  if (game.paused && e.key === 'Tab') {
-    const list = [...modal.querySelectorAll('button,select,input,summary')].filter(
-      (n) => n.offsetHeight && !n.disabled,
-    );
-    if (document.activeElement === (e.shiftKey ? list[0] : list.at(-1))) {
-      e.preventDefault();
-      (e.shiftKey ? list.at(-1) : list[0]).focus();
-    }
   }
 });
 document.addEventListener('visibilitychange', () => {

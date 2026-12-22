@@ -3,43 +3,13 @@
     flex-direction: column;
     gap: 2px;
   }
-  .intro {
-    padding: 24px;
-  }
-  .desk-art {
-    min-height: 445px;
-  }
 }
 @media (max-width: 720px) {
-  #overlay-dice .glass-panel {
-    grid-template-columns: 1fr;
-    width: min(470px, 100%);
-    border-radius: 25px;
-  }
-  .desk-art {
-    min-height: 0;
-    border-radius: 18px;
-    height: clamp(135px, 32dvh, 315px);
-  }
   h1 {
     font-size: clamp(44px, 12vw, 58px);
   }
-  .intro {
-    padding: 18px 14px;
-  }
-  .intro #dice-result-text {
-    margin: 15px 0 10px;
-  }
-  #another-desk {
-    font-size: 12px;
-    min-height: 40px;
-  }
   #btn-roll-dice {
     font-size: 14px;
-  }
-  .actions button {
-    min-height: 46px;
-    padding: 7px 10px;
   }
   #roster-bar > span {
     padding: 4px 5px;
@@ -61,9 +31,6 @@
   #hint-bar {
     font-size: 11px;
   }
-  #tabs button {
-    font-size: 12px;
-  }
   .ga-menu button {
     font-size: 12px;
   }
@@ -72,18 +39,9 @@
   }
 }
 @media (max-width: 365px) {
-  .actions button,
   #btn-roll-dice {
     font-size: 12px;
     padding: 6px;
-  }
-  .intro {
-    padding: 14px 8px;
-  }
-  .intro .row,
-  #desk-grip,
-  .intro #dice-result-text {
-    font-size: 11px;
   }
   #ability-row.dual button {
     font-size: 11px;
@@ -94,36 +52,9 @@
   }
 }
 @media (max-height: 520px) and (min-width: 560px) {
-  #overlay-dice .glass-panel {
-    grid-template-columns: 38% 62%;
-    width: 100%;
-    max-width: 900px;
-  }
-  .intro {
-    padding: 9px 13px;
-  }
-  .desk-art {
-    min-height: 0;
-    height: auto;
-  }
-  .intro .row {
-    padding-top: 5px;
-    margin-top: 6px;
-  }
-  .intro #dice-result-text {
-    margin: 6px 0;
-  }
   h1 {
     font-size: 36px;
   }
-  #desk-name {
-    font-size: 19px;
-    margin: 6px 0;
-  }
-  #desk-note {
-    font-size: 12px;
-  }
-  .actions button,
   #btn-roll-dice {
     min-height: 38px;
     font-size: 12px;

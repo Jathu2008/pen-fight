@@ -25,7 +25,7 @@ export async function simulate(rounds = 1) {
       game.state.order = shuffle();
       startPlacement(game.state.order[0]);
       const state = game.state;
-      if (new Set(Object.values(state.hand)).size !== 6) throw Error('Duplicate powers');
+      if (new Set(Object.values(state.hand)).size !== 8) throw Error('Duplicate powers');
       let ticks = 0;
       while (state.phase !== 'match_over' && ticks++ < 50000) {
         if (state.due !== null) game.clock = state.due;

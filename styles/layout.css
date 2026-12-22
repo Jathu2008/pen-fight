@@ -7,57 +7,17 @@
     padding: 7px 10px;
     gap: 9px;
   }
-  .intro {
-    padding: 25px;
-  }
-  .actions button {
-    padding: 8px 11px;
-  }
   #active-power-desc {
     display: none;
   }
 }
 @media (max-width: 720px) {
   #overlay-dice,
-  #modal-setup,
   #overlay-result {
     padding: 9px;
   }
-  #overlay-dice .glass-panel {
-    grid-template-columns: 1fr;
-    width: min(465px, 100%);
-  }
-  .desk-art {
-    min-height: 0;
-    height: clamp(125px, 32dvh, 320px);
-  }
-  #another-desk {
-    bottom: 12px;
-    right: 12px;
-  }
-  .intro {
-    padding: 20px;
-  }
-  .tagline {
-    font-size: 14px;
-    margin: 6px 0 18px;
-  }
-  .intro .row {
-    padding-top: 13px;
-    font-size: 11px;
-  }
-  #desk-note {
-    min-height: 0;
-  }
   h1 {
     font-size: 60px;
-  }
-  #modal-setup .glass-panel {
-    padding: 10px 13px 0;
-  }
-  #modal-setup select,
-  #modal-setup input[type='number'] {
-    font-size: 16px;
   }
   .ga-cols {
     grid-template-columns: 100%;
@@ -135,37 +95,8 @@
   }
 }
 @media (max-height: 520px) and (min-width: 560px) {
-  #overlay-dice .glass-panel {
-    width: 100%;
-    max-width: 900px;
-    grid-template-columns: 40% 60%;
-  }
-  .desk-art {
-    height: auto;
-    min-height: 0;
-  }
-  .intro {
-    padding: 12px 18px;
-  }
   h1 {
     font-size: 44px;
-  }
-  .tagline {
-    display: none;
-  }
-  .intro .row {
-    margin-top: 9px;
-    padding-top: 7px;
-  }
-  .intro #dice-result-text {
-    margin: 6px 0;
-  }
-  #desk-note {
-    min-height: 0;
-    font-size: 12px;
-  }
-  .actions button {
-    min-height: 40px;
   }
   #stage,
   #brand,
@@ -227,13 +158,9 @@
   }
 }
 @media (max-width: 360px) {
-  .actions button,
   #btn-roll-dice {
     font-size: 13px;
     padding: 6px;
-  }
-  .intro {
-    padding: 14px;
   }
   .ga-menu button {
     font-size: 12px;

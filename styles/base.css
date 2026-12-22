@@ -86,7 +86,6 @@ input:focus-visible,
 }
 button[aria-pressed='true'],
 #advance,
-#btn-start-match,
 #btn-play-again,
 #apply-place {
   background: var(--ink);
@@ -116,8 +115,7 @@ canvas {
   cursor: crosshair;
 }
 #overlay-dice,
-#overlay-result,
-#modal-setup {
+#overlay-result {
   position: absolute;
   inset: 0;
   display: flex;
@@ -144,49 +142,12 @@ canvas {
   border-radius: 16px;
   overflow: hidden;
 }
-#overlay-dice .glass-panel {
-  width: min(980px, 94vw);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.desk-art {
-  position: relative;
-  min-height: 460px;
-  overflow: hidden;
-  background: #a67e5b;
-}
 #desk-sample {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.desk-art > span,
-#another-desk {
-  position: absolute;
-  top: 20px;
-  background: var(--paper);
-  box-shadow: 0 3px 6px #0002;
-  font-size: 13px;
-  border: 0;
-}
-.desk-art > span {
-  left: 19px;
-  padding: 6px 13px;
-  transform: rotate(-4deg);
-  font: 700 13px monospace;
-}
-#another-desk {
-  right: 18px;
-  top: auto;
-  bottom: 18px;
-}
-.intro {
-  padding: clamp(24px, 4vw, 52px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 #brand,
 h1 {
@@ -199,59 +160,30 @@ h1 span,
 #brand span {
   color: var(--red);
 }
-.tagline {
-  margin: 10px 0 32px;
-  font-size: 16px;
-}
-.intro .row,
 #result-badge,
 .ga-top strong,
 #progress,
 .ga-info small,
 #round-badge,
 #round-badge-sm,
-#stage small,
-.intro #dice-result-text {
+#stage small {
   font:
     700 12px/1.4 ui-monospace,
     monospace;
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
-.intro .row {
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--red);
-}
 h2 {
   font-size: clamp(24px, 2vw, 30px);
   letter-spacing: -0.04em;
   line-height: 1.15;
 }
-#desk-name {
-  margin: 9px 0 5px;
-}
-#desk-note,
 #result-subtitle,
 .ga-info p,
-#ga-body > p,
-#modal-setup p,
-#modal-setup li {
+#ga-body > p {
   color: var(--dim);
   font-size: 14px;
 }
-#desk-note {
-  min-height: 43px;
-}
-.intro #dice-result-text {
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  margin: 20px 0 12px;
-}
-.actions,
 .trial,
 .edit-row,
 #move-mode,
@@ -264,9 +196,6 @@ h2 {
   justify-content: center;
   gap: 8px;
 }
-.actions button {
-  min-height: 51px;
-}
 #btn-roll-dice {
   flex: 1;
   background: var(--red);
@@ -275,13 +204,12 @@ h2 {
   font-size: 16px;
 }
 #btn-roll-dice:hover,
-#advance:hover,
-#btn-start-match:hover {
+#advance:hover {
   background: #9f2c17;
 }
 #dice-face:not(:empty) {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin-top: 10px;
   gap: 3px;
 }
@@ -309,22 +237,8 @@ h2 {
 #result-subtitle {
   margin: 12px auto 26px;
 }
-#modal-setup {
-  z-index: 7;
-}
-#modal-setup .glass-panel {
-  width: min(570px, 100%);
-  display: flex;
-  flex-direction: column;
-  max-height: 100%;
-  padding: 16px 22px 0;
-}
-#modal-setup .glass-panel > div:first-child,
 .ga-top,
 .ga-bottom,
-.model-selects,
-#loadout > div:first-child,
-#human-powers-container > div,
 #personalities > div {
   display: flex;
   align-items: center;
@@ -336,68 +250,11 @@ h2 {
   border: 0;
   padding: 10px;
 }
-#modal-setup .glass-panel > div + div {
-  overflow: auto;
-  min-height: 0;
-  padding-bottom: 14px;
-}
-#tabs,
-#modal-setup [role='group'] {
-  display: flex;
-  gap: 4px;
-}
-#tabs {
-  margin: 12px 0 18px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-#tabs button,
-#modal-setup [role='group'] button {
-  flex: 1;
-  min-width: 0;
-  padding: 5px;
-}
-#tabs button {
-  border: none;
-}
-#modal-setup label,
 summary {
   font-size: 14px;
   font-weight: 650;
 }
-#modal-setup p {
-  margin: 6px 0 15px;
-}
-#modal-setup [role='group'],
-#modal-setup select,
-#prefs input[type='range'] {
-  margin: 7px 0;
-}
-
-#modal-setup select {
-  min-width: 0;
-  max-width: 100%;
-  background: #fffcf6;
-}
-#modal-setup option {
-  background: white;
-  color: #162735;
-}
-#loadout > div:first-child span {
-  font-size: 12px;
-  color: var(--dim);
-}
-.model-selects > div {
-  min-width: 0;
-  flex: 1;
-}
-.model-selects select,
-#prefs input[type='range'] {
-  width: 100%;
-  display: block;
-}
-#personalities select,
-#human-powers-container select {
+#personalities select {
   width: 72%;
 }
 details {
@@ -408,25 +265,11 @@ summary {
   padding: 13px 0;
   cursor: pointer;
 }
-#btn-start-match {
-  width: 100%;
-  position: sticky;
-  bottom: 0;
-  box-shadow: 0 8px 0 6px var(--paper);
-  margin-top: 14px;
-}
 #pen-preview,
 #sample {
   background: #e0dacc;
   border-radius: 7px;
   margin: 10px auto;
-}
-#modal-setup #pen-note {
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-#modal-setup #pen-trait {
-  color: var(--red);
 }
 #academy {
   width: min(820px, 96vw);

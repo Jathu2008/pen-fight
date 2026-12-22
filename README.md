@@ -2,9 +2,19 @@
 
 Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentémon](https://jathu2008.github.io/pen-fight/).
 
+## Play
+
+- **Single Player** starts an eight-pen match against seven CPUs. Choose a pen, edition, power, desk and difficulty. CPU personalities are optional.
+- **Practice Mode** starts in round two with four pens under your control. Pick any power for P1 to reset the drill. Pass advances one move. Try reactive powers by taking the other pens’ turns. The practice desk stays full size.
+- **How to Play** includes a flick drill, pen and power previews, a range slider and rule checks. Bring your picks into setup or practice.
+- **Settings** saves theme, graphics, reduced motion, sound and volume on this device. In a match, opening Settings pauses play.
+- **Multiplayer** is a placeholder.
+
+Run `python tests/menu.py` to exercise these routes.
+
 ## Power update
 
-Pentémon has 33 selectable powers. The field guide includes tips and animated previews with sound. Run `node tests/fates.mjs` for the nine newest powers.
+Pentémon has 33 selectable powers. How to Play includes tips and animated previews with sound. Run `node tests/fates.mjs` for the nine newest powers.
 
 - Phoenix Rebirth saves one knockout and returns the uncapped pen near the centre with 25% more incoming knockback. Silence prevents the save.
 - Absolute Infinity slows approaching pens progressively until the caster’s next turn. Hold position or relocate. Iron Shield blocks the slowdown once per activation.
@@ -68,7 +78,7 @@ The browser loads native JavaScript modules over HTTP. Opening index.html direct
 
 ## How the game starts
 
-[main.js](src/main.js) connects browser events, opens the lobby with an optional field guide. [runtime.js](src/runtime.js) holds configuration, the simulation clock, the current match and the viewport. Each restart replaces game.state. Read it when handling an action instead of saving a reference across restarts.
+[main.js](src/main.js) connects browser events and opens the home screen. [runtime.js](src/runtime.js) holds configuration, the simulation clock, the current match and the viewport. Each restart replaces game.state. Read it when handling an action instead of saving a reference across restarts.
 
 The loop advances at 120 simulation steps per second. Desk coordinates are millimetres. Velocities use millimetres per 1/60 second, so each fixed step integrates half that interval. Rendering and replays use a separate visual timeline. Keep gameplay randomness separate from decorative randomness.
 
@@ -100,7 +110,7 @@ The authoritative transition mutates the supplied state after validation and ret
 
 ## Pen collection
 
-All 16 pens and their Standard, Epic and Mythic editions are unlocked in Setup → Pens. Each human seat has its own choice, including duplicate models. CPU editions are drawn at match setup. The [catalogue](src/data/pens.js) defines passive descriptions and tips. [Model profiles and runes](src/render/models.js) and [Mythic sequences](src/render/mythic.js) are visual only. Mythic introductions play on placement. The final survivor or credited final attacker determines the victory effect. Reduced motion suppresses both sequences.
+All 16 pens and their Standard, Epic and Mythic editions are unlocked in Single Player. CPU editions are drawn at match setup. The [catalogue](src/data/pens.js) defines passive descriptions and tips. [Model profiles and runes](src/render/models.js) and [Mythic sequences](src/render/mythic.js) are visual only. Mythic introductions play on placement. The final survivor or credited final attacker determines the victory effect. Reduced motion suppresses both sequences.
 
 Use `node tests/parity.mjs` to compare capped and uncapped models, their three editions and individual passive triggers. Launch boosts use the strongest available multiplier and respect existing power limits. Requiem measures closing speed at contact in mm per 1/60 second. The temporary balance values are gameplay choices.
 
@@ -110,7 +120,7 @@ All 16 pens start at 10 g, 145 mm long, 10 mm wide. For contact with another pen
 
 The solver clips the oriented strip to the current rectangular desk. It checks the centre-of-mass projection against the convex support polygon. A separating edge or corner supplies the pivot. Pitch evolves from the normal contact velocity including yaw, the projected moment of inertia and gravity acting through the changing lever arm. The pen can regain support. Loss of all contact or the mass centre dropping below the pivot ends support. This is a reduced rigid-body model with planar collisions and one tipping axis with simplified 3D contact. A fall uses the final velocity and spin and projects gravity downward on screen. The winner is decided before disappearance.
 
-The desk contracts from 1200 × 750 to 800 × 500 mm after a resolved action leaves two or three survivors. Positions remap proportionally. Overlaps are resolved against the new footprint. All 12 selectable themes use one uniform sliding coefficient of 0.23. Desk art has no physical effects. Pen traits and cap state still matter. Future environment parameters belong in src/physics/terrain.js and src/data/desks.js.
+The desk contracts from 1440 × 900 to 800 × 500 mm after a resolved action leaves two or three survivors. Positions remap proportionally. Overlaps are resolved against the new footprint. All 12 selectable themes use one uniform sliding coefficient of 0.23. Desk art has no physical effects. Pen traits and cap state still matter. Future environment parameters belong in src/physics/terrain.js and src/data/desks.js.
 
 ## CPU and performance
 

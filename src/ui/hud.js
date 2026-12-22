@@ -218,7 +218,10 @@ function updateHUD() {
   const board = game.state.compact ? 'Final desk' : 'Open desk';
   $('stage-name').textContent = board;
   $('survivors').textContent =
-    (phase === 'placement' || phase === 'dice_roll' ? 6 : survivors().length) + ' / 6';
+    (phase === 'placement' || phase === 'dice_roll' ? game.state.order.length : survivors().length) +
+    ' / ' +
+    game.state.order.length;
+  $('practice-pass').disabled = phase !== 'aim' || !!game.state.controlledPlayer;
   document.body.classList.toggle('compact', !!game.state.compact);
   const bar = $('roster-bar');
   for (const child of [...bar.children])
@@ -243,9 +246,9 @@ function updateHUD() {
       if (rect.right > parent.right || rect.left < parent.left) bar.scrollLeft += rect.left - parent.left;
     }
   }
-  const style = minds.get(game.state.turn);
+  const style = game.state.practice ? null : minds.get(game.state.turn);
   $('hint-bar').textContent = [
-    game.state.surface.name,
+    game.state.practice ? 'You control every pen' : game.state.surface.name,
     p?.spec.name,
     style?.name,
     phase === 'aim'

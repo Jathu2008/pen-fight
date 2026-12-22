@@ -168,7 +168,7 @@ function paintLabels() {
 function rosterChip(el, p) {
   const e = conditions(p),
     meta = POWER_META[p.assignedPower],
-    style = minds.get(p.player);
+    style = game.state.practice ? null : minds.get(p.player);
   const badges = e.length ? e : [{ key: p.eliminated ? 'out' : p.used ? 'used' : p.assignedPower }];
   const icon = badges.map((v) => iconHTML(v.key, v.n)).join('');
   const html =

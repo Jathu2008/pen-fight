@@ -17,7 +17,6 @@ def interact(browser,url):
     page.tap('#open-config')
     page.wait_for_timeout(520)
     snap('setup')
-    page.tap('#tabs button:last-child')
     assert page.evaluate('document.documentElement.dataset.theme')=='dark'
     page.select_option('#theme','light')
     page.reload()

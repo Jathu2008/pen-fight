@@ -1,7 +1,6 @@
 import { $, config, game, view } from '../runtime.js';
 import { PEN_TYPES } from '../data/pens.js';
-import { POWER_META } from '../data/powers.js';
-import { createPen, seats } from '../game/roster.js';
+import { createPen } from '../game/roster.js';
 import { prepareDesk } from '../render/desk.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 
@@ -21,32 +20,8 @@ function showDeskInfo() {
       { duration: 310, easing: 'cubic-bezier(.2,.78,.25,1)' },
     );
   const s = game.state.surface;
-  view.cache = null;
   $('venue').value = s.kind;
-  $('desk-name').textContent = s.name;
-  $('desk-material').textContent = {
-    classroom: 'Maple wood',
-    rain: 'Rain on glass',
-    night: 'Lamp-lit glass',
-    walnut: 'Dark walnut',
-    oak: 'Polished oak',
-    worn: 'Battered wood',
-    exam: 'Pine veneer',
-    lab: 'Epoxy resin',
-    formica: 'Laminate',
-    mat: 'Soft vinyl',
-    glass: 'Tempered glass',
-    planks: 'Weathered wood',
-  }[s.kind];
-  $('dice-result-text').textContent =
-    config.humanCount === 1
-      ? (config.looks[1]?.tier || 'standard').replace(/^./, (c) => c.toUpperCase()) +
-        '   /   ' +
-        PEN_TYPES[config.p1Pen].name +
-        '   /   ' +
-        (POWER_META[config.humanPowers[1]]?.name || 'Random power')
-      : config.humanCount + ' human pens · ' + (seats.length - config.humanCount) + ' CPUs';
-  $('btn-roll-dice').textContent = 'Play match   →';
+  $('btn-roll-dice').textContent = 'Start match →';
   const preview = $('desk-sample').getContext('2d');
   if (!view.economy) prepareDesk();
   const ratio = view.economy ? 0.75 : 1.5;

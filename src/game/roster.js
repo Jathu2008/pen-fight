@@ -14,11 +14,12 @@ function shuffle() {
 }
 function tag(id) {
   const rank = game.state.order.indexOf(id) + 1;
+  if (game.state.practice) return rank ? 'P' + rank : '—';
   return rank ? (id > config.humanCount ? 'CPU' : 'P') + rank : '—';
 }
 const seats = Object.keys(PLAYER_COLORS).map(Number);
 const types = Object.keys(PEN_TYPES);
-// Draw five different opponents once, keeping previews and placement consistent.
+// Draw seven different opponents once, keeping previews and placement consistent.
 function dealModels() {
   const chosen = seats.map((id) =>
     id === 1
@@ -38,7 +39,7 @@ const owner = () => byID(game.state.turn);
 const active = () => byID(game.state.controlledPlayer || game.state.turn);
 function createPen(player, x, y, angle, preview = false) {
   const color = PLAYER_COLORS[player],
-    isCPU = player > config.humanCount;
+    isCPU = !game.state.practice && player > config.humanCount;
   const key = penForSeat(player);
   const assignedPower = preview ? null : game.state.hand[player];
   return {

@@ -117,7 +117,6 @@
     animation: unfold 305ms var(--smooth);
   }
   #roster-bar > span,
-  #modal-setup section:not([hidden]),
   #ga-body > *,
   #pen-preview {
     animation: slide-in 220ms var(--smooth);
@@ -188,10 +187,6 @@ body[data-phase='select_target'] #action-banner button {
     margin-right: 4px;
   }
 }
-#human-powers-container label .mark {
-  vertical-align: middle;
-  margin-right: 3px;
-}
 
 #touch-aim {
   position: absolute;
@@ -205,77 +200,150 @@ body[data-phase='select_target'] #action-banner button {
   border-radius: 16px;
   color: white;
   background: #232942;
-  font: 600 13px/1.35 Montserrat, system-ui, sans-serif;
+  font:
+    600 13px/1.35 Montserrat,
+    system-ui,
+    sans-serif;
   pointer-events: none;
 }
 #touch-aim[data-safe='true'] {
   color: #123931;
   background: #acf4da;
 }
-#touch-aim:not([hidden]) ~ #power-toast { visibility: hidden; }
+#touch-aim:not([hidden]) ~ #power-toast {
+  visibility: hidden;
+}
 
-.victory-cup {display:none}
+.victory-cup {
+  display: none;
+}
 #overlay-result.victory .victory-cup {
-  display:block;
-  width:min(92%,40vh,350px);
-  height:auto;
-  aspect-ratio:160/114;
-  margin:0 auto 12px;
-  filter:drop-shadow(0 5px 8px #cd832632);
+  display: block;
+  width: min(92%, 40vh, 350px);
+  height: auto;
+  aspect-ratio: 160/114;
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 5px 8px #cd832632);
 }
 #overlay-result.victory .glass-panel {
-  position:relative;
-  z-index:1;
-  box-shadow:0 0 0 2px #f8d470aa,0 20px 76px #080d2766;
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    0 0 0 2px #f8d470aa,
+    0 20px 76px #080d2766;
 }
 #overlay-result.victory {
-  background:radial-gradient(ellipse at 50% 40%,#ffc96b75,#201b3ed9 75%);
-  isolation:isolate;
+  background: radial-gradient(ellipse at 50% 40%, #ffc96b75, #201b3ed9 75%);
+  isolation: isolate;
 }
-@media (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   #overlay-result.victory.reveal::before,
   #overlay-result.victory.reveal::after {
-    content:"";
-    position:absolute;
-    inset:0;
-    pointer-events:none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
   #overlay-result.victory.reveal::before {
-    background:repeating-conic-gradient(from 10deg,#ffdb7b66 0deg 9deg,transparent 10deg 22deg);
-    mask-image:radial-gradient(ellipse,black 20%,transparent 80%);
-    animation:champion-light 3s ease-out both;
+    background: repeating-conic-gradient(from 10deg, #ffdb7b66 0deg 9deg, transparent 10deg 22deg);
+    mask-image: radial-gradient(ellipse, black 20%, transparent 80%);
+    animation: champion-light 3s ease-out both;
   }
   #overlay-result.victory.reveal::after {
-    z-index:2;
-    mask-image:radial-gradient(ellipse,transparent 15%,#000b 48%,black 70%);
+    z-index: 2;
+    mask-image: radial-gradient(ellipse, transparent 15%, #000b 48%, black 70%);
     background:
-      radial-gradient(ellipse 4px 7px at 16% 44%,#ffda7b 85%,transparent) 0 0/223px 183px,
-      radial-gradient(ellipse 5px 3px at 69% 14%,#95fff5 85%,transparent) 0 0/137px 219px,
-      radial-gradient(ellipse 3px 5px at 5% 51%,#ffc1cb 85%,transparent) 0 0/173px 113px,
-      radial-gradient(circle 3px at 73% 89%,#fffcc8 85%,transparent) 0 0/97px 143px,
-      radial-gradient(ellipse 6px 3px at 57% 33%,#b7acff 85%,transparent) 0 0/207px 137px;
-    animation:champion-rain 3.1s linear both;
+      radial-gradient(ellipse 4px 7px at 16% 44%, #ffda7b 85%, transparent) 0 0/223px 183px,
+      radial-gradient(ellipse 5px 3px at 69% 14%, #95fff5 85%, transparent) 0 0/137px 219px,
+      radial-gradient(ellipse 3px 5px at 5% 51%, #ffc1cb 85%, transparent) 0 0/173px 113px,
+      radial-gradient(circle 3px at 73% 89%, #fffcc8 85%, transparent) 0 0/97px 143px,
+      radial-gradient(ellipse 6px 3px at 57% 33%, #b7acff 85%, transparent) 0 0/207px 137px;
+    animation: champion-rain 3.1s linear both;
   }
-  #overlay-result.victory.reveal .victory-cup {animation:lift-cup 1050ms both}
-  #overlay-result.victory.reveal .glass-panel {animation:podium 580ms cubic-bezier(.17,.79,.29,1.18) both}
+  #overlay-result.victory.reveal .victory-cup {
+    animation: lift-cup 1050ms both;
+  }
+  #overlay-result.victory.reveal .glass-panel {
+    animation: podium 580ms cubic-bezier(0.17, 0.79, 0.29, 1.18) both;
+  }
 }
 @keyframes lift-cup {
-  0%,15% {transform:translateY(20px) scale(.62) rotate(-16deg);opacity:0}
-  54% {transform:translateY(-11px) scale(1.14) rotate(6deg);opacity:1}
-  78% {transform:translateY(3px) scale(.95) rotate(-4deg)}
-  100% {transform:none}
+  0%,
+  15% {
+    transform: translateY(20px) scale(0.62) rotate(-16deg);
+    opacity: 0;
+  }
+  54% {
+    transform: translateY(-11px) scale(1.14) rotate(6deg);
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(3px) scale(0.95) rotate(-4deg);
+  }
+  100% {
+    transform: none;
+  }
 }
-@keyframes podium {from{opacity:0;transform:translateY(32px) scale(.9)}to{opacity:1;transform:none}}
-@keyframes champion-light {from{opacity:0;transform:scale(.25)}35%{opacity:1}to{opacity:.45;transform:scale(1)}}
+@keyframes podium {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes champion-light {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+}
 @keyframes champion-rain {
- from {opacity:0;background-position:0 -210px,0 -130px,0 -180px,0 -190px,0 -180px}
- 16%, 60% {opacity:1}
- to {opacity:0;background-position:102px 440px,-62px 300px,55px 440px,-114px 390px,80px 514px}
+  from {
+    opacity: 0;
+    background-position:
+      0 -210px,
+      0 -130px,
+      0 -180px,
+      0 -190px,
+      0 -180px;
+  }
+  16%,
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position:
+      102px 440px,
+      -62px 300px,
+      55px 440px,
+      -114px 390px,
+      80px 514px;
+  }
 }
 
-@media (max-height:540px) {
- #overlay-result.victory .glass-panel {padding:14px 16px}
- #overlay-result.victory .victory-cup {width:min(36vh,200px);margin-bottom:4px}
- #overlay-result.victory #result-badge {margin-bottom:4px}
- #overlay-result.victory #result-subtitle {margin:6px auto 12px}
+@media (max-height: 540px) {
+  #overlay-result.victory .glass-panel {
+    padding: 14px 16px;
+  }
+  #overlay-result.victory .victory-cup {
+    width: min(36vh, 200px);
+    margin-bottom: 4px;
+  }
+  #overlay-result.victory #result-badge {
+    margin-bottom: 4px;
+  }
+  #overlay-result.victory #result-subtitle {
+    margin: 6px auto 12px;
+  }
 }

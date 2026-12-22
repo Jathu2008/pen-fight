@@ -7,7 +7,7 @@
 (()=>{let mode='system';try{mode=localStorage.getItem('pf.theme')||mode}catch{}
 document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()
 </script>
-<title>Pentémon — 6-Pen Battle Royale</title>
+<title>Pentémon — 8-Pen Battle Royale</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/pentemon-32.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/pentemon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/pentemon-180.png">
@@ -44,6 +44,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/motion.css?v=4b354e7">
 <link rel="stylesheet" href="./styles/victory.css?v=wing1">
 <link rel="stylesheet" href="./styles/collection.css">
+<link rel="stylesheet" href="./styles/home.css">
 </head>
 <body class="lobby">
 
@@ -66,7 +67,7 @@ SOFTWARE. -->
         <div id="turn-status-sm" role="status">Shuffle to begin</div>
       </div>
 
-      <button id="btn-setup" aria-label="Match setup" title="Match Setup">
+      <button id="btn-setup" aria-label="Settings" title="Settings">
         <svg aria-hidden="true" viewBox="0 0 32 32"><g fill="none"><path fill="#b4acbc" d="M12.847 3.834A2 2 0 0 1 14.84 2h2.32a2 2 0 0 1 1.993 1.834l.235 2.825a.5.5 0 0 0 .821.34l2.164-1.831a2 2 0 0 1 2.706.112l1.64 1.64a2 2 0 0 1 .113 2.707l-1.83 2.163a.5.5 0 0 0 .34.822l2.824.235A2 2 0 0 1 30 14.84v2.32a2 2 0 0 1-1.834 1.993l-2.825.235a.5.5 0 0 0-.34.821l1.831 2.164a2 2 0 0 1-.112 2.706l-1.64 1.64a2 2 0 0 1-2.707.113l-2.164-1.83a.5.5 0 0 0-.82.34l-.236 2.824A2 2 0 0 1 17.16 30h-2.32a2 2 0 0 1-1.993-1.834l-.235-2.825a.5.5 0 0 0-.822-.34l-2.163 1.831a2 2 0 0 1-2.706-.112l-1.64-1.64a2 2 0 0 1-.113-2.707l1.83-2.164a.5.5 0 0 0-.34-.82l-2.824-.236A2 2 0 0 1 2 17.16v-2.32a2 2 0 0 1 1.834-1.993l2.825-.235a.5.5 0 0 0 .34-.822L5.168 9.628A2 2 0 0 1 5.28 6.92l1.64-1.64a2 2 0 0 1 2.707-.113l2.163 1.83a.5.5 0 0 0 .822-.34zM21 16a5 5 0 1 0-10 0a5 5 0 0 0 10 0"/><path fill="#998ea4" d="M24 16a8 8 0 1 1-16 0a8 8 0 0 1 16 0m-3.5 0a4.5 4.5 0 1 0-9 0a4.5 4.5 0 0 0 9 0"/><path fill="#cdc4d6" d="M10.5 16a5.5 5.5 0 1 1 11 0a5.5 5.5 0 0 1-11 0M21 16a5 5 0 1 0-10 0a5 5 0 0 0 10 0"/></g></svg>
       </button>
 
@@ -77,6 +78,10 @@ SOFTWARE. -->
     </div>
   </header>
 
+  <div id="practice-tools" hidden>
+    <label for="practice-power">Practice</label><select id="practice-power" aria-label="Practice power"></select>
+    <button id="practice-reset">Reset</button><button id="practice-pass">Pass</button><button id="practice-exit">Home</button>
+  </div>
   <!-- Main Canvas Arena -->
   <main id="arena-container">
     <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pentémon desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens. On touch, return to the ring and lift to cancel, or tap the desk with another finger.</div>
@@ -126,23 +131,54 @@ SOFTWARE. -->
       </div>
     </div>
 
-    <div id="overlay-dice" class="hidden" role="dialog" aria-labelledby="desk-name">
-      <div class="glass-panel">
-        <div class="desk-art"><label class="deskPicker"><select aria-label="Choose desk" id="venue"></select></label><canvas id="desk-sample" width="1440" height="1380" aria-hidden="true"></canvas><button id="another-desk" aria-label="Draw a different random desk">↻  Shuffle desk</button></div>
-        <section class="intro">
-          <h1>Pent<span>émon</span></h1><p class="tagline">Six pens. One desk. Last one standing.</p>
-          <div class="row"><span id="desk-material"></span></div>
-          <h2 id="desk-name"></h2>
-
-          
-          
-          <div id="dice-face" aria-hidden="true"></div>
-          <div id="dice-result-text" role="status"></div>
-          <div class="actions"><button id="btn-roll-dice">Play</button><button id="learn">Guide</button><button id="open-config">Setup</button></div>
-        </section>
+    <section id="home" class="paper-screen" aria-labelledby="wordmark">
+      <div class="home-layout">
+        <div class="word">
+          <h1 id="wordmark">Pent<span>émon</span></h1>
+          <p>Eight pens. One desk. Last pen standing.</p>
+        </div>
+        <div id="cover" aria-hidden="true"></div>
+        <nav class="game-menu" aria-label="Main menu">
+          <button id="single" class="primary"><svg viewBox="0 0 24 24"><path d="M6 4a1.6 1.6 0 0 1 2.4-1.3l13 8a1.5 1.5 0 0 1 0 2.6l-13 8A1.6 1.6 0 0 1 6 20Z"/></svg>Single Player<span aria-hidden="true">→</span></button>
+          <button id="practice"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 3a7 7 0 1 1-7 7 7 7 0 0 1 7-7m0 3a4 4 0 1 0 4 4 4 4 0 0 0-4-4m0 2.5a1.5 1.5 0 1 1-1.5 1.5 1.5 1.5 0 0 1 1.5-1.5"/></svg>Practice Mode<span aria-hidden="true">→</span></button>
+          <button disabled><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="17.5" cy="9" r="3.3"/><path d="M1 20a7 7 0 0 1 14 0ZM16.8 20a9 9 0 0 0-2.1-5.7A6 6 0 0 1 23 20Z"/></svg>Multiplayer<small>Coming soon</small></button>
+          <div class="links">
+            <button id="learn"><svg viewBox="0 0 24 24"><path d="M1 4Q6 2 11 5V21Q6 18 1 20ZM23 4Q18 2 13 5V21Q18 18 23 20Z"/></svg>How to Play</button>
+            <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
+          </div>
+        </nav>
       </div>
-    </div>
-
+    </section>
+    <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
+      <div class="solo-layout">
+        <button class="quiet" id="back-home">← Home</button>
+        <h1>Single Player</h1>
+        <p class="subtitle">You against seven CPUs</p>
+        <div id="solo-grid" class="solo-grid">
+          <div class="choices">
+            <label for="select-p1-pen">Your pen</label><select id="select-p1-pen"></select>
+            <div id="editions" aria-label="Cosmetic model" role="group">
+              <button data-tier="standard">Standard</button><button data-tier="epic">Epic</button><button data-tier="mythic">Mythic</button>
+            </div>
+            <canvas id="pen-preview" width="1320" height="272" aria-label="Pen preview"></canvas>
+            <p id="pen-trait"></p>
+            <label for="power-1">Power</label><select id="power-1"></select>
+            <p id="power-note"></p>
+          </div>
+          <div class="choices">
+            <label for="venue">Desk</label><select id="venue"></select>
+            <canvas id="desk-sample" width="960" height="920" aria-hidden="true"></canvas>
+            <div id="ai-diff-section">
+              <label for="difficulty">CPU difficulty</label>
+              <select id="difficulty"><option value="beginner">Beginner</option><option value="easy">Easy</option><option value="medium">Normal</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="grandmaster">Grandmaster</option></select>
+            </div>
+            <details id="persona"><summary>CPU personalities</summary><div id="personalities"></div></details>
+            <button id="btn-roll-dice" class="primary">Start match →</button>
+          </div>
+        </div>
+        <div id="shuffle" hidden><div id="dice-face"></div><p id="dice-result-text" role="status"></p></div>
+      </div>
+    </section>
     <!-- Match Over Overlay -->
     <div id="playback" hidden><span>Winning play</span><button id="stop-replay">Back to result</button></div>
     <div id="overlay-result"  role="dialog" aria-label="Result" class="hidden">
@@ -176,80 +212,26 @@ SOFTWARE. -->
         <p id="result-subtitle">Last pen standing on the desk.</p>
         <div>
           <button id="btn-replay">Replay</button><button id="btn-play-again">Play Again</button>
-          <button id="btn-open-setup-from-result">Setup</button>
+          <button id="btn-open-setup-from-result">Home</button>
         </div>
       </div>
     </div>
 
-    <!-- Setup Modal -->
-    <div id="modal-setup" role="dialog" aria-modal="true" aria-label="Match setup" class="hidden">
-      <div class="glass-panel">
-        <div>
-          <h2>Match setup</h2>
-          <button id="btn-close-setup" aria-label="Close setup">
-            <svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#f92f60" d="M24.879 2.879A3 3 0 1 1 29.12 7.12l-8.79 8.79a.125.125 0 0 0 0 .177l8.79 8.79a3 3 0 1 1-4.242 4.243l-8.79-8.79a.125.125 0 0 0-.177 0l-8.79 8.79a3 3 0 1 1-4.243-4.242l8.79-8.79a.125.125 0 0 0 0-.177l-8.79-8.79A3 3 0 0 1 7.12 2.878l8.79 8.79a.125.125 0 0 0 .177 0z"/></svg>
-          </button>
-        </div>
-
-        <div>
-          <nav id="tabs" aria-label="Setup sections"><button>Match</button><button>Pens</button><button>Powers</button><button>Options</button></nav>
-          <section id="ruleset">
-          <div>
-            <label id="human-label">Human players</label>
-            <div role="group" aria-labelledby="human-label">
-              <button data-humans="1" class="human-btn">1P</button>
-              <button data-humans="2" class="human-btn">2P</button>
-              <button data-humans="3" class="human-btn">3P</button>
-              <button data-humans="4" class="human-btn">4P</button>
-              <button data-humans="5" class="human-btn">5P</button>
-              <button data-humans="6" class="human-btn">6P</button>
-            </div>
-            <p id="humans-desc">1 Human vs 5 CPU pens</p>
-          </div>
-
-          <!-- AI Difficulty -->
-          <div id="ai-diff-section">
-            <label id="diff-label">CPU Difficulty</label>
-            <div role="group" aria-labelledby="diff-label">
-              <button data-diff="beginner" class="diff-btn">Beginner</button><button data-diff="easy" class="diff-btn">Easy</button>
-              <button data-diff="medium" class="diff-btn">Normal</button>
-              <button data-diff="hard" class="diff-btn">Hard</button><button data-diff="expert" class="diff-btn">Expert</button><button data-diff="grandmaster" class="diff-btn">Grandmaster</button>
-            </div>
-          </div>
-
-          <details id="persona"><summary>CPU personalities</summary><p>Auto mixes styles. Powers sometimes follow personality.</p><div id="personalities"></div></details>
-          </section><section id="studio">
-            <div class="model-selects">
-              <div id="seat-field"><label for="custom-seat">Player</label><select id="custom-seat"></select></div>
-              <div><label for="select-p1-pen">Pen model</label><select id="select-p1-pen"></select></div>
-            </div>
-            <div id="editions" aria-label="Cosmetic model" role="group">
- <button type="button" data-tier="standard">Standard</button><button type="button" data-tier="epic">Epic</button><button type="button" data-tier="mythic">Mythic</button>
- </div>
- <canvas id="pen-preview" width="1320" height="272" aria-label="Pen preview"></canvas>
-            <p id="pen-note">All models · 145 × 10 mm · 10 g</p><p id="pen-trait"></p>
-            </section>
-          <section id="loadout">
-            <div>
-              <label>Starting powers</label>
-              <span>One per pen</span>
-            </div>
-            <div id="human-powers-container"></div>
-          </section>
-          <section id="prefs"><label for="volume">Sound volume</label><input type="range" min="0" max="100" value="80" id="volume">
-<label><input type="checkbox" id="reduce"> Reduce motion</label>
-<label class="film-opt">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-<label class="film-opt">Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
-<button type="button" id="options-guide">Open field guide</button>
-</section><button id="btn-start-match">
-            Apply &amp; restart
-          </button>
-        </div>
-      </div>
-    </div>
   </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="settings-sheet">
+      <h2 id="settings-title">Settings</h2>
+      <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
+      <label>Reduce motion<input type="checkbox" id="reduce"></label>
+      <label>Sound effects<input type="checkbox" id="effects-on"></label>
+      <label>Volume<input type="range" min="0" max="100" value="80" id="volume"><output for="volume" id="level"></output></label>
+      <button id="btn-close-setup" class="primary">Done</button>
+      <button id="exit-game" hidden>Leave game</button>
+    </div>
+  </dialog>
 <dialog id="academy" aria-labelledby="lesson">
-<div class="ga-top"><strong> Pentémon   /   Field guide</strong><button id="leave">Skip guide</button></div>
+<div class="ga-top"><strong>How to Play</strong><button id="leave">Close</button></div>
 <div id="ga-body"></div>
 <div class="ga-bottom"><button id="prev">Back</button><span id="progress"></span><button id="advance"></button></div>
 </dialog>

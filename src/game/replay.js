@@ -85,6 +85,7 @@ function playFrame(t) {
 function endPlayback(show) {
   if (!film.playing) return;
   film.playing = false;
+  $('practice-tools').inert = false;
   film.last = 0;
   game.lastFrame = null;
   game.accumulator = 0;

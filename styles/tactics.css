@@ -161,17 +161,7 @@ dialog::backdrop {
   }
 }
 :root[data-theme='dark']
-  :is(
-    #arena-container,
-    #overlay-dice,
-    main,
-    body,
-    .ga-top,
-    .ga-bottom,
-    #ga-body,
-    #ruleset,
-    #human-powers-container
-  ) {
+  :is(#arena-container, #overlay-dice, main, body, .ga-top, .ga-bottom, #ga-body, #ruleset) {
   background: var(--page) !important;
   color: var(--text);
 }
@@ -179,10 +169,8 @@ dialog::backdrop {
   :is(
     header,
     .glass-panel,
-    .intro,
     #academy,
     .ga-info,
-    #prefs,
     details,
     #power-dock #edit-box,
     #edit-help,
@@ -201,7 +189,7 @@ dialog::backdrop {
   color: var(--text) !important;
   box-shadow: none;
 }
-:root[data-theme='dark'] :is(#modal-setup, #overlay-result, #academy::backdrop) {
+:root[data-theme='dark'] :is(#overlay-result, #academy::backdrop) {
   background: var(--scrim) !important;
 }
 :root[data-theme='dark']
@@ -210,7 +198,6 @@ dialog::backdrop {
     select,
     option,
     input[type='number'],
-    #tabs,
     #move-mode,
     #power-toast,
     #action-banner,
@@ -231,7 +218,6 @@ dialog::backdrop {
     button[aria-pressed='true'],
     #btn-roll-dice,
     #btn-play-again,
-    #btn-start-match,
     #apply-place:not(:disabled),
     #advance,
     #active-power-btn:not(:disabled),
@@ -252,14 +238,12 @@ dialog::backdrop {
     legend,
     small,
     .who,
-    #desk-name,
     #turn-status,
     #turn-status-sm,
     #result-title,
     .ga-top strong,
     #progress,
     .ga-info h3,
-    #pen-name,
     #power-bar-label,
     #edit-help
   ) {
@@ -267,21 +251,11 @@ dialog::backdrop {
   text-shadow: none;
 }
 :root[data-theme='dark']
-  :is(
-    h1 span,
-    #brand span,
-    #result-badge,
-    .intro .row,
-    #round-badge,
-    #round-badge-sm,
-    #dice-result-text,
-    #desk-grip
-  ) {
+  :is(h1 span, #brand span, #result-badge, #round-badge, #round-badge-sm, #dice-result-text) {
   color: var(--action) !important;
   animation: none;
 }
-:root[data-theme='dark']
-  :is(p, li, .tagline, #desk-note, #result-subtitle, #hint-bar, .ga-info p, .ga-info small, #modal-setup p) {
+:root[data-theme='dark'] :is(p, li, #result-subtitle, #hint-bar, .ga-info p, .ga-info small) {
   color: var(--secondary) !important;
 }
 :root[data-theme='dark'] #roster-bar > [aria-current='true'] .who {
@@ -306,10 +280,6 @@ dialog::backdrop {
 [hidden],
 #power-dock #move-mode[hidden] {
   display: none !important;
-}
-:root[data-theme='dark'] #desk-grip {
-  background: #2c4142 !important;
-  color: #bdecdc !important;
 }
 :root[data-theme='dark'] #drill {
   background: #263044 !important;
@@ -370,5 +340,11 @@ body:not(.lobby) #game-canvas {
   height: 44px;
   accent-color: var(--focus);
 }
-#bend-value { min-width: 32px; font-variant-numeric: tabular-nums; }
-#release-strings { min-height: 44px; padding: 6px 10px; }
+#bend-value {
+  min-width: 32px;
+  font-variant-numeric: tabular-nums;
+}
+#release-strings {
+  min-height: 44px;
+  padding: 6px 10px;
+}

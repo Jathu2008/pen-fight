@@ -8,7 +8,7 @@ const canvas = globalThis.document?.getElementById('game-canvas');
 const container = globalThis.document?.getElementById('arena-container');
 
 const config = {
-  humanCount: 1, // 1 to 6
+  humanCount: 1, // one human and seven CPUs in Single Player
   aiDifficulty: 'medium',
   looks: {},
   p1Pen: 'normal',
