@@ -14,7 +14,7 @@ The [legacy GitHub Pages address](https://jathu2008.github.io/pen-fight/) redire
 - **Practice Mode** starts in round two with four pens under your control. Pick any power for P1 to reset the drill. Pass advances one move. Try reactive powers by taking the other pens’ turns. The practice desk stays full size.
 - **How to Play** includes a flick drill, pen and power previews, a range slider and rule checks. Bring your picks into setup or practice.
 - **Settings** saves theme, graphics, reduced motion, sound and volume on this device. In a match, opening Settings pauses play.
-- **Multiplayer** is a placeholder.
+- **Multiplayer** opens Private Rooms Alpha 0.1 on the development Worker. Create and join live guest lobbies; synchronized matches are not implemented.
 
 Run `python tests/menu.py` to exercise these routes.
 
@@ -139,3 +139,13 @@ node tests/planner-benchmark.mjs
 See the [balance report](docs/balance.md) for the seeded batch command. The shorter smoke harness runs with `node tests/balance.mjs 0 36 random`. The optional browser probes are `tests/benchmark.py` and `tests/motion_benchmark.py`.
 
 The bundled [Montserrat font](assets/montserrat.woff2) and Open Props styles retain their licence notices in [vendor.css](styles/vendor.css).
+
+## Private Rooms Alpha 0.1 (development branch only)
+
+The separate Worker `pentemon-rooms-alpha` uses the SQLite-backed GameRoom Durable Object, two Cloudflare edge rate-limit bindings and same-origin API routing. Production `main` must remain unchanged until staging verification. Do not point the existing production Worker build to this branch.
+
+Deploy the staging branch to a separate Worker using `npx wrangler deploy` with the branch configuration. The first deployment provisions the SQLite namespace through migration `rooms-v1`. Static gameplay remains browser-local. Backend code is excluded from static assets.
+
+Rooms contain at most eight guests, expire after one hour, and retain disconnected reservations for two minutes. Tokens are 256-bit random values, persisted only as hashes by the room server, and retained in browser sessionStorage. WebSocket authentication uses a session subprotocol, not a query string. Rate limits are per Cloudflare location and IP; distributed abuse is not fully prevented. There are no accounts, matchmaking, pen selection, chat, or synchronized gameplay in this alpha.
+
+Run `node tests/private-rooms.mjs` for room-model tests. Before merging, deploy staging and use two separate browser sessions to create/join, observe membership changes, reconnect and leave. Check invalid codes, capacity, rate limits, expiry, mobile layout, offline behavior, and all existing game modes. Do not merge before these checks pass. Production rollout requires deliberately changing the Worker name back to `pentemon` and applying the migration there.

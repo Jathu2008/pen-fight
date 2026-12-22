@@ -1,3 +1,4 @@
+import { initPrivateRooms } from './ui/private-rooms.js';
 import { initPractice } from './game/practice.js';
 import { cover } from './render/cover.js';
 import { redirect } from './physics/motion.js';
@@ -243,3 +244,5 @@ document.body.classList.toggle('reduced', view.reduced);
 startNewMatch();
 resizeCanvas();
 initGuide();
+
+initPrivateRooms();
