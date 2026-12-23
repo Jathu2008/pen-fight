@@ -44,3 +44,5 @@ body.online-match #network-hud{position:relative;inset:auto;z-index:15;flex:0 0 
 
 @media(max-width:720px){body.online-match header{grid-template-columns:minmax(0,1fr) auto}body.online-match header>div:last-child{grid-column:1;grid-row:1}body.online-match #network-hud{grid-column:2;grid-row:1;max-width:115px;gap:2px}body.online-match #network-status{font-size:10px;max-width:78px}body.online-match #round-badge-sm{flex:0 0 auto;font-size:10px}body.online-match #turn-status-sm{font-size:11px}body.online-match header>div:last-child>div{display:block}body.online-match #btn-setup,body.online-match #btn-sound{min-width:34px;padding:4px}body.online-match #network-menu{min-width:32px;padding:3px}}
 @media(max-height:520px) and (min-width:560px){body.online-match #network-status{max-width:100px}body.online-match header>div:last-child>div{display:block}}
+
+@media(max-width:360px){body.online-match #network-status{max-width:60px}body:not(.lobby) #power-dock #move-mode button{padding-inline:7px}body:not(.lobby) #power-dock #active-power-btn{white-space:normal}body:not(.lobby) #power-dock .edit-row{gap:3px}body:not(.lobby) #power-dock .edit-row button{padding-inline:5px}}

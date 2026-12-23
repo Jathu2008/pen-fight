@@ -57,7 +57,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     $('result-subtitle').textContent=room.match.fault||'Online match · Round '+state.round;
     $('btn-replay').hidden=true;
     $('btn-play-again').textContent=room.hostId===self?'Return to room':'Leave room';
-    const wait=view.reduced?0:Math.max(state.pens.some(p=>p.eliminated&&p.fallProgress<1)?620:0,state.casts.some(f=>f.stolen==='cataclysm'&&game.clock-f.start<1820)?1820:0);
+    const wait=view.reduced?0:Math.max(state.pens.some(p=>p.eliminated&&p.fallProgress<1)?620:0,...state.casts.filter(f=>!f.to&&f.stolen==='cataclysm').map(f=>Math.max(0,1820-(game.clock-f.start))));
     if(wait){resultUntil=game.clock+wait;}else{resultUntil=0;showResult();}
   }
   displayFault=false;connection();wake();
@@ -139,7 +139,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
  }
  function finishClip(){
    if(!clip)return;const {state,timed,contacts,changedBounds}=clip;clip=null;
-   state.casts=liveCasts(game.state.casts,game.clock);appendFX(state,timed);
+   state.casts=liveCasts(game.state.casts,game.clock);if(timed.length)appendFX(state,timed);
    state.particles=game.state.particles;state.fxBolts=game.state.fxBolts;
    for(const p of state.pens){const q=game.state.pens.find(q=>q.player===p.player);if(p.eliminated&&q?.eliminated&&q.fallProgress<1){p.fallProgress=q.fallProgress;p.fall=q.fall;}}
    if(changedBounds){const old=game.state.bounds,rx=state.bounds.w/old.w,ry=state.bounds.h/old.h;state.particles=[];state.fxBolts=[];state.casts=state.casts.map(f=>({...f,x:f.x*rx,y:f.y*ry,to:f.to?{...f.to,x:f.to.x*rx,y:f.to.y*ry}:null,field:undefined,radius:undefined}));view.DESK_W=state.bounds.w;view.DESK_H=state.bounds.h;center.x=state.bounds.w/2;center.y=state.bounds.h/2;view.cache=null;game.state=state;resizeCanvas();}
@@ -150,7 +150,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
    if(clip){
      const progress=Math.min(1,(game.clock-clip.start)/clip.duration),tick=progress*clip.ticks;
      if(clip.frames){const sample=sampleAt(clip.frames,clip.frameTicks,progress);if(sample)for(const p of game.state.pens)if(samplePen(p,sample.a[p.player-1],sample.b[p.player-1],sample.u))sfx.playFall();}
-     while(clip.timed.length&&clip.timed[0].tick<=tick)appendFX(game.state,[clip.timed.shift()]);
+     const ready=[];while(clip.timed.length&&clip.timed[0].tick<=tick)ready.push(clip.timed.shift());if(ready.length)appendFX(game.state,ready);
      while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a');sfx.playClack(e.speed||3,e.timbre);}
      if(progress>=1)finishClip();
    }
