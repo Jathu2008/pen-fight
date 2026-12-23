@@ -31,3 +31,7 @@ Only after both automated and manual gates pass, prepare a reviewed release PR t
 ## Production promotion record — v1.0
 
 On 2026-12-23 the owner requested promotion to main. Beta 1.4 commit `68f40fea04030b80de4ad92f3c156086c8dde42a` passed both jobs in GitHub Actions run 51282232753. Main is configured for `pentemon`, with lab disabled, production rate-limit IDs and independent durable room storage. Beta remains on its separate branch and Worker. The production commit adds its own CI configuration checks. This is source promotion, not certification that Cloudflare has deployed or that manual staging acceptance and real usage benchmarks have passed. Previous main SHA: `fb2bb1d826f722daa596f8660010960a92e0ea53`.
+
+## v1.1 promotion
+
+Beta SHA `546354b1824929d3172c2fd1456654bf105f95e3`: model and browser regression passed in run 51291448379. Production uses existing room storage and isolated rate limits, lab disabled, stable cache marker 1.1.0. Previous main SHA `58d81c9e74ab9594c511c83a7534ad2be3dfce66`. This record confirms source promotion prerequisites, not live Cloudflare deployment.

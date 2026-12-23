@@ -227,3 +227,7 @@ The Settings and How to Play footer links retain the theme's paper-ink color in 
 ## v1.1 Beta — multiplayer quality of life
 
 Room hosts choose 2–8 maximum seats, optional CPU filling, independent power and trait toggles, desk and difficulty. Two connected ready humans are required. Transfer host and remove guests in the lobby; server validates permissions. Finished matches can restart directly in the same room when all remaining players are online. Guest tokens persist locally until leave or expiry; reopening the same origin resumes the room within the existing two-minute reservation (CPU takeover may have advanced play). Invitation URLs contain the code only. Ping, high-latency status, eased reconciliation, compact mobile controls and separate gameplay/cinematic/interface gain buses are included. Existing master volume and mute remain. This is a staging update; live device and resource checks remain required.
+
+## v1.1 — production promotion
+
+The owner approved promotion of v1.1 Beta (`546354b1824929d3172c2fd1456654bf105f95e3`) after both model and browser regression jobs passed (Actions run 51291448379). Production retains its existing `pentemon` Worker, Durable Object migration and rate-limit IDs, with Testing Lab disabled. Public asset cache is bumped to `stable-1.1.0`. The separate Beta branch remains unchanged. Previous main: `58d81c9e74ab9594c511c83a7534ad2be3dfce66`. Live deployment, real-device multiplayer acceptance and resource benchmarking remain independently unverified.
