@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {motionMs,sampleAt,samplePen,liveCasts,newCast} from '../src/network/timeline.js';
+import {motionMs,sampleAt,samplePen,liveCasts,newCast,visualAction,queueSnapshot} from '../src/network/timeline.js';
 let checks=0;const eq=(a,b,s)=>{assert.deepEqual(a,b,s);checks++;},ok=(x,s)=>{assert.ok(x,s);checks++;};
 const pose=(x,a=0,out=0,cap=0,tip=null)=>[x,100,a,out,4,2,1,3,cap,tip];
 const frames=[[pose(0)],[pose(20)],[pose(100)]],ticks=[0,20,100];
@@ -16,4 +16,11 @@ eq(cast.duration,2100,'original cast duration');eq(hit.duration,2520,'original h
 // Explicit portal epochs must be discrete, but legitimate fast travel is continuous.
 const longA=[...pose(10),0],longB=[...pose(910),0];samplePen(p,longA,longB,.5);eq(p.x,460,'fast motion with same epoch');
 samplePen(p,longA,[...pose(910),1],.5);eq(p.x,10,'portal epoch prevents glide');
+eq(visualAction({actionSeq:7},7),true,'action receipt matches revision');
+eq(visualAction({actionSeq:7},8),false,'old receipt cannot replay');
+const pending={roomValue:{revision:19,match:{id:'m',seq:8}},connected:true};
+const stale={roomValue:{revision:18,match:{id:'m',seq:8}},connected:true};
+eq(queueSnapshot(pending,stale,'m',7),pending,'newest queued room revision retained');
+eq(queueSnapshot(null,{roomValue:{match:{id:'m',seq:8,reaction:{kind:'melter'}}},connected:true},'m',7),null,'timed reaction never queued');
+eq(queueSnapshot(null,{roomValue:{match:{id:'m',seq:10}},connected:true},'m',7),null,'revision gap fast forwards');
 console.log('Network animation timeline:',checks,'assertions passed');

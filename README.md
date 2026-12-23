@@ -181,3 +181,5 @@ Online clips use timestamped server samples, bounded interpolation, original col
 ## Alpha 0.8 — presentation stability
 
 Action receipts carry the authoritative action sequence, motion samples carry teleport epochs, fall velocity is retained independently of gameplay, and CPU scheduling reserves time for late cinematics. Stale snapshots are ignored, an acknowledgement cannot erase a queued clip, and reactions always take priority. Mobile layout reserves measured dock space, trims overlapping labels, keeps full inspection and exposes horizontal vault controls. Render and controller tests do not replace real browser verification. Numerical power/trait definitions are unchanged.
+
+Regression entry points: `node tests/private-animation.mjs`, `node tests/private-controller.mjs`, `node tests/private-cinematics.mjs`. The cinematic audit executes all original power scenes with a validating Canvas port across both quality modes, orientations, timing samples, weak variants and public outcome branches. It does not verify pixels or device frame rates.

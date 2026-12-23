@@ -158,7 +158,7 @@ function roomCommand(room,id,cmd,now,seed,options={}){
 }
 function markPresentation(room,prior,now){
   const m=room.match;if(!m)return;
-  if(m.last&&m.last!==prior){m.last.actionSeq=m.seq;
+  if(m.last&&m.last!==prior&&(m.last.actionSeq===undefined||m.last.actionSeq===m.seq)){m.last.actionSeq=m.seq;
     // Alarms cannot overtake a recorded clip, including late collision-triggered cinematics.
     if(!m.reaction&&m.phase!=='over'&&Number.isFinite(m.due)&&cpuTurn(room)){
       const motion=m.last.frames?.length>1?Math.min(3000,Math.max(120,(m.last.ticks||0)*1000/120)):0;

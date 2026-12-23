@@ -147,7 +147,6 @@ function updateBar() {
           (aiming && s && !s.weak && ['sleeper', 'headstealer', 'ringstealer'].includes(key)
             ? ' · Pick one'
             : '');
-  $('power-bar').hidden=!!(game.network&&(!game.state.powered||(!aiming&&!game.state.edit)));
   $('active-power-desc').textContent = vault
     ? ' — Choose above'
     : info && (!game.state.controlledPlayer || s)

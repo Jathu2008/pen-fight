@@ -58,7 +58,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     $('btn-replay').hidden=true;
     $('btn-play-again').textContent=room.hostId===self?'Return to room':'Leave room';
     const wait=view.reduced?0:Math.max(state.pens.some(p=>p.eliminated&&p.fallProgress<1)?620:0,...state.casts.filter(f=>!f.to&&f.stolen==='cataclysm').map(f=>Math.max(0,1820-(game.clock-f.start))));
-    if(wait){resultUntil=game.clock+wait;}else{resultUntil=0;showResult();}
+    if(wait){resultUntil=game.clock+wait;}else{resultUntil=0;if(state.networkWinSound){state.networkWinSound=false;sfx.playWin();}showResult();}
   }
   displayFault=false;connection();wake();
  }
@@ -96,24 +96,24 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   if(!keepEscapeDrag)cancelDrag();pending=false;clip=null;
   const state=project(room,self,game.clock),changedBounds=first||prev?.bounds.w!==m.bounds.w||prev?.bounds.h!==m.bounds.h;
   state.casts=oldCasts;
-  if(!first){state.particles=oldVisual.particles||[];state.fxBolts=oldVisual.fxBolts||[];state.introUntil=oldVisual.introUntil||0;}
+  if(!first){state.particles=oldVisual.particles||[];state.fxBolts=oldVisual.fxBolts||[];state.introUntil=oldVisual.introUntil||0;state.networkWinSound=!!oldVisual.networkWinSound;}
   if(!first&&!changedBounds)for(const p of state.pens){const q=oldVisual.pens.find(q=>q.player===p.player);if(p.eliminated&&q?.eliminated&&q.fallProgress<1){p.fallProgress=q.fallProgress;p.fall=q.fall;}}
   if(!first&&!changedBounds){for(const p of state.pens){const q=oldVisual.pens.find(q=>q.player===p.player);if(q?.entrance!=null&&game.clock-q.entrance<1350)p.entrance=q.entrance;}}
   const resizeTo=s=>{view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;view.cache=null;game.state=s;resizeCanvas();};
   if(keepEscapeDrag){const p=state.pens.find(q=>q.player===priorDrag.pen.player);if(p&&!p.eliminated)state.drag={...priorDrag,pen:p};else cancelDrag();}
   const last=m.last;
   if(!first&&m.seq===lastSeq+1&&visualAction(last,m.seq)){
-    const fx=last?.fx||[],timed=fx.filter(f=>f.tick>0),immediate=fx.filter(f=>!f.tick);
+    const fx=last?.fx||[],timed=fx.filter(f=>f.tick>0).sort((a,b)=>a.tick-b.tick),immediate=fx.filter(f=>!f.tick);
     appendFX(state,immediate);
     if(last?.type==='flick')sfx.playFlick(last.force??.7);
     if(last?.type==='place'){const p=state.pens.find(p=>p.player===last.seat);if(p&&p.tier==='mythic'){p.entrance=game.clock;state.introUntil=game.clock+1350;}}
-    if(m.phase==='over'&&prev?.phase!=='over'&&state.winner)sfx.playWin();
+    if(m.phase==='over'&&prev?.phase!=='over'&&state.winner)state.networkWinSound=true;
     if(!view.reduced&&!m.reaction&&last?.frames?.length>1){
       const frames=last.frames,duration=motionMs(last.ticks||frames.length*8);
       // Keep the old desk until the recorded motion finishes; shrinking is a separate visual transition.
       const visual={...state,bounds:{...prev.bounds},compact:prev.bounds.w!==1440,phase:'moving',pens:state.pens.map(p=>({...p,fallProgress:1,eliminated:!!frames[0][p.player-1]?.[3]})),controlledPlayer:null,edit:null,drag:{active:false}};
-      for(const p of visual.pens){const old=prev.pens.find(q=>q.player===p.player);if(old&&p.freezeCount!==old.freezeCount&&last.type==='flick')p.freezeCount=old.freezeCount||0;samplePen(p,frames[0][p.player-1],frames[0][p.player-1],0);}
-      clip={state,frames,frameTicks:last.frameTicks,start:game.clock,duration,wallStart:Date.now(),timed,contacts:last.contacts||[],ticks:last.ticks||1,changedBounds};
+      for(const p of visual.pens){const old=prev.pens.find(q=>q.player===p.player);if(old&&p.freezeCount!==old.freezeCount&&last.type==='flick')p.freezeCount=old.freezeCount||0;samplePen(p,frames[0][p.player-1],frames[0][p.player-1],0);if(p.eliminated&&old&&!old.eliminated&&!p.invisibleTurns){p.fallProgress=0;p.fall={vx:p.vx||0,vy:p.vy||0,spin:p.omega||0};sfx.playFall();}}
+      clip={state,frames,frameTicks:last.frameTicks,start:game.clock,duration,wallStart:Date.now(),timed,contacts:(last.contacts||[]).slice().sort((a,b)=>a.tick-b.tick),ticks:last.ticks||1,changedBounds};
       showSnapshot(visual,false);lastSeq=m.seq;return;
     }
     if(!view.reduced&&!m.reaction&&!changedBounds&&last?.type==='relocate'){
@@ -159,7 +159,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
      let impacts=0;while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(impacts++>=3)continue;if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a');sfx.playClack(e.speed||3,e.timbre);}
      if(progress>=1)finishClip();
    }
-   if(resultUntil&&game.clock>=resultUntil){resultUntil=0;showResult();}
+   if(resultUntil&&game.clock>=resultUntil){resultUntil=0;if(game.state.networkWinSound){game.state.networkWinSound=false;sfx.playWin();}showResult();}
  }
  function exit(){
   if(game.network!==api)return;
