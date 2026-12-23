@@ -11,7 +11,7 @@ import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
 import { showDeskInfo } from './lobby.js';
-import {localSkinUnlocked} from './progression.js';
+import {localSkinUnlocked,signaturePower,selectLocalSignature,unrestrictedPowers} from './progression.js';
 
 const settings = $('settings'),
   sound = $('btn-sound');
@@ -58,6 +58,7 @@ function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
   config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
+  if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){ $('power-note').textContent='Choose your signature power before starting.';return;}if(!confirm('Set '+POWER_META[chosen].name+' as your signature power? You receive two local reset tokens.')||!selectLocalSignature(chosen))return;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}
   if(!localSkinUnlocked(config.p1Pen,config.looks[1]?.tier||'standard')){config.looks[1]={tier:'standard'};previewPen();}
   startNewMatch(true);
   $('home').hidden = true;
