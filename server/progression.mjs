@@ -38,3 +38,19 @@ export function rewardSummary(m,viewer){const p=m.pens.find(p=>p.ownerId===viewe
 export async function refreshEntitlements(env,room){if(!accountRewardsEnabled(env))return;const secret=adminKey(env);const members=room.members.filter(q=>!q.spectator&&q.account);const rows=await Promise.all(members.map(async q=>{const id=q.account.id;if(!uuid.test(id))throw Error('Invalid bound account');const row=await call('/rest/v1/player_progression?select=signature,pens,powers&user_id=eq.'+id,secret,secret);if(!POWER_KEYS.includes(row[0]?.signature))throw Error('Account progression unavailable');return entitlement(id,row[0]);}));members.forEach((q,i)=>{q.account=rows[i];});}
 
 export async function setVerifiedTitle(env,token,key){if(!accountRewardsEnabled(env)||!(key===null||POWER_KEYS.includes(key)))throw Error('Invalid title');const id=await identity(token),secret=adminKey(env);return call('/rest/v1/rpc/pentemon_set_mastery_title',secret,secret,{p_user:id,p_power:key});}
+
+const ADMIN_ACTIONS=new Set(['status','lookup','audit','grant_all','xp','tokens','signature','pen_xp','power_xp','achievement']);
+export async function adminRequest(env,token,body){
+ if(!accountRewardsEnabled(env)||!body||!ADMIN_ACTIONS.has(body.action))throw Error('Invalid admin request');
+ const actor=await identity(token),secret=adminKey(env),action=body.action;
+ const params={p_actor:actor,p_action:action,p_target:null,p_key:null,p_value:null,p_reason:null};
+ if(action==='lookup'){if(typeof body.key!=='string'||!body.key.trim()||body.key.length>80)throw Error('Invalid account identifier');params.p_key=body.key.trim();}
+ else if(action!=='status'&&action!=='audit'){
+  if(typeof body.target!=='string'||!uuid.test(body.target)||typeof body.reason!=='string'||!body.reason.trim()||body.reason.length>160)throw Error('Invalid admin modification');
+  params.p_target=body.target;params.p_reason=body.reason.trim();
+  if(body.key!==undefined){if(typeof body.key!=='string'||body.key.length>64)throw Error('Invalid reward key');params.p_key=body.key;}
+  if(body.value!==undefined){if(!['string','number','boolean'].includes(typeof body.value))throw Error('Invalid value');params.p_value=body.value;}
+ }
+ // Never accept a client-supplied actor UUID. The database allowlist is checked for every operation.
+ return call('/rest/v1/rpc/pentemon_admin',secret,secret,params);
+}

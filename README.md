@@ -343,3 +343,6 @@ Compact shared local/verified progression dashboard; separate scope toggle, four
 
 ### v2.3.4 beta
 CPU targeting uses identity-neutral opportunity scores, recent hostile actions, bounded attack saturation, neutral seeded tie-breaking, teammate-safe fallbacks and shared placement suggestions. No power/trait/physics values changed. Targeting telemetry is match-scoped and bounded to 96 pairs; no permanent match history.
+
+### v2.4.0 beta — Owner administration
+The account profile exposes a private Owner admin dashboard only after authenticated server authorization. Backend uses a private immutable-UUID allowlist, service-role-only RPC, exact player lookup, bounded progression mutations and an audit record for every write. No client-provided actor, SQL, password access or account deletion is exposed. The existing Worker secret is required. Online and local progress remain distinct; owner may copy their online unlocks into their own browser explicitly without altering gameplay statistics. Admin grants are not earned competitive achievements. Shared Supabase means verified changes affect both releases.

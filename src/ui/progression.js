@@ -113,3 +113,15 @@ async function paint(){
 export function initProgression(){const open=$('progress-open'),dialog=$('progress-dialog');if(!open||!dialog)return;open.onclick=()=>{progressTab='overview';paint();dialog.showModal();};$('progress-close').onclick=()=>dialog.close();paintSummary();}
 
 export function deleteLocalProgress(id){if(typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)){volatile.delete(id);try{localStorage.removeItem(KEY+id);}catch{}}}
+
+// Owner dashboard can copy already granted online unlocks into its local profile.
+// Local browser data is never sent to the online reward path.
+export function importOwnerUnlocks(owner,row){
+ if(scope!==owner||!accountClient||row?.user_id!==owner)return false;
+ const p=load();p.xp=Math.max(p.xp,count(Number(row.xp)));p.tokens=Math.max(p.tokens,count(Number(row.tokens),100));
+ if(POWER_KEYS.includes(row.signature))p.signature=row.signature;
+ for(const key of Object.keys(PEN_TYPES)){const entry=p.pens[key]??={xp:0,matches:0,wins:0,eliminations:0};entry.xp=Math.max(entry.xp,count(Number(row.pens?.[key]),10000));}
+ for(const key of POWER_KEYS){const entry=p.powers[key]??={xp:0,activations:0};entry.xp=Math.max(entry.xp,count(Number(row.powers?.[key]),POWER_CAP));}
+ for(const [key,value] of Object.entries(row.achievements||{}))if(value===true)p.achievements[key]=true;
+ save(p,scope);paintSummary();return true;
+}

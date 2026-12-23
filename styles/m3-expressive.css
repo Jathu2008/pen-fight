@@ -290,3 +290,27 @@ html,body{overscroll-behavior:none}
 :root #progress-content .collection-footer button{min-height:40px;padding:6px 12px;background:var(--m3-low);color:var(--text);border:0;border-radius:100px}
 @media(max-width:440px){:root #progress-dialog .account-sheet{padding:10px}#progress-content .compact-hero{padding:9px}#progress-content .progress-tabs button{padding:6px;font-size:11px}.compact-metric{padding:6px}.compact-metric small{font-size:9px}.collection-grid{gap:4px}#progress-content .collection-grid .progress-card{padding:8px}.collection-footer{font-size:11px}.signature-summary{padding:9px 10px}}
 @media(max-height:520px){:root #progress-dialog{height:94dvh}:root #progress-dialog .account-sheet{padding:8px;gap:4px}#progress-content .compact-hero{gap:4px;padding:7px}#progress-content .compact-hero .compact-metrics{display:none}#progress-content .compact-hero-head h2{font-size:18px}#progress-content .progress-tabs button{min-height:34px}#progress-content .progress-scope button{min-height:32px}}
+
+/* Private owner console: same tonal surface and shape system. */
+:root #admin-dialog{width:min(720px,calc(100% - 24px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0}
+#admin-dialog::backdrop{background:var(--scrim)}
+#admin-dialog .admin-sheet{display:grid;gap:12px;padding:18px}
+#admin-dialog .account-heading h2{margin:3px 0;font-size:24px;letter-spacing:-.04em}
+#admin-dialog .account-heading small{font:700 10px system-ui;letter-spacing:.08em;color:var(--secondary)}
+#admin-dialog #admin-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:var(--m3-low);color:var(--text);padding:0}
+#admin-close svg{width:23px;height:23px}
+#admin-dialog form,#admin-dialog section{display:grid;gap:8px;min-width:0}
+#admin-dialog [hidden],#account-admin-open[hidden]{display:none!important}
+#admin-dialog label{font:700 13px system-ui}
+#admin-dialog :is(input,select){min-width:0;min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:14px;color:var(--text);background:var(--m3-low);font:500 14px system-ui}
+#admin-dialog button{min-height:44px;border:0;border-radius:100px;padding:8px 16px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);font:700 13px system-ui}
+#admin-dialog button:disabled{opacity:.55}
+#admin-dialog #admin-apply,#admin-dialog #admin-find{background:var(--action);color:var(--on-action)}
+#admin-dialog .admin-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#admin-dialog .admin-profile{padding:12px;border-radius:18px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#admin-dialog .admin-profile :is(h3,p){margin:3px 0}
+#admin-dialog .admin-profile small{overflow-wrap:anywhere}
+#admin-dialog .admin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#admin-dialog :is(#admin-status,#admin-action-hint){font:500 12px/1.4 system-ui;color:var(--secondary);margin:0}
+#admin-dialog #admin-audit article{background:var(--m3-low);border-radius:14px;padding:10px;overflow-wrap:anywhere}
+#admin-dialog #admin-audit :is(h3,p){margin:3px 0}

@@ -1,3 +1,4 @@
+import {initAdmin,refreshAdminAccess,clearAdminAccess} from './admin.js';
 import {$,config,game,view} from '../runtime.js';
 import {sfx} from '../audio.js';
 import {applyTheme} from './preferences.js';
@@ -184,10 +185,10 @@ async function openSession(){
  syncState(conflict?'Cloud changes detected':dirty?'Waiting to sync':'Last synced: '+stampText(syncStamp));
  applySettings(conflict?.local||cloud);
  if(!inRoom()&&game.state.phase==='dice_roll'&&!$('home').hidden)applySolo(conflict?.local||cloud);
- render();if(dirty&&!conflict)timer=setTimeout(()=>saveCloud(true),500);status(conflict?'Review cloud changes in Cloud saves.':dirty?'Signed in. Pending changes will sync.':'Signed in. Your settings are synced.','success');
+ render();void refreshAdminAccess(user.id,roomAccountToken);if(dirty&&!conflict)timer=setTimeout(()=>saveCloud(true),500);status(conflict?'Review cloud changes in Cloud saves.':dirty?'Signed in. Pending changes will sync.':'Signed in. Your settings are synced.','success');
 }
 function clearAccount(){
- generation++;clearTimeout(timer);dirty=false;const oldName=profile?.display_name;uid=null;profile=null;setProgressScope(null);cloud=null;avatar=null;accountEmail='';accountUser=null;recovery=false;presets=[];syncStamp=null;conflict=null;$('account-conflict').hidden=true;$('account-preset-list').replaceChildren();
+ clearAdminAccess();generation++;clearTimeout(timer);dirty=false;const oldName=profile?.display_name;uid=null;profile=null;setProgressScope(null);cloud=null;avatar=null;accountEmail='';accountUser=null;recovery=false;presets=[];syncStamp=null;conflict=null;$('account-conflict').hidden=true;$('account-preset-list').replaceChildren();
  const guest=read(GUEST);if(guest){applySettings(guest);if(!inRoom()&&game.state.phase==='dice_roll')applySolo(guest);}put(GUEST,null);
  if(oldName&&$('rooms-name').value===oldName)$('rooms-name').value='';
  render();authScreen('options');status('');
@@ -258,7 +259,7 @@ async function picture(file){
 async function task(fn){if(busy)return;busy=true;setBusy(true);try{await fn();}catch(e){fail(e);}finally{busy=false;setBusy(false);}}
 export function initAccount(){
  if(location.protocol!=='https:'||location.hostname!==BETA)return;
- $('account-entry').hidden=false;authScreen('options');
+ $('account-entry').hidden=false;authScreen('options');initAdmin();
  $('account-open').onclick=()=>{selectTab('profile');authScreen(recovery?'recovery':'options');$('account-dialog').showModal();if(!uid&&!recovery&&read(SESSION))task(openSession);};
  const close=()=>$('account-dialog').close();
  $('account-close').onclick=$('account-continue-guest').onclick=close;

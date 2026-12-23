@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.4 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.0 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -133,7 +133,7 @@ def menu(browser, url):
     assert "not recognized" in page.locator("#cheat-status").inner_text()
     assert page.locator("#cheat-close svg").bounding_box()["width"]>=22
     page.tap("#cheat-close")
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.4 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
