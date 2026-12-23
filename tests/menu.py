@@ -58,12 +58,17 @@ def menu(browser, url):
         assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
+    for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
+        page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
+        assert page.locator("#level-"+category).inner_text()==value+"%"
     page.check("#reduce")
     page.uncheck("#effects-on")
     page.tap("#btn-close-setup")
     page.reload()
     page.evaluate("async()=>window.game=(await import('./src/runtime.js')).game")
     assert page.is_checked("#reduce") and not page.is_checked("#effects-on")
+    for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
+        assert page.input_value("#volume-"+category)==value
     page.tap("#learn")
     page.tap("#demo")
     assert page.inner_text("#feedback").startswith(("Knockout", "Contact"))
@@ -133,6 +138,11 @@ def menu(browser, url):
     assert not issues, issues
     print("Passed responsive menu, preferences, 7 lessons, 30 drills, shield, reset, pass and 8-player setup.")
     page.close()
+    invite=browser.new_page()
+    invite.goto(url+"?room=ABC234")
+    assert invite.locator("#rooms-dialog").is_visible()
+    assert invite.input_value("#rooms-code")=="ABC234"
+    invite.close()
 
 
 if __name__ == "__main__":

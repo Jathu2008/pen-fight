@@ -33,8 +33,8 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(clip&&now-clip.wallStart>Math.max(4500,clip.duration+1500)&&!document.hidden){finishClip();return;}
   if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,flickRTT,predictionError,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
   const syncNode=$('network-sync'),syncText=online?'Resync':'Reconnect now';if(syncNode.textContent!==syncText)syncNode.textContent=syncText;
-  const statusText=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':spectator()?'Spectating':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
-  const statusNode=$('network-status');if(statusNode.textContent!==statusText)statusNode.textContent=statusText;
+  const statusText=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':spectator()?'Spectating':owns()?'Your turn':'Waiting')+(online&&rtt!==null?' · '+Math.round(rtt)+'ms':'')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
+  const statusNode=$('network-status');if(statusNode.textContent!==statusText)statusNode.textContent=statusText;statusNode.dataset&&(statusNode.dataset.quality=!online?'offline':rtt===null?'unknown':rtt>=250?'poor':rtt>=120?'fair':'good');statusNode.title=!online?'Connection lost; reconnecting':rtt>=250?'High latency; moves may be delayed':rtt>=120?'Moderate latency':'Room connection';
   if(r?.kind==='melter')$('action-banner-text').textContent='Escape the heat · '+Math.max(0,(r.end-(Date.now()+clockOffset))/1000).toFixed(1)+'s';
  }
  function sendAction(type,args={}){
@@ -64,7 +64,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
     $('result-subtitle').textContent=room.match.fault||'Online match · Round '+state.round;
     $('btn-replay').hidden=true;
     $('btn-open-setup-from-result').textContent='Leave room';
-    $('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Return everyone to room':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';
+    $('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Play again':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';
     $('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);
     const wait=view.reduced?0:Math.max(state.pens.some(p=>p.eliminated&&p.fallProgress<1)?620:0,...state.casts.filter(f=>!f.to&&f.stolen==='cataclysm').map(f=>Math.max(0,1820-(game.clock-f.start))));
     if(wait){resultUntil=game.clock+wait;}else{resultUntil=0;if(state.networkWinSound){state.networkWinSound=false;sfx.playWin();}showResult();}
@@ -95,7 +95,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   }
   if(!first&&m.seq===lastSeq&&!displayFault){
     for(const p of game.state.pens)p.remoteCPU=!p.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.online!==false);
-    if(m.phase==='over'){$('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Return everyone to room':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';$('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);$('result-subtitle').textContent=room.match.fault||'Online match · Round '+m.round+' · '+room.members.filter(q=>q.rematch&&!q.spectator).length+' rematch requests';}
+    if(m.phase==='over'){$('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Play again':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';$('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);$('result-subtitle').textContent=room.match.fault||'Online match · Round '+m.round+' · '+room.members.filter(q=>q.rematch&&!q.spectator).length+' rematch requests';}
     if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;pendingFlick=null;predictor.clear();correction=null;if(!clip)showSnapshot(project(room,self,game.clock));}
     if(online&&!wasOnline&&!clip){pending=false;pendingFlick=null;predictor.clear();correction=null;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
     if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));
@@ -195,8 +195,8 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];cancelDrag();showSnapshot(state);canvas.focus({preventScroll:true});
  }
  const api={
-  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||predictor.active(game.clock),
-  visualPose(p){if(view.reduced)return null;const pose=predictor.pose(p.player,game.clock);if(pose)return pose;if(correction?.seat===p.player&&!p.eliminated&&!p.invisibleTurns&&!p.tip){const u=Math.max(0,1-(game.clock-correction.start)/100);if(u>0)return {x:p.x+correction.dx*u,y:p.y+correction.dy*u,angle:p.angle+correction.da*u};}return null;},
+  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=rtt===null?Date.now()-nonce:rtt*.7+(Date.now()-nonce)*.3;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||predictor.active(game.clock),
+  visualPose(p){if(view.reduced)return null;const pose=predictor.pose(p.player,game.clock);if(pose)return pose;if(correction?.seat===p.player&&!p.eliminated&&!p.invisibleTurns&&!p.tip){const u=Math.max(0,1-(game.clock-correction.start)/Math.min(160,Math.max(100,(rtt||0)*.5)));if(u>0){const ease=u*u*(3-2*u);return {x:p.x+correction.dx*ease,y:p.y+correction.dy*ease,angle:p.angle+correction.da*ease};}}return null;},
   canAct,canInput,canEdit:(kind,p)=>canInput()&&owns()&&p?.ownerId===self&&((kind==='placement'&&room.match.phase==='placement')||(kind==='returning'&&room.match.phase==='returning')||(kind==='relocate'&&canAct())),
   selectable:p=>canInput()&&(room.match.reaction?.kind==='melter'?p.ownerId===self:!room.match.reaction),
   action:sendAction,
@@ -217,7 +217,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   cancel,tag(id,rank){const p=room?.match?.pens.find(p=>p.player===id);return !rank?'—':p?.ownerId===self?'You · P'+rank:!p?.ownerId||!room.members.some(m=>m.id===p.ownerId&&m.online!==false)?'CPU'+rank:'P'+rank;},
   offline(){online=false;pending=false;pendingFlick=null;predictor.clear();correction=null;deferred=null; if(game.network===api){if(room?.match?.phase==='over')$('btn-play-again').disabled=true;cancelDrag();connection();updateBar();}},
   error(message){pending=false;pendingFlick=null;predictor.clear();correction=null;if(game.network===api&&room?.match){if(!clip){const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];showSnapshot(state);}showToast(message||'Action rejected');}},
-  rematch(){if(spectator()){onLeave();return;}if(room?.match?.phase==='over'&&online)send({type:'rematch',matchId:room.match.id});},
+  rematch(){if(spectator()){onLeave();return;}if(room?.match?.phase==='over'&&online)send({type:room.hostId===self&&!room.match.lab?'restart':'rematch',matchId:room.match.id});},
   leave(){onLeave();},
   labCommand(type,args={}){const m=room?.match;if(!online||!room?.labAvailable||!m?.lab||room.hostId!==self)return false;return send({type,matchId:m.id,seq:m.seq,...args});},
   sync(){if(!online){onReconnect();return;}if(Date.now()-lastSync>=1000){lastSync=Date.now();send({type:'sync'});}},

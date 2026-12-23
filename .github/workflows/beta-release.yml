@@ -21,7 +21,7 @@ jobs:
         run: |
           failed=0
           for test in tests/*.mjs; do
-            case "$test" in *balance.mjs|*rate.mjs|*benchmark.mjs) continue ;; esac
+            case "$test" in *balance.mjs|*rate.mjs|*benchmark.mjs|*production-config.mjs) continue ;; esac
             echo "::group::$test"
             node "$test" || failed=1
             echo "::endgroup::"

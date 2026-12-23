@@ -13,14 +13,14 @@ export function initOnlineMatch(send, callbacks){
  }});
  let room=null,self=null,connected=false,unreadySent=false;
  function selectionChanged(){if(!room||room.match)return;const me=room.members.find(m=>m.id===self);if(me?.ready&&connected&&!unreadySent){unreadySent=send({type:'ready',ready:false});}updateLobbyControls();}
- function settingsDirty(){return !!room&&($('difficulty').value!==room.settings.difficulty||$('desk').value!==room.settings.desk||$('powered').checked!==(room.settings.powered!==false));}
+ function settingsDirty(){return !!room&&($('difficulty').value!==room.settings.difficulty||$('desk').value!==room.settings.desk||$('powered').checked!==(room.settings.powered!==false)||$('traits').checked!==(room.settings.traits!==false)||Number($('seats').value)!==(room.settings.seats||8)||$('fill-cpu').checked!==(room.settings.fillCPU!==false));}
  function updateLobbyControls(){if(!room||room.match)return;const member=room.members.find(m=>m.id===self),host=room.hostId===self,participants=room.members.filter(q=>!q.spectator),dirty=host&&settingsDirty(),pickDirty=!!member&&!member.spectator&&['model','tier','power'].some(k=>selection.value()[k]!==member[k]);
   $('start').disabled=!connected||dirty||pickDirty||participants.length<2||participants.some(q=>!q.online||!q.ready);
   $('ready').disabled=!connected||dirty;$('ready').textContent=member?.ready&&!pickDirty?'Unready':'Ready';
-  $('start-hint').textContent=dirty?'Apply match settings before readying or starting.':pickDirty?'Ready saves your current pen and power.':participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(8-participants.length)+' CPUs fill the rest.';
-  $('mode-note').textContent=room.settings.powered!==false?'Powered match · All 30 powers and 16 traits · Unlock in Round 2':'Physics-only match · Powers and traits disabled';
+  $('start-hint').textContent=dirty?'Apply match settings before readying or starting.':pickDirty?'Ready saves your current pen and power.':participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(room.settings.fillCPU===false?0:Math.max(0,(room.settings.seats||8)-participants.length))+' CPUs fill the rest.';
+  $('mode-note').textContent=(room.settings.powered!==false?'Powers on':'Powers off')+' · '+(room.settings.traits!==false?'Traits on':'Traits off')+' · Unlock in Round 2';
  }
- for(const id of ['difficulty','desk','powered'])$(id).addEventListener('change',updateLobbyControls);
+ for(const id of ['difficulty','desk','powered','traits','seats','fill-cpu'])$(id).addEventListener('change',updateLobbyControls);
  for(const d of surfaces)$('desk').add(new Option(d.name,d.kind));
  for(const key of POWER_KEYS){for(const id of ['power','target-power','edit-power'])byId(id).add(new Option(POWER_META[key].name,key));}
  for(const [key,spec] of Object.entries(PEN_TYPES)){byId('model').add(new Option(spec.name,key));byId('edit-model').add(new Option(spec.name,key));}
@@ -43,7 +43,7 @@ export function initOnlineMatch(send, callbacks){
  byId('end').onclick=()=>action('lab-end');
  lab.addEventListener('keydown',e=>e.stopPropagation());
  $('select').onclick=()=>send({type:'select',...selection.value()});
- $('settings-save').onclick=()=>send({type:'settings',difficulty:$('difficulty').value,desk:$('desk').value,powered:$('powered').checked});
+ $('settings-save').onclick=()=>send({type:'settings',difficulty:$('difficulty').value,desk:$('desk').value,powered:$('powered').checked,traits:$('traits').checked,seats:Number($('seats').value),fillCPU:$('fill-cpu').checked});
  $('ready').onclick=()=>{const member=room?.members.find(m=>m.id===self),value=selection.value(),dirty=member&&['model','tier','power'].some(k=>value[k]!==member[k]);if(member&&connected)send({type:'ready',ready:dirty||!member.ready,...value});};
  $('start').onclick=()=>send({type:'start'});
  function refresh(r,id,online){
@@ -56,14 +56,15 @@ export function initOnlineMatch(send, callbacks){
   if(member?.spectator)selection.restore();else selection.mount(member);
   $('setup').hidden=!!member?.spectator;$('host-settings').hidden=!host;$('start').hidden=!host;
   $('start').disabled=!online||participants.length<2||participants.some(q=>!q.online||!q.ready);
-  $('start-hint').textContent=participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(8-participants.length)+' CPUs fill the rest.';
+  $('start-hint').textContent=participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-participants.length))+' CPUs fill the rest.';
   $('lab-start').hidden=!(r.labAvailable&&host&&r.members.length===1);$('lab-start').disabled=!online;
   $('ready').disabled=!online;$('ready').textContent=member?.ready?'Unready':'Ready';
   $('select').disabled=$('settings-save').disabled=!online;
-  if(!prior||prior.match||prior.settings?.difficulty!==r.settings?.difficulty||prior.settings?.desk!==r.settings?.desk||prior.settings?.powered!==r.settings?.powered){
-    $('difficulty').value=r.settings?.difficulty||'medium';$('desk').value=r.settings?.desk||'rain';$('powered').checked=r.settings?.powered!==false;
+  if(!prior||prior.match||prior.settings?.difficulty!==r.settings?.difficulty||prior.settings?.desk!==r.settings?.desk||prior.settings?.powered!==r.settings?.powered||prior.settings?.traits!==r.settings?.traits||prior.settings?.seats!==r.settings?.seats||prior.settings?.fillCPU!==r.settings?.fillCPU){
+    $('difficulty').value=r.settings?.difficulty||'medium';$('desk').value=r.settings?.desk||'rain';$('powered').checked=r.settings?.powered!==false;$('traits').checked=r.settings?.traits!==false;$('seats').value=String(r.settings?.seats||8);$('fill-cpu').checked=r.settings?.fillCPU!==false;
   }
   if(!prior||prior.match){sfx.init();sfx.warmPowers(POWER_KEYS);}
+  for(const option of $('seats').options)option.disabled=Number(option.value)<participants.length;
   updateLobbyControls();
  }
  return {refresh,renderError(){controller.renderError();},pong(nonce){controller.pong(nonce);},offline(){connected=false;unreadySent=false;controller.offline();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;$('role').disabled=true;},error(message){controller.error(message);},reset(){connected=false;unreadySent=false;selection.restore();controller.reset();labButton.hidden=true;if(lab.open)lab.close();room=null;self=null;}};

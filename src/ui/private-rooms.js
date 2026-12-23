@@ -29,11 +29,11 @@ export function initPrivateRooms(){
   const setBusy=value=>{busy=value;create.disabled=join.disabled=watch.disabled=leave.disabled=value;};
   function stored(){
     try{
-      const s=JSON.parse(sessionStorage.getItem(KEY)||"null");
+      let raw;try{raw=localStorage.getItem(KEY);}catch{}const s=JSON.parse(raw||sessionStorage.getItem(KEY)||"null");
       return s&&CODE.test(s.code)&&TOKEN.test(s.token)&&/^[a-f0-9]{32}$/.test(s.id)&&s.expiresAt>Date.now()?s:null;
     }catch{return null;}
   }
-  function remember(s){try{if(s)sessionStorage.setItem(KEY,JSON.stringify(s));else sessionStorage.removeItem(KEY);}catch{}}
+  function remember(s){for(const storage of ['localStorage','sessionStorage'])try{if(s)window[storage].setItem(KEY,JSON.stringify(s));else window[storage].removeItem(KEY);}catch{}}
   function stop(){clearTransport();onlineMatch.offline();clearTimeout(retry);retry=null;const old=socket;socket=null;if(old)try{old.close(1000,"Lobby closed");}catch{}}
   function reset(message="",show=true){epoch++;stop();onlineMatch.reset();inMatch=false;session=null;room=null;recoverUntil=0;reconnect.hidden=true;remember(null);lobby.hidden=true;form.hidden=false;setBusy(false);tell(message);if(show&&!dialog.open)dialog.showModal();if(!show&&dialog.open)dialog.close();}
   function display(r){
@@ -45,7 +45,7 @@ export function initPrivateRooms(){
     form.hidden=true;lobby.hidden=false;$("rooms-current-code").textContent=r.code;
     const players=r.members.filter(m=>!m.spectator),spectators=r.members.filter(m=>m.spectator);
     $("rooms-count").textContent=players.length+" / "+r.capacity+" players · "+spectators.length+" watching";
-    $("rooms-summary").textContent=players.filter(m=>m.ready&&m.online).length+" ready · "+(8-players.length)+" CPU seats";
+    $("rooms-summary").textContent=players.filter(m=>m.ready&&m.online).length+" ready · "+(r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-players.length))+" CPU seats";
     const me=r.members.find(m=>m.id===session.id);$("rooms-role").hidden=!!r.match||r.hostId===session.id;$("rooms-role").textContent=me.spectator?"Join as player":"Switch to spectator";
     $("rooms-role").disabled=socket?.readyState!==WebSocket.OPEN;
     $("rooms-expiry").textContent="Expires at "+new Date(r.expiresAt).toLocaleTimeString()+". Offline seats are held for up to 2 minutes.";
@@ -54,7 +54,15 @@ export function initPrivateRooms(){
       const li=document.createElement("li"), label=document.createElement("span"), badge=document.createElement("small");
       label.textContent=member.name+(member.id===session.id?" (you)":"");
       badge.textContent=(member.id===r.hostId?"Host · ":"")+(member.online?(member.spectator?"Watching":member.ready?"Ready":"Not ready"):"Reconnecting");
-      li.append(label,badge);list.append(li);
+      li.append(label,badge);
+      if(!r.match&&r.hostId===session.id&&member.id!==session.id){
+        const actions=document.createElement('div');actions.className='member-actions';
+        for(const [type,title] of [['transfer-host','Make host'],['kick','Remove']]){
+          if(type==='transfer-host'&&(member.spectator||!member.online))continue;
+          const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=socket?.readyState!==WebSocket.OPEN;
+          b.onclick=()=>{if(type==='kick'&&!window.confirm('Remove '+member.name+' from the room?'))return;if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,target:member.id}));};actions.append(b);
+        }li.append(actions);
+      }list.append(li);
     }
     onlineMatch.refresh(r,session.id,socket?.readyState===WebSocket.OPEN);
   }
@@ -65,14 +73,15 @@ export function initPrivateRooms(){
     let ws;try{ws=new WebSocket(url,["pentemon.rooms.v1","session."+session.token,"pentemon.delta.v1","pentemon.replay.v1"]);}catch{reset("Unable to open a room connection.");return;}
     socket=ws;tell("Connecting to room…");
     handshake=setTimeout(()=>{if(socket===ws)try{ws.close(4000,"Handshake timeout");}catch{}},HANDSHAKE_MS);
-    ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;lastMessage=lastPing=Date.now();awaiting=false;heartbeat=setInterval(()=>{if(socket!==ws||document.hidden)return;const now=Date.now(),decision=heartbeatDecision(now,lastMessage,lastPing,awaiting);if(decision==="close"){ws.close(4000,"Heartbeat timeout");return;}if(decision==="ping"){lastPing=now;awaiting=true;try{ws.send(JSON.stringify({type:"ping",nonce:now}));}catch{ws.close();}}},5000);};
+    ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;lastMessage=Date.now();lastPing=0;awaiting=false;heartbeat=setInterval(()=>{if(socket!==ws||document.hidden)return;const now=Date.now(),decision=heartbeatDecision(now,lastMessage,lastPing,awaiting);if(decision==="close"){ws.close(4000,"Heartbeat timeout");return;}if(decision==="ping"){lastPing=now;awaiting=true;try{ws.send(JSON.stringify({type:"ping",nonce:now}));}catch{ws.close();}}},5000);};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=unpackReplay(JSON.parse(e.data));if(!data){onlineMatch.offline();ws.close(4000,'Invalid replay encoding');return;}lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws)tell("Connected.");}else if(data.type==="lobby-delta"){const next=applyRoomDelta(room,data);if(next)display(next);else{onlineMatch.offline();ws.close(4000,"Snapshot baseline lost");}}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
+      try{const data=unpackReplay(JSON.parse(e.data));if(!data){onlineMatch.offline();ws.close(4000,'Invalid replay encoding');return;}lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws){tell('Connected.');if(!lastPing){lastPing=Date.now();try{ws.send(JSON.stringify({type:'ping',nonce:lastPing}));}catch{ws.close();}}}}else if(data.type==="lobby-delta"){const next=applyRoomDelta(room,data);if(next)display(next);else{onlineMatch.offline();ws.close(4000,"Snapshot baseline lost");}}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;
       socket=null;clearTransport();onlineMatch.offline();
+      if(e.code===4002&&e.reason==='Session replaced'){epoch++;onlineMatch.reset();inMatch=false;session=null;room=null;lobby.hidden=true;form.hidden=false;tell('Room resumed in another tab.');if(!dialog.open)dialog.showModal();return;}
       if(e.code===4001||e.code===4002||e.code===1008){reset("Room ended or session replaced. Join again.");return;}
       if(!dialog.open&&!inMatch)return;
       if(!session)return;

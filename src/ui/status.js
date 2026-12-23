@@ -12,6 +12,7 @@ const labelWidths = new Map();
 import { glyphs, iconHTML, symbol } from './icons.js';
 function currentTrait(p) {
   if (game.network && !game.state.powered) return ['Physics-only', 'Powers and traits disabled for this room.'];
+  if (p.traitsDisabled||game.network&&game.state.traitsEnabled===false) return ['Traits disabled','Disabled by the room host.'];
   if (p.silence) return ['Trait silenced', 'Returns when Silence ends.'];
   if (p.traitSuppression) return ['Trait suppressed', 'Returns when the suppression expires.'];
   if (p.powersLocked) return [traits[p.spec.id][0], 'Unlocks in round 2.'];

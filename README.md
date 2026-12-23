@@ -223,3 +223,7 @@ The main branch promotes Beta 1.4 RC (68f40fea04030b80de4ad92f3c156086c8dde42a),
 ## v1.0.1 — home menu visibility hotfix
 
 The Settings and How to Play footer links retain the theme's paper-ink color in idle, hover, focus and pressed states. Their SVG icons inherit that color and cannot shrink. The stable asset cache version is bumped to invalidate cached styles. Browser regression checks compare the actual computed foreground and icon colors in both themes.
+
+## v1.1 Beta — multiplayer quality of life
+
+Room hosts choose 2–8 maximum seats, optional CPU filling, independent power and trait toggles, desk and difficulty. Two connected ready humans are required. Transfer host and remove guests in the lobby; server validates permissions. Finished matches can restart directly in the same room when all remaining players are online. Guest tokens persist locally until leave or expiry; reopening the same origin resumes the room within the existing two-minute reservation (CPU takeover may have advanced play). Invitation URLs contain the code only. Ping, high-latency status, eased reconciliation, compact mobile controls and separate gameplay/cinematic/interface gain buses are included. Existing master volume and mute remain. This is a staging update; live device and resource checks remain required.

@@ -41,19 +41,19 @@ function autoPlace(m,p){
   return false;
 }
 function selection(member){return {model:member.model||'normal',tier:member.tier||'standard',ready:!!member.ready,power:member.power||'random'};}
-function settings(room){const s=room.settings||{};return {difficulty:DIFFICULTIES.includes(s.difficulty)?s.difficulty:'medium',desk:surfaces.some(d=>d.kind===s.desk)?s.desk:'rain',powered:s.powered!==false};}
+function settings(room){const s=room.settings||{};return {difficulty:DIFFICULTIES.includes(s.difficulty)?s.difficulty:'medium',desk:surfaces.some(d=>d.kind===s.desk)?s.desk:'rain',powered:s.powered!==false,traits:typeof s.traits==='boolean'?s.traits:s.powered!==false,seats:Number.isInteger(s.seats)&&s.seats>=2&&s.seats<=8?s.seats:8,fillCPU:s.fillCPU!==false};}
 function clearReady(room){for(const m of room.members){m.ready=false;m.rematch=false;}}
 const players=room=>room.members.filter(m=>!m.spectator);
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
 function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual||!cpuTurn(room)?null:now+Math.max(500,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0);}
 function makeMatch(room,seed,now){
-  const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
+  const rules=settings(room);const m={powered:rules.powered||rules.traits,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const participants=players(room);clearReady(room);
   const choices=participants.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
-  while(choices.length<8)choices.push({ownerId:null,name:'CPU '+(choices.length-participants.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard',power:'random'});
+  while(rules.fillCPU&&choices.length<rules.seats)choices.push({ownerId:null,name:'CPU '+(choices.length-participants.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard',power:'random'});
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(m)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
-  for(let i=0;i<8;i++){const c=choices[i];m.order.push(i+1);m.pens.push({player:i+1,ownerId:c.ownerId,name:c.name,model:c.model,tier:c.tier,spec:PEN_TYPES[c.model],assignedPower:m.powered?(POWER_KEYS.includes(c.power)?c.power:POWER_KEYS[Math.floor(rand(m)*POWER_KEYS.length)]):null,bank:[],used:false,freezerShotsLeft:0,thunderRounds:0,shieldRounds:0,phoenix:0,portals:0,timeTurner:0,sleepRounds:0,penalty:0,silence:0,invisibleTurns:0,powersLocked:true,placed:false,eliminated:false,x:0,y:0,angle:0,vx:0,vy:0,omega:0,tip:null});}
+  for(let i=0;i<choices.length;i++){const c=choices[i];m.order.push(i+1);m.pens.push({player:i+1,ownerId:c.ownerId,name:c.name,model:c.model,tier:c.tier,spec:PEN_TYPES[c.model],traitsDisabled:!rules.traits,assignedPower:rules.powered?(POWER_KEYS.includes(c.power)?c.power:POWER_KEYS[Math.floor(rand(m)*POWER_KEYS.length)]):null,bank:[],used:false,freezerShotsLeft:0,thunderRounds:0,shieldRounds:0,phoenix:0,portals:0,timeTurner:0,sleepRounds:0,penalty:0,silence:0,invisibleTurns:0,powersLocked:true,placed:false,eliminated:false,x:0,y:0,angle:0,vx:0,vy:0,omega:0,tip:null});}
   room.match=m;setDeadline(room,now);return m;
 }
 function finish(m){
@@ -75,7 +75,7 @@ function advance(room,now){
     finish(m);
     if(m.phase!=='over'){
       const old=m.order.indexOf(m.turn);
-      for(let i=1;i<=8;i++){const idx=(old+i)%8,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old)m.round++;m.turn=p.player;break;}}
+      for(let i=1;i<=m.order.length;i++){const idx=(old+i)%m.order.length,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old)m.round++;m.turn=p.player;break;}}
     }
   }
   m.seq++;setDeadline(room,now);
@@ -178,12 +178,19 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
   if(cmd.type==='role'){
     if(room.match||typeof cmd.spectator!=='boolean'||id===room.hostId)return 'Role can only be changed in the lobby by a non-host guest.';
     if(cmd.spectator===!!member.spectator)return null;
-    if(cmd.spectator?room.members.filter(q=>q.spectator).length>=4:players(room).length>=8)return 'That role is full.';
+    if(cmd.spectator?room.members.filter(q=>q.spectator).length>=4:players(room).length>=settings(room).seats)return 'That role is full.';
     member.spectator=cmd.spectator;member.ready=false;member.rematch=false;return null;
   }
   if(member.spectator)return 'Spectators cannot control the match.';
   if(typeof cmd.type==='string'&&cmd.type.startsWith('lab-'))return labCommand(room,id,cmd,now,seed,labAllowed);
   if(room.match?.lab&&!labAllowed)return 'Testing mode unavailable.';
+  if(cmd.type==='transfer-host'||cmd.type==='kick'){
+    if(room.match||id!==room.hostId||typeof cmd.target!=='string'||cmd.target===id)return 'Only the host can manage other guests in the lobby.';
+    const target=room.members.find(q=>q.id===cmd.target);if(!target)return 'Guest not found.';
+    if(cmd.type==='transfer-host'){if(target.spectator||!target.connection)return 'Choose an online player.';room.hostId=target.id;}
+    else room.members=room.members.filter(q=>q!==target);
+    clearReady(room);return null;
+  }
   if(cmd.type==='select'){
     if(room.match||typeof cmd.model!=='string'||!Object.hasOwn(PEN_TYPES,cmd.model)||!TIERS.includes(cmd.tier))return 'Invalid selection.';
     if(cmd.power!==undefined&&cmd.power!=='random'&&!POWER_KEYS.includes(cmd.power))return 'Invalid power.';
@@ -197,11 +204,18 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
   if(cmd.type==='settings'){
     if(room.match||id!==room.hostId||!DIFFICULTIES.includes(cmd.difficulty)||!surfaces.some(s=>s.kind===cmd.desk))return 'Invalid host settings.';
     if(cmd.powered!==undefined&&typeof cmd.powered!=='boolean')return 'Invalid game mode.';
-    const next={difficulty:cmd.difficulty,desk:cmd.desk,powered:cmd.powered??settings(room).powered};
+    const priorRules=settings(room);
+    if(cmd.traits!==undefined&&typeof cmd.traits!=='boolean'||cmd.fillCPU!==undefined&&typeof cmd.fillCPU!=='boolean'||cmd.seats!==undefined&&(!Number.isInteger(cmd.seats)||cmd.seats<2||cmd.seats>8||cmd.seats<players(room).length))return 'Invalid room size or rules.';
+    const next={difficulty:cmd.difficulty,desk:cmd.desk,powered:cmd.powered??priorRules.powered,traits:cmd.traits??(cmd.powered!==undefined?cmd.powered:priorRules.traits),seats:cmd.seats??priorRules.seats,fillCPU:cmd.fillCPU??priorRules.fillCPU};
     const prior=settings(room);room.settings=next;if(Object.keys(next).some(k=>next[k]!==prior[k]))clearReady(room);return null;
   }
   if(cmd.type==='start'){
-    if(room.match||id!==room.hostId||players(room).length<2||players(room).some(q=>!q.connection||!q.ready))return 'At least two online, ready guests are required. Only the host can start.';
+    if(room.match||id!==room.hostId||players(room).length<2||players(room).length>settings(room).seats||players(room).some(q=>!q.connection||!q.ready))return 'At least two online, ready guests are required. Only the host can start.';
+    makeMatch(room,seed,now);return null;
+  }
+  if(cmd.type==='restart'){
+    if(room.match?.phase!=='over'||room.match.lab||cmd.matchId!==room.match.id||id!==room.hostId)return 'Only the host can restart a finished normal match.';
+    if(players(room).length<2||players(room).some(q=>!q.connection))return 'All returning players must be online.';
     makeMatch(room,seed,now);return null;
   }
   if(cmd.type==='rematch'){
@@ -373,7 +387,7 @@ function resetTurn(m,p){
 }
 function nextSeat(m){
   const old=m.order.indexOf(m.turn);
-  for(let i=1;i<=8;i++){const idx=(old+i)%8,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old){m.round++;for(const q of m.pens)q.host=null;}m.turn=p.player;return;}}
+  for(let i=1;i<=m.order.length;i++){const idx=(old+i)%m.order.length,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old){m.round++;for(const q of m.pens)q.host=null;}m.turn=p.player;return;}}
 }
 function beginPowered(room,now){
   const m=room.match;
@@ -566,7 +580,7 @@ function poweredPublic(m,viewer){
   const owner=current(m),actor=activePen(m),mine=!!viewer&&owner?.ownerId===viewer;
   const r=m.reaction;
   const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(viewer&&m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
-  const publicKeys=['capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits','flicked','feint','rekindled','glide','pandoraGrip','weakBorrow','finalBoost'];
+  const publicKeys=['traitsDisabled','capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits','flicked','feint','rekindled','glide','pandoraGrip','weakBorrow','finalBoost'];
   const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,bankCount:p.bank?.length||0,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?(p[k]?{until:p[k].until}:null):k==='weightless'?!!p[k]:p[k]]))}));
   return {id:m.id,powered:true,lab:m.lab?{manual:!!m.lab.manual,layout:m.lab.layout}:null,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
 }
@@ -649,7 +663,7 @@ function labSetup(room,cmd,seed,now){
   const model=cmd.model||host.model||'normal';
   if(!MODELS.includes(model))return 'Invalid pen.';
   // The match seed is server-generated; fixed layouts are reproducible, and a reset gets a fresh match identity.
-  const saved=room.settings;room.settings={...settings(room),powered:true};
+  const saved=room.settings;room.settings={...settings(room),powered:true,traits:true,seats:8,fillCPU:true};
   const m=makeMatch(room,seed,now);room.settings=saved;
   const h=m.pens.find(p=>p.ownerId===host.id),first=m.pens[0];
   if(h!==first){const fields=['ownerId','name','model','tier','spec','assignedPower'];for(const k of fields)[h[k],first[k]]=[first[k],h[k]];}

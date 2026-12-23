@@ -10,7 +10,7 @@ export function project(room,self,clock=0){
  const allowedInventory=mine?(m.inventory||[]):[];
  const pens=m.pens.filter(p=>p.placed||p.eliminated).map(p=>hydrate(p,room,self,m.powered,allowedInventory,mine&&p.player===m.turn));
  const state={
-  practice:false, network:true, powered:!!m.powered, bounds:{...m.bounds},compact:m.bounds.w!==OPEN.w,
+  practice:false, network:true, powered:!!m.powered, powersEnabled:m.settings.powered!==false, traitsEnabled:m.settings.traits!==false, bounds:{...m.bounds},compact:m.bounds.w!==OPEN.w,
   phase,round:m.round,turn:m.turn,placementPlayer:m.phase==='placement'?m.turn:null,
   order:m.pens.map(p=>p.player),initiative:m.pens.map(p=>p.player),remaining:new Set(),
   models:m.pens.map(p=>p.model),editions:m.pens.map(p=>p.tier),hand:Object.fromEntries(m.pens.map(p=>[p.player,p.assignedPower])),
@@ -31,7 +31,7 @@ export function project(room,self,clock=0){
 export function hydrate(p,room,self,powered,spells=[],ownTurn=false){
  const base=PEN_TYPES[p.model],color=PLAYER_COLORS[p.player];
  const locked=!powered||!!p.powersLocked;
- const spec={...base,passive:locked||p.traitSuppression?null:base.passive};
+ const spec={...base,passive:locked||p.traitsDisabled||p.traitSuppression?null:base.passive};
  const bank=ownTurn?spells.filter((s,i)=>i>0||s.weak||s.key!==p.assignedPower||p.used).map(s=>({key:s.key,weak:s.weak})):[];
  return {...p,stolenTraits:p.stolenTraits?JSON.parse(JSON.stringify(p.stolenTraits)):undefined,spec,guestName:p.name,remoteCPU:!p.ownerId||!room.members.some(m=>m.id===p.ownerId&&m.online!==false),
   isCPU:p.ownerId!==self, x:p.x??0,y:p.y??0,angle:p.angle??0,

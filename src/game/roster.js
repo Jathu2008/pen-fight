@@ -41,7 +41,7 @@ const active = () => byID(game.state.controlledPlayer || game.state.turn);
 export function unlockPowers(p) {
   if (!p.powersLocked) return;
   p.powersLocked = false;
-  p.spec = PEN_TYPES[p.spec.id];
+  p.spec = p.traitsDisabled ? {...PEN_TYPES[p.spec.id],passive:null} : PEN_TYPES[p.spec.id];
   p.flicked = false;
   const key = p.assignedPower;
   p.phoenix = +(key === 'phoenix');

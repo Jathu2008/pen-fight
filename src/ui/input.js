@@ -92,14 +92,14 @@ function hit(pt) {
         cp = nearest(pt, s);
       return { p, cp, d: dist(pt, cp) - s.r };
     })
-    .filter((h) => h.d <= (matchMedia('(pointer:coarse)').matches ? 22 : 10) / view.scale)
+    .filter((h) => h.d <= (matchMedia('(pointer:coarse)').matches ? 28 : 10) / view.scale)
     .sort((a, b) => a.d - b.d)[0];
 }
 function touchCue(d) {
   const cue = $('touch-aim');
   cue.hidden = false;
   cue.dataset.safe = String(d.cancel);
-  cue.textContent = d.cancel ? 'Release to cancel' : 'Pull back into the ring to cancel';
+  cue.textContent = d.cancel ? 'Release to cancel' : 'Return to ring to cancel';
 }
 function begin(pt, id, pointerType) {
   if (game.paused || game.state.drag.active || (game.network && !game.network.canInput())) return;

@@ -207,7 +207,7 @@ function updateBar() {
                                       ? ''
                                       : 'Used';
   $('power-bar').hidden = game.state.phase !== 'aim' || vault || !!p?.isCPU || !!(game.network && !game.network.canAct());
-  if (game.network && !game.state.powered) { $('power-bar').hidden = true; powerButton.hidden = true; }
+  if (game.network && (!game.state.powered||game.state.powersEnabled===false)) { $('power-bar').hidden = true; powerButton.hidden = true; }
   else if (game.state.controlledPlayer && !s) powerButton.hidden = true;
   else powerButton.hidden = false;
 }

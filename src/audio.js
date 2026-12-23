@@ -101,6 +101,9 @@ export function instrument(key, rate, result) {
 export const sfx = {
   muted: false,
   volume: 0.8,
+  volumes:{gameplay:1,cinematics:1,ui:1},
+  category(key){return key==='ui'?'ui':Object.hasOwn(POWER_META,key)||key==='win'?'cinematics':'gameplay';},
+  syncVolumes(){if(this.buses)for(const key of Object.keys(this.volumes))this.buses[key].gain.value=this.volumes[key];},
   ctx: null,
   cache: new Map(),
   voices: new Set(),
@@ -116,6 +119,7 @@ export const sfx = {
         const limiter = c.createDynamicsCompressor();
         limiter.threshold.value = -10;
         limiter.ratio.value = 6;
+        this.buses=Object.fromEntries(Object.keys(this.volumes).map(key=>{const bus=c.createGain();bus.connect(this.output);return [key,bus];}));this.syncVolumes();
         this.output.connect(limiter);
         limiter.connect(c.destination);
       }
@@ -168,6 +172,7 @@ export const sfx = {
   play(key, gain = 1, pitch = 1, result) {
     const c = this.ctx;
     if (!c || this.muted || !this.volume || this.failed || c.state !== 'running') return;
+    const category=this.category(key);if(!this.volumes[category])return;
     try {
       const buffer = this.buffer(key, result);
       if (this.voices.size >= 10) {
@@ -181,7 +186,7 @@ export const sfx = {
       source.playbackRate.value = pitch;
       level.gain.value = gain;
       source.connect(level);
-      level.connect(this.output);
+      level.connect(this.buses?.[category]||this.output);
       source.onended = () => {
         if (this.preview?.source === source) this.preview = null;
         this.voices.delete(source);

@@ -1,6 +1,6 @@
 // Intrinsic traits and temporary Soul Stealer traits. Boost scales benefit, not total value.
 export function traitPower(p, k) {
-  if (p.traitSuppression || p.powersLocked || p.silence) return 0;
+  if (p.traitsDisabled || p.traitSuppression || p.powersLocked || p.silence) return 0;
   return Math.max(
     p.spec?.passive === k ? (p.erasureBoostUntil ? 1.5 : 1) : 0,
     p.stolenTraits?.[k]?.boost || 0,

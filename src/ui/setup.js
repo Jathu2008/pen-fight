@@ -80,7 +80,7 @@ function save() {
   try {
     localStorage.setItem(
       'pf.play',
-      JSON.stringify({ volume: sfx.volume, muted: sfx.muted, reduced: view.reduced, quality: view.quality }),
+      JSON.stringify({ volume: sfx.volume, volumes:sfx.volumes, muted: sfx.muted, reduced: view.reduced, quality: view.quality }),
     );
   } catch {}
 }
@@ -94,6 +94,7 @@ function syncSound() {
   $('volume').disabled = sfx.muted;
   $('volume').value = Math.round(sfx.volume * 100);
   $('level').value = $('volume').value + '%';
+  for(const key of Object.keys(sfx.volumes)){const input=$('volume-'+key);input.value=Math.round(sfx.volumes[key]*100);input.disabled=sfx.muted;$('level-'+key).value=input.value+'%';}sfx.syncVolumes();
 }
 function initSettings() {
   let prefs = {};
@@ -104,6 +105,7 @@ function initSettings() {
   if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced;
   if (typeof prefs.muted === 'boolean') sfx.muted = prefs.muted;
   if (Number.isFinite(prefs.volume) && prefs.volume >= 0 && prefs.volume <= 1) sfx.volume = prefs.volume;
+  for(const key of Object.keys(sfx.volumes))if(Number.isFinite(prefs.volumes?.[key])&&prefs.volumes[key]>=0&&prefs.volumes[key]<=1)sfx.volumes[key]=prefs.volumes[key];
   $('quality').value = view.quality;
   setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
   $('reduce').checked = view.reduced;
@@ -124,6 +126,7 @@ function initSettings() {
     syncSound();
     save();
   };
+  for(const key of Object.keys(sfx.volumes))$('volume-'+key).oninput=e=>{sfx.volumes[key]=Number(e.target.value)/100;syncSound();save();};
   $('effects-on').onchange = sound.onclick = () => {
     sfx.muted = !sfx.muted;
     if (!sfx.muted) sfx.init();
@@ -138,6 +141,7 @@ function initSettings() {
   };
   $('exit-game').onclick = () => {
     closeSettings();
+    if(game.network){game.network.leave();return;}
     startNewMatch();
   };
 }

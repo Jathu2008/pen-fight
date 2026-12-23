@@ -38,7 +38,7 @@ export function runControllerHarness(source,assert,projection,timeline){
  api.offline();game.clock+=1000;api.step();ok(!api.canAct(),'queued clip cannot restore connection after disconnect');
  api.apply(room,'a',true);ok(api.canAct(),'fresh authenticated update restores input');
  view.reduced=true;
- update({phase:'over',reaction:null,turn:null,active:null,winner:1,due:null,last:null});eq(results,1,'original result');api.rematch();eq(sent.at(-1),{type:'rematch',matchId:'deadbeef'},'host rematch');
+ update({phase:'over',reaction:null,turn:null,active:null,winner:1,due:null,last:null});eq(results,1,'original result');api.rematch();eq(sent.at(-1),{type:'restart',matchId:'deadbeef'},'host rematch');
  api.apply({...room,members:[...room.members,{id:'watch',spectator:true}]},'watch',true);ok(!api.canInput(),'spectator cannot input');ok(!api.action('hold'),'spectator cannot act');api.rematch();eq(leaves,1,'spectator leaves without rematch');
  api.apply({...room,match:null},'a',true);eq(localStarts,1,'returns to local home');eq(game.network,null,'local controller restored');api.leave();eq(leaves,2,'leave callback');
  return checks;

@@ -7,7 +7,7 @@ const t=1000000;let n=0;const eq=(a,b,s)=>{assert.deepEqual(a,b,s);n++;},ok=(v,s
 function lobby(){const r=R.makeRoom('ABCDE9',t);for(let i=0;i<2;i++){eq(R.addGuest(r,{id:'u'+i,hash:'s'+i,name:'Guest '+i},t),null,'join');R.attachGuest(r,'s'+i,'c'+i,t);}return r;}
 function cmd(r,id,type,extra={}){return M.roomCommand(r,id,{type,...extra},t,19);}
 function start(r){for(const q of r.members)eq(cmd(r,q.id,'ready',{ready:true}),null,'ready');eq(cmd(r,'u0','start'),null,'start');return r.match;}
-const normal=lobby();eq(M.settings(normal),{difficulty:'medium',desk:'rain',powered:true},'powered default');
+const normal=lobby();eq(M.settings(normal),{difficulty:'medium',desk:'rain',powered:true,traits:true,seats:8,fillCPU:true},'powered default');
 eq(R.snapshot(normal).settings.powered,true,'lobby shows powered');
 eq(cmd(normal,'u0','ready',{ready:true,model:'normal',tier:'standard',power:'freezer'}),null,'explicit power');
 const m=start(normal);eq(m.powered,true,'normal start powered');ok(m.pens.every(p=>POWER_KEYS.includes(p.assignedPower)),'all seats get power');ok(m.pens.every(p=>p.powersLocked),'round one locked');
