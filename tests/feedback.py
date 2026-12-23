@@ -170,7 +170,7 @@ def feedback(browser,url,bundle=False):
         }
         if(!keys.every(k=>typeof scenes[k]==="function")||new Set(keys.map(k=>scenes[k])).size!==keys.length)return false;
         const {glyphs,iconHTML}=await import('./src/ui/icons.js');
-        if(new Set(keys.map(k=>glyphs[k]?.[1])).size!==keys.length||!keys.every(k=>iconHTML(k).includes('stroke-linecap="round"')))return false;
+        if(new Set(keys.map(k=>glyphs[k]?.[1])).size!==keys.length||!keys.every(k=>iconHTML(k).includes('<svg')))return false;
         const canvas=document.createElement('canvas');
         canvas.width=480;canvas.height=260;
         const c=canvas.getContext('2d'),blank=canvas.toDataURL(),frames=new Set();

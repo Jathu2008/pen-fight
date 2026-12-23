@@ -277,9 +277,7 @@ function rosterChip(el, p) {
     p.colorPrimary +
     '"></i>' +
     tag(p.player) +
-    '</b><b class="badges">' +
-    icon +
-    '</b>';
+    '</b>' + (icon ? '<b class="badges">' + icon + '</b>' : '');
   if (p.team!=null)el.dataset.team=String(p.team);else delete el.dataset.team;
   if (el._markup !== html) {
     el.innerHTML = html;

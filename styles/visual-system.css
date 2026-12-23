@@ -45,3 +45,25 @@
 }
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
 body.reduced *{animation:none!important;transition:none!important}
+
+/* Readable icons without a second tile inside every player chip. */
+:root body:not(.lobby) header.arena-hud{gap:4px;padding-bottom:4px}
+:root body:not(.lobby) .arena-hud .initiative-strip{padding:2px 4px;gap:6px;border-radius:16px}
+:root body:not(.lobby) .arena-hud #roster-bar{padding:1px 2px;gap:4px;scrollbar-width:none}
+:root body:not(.lobby) .arena-hud #roster-bar>span{
+ flex:1 0 auto;min-width:64px;max-width:none;min-height:36px; height:36px;
+ flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:3px 8px;border-radius:14px;
+}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{border-radius:19px}
+:root body:not(.lobby) .arena-hud #roster-bar .who{font-size:12px;line-height:1.2;flex:none;align-items:center}
+:root body:not(.lobby) .arena-hud #roster-bar .badges{min-height:0;overflow:visible;display:inline-flex;align-items:center;gap:4px;flex:none}
+:root body:not(.lobby) .arena-hud #roster-bar .badges:empty{display:none}
+:root body:not(.lobby) .arena-hud #roster-bar .mark{font-size:11px;gap:2px;color:var(--text)!important}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true] .mark{color:var(--m3-on-primary-container)!important}
+:root body:not(.lobby) .arena-hud #roster-bar .mark svg{width:20px;height:20px;flex:none}
+:root body:not(.lobby) .arena-hud #roster-bar .mark.power-spent::after{width:20px;left:0}
+:root #active-power-icon .mark svg{width:30px;height:30px}
+:root #material{border-radius:3px;overflow:visible;filter:none!important;box-shadow:0 var(--table-depth,5px) 0 var(--table-edge,#444),0 calc(var(--table-depth,5px) + 5px) 13px #0005}
+:root #material>canvas{border-radius:3px;display:block}
+:root[data-theme=dark] #desk-sample{filter:none}
+@media(max-width:860px){:root body:not(.lobby) .arena-hud #roster-bar>span{min-width:58px;gap:4px;padding:3px 6px}:root body:not(.lobby) .arena-hud #roster-bar .who{font-size:11px}:root body:not(.lobby) .arena-hud #roster-bar .mark svg{width:18px;height:18px}}
