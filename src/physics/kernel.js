@@ -310,7 +310,7 @@ function integrate(world, duration = 0.5) {
       p.floating =
         zones.length > 0 &&
         zones.some((q) => !q.eliminated && q.weightless && intersectsField(q.weightless, p));
-      if(p.floating&&world===game.state&&world.progressTracking)for(const q of zones)if(!q.eliminated&&q.weightless&&intersectsField(q.weightless,p))masteryZeroAffected(world,q,p);
+      if(p.floating&&world===game.state&&(world.progressTracking||world.rewardAccounts))for(const q of zones)if(!q.eliminated&&q.weightless&&intersectsField(q.weightless,p))masteryZeroAffected(world,q,p);
       if (!p.floating) surfaceDrag(p, duration, world);
       if (world === game.state) events.updateInk(p, duration);
     }
