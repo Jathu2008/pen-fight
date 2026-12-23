@@ -145,7 +145,7 @@ function render() {
     s.edit ||
     game.keyboard ||
     ['select_target', 'gravity_pick', 'collab_move', 'ai_lineup', 'redirect'].includes(s.phase);
-  if (latest && busy) interrupted.add(latest);
+  if (latest && busy) for(const f of s.casts)if(f.start===latest.start)interrupted.add(f);
   let fx = null,
     elapsed = 0;
   if (latest && !interrupted.has(latest)) {
@@ -165,6 +165,7 @@ function render() {
   const behindDesk =
     fx &&
     (s.phase === 'melter_escape' ||
+      s.phase === 'ai_move' ||
       s.phase === 'moving' ||
       (s.phase === 'match_over' && fx.stolen !== 'cataclysm'));
   function playIllustration(behind) {

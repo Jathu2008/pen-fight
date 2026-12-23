@@ -45,7 +45,7 @@ function settings(room){return room.settings||{difficulty:'medium',desk:'rain'};
 function clearReady(room){for(const m of room.members)m.ready=false;}
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
-function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual?null:now+(cpuTurn(room)?Math.max(850,Math.min(2000,(m.last?.ticks||0)*1000/120)+180,m.last?.type==='power'?2200:0):90000);}
+function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual?null:now+(cpuTurn(room)?Math.max(850,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0):90000);}
 function makeMatch(room,seed,now){
   const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const choices=room.members.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
@@ -79,6 +79,7 @@ function advance(room,now){
   m.seq++;setDeadline(room,now);
 }
 // Preserve the old four replay columns; append compact visual-only motion samples.
+function visualSample(frames,frameTicks){const step=Math.max(1,Math.ceil((frames.length-1)/47)),keep=(_,i)=>i%step===0||i===frames.length-1;return {frames:frames.filter(keep),frameTicks:frameTicks.filter(keep)};}
 function replayPose(q){
  if(q.invisibleTurns)return [null,null,null,1];
  const r=n=>Number.isFinite(n)?Math.round(n*1000)/1000:0;
@@ -90,13 +91,13 @@ function simulate(m,p,angle,strength,offset,lateral=0){
   const pull=MAX_PULL*strength/100;
   for(const q of m.pens){q.direct=false;q.externalMotion=false;}
   launch(p,{x:p.x+Math.cos(p.angle)*offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*offset+Math.cos(p.angle)*lateral},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
-  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,contacts:new Set()};
-  let ticks=0;const frames=[];
+  let ticks=0;const frames=[],frameTicks=[],contacts=[];
+  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,contacts:new Set(),visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
   const frame=()=>m.pens.map(replayPose);
-  frames.push(frame());
+  frames.push(frame());frameTicks.push(ticks);
   while(ticks<2400&&m.pens.some(q=>!q.eliminated&&moving(q))){
     integrate(world);ticks++;
-    if(ticks%16===0)frames.push(frame());
+    if(ticks%8===0){frames.push(frame());frameTicks.push(ticks);}
   }
   // Hard safety bound. Report rather than silently allowing unlimited physics work.
   const capped=m.pens.some(q=>!q.eliminated&&moving(q));
@@ -109,10 +110,8 @@ function simulate(m,p,angle,strength,offset,lateral=0){
         if(safePose(m,q,old.x,old.y,old.angle))place(m,q,old.x,old.y,old.angle);else if(!autoPlace(m,q))throw Error('Round one placement failed');}
     }
   }
-  frames.push(frame());
-  // Keep at most 48 sampled frames and one replay, never an unbounded history.
-  const step=Math.max(1,Math.ceil((frames.length-1)/47));
-  m.last={type:'flick',seat:p.player,capped,ticks,frames:frames.filter((_,i)=>i%step===0||i===frames.length-1)};
+  frames.push(frame());frameTicks.push(ticks);
+  m.last={type:'flick',seat:p.player,capped,ticks,...visualSample(frames,frameTicks),contacts};
 }
 function doAction(room,cmd,now){
   const m=room.match,p=m&&current(m);
@@ -258,15 +257,15 @@ function validContact(p,cmd){
 function activePen(m){return m.pens.find(p=>p.player===(m.controlledPlayer||m.turn)&&!p.eliminated);}
 function fx(m,key,p,q=null,extra={}){
   if(!p)return;
-  (m.visuals??=[]).push({key,x:p.x,y:p.y,angle:p.angle,player:p.player,length:lengthOf(p),to:q?{x:q.x,y:q.y,angle:q.angle,player:q.player}:null,...extra});
+  (m.visuals??=[]).push({tick:m.visualTick||0,key,x:p.x,y:p.y,angle:p.angle,player:p.player,length:lengthOf(p),to:q?{x:q.x,y:q.y,angle:q.angle,player:q.player}:null,...extra});
 }
-function clean(m){for(const p of m.pens)delete p.hitBy;delete m.contacts;delete m.visuals;}
+function clean(m){for(const p of m.pens)delete p.hitBy;delete m.contacts;delete m.visuals;delete m.visualTick;delete m.visualContacts;delete m.visualClack;}
 function context(m,fn){
-  const old=game.state,prior={...events};bounds(m);m.contacts=new Set();m.visuals=[];
+  const old=game.state,prior={...events};bounds(m);m.contacts=new Set();m.visuals=[];m.visualContacts=[];m.visualTick=0;
   game.state=m;
-  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(){},spawnSparks(){},updateInk(){},portal(p){fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else D.shield.apply({p});fx(m,'block',p,p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
+  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else D.shield.apply({p});fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
   try{return fn();}finally{
-    if(m.visuals.length&&m.last)m.last.fx=m.visuals.slice(0,32);
+    if(m.last){if(m.visuals.length)m.last.fx=m.visuals.slice(0,32);if(m.visualContacts.length)m.last.contacts=m.visualContacts.slice(0,32);}
     clean(m);game.state=old;for(const k of Object.keys(events))delete events[k];Object.assign(events,prior);
   }
 }
@@ -302,19 +301,19 @@ function eliminate(m,p,cause,source){
   p.eliminated=true;settleContracts(m,p.player);p.vx=p.vy=p.omega=0;p.tip=null;
 }
 function settle(m){
-  const frames=[],frame=()=>m.pens.map(replayPose);
-  frames.push(frame());let ticks=0,drift=0;
+  const frames=[],frameTicks=[],frame=()=>m.pens.map(replayPose);
+  frames.push(frame());frameTicks.push(0);let ticks=0,drift=0;
   while(ticks<2400&&m.pens.some(q=>visible(q)&&moving(q))){
-    integrate(m);ticks++;
+    m.visualTick=ticks;integrate(m);ticks++;
     const movingPens=m.pens.filter(q=>visible(q)&&moving(q));
     drift=movingPens.length&&movingPens.every(q=>q.floating&&!q.tip)?drift+1:0;
-    if(ticks%16===0)frames.push(frame());
+    if(ticks%8===0){frames.push(frame());frameTicks.push(ticks);}
     if(drift>=360)break;
   }
   const capped=ticks===2400;
   if(capped)for(const q of m.pens){q.vx=q.vy=q.omega=0;q.tip=null;}
-  frames.push(frame());const step=Math.max(1,Math.ceil((frames.length-1)/47));
-  return {ticks,capped,frames:frames.filter((_,i)=>i%step===0||i===frames.length-1)};
+  frames.push(frame());frameTicks.push(ticks);m.visualTick=0;
+  return {ticks,capped,...visualSample(frames,frameTicks)};
 }
 function clock(room,now){
   room.match.seq++;setDeadline(room,now);
@@ -395,7 +394,7 @@ function poweredAction(room,cmd,now){
   if(cmd.type==='cast'){
     if(m.phase!=='aim'||!Number.isInteger(cmd.slot)||!Array.isArray(cmd.ids)||cmd.ids.length>2||!Array.isArray(cmd.moves)||cmd.moves.length>2||cmd.moves.some(x=>!x||typeof x!=='object')||typeof cmd.area!=='boolean')return 'Invalid cast.';
     return context(m,()=>{
-      const origin=a&&{...a};
+      const origin=a&&{...a},before=new Map(m.pens.map(q=>[q.player,{...q}]));
       const out=transition(m,{revision:m.revision,slot:cmd.slot,ids:cmd.ids,area:cmd.area,moves:cmd.moves},p.player);
       if(!out)return 'Illegal power or target.';
       const {key,hits,blocked,events:ev,next,weak}=out;
@@ -403,8 +402,8 @@ function poweredAction(room,cmd,now){
       const flip=ev.find(e=>e.type==='flip'),theft=ev.find(e=>e.type==='theft'),cataclysm=ev.some(e=>e.type==='cataclysm');
       const focus=key==='blackhole'?{...origin,...cmd.moves[0]}:origin;
       fx(m,key,focus,null,{weak,heads:flip?.win,stolen:cataclysm?'cataclysm':theft?.count,...(out.field&&key!=='hypnosis'?{field:out.field,radius:out.field.radius}:{})});
-      if(!['hypnosis','puppet'].includes(key))for(const q of hits)fx(m,key,focus,q,{weak});
-      for(const id of blocked)fx(m,'block',m.pens.find(q=>q.player===id));
+      if(!['hypnosis','puppet'].includes(key))for(const q of hits)fx(m,key,focus,key==='collaboration'||key==='rewind'?before.get(q.player)||q:q,{weak});
+      for(const id of blocked){const q=m.pens.find(q=>q.player===id);fx(m,'block',q,q);fx(m,'shield',q);}
       for(const e of ev)if(e.type==='knockout'||e.type==='cataclysmKO')eliminate(m,m.pens.find(q=>q.player===e.id),e.type==='cataclysmKO'?'pandora-cataclysm':'thunder',p);
       if(next==='roll'){for(const q of hits)edges(q,m);m.last={...m.last,...settle(m)};}
       if(next==='heat'){

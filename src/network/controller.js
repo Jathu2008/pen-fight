@@ -8,8 +8,10 @@ import { resizeCanvas } from '../render/viewport.js';
 import { wake, freeze } from '../game/loop.js';
 import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
+import { motionMs, sampleAt, samplePen, liveCasts, newCast } from './timeline.js';
+import { spawnSparks } from '../render/effects.js';
 export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>{}}){
- let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false;
+ let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,resultUntil=0,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
  const playable=()=>game.network===api&&online&&!pending&&!clip&&!game.paused;
  const reactionMine=()=>{const m=room?.match,r=m?.reaction,p=m?.pens.find(q=>q.ownerId===self);return !!(r&&p&&!p.eliminated&&(r.kind==='puppet'?p.player===r.caster:r.targets.some(t=>t.player===p.player)&&!p.sleepRounds&&!p.anchored));};
@@ -23,7 +25,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   const missingDue=!m.lab?.manual&&m.phase!=='over'&&!Number.isFinite(due);
   if(online&&(overdue||missingDue||displayFault||(pending&&now-pendingSince>5000)||!digestOK)&&now-lastSync>=5000){lastSync=now;send({type:'sync'});}
   if(online&&room.labAvailable&&m.lab&&now-lastPing>=10000){lastPing=now;send({type:'ping',nonce:now});}
-  if(clip&&now-clip.wallStart>Math.max(3500,clip.duration+1500)&&!document.hidden){const target=clip.state;clip=null;showSnapshot(target);return;}
+  if(clip&&now-clip.wallStart>Math.max(4500,clip.duration+1500)&&!document.hidden){finishClip();return;}
   if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
   $('network-status').textContent=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
   if(r?.kind==='melter')$('action-banner-text').textContent='Escape the heat · '+Math.max(0,(r.end-(Date.now()+clockOffset))/1000).toFixed(1)+'s';
@@ -55,7 +57,8 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     $('result-subtitle').textContent=room.match.fault||'Online match · Round '+state.round;
     $('btn-replay').hidden=true;
     $('btn-play-again').textContent=room.hostId===self?'Return to room':'Leave room';
-    showResult();
+    const wait=view.reduced?0:Math.max(state.pens.some(p=>p.eliminated&&p.fallProgress<1)?620:0,state.casts.some(f=>f.stolen==='cataclysm'&&game.clock-f.start<1820)?1820:0);
+    if(wait){resultUntil=game.clock+wait;}else{resultUntil=0;showResult();}
   }
   displayFault=false;connection();wake();
  }
@@ -71,7 +74,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     $('home').hidden=true;$('overlay-dice').classList.add('hidden');$('practice-tools').hidden=true;
     $('overlay-result').classList.add('hidden');$('network-status').hidden=false;
     $('network-leave').hidden=false;$('network-sync').hidden=false;document.body.classList.remove('lobby');document.body.classList.add('online-match');
-    onLobby(false);clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
+    onLobby(false);resultUntil=0;clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
   }
   if(!first&&m.seq===lastSeq&&!displayFault){
     if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;if(!clip)showSnapshot(project(room,self,game.clock));}
@@ -81,47 +84,71 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   }
   const priorDrag=game.state.drag;
   const keepEscapeDrag=!first&&priorDrag?.active&&!priorDrag.aim&&prev?.reaction?.kind==='melter'&&m.reaction?.id===prev.reaction.id&&m.reaction?.kind==='melter'&&priorDrag.pen?.ownerId===self&&online&&!pending;
+  const oldVisual=game.state,oldCasts=first?[]:liveCasts(oldVisual.casts,game.clock);
   if(!keepEscapeDrag)cancelDrag();pending=false;clip=null;
   const state=project(room,self,game.clock),changedBounds=first||prev?.bounds.w!==m.bounds.w||prev?.bounds.h!==m.bounds.h;
-  if(changedBounds){view.DESK_W=m.bounds.w;view.DESK_H=m.bounds.h;center.x=m.bounds.w/2;center.y=m.bounds.h/2;view.cache=null;}
+  state.casts=oldCasts;
+  if(!first&&!changedBounds){for(const p of state.pens){const q=oldVisual.pens.find(q=>q.player===p.player);if(q?.entrance!=null&&game.clock-q.entrance<1350)p.entrance=q.entrance;}}
+  const resizeTo=s=>{view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;view.cache=null;game.state=s;resizeCanvas();};
   if(keepEscapeDrag){const p=state.pens.find(q=>q.player===priorDrag.pen.player);if(p&&!p.eliminated)state.drag={...priorDrag,pen:p};else cancelDrag();}
   const last=m.last;
   if(!first&&m.seq===lastSeq+1){
-    state.casts=(last?.fx||[]).map(f=>({...f,start:game.clock,duration:view.reduced?950:2100,turnSerial:m.seq,showUntil:game.clock+2100}));
-    for(const f of state.casts.filter(f=>!f.to).slice(0,3))sfx.playPower(f.key==='block'?'shield':f.key,f.heads??f.stolen);
+    const fx=last?.fx||[],timed=fx.filter(f=>f.tick>0),immediate=fx.filter(f=>!f.tick);
+    appendFX(state,immediate);
     if(last?.type==='flick')sfx.playFlick(.7);
     if(last?.type==='place'){const p=state.pens.find(p=>p.player===last.seat);if(p&&p.tier==='mythic'){p.entrance=game.clock;state.introUntil=game.clock+1350;}}
     if(m.phase==='over'&&prev?.phase!=='over'&&state.winner)sfx.playWin();
-    if(!changedBounds&&!view.reduced&&last?.frames?.length>1&&!m.reaction){
-      const frames=last.frames, duration=Math.min(2000,Math.max(100,(last.ticks||frames.length*16)*1000/120));
-      clip={state,frames,start:game.clock,duration,wallStart:Date.now()};
-      const visual={...state,phase:'moving',pens:state.pens.map(p=>({...p,eliminated:!!frames[0][p.player-1]?.[3],fallProgress:frames[0][p.player-1]?.[3]?1:0})),controlledPlayer:null,edit:null,drag:{active:false}};
+    if(!view.reduced&&!m.reaction&&last?.frames?.length>1){
+      const frames=last.frames,duration=motionMs(last.ticks||frames.length*8);
+      // Keep the old desk until the recorded motion finishes; shrinking is a separate visual transition.
+      const visual={...state,bounds:{...prev.bounds},compact:prev.bounds.w!==1440,phase:'moving',pens:state.pens.map(p=>({...p,fallProgress:1,eliminated:!!frames[0][p.player-1]?.[3]})),controlledPlayer:null,edit:null,drag:{active:false}};
+      for(const p of visual.pens)samplePen(p,frames[0][p.player-1],frames[0][p.player-1],0);
+      clip={state,frames,frameTicks:last.frameTicks,start:game.clock,duration,wallStart:Date.now(),timed,contacts:last.contacts||[],ticks:last.ticks||1,changedBounds};
       showSnapshot(visual,false);lastSeq=m.seq;return;
     }
-  }
-  if(changedBounds){game.state=state;resizeCanvas();}
-  showSnapshot(state);lastSeq=m.seq;
- }
- function step(){
-  if(clip){
-    const {state,frames,start,duration}=clip,progress=Math.min(1,(game.clock-start)/duration);
-    if(progress>=1){clip=null;state.casts=game.state.casts;showSnapshot(state);}
-    else{
-      const f=progress*(frames.length-1),i=Math.floor(f),a=frames[i],b=frames[Math.min(i+1,frames.length-1)],u=f-i;
-      for(const p of game.state.pens){const x=a[p.player-1],y=b[p.player-1];if(!x||!y||x[0]===null||y[0]===null)continue;
-        p.x=x[0]+(y[0]-x[0])*u;p.y=x[1]+(y[1]-x[1])*u;
-        const d=y[2]-x[2];p.angle=x[2]+Math.atan2(Math.sin(d),Math.cos(d))*u;
-        const out=!!x[3];if(out&&!p.eliminated){p.fallProgress=0;p.fall={vx:p.vx,vy:p.vy,spin:p.omega};sfx.playFall();}
-        if(!out)p.fallProgress=0;p.eliminated=out;
-        if(x.length>=10){p.vx=x[4];p.vy=x[5];p.omega=x[6];p.rollAngle=x[7];p.capless=!!x[8];const tip=x[9];p.tip=tip?{x:tip[0],y:tip[1],nx:tip[2],ny:tip[3],pitch:tip[4],rate:tip[5]}:null;}
+    if(!view.reduced&&!m.reaction&&!changedBounds&&last?.type==='relocate'){
+      const p=state.pens.find(q=>q.player===last.seat),old=prev.pens.find(q=>q.player===last.seat);
+      if(p&&old&&old.x!=null){
+        const visual={...state,phase:'ai_move',pens:state.pens.map(q=>q===p?{...q,x:old.x,y:old.y,angle:old.angle}:({...q})),edit:null};
+        visual.shift={p:visual.pens.find(q=>q.player===last.seat),x:p.x,y:p.y,angle:p.angle,start:game.clock};
+        clip={state,start:game.clock,duration:620,wallStart:Date.now(),timed:[],contacts:[],ticks:1,changedBounds:false};
+        showSnapshot(visual,false);lastSeq=m.seq;return;
       }
     }
+    appendFX(state,timed);
+    // Instant eliminations also get the original fall animation, not a vanished pen.
+    if(!view.reduced)for(const p of state.pens){const q=prev.pens.find(q=>q.player===p.player);if(p.eliminated&&q&&!q.eliminated){p.fallProgress=0;p.fall={vx:0,vy:0,spin:0};sfx.playFall();}}
   }
-  connection();
+  if(changedBounds)resizeTo(state);
+  showSnapshot(state);lastSeq=m.seq;
+ }
+ function appendFX(state,events){
+   const serial=state.turnSerial;
+   state.casts=liveCasts(state.casts,game.clock).concat(events.map(f=>newCast(f,game.clock,view.reduced,serial))).slice(-64);
+   for(const f of events.filter(f=>!f.to).slice(0,6))sfx.playPower(f.key==='block'?'shield':f.key,f.heads??f.stolen);
+   for(const f of events.filter(f=>f.key==='thunder'&&f.to))state.fxBolts.push({x1:f.x,y1:f.y,x2:f.to.x,y2:f.to.y,life:1});
+ }
+ function finishClip(){
+   if(!clip)return;const {state,timed,contacts,changedBounds}=clip;clip=null;
+   state.casts=liveCasts(game.state.casts,game.clock);appendFX(state,timed);
+   state.particles=game.state.particles;state.fxBolts=game.state.fxBolts;
+   for(const p of state.pens){const q=game.state.pens.find(q=>q.player===p.player);if(p.eliminated&&q?.eliminated&&q.fallProgress<1){p.fallProgress=q.fallProgress;p.fall=q.fall;}}
+   if(changedBounds){view.DESK_W=state.bounds.w;view.DESK_H=state.bounds.h;center.x=state.bounds.w/2;center.y=state.bounds.h/2;view.cache=null;game.state=state;resizeCanvas();}
+   showSnapshot(state);
+ }
+ function step(){
+   if(clip){
+     const progress=Math.min(1,(game.clock-clip.start)/clip.duration),tick=progress*clip.ticks;
+     if(clip.frames){const sample=sampleAt(clip.frames,clip.frameTicks,progress);if(sample)for(const p of game.state.pens)if(samplePen(p,sample.a[p.player-1],sample.b[p.player-1],sample.u))sfx.playFall();}
+     while(clip.timed.length&&clip.timed[0].tick<=tick)appendFX(game.state,[clip.timed.shift()]);
+     while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a');sfx.playClack(e.speed||3,e.timbre);}
+     if(progress>=1)finishClip();
+   }
+   if(resultUntil&&game.clock>=resultUntil){resultUntil=0;showResult();}
  }
  function exit(){
   if(game.network!==api)return;
-  freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;matchId=null;lastSeq=-1;pending=false;online=false;
+  freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;resultUntil=0;matchId=null;lastSeq=-1;pending=false;online=false;
   $('network-status').hidden=true;$('network-leave').hidden=true;$('network-sync').hidden=true;displayFault=false;document.body.classList.remove('online-match');
   $('overlay-result').classList.add('hidden');$('settings')?.open&&$('settings').close();game.paused=false;startNewMatch();
  }
@@ -131,7 +158,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   cancelDrag();showSnapshot(project(room,self,game.clock));canvas.focus({preventScroll:true});
  }
  const api={
-  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!room?.match?.reaction,
+  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction,
   canAct,canInput,canEdit:(kind,p)=>canInput()&&owns()&&p?.ownerId===self&&((kind==='placement'&&room.match.phase==='placement')||(kind==='returning'&&room.match.phase==='returning')||(kind==='relocate'&&canAct())),
   selectable:p=>canInput()&&(room.match.reaction?.kind==='melter'?p.ownerId===self:!room.match.reaction),
   action:sendAction,
@@ -149,5 +176,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   renderError(){if(game.network===api){displayFault=true;pending=false;clip=null;connection();}},
  };
  $('network-leave').onclick=()=>api.leave();$('network-sync').onclick=()=>api.sync();
+ const menu=$('network-menu');if(menu)menu.onclick=()=>{const panel=$('network-actions');panel.hidden=!panel.hidden;menu.setAttribute('aria-expanded',String(!panel.hidden));};
+ for(const id of ['network-leave','network-sync','network-lab'])$(id)?.addEventListener?.('click',()=>{const panel=$('network-actions');if(panel)panel.hidden=true;menu?.setAttribute?.('aria-expanded','false');});
  return api;
 }

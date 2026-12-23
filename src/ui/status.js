@@ -163,8 +163,9 @@ function paintLabels() {
     return { p, x, y, dx: Math.cos(angle) * len, dy: Math.sin(angle) * len };
   });
   for (const { p, x, y, dx, dy } of points) {
-    const a = conditions(p),
-      label = tag(p.player);
+    const all = conditions(p),
+      a = view.scale<.48?all.slice(0,1):all,
+      label = view.scale<.48&&game.network?(p.ownerId&&!p.isCPU?'You':'P'+p.player):tag(p.player);
     if (!labelWidths.has(label)) labelWidths.set(label, view.ctx.measureText(label).width);
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
     const bias = Math.abs(dy) > Math.abs(dx) ? -1 : 1;

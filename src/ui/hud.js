@@ -54,7 +54,7 @@ function updateBar() {
     $('bend-value').value = r.angle + '°';
   }
   $('edit-box').hidden = !game.state.edit;
-  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim';
+  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim' || !!(game.network && !game.network.canAct());
   $('move-pen').hidden =
     !!game.state.controlledPlayer ||
     !!owner()?.deathPenalty ||
