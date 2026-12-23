@@ -54,5 +54,5 @@ export function initOnlineMatch(send, callbacks){
     $('difficulty').value=r.settings?.difficulty||'medium';$('desk').value=r.settings?.desk||'rain';$('powered').checked=!!r.settings?.powered;
   }
  }
- return {refresh,renderError(){controller.renderError();},pong(nonce){controller.pong(nonce);},offline(){controller.offline();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;},error(message){controller.error(message);},reset(){selection.restore();controller.reset();labButton.hidden=true;if(lab.open)lab.close();room=null;self=null;}};
+ return {refresh,renderError(){controller.renderError();},pong(nonce){controller.pong(nonce);},offline(){controller.offline();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;$('role').disabled=true;},error(message){controller.error(message);},reset(){selection.restore();controller.reset();labButton.hidden=true;if(lab.open)lab.close();room=null;self=null;}};
 }

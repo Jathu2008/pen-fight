@@ -1,5 +1,5 @@
 import { initOnlineMatch } from './online-match.js';
-import { HEARTBEAT_MS, HANDSHAKE_MS, retryDelay, reconnectUntil, heartbeatDecision } from '../network/transport.js';
+import { HANDSHAKE_MS, retryDelay, reconnectUntil, heartbeatDecision } from '../network/transport.js';
 // Only the room lifecycle is separate. Both game modes use the shared arena.
 const KEY="pf.privateRoom.v1", CODE=/^[A-HJ-NP-Z2-9]{6}$/, TOKEN=/^[a-f0-9]{64}$/;
 export function initPrivateRooms(){
@@ -16,6 +16,7 @@ export function initPrivateRooms(){
   function clearTransport(){clearTimeout(handshake);clearInterval(heartbeat);handshake=heartbeat=null;awaiting=false;}
   const onlineMatch=initOnlineMatch(cmd=>{if(socket?.readyState!==WebSocket.OPEN){tell("Reconnect before sending actions.");return false;}try{socket.send(JSON.stringify(cmd));return true;}catch{socket.close();return false;}},{
     onLeave:()=>leaveRoom(true),
+    onReconnect:()=>{if(session&&(dialog.open||inMatch)&&socket?.readyState!==WebSocket.OPEN)connect();},
     onDisconnect:()=>{if(inMatch&&room?.match?.lab&&room.labAvailable)socket?.close(4000,'Lab simulated drop');},
     onLobby:show=>{
       inMatch=!show;
@@ -54,6 +55,7 @@ export function initPrivateRooms(){
   }
   function connect(){
     if(!session||(!dialog.open&&!inMatch))return;
+    if(recoverUntil&&Date.now()>=recoverUntil){reset("Your reconnect window ended. Join again.");return;}
     stop();reconnect.hidden=false;const attempt=epoch, url=new URL("/api/rooms/"+session.code+"/socket",location.href);url.protocol=location.protocol==="https:"?"wss:":"ws:";
     let ws;try{ws=new WebSocket(url,["pentemon.rooms.v1","session."+session.token]);}catch{reset("Unable to open a room connection.");return;}
     socket=ws;tell("Connecting to room…");
@@ -121,7 +123,7 @@ export function initPrivateRooms(){
   reconnect.onclick=()=>{if(session&&(dialog.open||inMatch))connect();};
   $("rooms-role").onclick=()=>{const me=room?.members.find(m=>m.id===session?.id);if(me&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"role",spectator:!me.spectator}));};
   window.addEventListener("online",()=>{if(session&&(dialog.open||inMatch)&&socket?.readyState!==WebSocket.OPEN)connect();});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden||!session||(!dialog.open&&!inMatch))return;if(socket?.readyState===WebSocket.OPEN){lastPing=Date.now();awaiting=true;try{socket.send(JSON.stringify({type:"ping",nonce:lastPing}));}catch{socket.close();}}else connect();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden||!session||(!dialog.open&&!inMatch))return;if(socket?.readyState===WebSocket.OPEN){if(Date.now()-lastPing<5000)return;lastPing=Date.now();awaiting=true;try{socket.send(JSON.stringify({type:"ping",nonce:lastPing}));}catch{socket.close();}}else connect();});
   const invite=new URLSearchParams(location.search).get("room")?.toUpperCase();
   if(invite&&CODE.test(invite)){code.value=invite;open();if(!session)tell("Enter your guest name and select Join room.");}
   else if(stored())open();

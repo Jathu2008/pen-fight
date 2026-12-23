@@ -31,6 +31,7 @@ function prune(room,now) {
 function addGuest(room,{id,hash,name,spectator=false},now) {
   if(!normalizeName(name)||name!==normalizeName(name)) return "INVALID_NAME";
   if(room.match&&(!spectator||room.match.lab))return "MATCH_ACTIVE";
+  if(spectator&&!players(room).length)return "NOT_FOUND";
   if(spectator?room.members.filter(m=>m.spectator).length>=MAX_SPECTATORS:players(room).length>=MAX_MEMBERS)return spectator?"SPECTATORS_FULL":"ROOM_FULL";
   if(room.members.some(m=>m.name.toLowerCase()===name.toLowerCase())) return "NAME_TAKEN";
   if(room.members.some(m=>m.id===id||m.hash===hash)) return "CONFLICT";

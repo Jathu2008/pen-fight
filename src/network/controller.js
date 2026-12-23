@@ -10,7 +10,7 @@ import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
 import { motionMs, sampleAt, samplePen, liveCasts, newCast, visualAction, queueSnapshot } from './timeline.js';
 import { spawnSparks } from '../render/effects.js';
-export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>{}}){
+export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{},onDiagnostics=()=>{}}){
  let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,resultUntil=0,deferred=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false;
  const spectator=()=>!!room?.members.find(m=>m.id===self)?.spectator;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
@@ -28,6 +28,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   if(online&&room.labAvailable&&m.lab&&now-lastPing>=10000){lastPing=now;send({type:'ping',nonce:now});}
   if(clip&&now-clip.wallStart>Math.max(4500,clip.duration+1500)&&!document.hidden){finishClip();return;}
   if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
+  $('network-sync').textContent=online?'Resync':'Reconnect now';
   $('network-status').textContent=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':spectator()?'Spectating':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
   if(r?.kind==='melter')$('action-banner-text').textContent='Escape the heat · '+Math.max(0,(r.end-(Date.now()+clockOffset))/1000).toFixed(1)+'s';
  }
@@ -57,6 +58,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     $('result-title').textContent=state.winner?(state.winner.guestName||api.tag(state.winner.player))+' wins!':'Draw';
     $('result-subtitle').textContent=room.match.fault||'Online match · Round '+state.round;
     $('btn-replay').hidden=true;
+    $('btn-open-setup-from-result').textContent='Leave room';
     $('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Return everyone to room':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';
     $('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);
     const wait=view.reduced?0:Math.max(state.pens.some(p=>p.eliminated&&p.fallProgress<1)?620:0,...state.casts.filter(f=>!f.to&&f.stolen==='cataclysm').map(f=>Math.max(0,1820-(game.clock-f.start))));
@@ -168,7 +170,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   if(game.network!==api)return;
   freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;deferred=null;resultUntil=0;matchId=null;lastSeq=-1;pending=false;online=false;
   if($('network-actions'))$('network-actions').hidden=true;$('network-menu')?.setAttribute?.('aria-expanded','false');$('network-status').hidden=true;$('network-leave').hidden=true;$('network-sync').hidden=true;displayFault=false;document.body.classList.remove('online-match');
-  $('btn-play-again').disabled=false;$('overlay-result').classList.add('hidden');$('settings')?.open&&$('settings').close();game.paused=false;startNewMatch();
+  $('btn-open-setup-from-result').textContent='Home';$('btn-play-again').disabled=false;$('overlay-result').classList.add('hidden');$('settings')?.open&&$('settings').close();game.paused=false;startNewMatch();
  }
  function reset(){exit();room=null;self=null;pending=false;clip=null;}
  function cancel(){
@@ -190,7 +192,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   rematch(){if(spectator()){onLeave();return;}if(room?.match?.phase==='over'&&online)send({type:'rematch',matchId:room.match.id});},
   leave(){onLeave();},
   labCommand(type,args={}){const m=room?.match;if(!online||!room?.labAvailable||!m?.lab||room.hostId!==self)return false;return send({type,matchId:m.id,seq:m.seq,...args});},
-  sync(){if(online&&Date.now()-lastSync>=1000){lastSync=Date.now();send({type:'sync'});}},
+  sync(){if(!online){onReconnect();return;}if(Date.now()-lastSync>=1000){lastSync=Date.now();send({type:'sync'});}},
   renderError(){if(game.network===api){displayFault=true;pending=false;clip=null;deferred=null;connection();}},
  };
  $('network-leave').onclick=()=>api.leave();$('network-sync').onclick=()=>api.sync();

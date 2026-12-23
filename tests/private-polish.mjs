@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import * as R from '../server/room-model.mjs';
+import * as M from '../server/match-model.mjs';
+import {retryDelay,reconnectUntil,heartbeatDecision} from '../src/network/transport.js';
+let n=0;const eq=(a,b,s)=>{assert.deepEqual(a,b,s);n++;},ok=(v,s)=>{assert.ok(v,s);n++;};
+const t=1000000;
+function guest(i,spectator=false){return {id:'u'+i,hash:'s'+i,name:'Guest '+i,spectator};}
+function lobby(){const r=R.makeRoom('ABCDE9',t);for(let i=0;i<2;i++){eq(R.addGuest(r,guest(i),t),null,'join player');R.attachGuest(r,'s'+i,'c'+i);}return r;}
+const r=lobby();
+function cmd(id,type,extra={}){return M.roomCommand(r,id,{type,...extra},t,17);}
+eq(R.addGuest(r,guest(2,true),t),null,'watch lobby');R.attachGuest(r,'s2','c2');
+eq(r.hostId,'u0','spectator cannot host');
+ok(cmd('u2','ready',{ready:true})!==null,'spectator ready blocked');
+ok(cmd('u2','settings',{difficulty:'easy',desk:'rain'})!==null,'spectator settings blocked');
+ok(cmd('u0','role',{spectator:true})!==null,'host cannot switch');
+eq(cmd('u2','role',{spectator:false}),null,'join as player in lobby');
+eq(cmd('u2','role',{spectator:true}),null,'switch back');
+eq(cmd('u0','ready',{ready:true,model:'speed',tier:'mythic',power:'freezer'}),null,'ready commits pen');
+eq(r.members[0].model,'speed','selection saved');
+ok(cmd('u1','ready',{ready:true,model:'invalid',tier:'standard',power:'random'})!==null,'invalid selection rejected');
+eq(r.members[1].ready,undefined,'invalid ready no mutation');
+eq(cmd('u1','ready',{ready:true}),null,'legacy ready');
+eq(cmd('u0','start'),null,'spectator does not block start');
+eq(r.match.pens.length,8,'eight seats');
+eq(r.match.pens.filter(p=>p.ownerId).length,2,'two players six CPUs');
+ok(!r.match.pens.some(p=>p.ownerId==='u2'),'spectator no pen');
+eq(R.addGuest(r,guest(3),t),'MATCH_ACTIVE','late player rejected');
+eq(R.addGuest(r,guest(3,true),t),null,'late spectator allowed');
+R.attachGuest(r,'s3','c3');
+for(let i=4;i<6;i++)eq(R.addGuest(r,guest(i,true),t),null,'spectator seats');
+eq(R.addGuest(r,guest(6,true),t),'SPECTATORS_FULL','spectator cap');
+ok(cmd('u2','flick',{matchId:r.match.id,seq:r.match.seq,angle:0,strength:50,offset:0})!==null,'spectator flick denied');
+ok(cmd('u2','role',{spectator:false})!==null,'no midmatch role switch');
+const snap=R.snapshot(r,'u3');eq(snap.spectatorCapacity,4,'public cap');ok(snap.members.find(p=>p.id==='u3').spectator,'public role');ok(!JSON.stringify(snap).includes('"hash"'),'no hash leakage');
+r.match.phase='over';r.match.due=null;
+ok(cmd('u2','rematch')!==null,'spectator rematch denied');
+eq(cmd('u1','rematch',{matchId:r.match.id}),null,'guest requests rematch');ok(r.match,'match remains until host');ok(R.snapshot(r,'u0').members.find(p=>p.id==='u1').rematch,'host sees request');
+ok(cmd('u0','rematch',{matchId:'wrong'})!==null,'stale rematch rejected');
+eq(cmd('u0','rematch',{matchId:r.match.id}),null,'host returns all');eq(r.match,null,'back to lobby');eq(r.members.length,6,'all sessions retained');ok(r.members.every(p=>!p.ready&&!p.rematch),'ready and requests cleared');
+R.removeGuest(r,'s0',t);eq(r.hostId,'u1','host migrates to player only');R.removeGuest(r,'s1',t);eq(r.members.length,0,'last player closes room');
+const full=lobby();for(let i=2;i<8;i++)eq(R.addGuest(full,guest(i),t),null,'eight player cap');
+eq(R.addGuest(full,guest(8),t),'ROOM_FULL','player capacity separate');eq(R.addGuest(full,guest(8,true),t),null,'spectator allowed in full player room');
+const solo=R.makeRoom('ABCDE9',t);R.addGuest(solo,guest(0),t);R.attachGuest(solo,'s0','c0');eq(M.roomCommand(solo,'u0',{type:'lab-start',power:'freezer'},t,17,{labAllowed:true}),null,'lab solo');eq(R.addGuest(solo,guest(1,true),t),'MATCH_ACTIVE','lab cannot be watched');
+eq(retryDelay(0),1000,'first retry');eq(retryDelay(3),8000,'retry backoff');eq(retryDelay(99),10000,'bounded retries');eq(reconnectUntil(t,t+3600000),t+120000,'grace');eq(reconnectUntil(t,t+500),t+500,'hard room expiry wins');
+eq(heartbeatDecision(t+24000,t,t,false),'wait','no premature ping');eq(heartbeatDecision(t+25000,t,t,false),'ping','heartbeat due');eq(heartbeatDecision(t+39000,t,t+25000,true),'wait','reply grace');eq(heartbeatDecision(t+40000,t,t+25000,true),'close','dead connection detected');
+console.log('Alpha 0.9 lobby and transport:',n,'assertions passed');
