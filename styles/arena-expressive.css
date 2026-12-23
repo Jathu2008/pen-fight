@@ -177,3 +177,6 @@ body.opaque-ui :is(.turn-island,.match-utilities,.initiative-strip,#power-dock,#
 }
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
 body.reduced *{animation:none!important;transition:none!important}
+
+/* Navigation foreground must change synchronously with the theme surface. */
+:root body #home .links button{transition:scale var(--ui-fast) var(--ui-spatial),border-radius var(--ui-mid) var(--ui-spatial)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor}
