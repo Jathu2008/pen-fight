@@ -56,7 +56,7 @@ export function initOnlineMatch(send, callbacks){
   controller.apply(r,id,online);callbacks.onLobby(true);
   const member=r.members.find(m=>m.id===id),host=r.hostId===id;
   const participants=r.members.filter(q=>!q.spectator);
-  if(member?.spectator)selection.restore();else selection.mount(member);
+  if(member?.spectator)selection.restore();else selection.mount(member,r.settings?.mode||'classic');
   $('setup').hidden=!!member?.spectator;$('host-settings').hidden=!host;$('start').hidden=!host;
   $('start').disabled=!online||participants.length<2||participants.some(q=>!q.online||!q.ready);
   $('start-hint').textContent=participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-participants.length))+' CPUs fill the rest.';

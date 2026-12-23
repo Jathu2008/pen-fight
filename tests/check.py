@@ -38,8 +38,37 @@ def check(browser, url):
     page.tap("#btn-close-setup")
     page.tap("#single")
     assert page.locator("#venue option").count() == 12
-    page.select_option("#venue", "rain")
+    page.tap('[data-setup-step="arena"]')
+    page.tap("#venue-picker")
+    page.locator("#choice-search").fill("Window-side glass desk")
+    page.get_by_role("button",name="Window-side glass desk").click()
     assert page.inner_text("#venue option:checked") == "Window-side glass desk"
+    page.tap('[data-setup-step="pen"]')
+    page.tap("#power-1-picker")
+    assert page.locator("#choice-items button").count() == 31
+    # Test the unfiltered list, including long wrapped descriptions and offscreen rows.
+    for width, height in [(320,568), (390,844), (844,390), (1280,800)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.locator("#choice-items").evaluate("(el)=>el.scrollTop=0")
+        assert page.evaluate("""()=>{
+            const list=document.querySelector('#choice-items'),items=[...list.querySelectorAll('.choice-item')];
+            if(list.scrollHeight<=list.clientHeight)return false;
+            return items.every((item,i)=>{
+                const r=item.getBoundingClientRect(),copy=item.querySelector('.choice-copy').getBoundingClientRect();
+                const next=items[i+1]?.getBoundingClientRect();
+                return r.height>=55 && copy.top>=r.top+8 && copy.bottom<=r.bottom-8 &&
+                    copy.left>=r.left && copy.right<=r.right &&
+                    (!next||next.top>=r.bottom+6);
+            });
+        }"""), ("picker content overlaps or clips",width,height)
+        page.locator("#choice-items").evaluate("(el)=>el.scrollTop=el.scrollHeight")
+        assert page.evaluate("""()=>{
+            const list=document.querySelector('#choice-items'),last=list.lastElementChild;
+            return last.getBoundingClientRect().bottom<=list.getBoundingClientRect().bottom+1;
+        }"""), ("last picker item unreachable",width,height)
+    page.set_viewport_size({"width":844,"height":390})
+    page.locator("#choice-search").fill("Freezer")
+    page.locator("#choice-items button").filter(has_text="Freezer").first.click()
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#cw")

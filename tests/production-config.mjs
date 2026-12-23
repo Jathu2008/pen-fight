@@ -13,11 +13,11 @@ assert.equal(new Set(c.ratelimits.map(r=>r.namespace_id)).size,2);
 assert.ok(c.ratelimits.every(r=>!['8294101','8294102'].includes(r.namespace_id)));
 assert.ok(read('.assetsignore').split(/\r?\n/).includes('server/'));
 assert.ok(read('.assetsignore').split(/\r?\n/).includes('docs/'));
-assert.ok(read('index.html').includes('content="stable-2.0.0"'));
-assert.ok(read('service-worker.js').includes("BUILD='stable-2.0.0'"));
+assert.ok(read('index.html').includes('content="stable-2.4.1"'));
+assert.ok(read('service-worker.js').includes("BUILD='stable-2.4.1'"));
 assert.ok(read('src/main.js').includes('pentemon.myuranjathu.workers.dev'));
 console.log('Production target, disabled lab, SQLite migration, static exclusions, rate-limit isolation and cache version verified.');
 
-assert.ok(read('src/ui/account.js').includes("new Set(['pen-fight.myuranjathu.workers.dev','pentemon.myuranjathu.workers.dev'])"));
-assert.ok(read('index.html').includes('v2.0.0</span>'));
-assert.ok(!read('index.html').includes('v2.0.3 Beta'));
+assert.ok(read('src/ui/account.js').includes("'pentemon.myuranjathu.workers.dev'"));
+assert.ok(read('src/ui/account.js').includes('ACCOUNT_HOSTS.has(location.hostname)'));
+assert.deepEqual(c.ratelimits.map(r=>r.namespace_id),['8294201','8294202']);

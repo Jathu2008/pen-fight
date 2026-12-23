@@ -25,6 +25,9 @@ import { spawnSparks } from '../render/effects.js';
 import { resizeCanvas } from '../render/viewport.js';
 import { displayOrder, hideBanner, humanSlots, showToast, updateHUD } from '../ui/hud.js';
 import { cancelDrag } from '../ui/input.js';
+import {recordOut} from './progression-rules.js';
+import {masteryPassive,masteryKO,masteryReturn,masteryContract,masteryImmunity,masteryAction} from './mastery-events.js';
+import {startProgress,finishLocalProgress,clearMatchStats} from '../ui/progression.js';
 
 function randomDesk() {
   return makeSurface(pick(surfaces.filter((s) => s.kind !== game.state?.surface?.kind)));
@@ -37,6 +40,7 @@ function setDesk({ w, h }) {
 }
 function startNewMatch(keepPreview = false, practice = false) {
   if (game.network) return game.network.leave();
+  if(game.state?.experiment&&game.state.experimentPriorDifficulty)config.aiDifficulty=game.state.experimentPriorDifficulty;
   endPlayback(false);
   resetFilm();
   const mode=practice?'classic':modeOf(config.mode),count=practice?8:validCount(mode,config.seatCount,true)?config.seatCount:8;
@@ -93,6 +97,7 @@ function startNewMatch(keepPreview = false, practice = false) {
     duelShots: 0,
     aiUsed: false,
   };
+  startProgress(game.state);clearMatchStats();
   if(mode==='chaos')for(const id of game.state.order)game.state.hand[id]=POWER_KEYS[Math.floor(nextRandom(game.state)*POWER_KEYS.length)];
   $('game-canvas').classList.remove('close-in');
   document.body.dataset.phase = 'dice_roll';
@@ -204,11 +209,12 @@ function rebirth(p) {
   if (!pose) throw Error('No legal Phoenix edge return');
   Object.assign(p, pose, { tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
   s.contacts.clear();
-  remember('cast', p.player, [], 'phoenix');
+  remember('cast', p.player, [], 'phoenix');masteryPassive(game.state,p,'phoenix');
   castFX('phoenix', p);
   sfx.playPower('phoenix');
   showToast(tag(p.player) + ' reborn · Uncapped · Rebirth Debuff 2 turns');
 }
+function masteryElimination(source,cause,victim){const s=game.state,keys=masteryKO(s,source,cause,victim)||[],mastered=s.localMastered||[];const key=keys.find(k=>mastered.includes(k));if(key){const player=s.pens.find(q=>q.player===1);if(player)castFX(key,player,victim,{mastery:true,duration:1050});}}
 function kill(p, cause, source = p.hitBy) {
   if (!p||p.eliminated) return 'out';
   if(friendlyElimination(game.state,p,source,cause)){if(cause==='ringout'||!support(p).stable)respawn(p);p.hitBy=null;return 'saved';}
@@ -217,7 +223,7 @@ function kill(p, cause, source = p.hitBy) {
     (p.borrowedImmune === game.state.round || (cause === 'ringout' && p.puppetProtected && !p.externalMotion))
   ) {
     if (cause === 'ringout' || !support(p).stable) respawn(p);
-    p.hitBy = null;
+    p.hitBy = null;if(p.borrowedImmune===game.state.round)masteryImmunity(game.state,p);
     showToast(
       tag(p.player) +
         (p.borrowedImmune === game.state.round ? ' · Borrowed Time protected' : ' · Redirect protected'),
@@ -242,12 +248,12 @@ function kill(p, cause, source = p.hitBy) {
       sfx.playPower('telesoul');
       return 'saved';
     }
-    host.eliminated = true;
+    recordOut(game.state,host);host.eliminated = true;
     settleContracts(game.state, host.player);
     host.fallProgress = 1;
     host.hitBy = null;
     if (game.state.pens.some((q) => q !== p && visible(q) && contact(p, q, 0))) respawn(p);
-    credited(p);
+    credited(p);masteryElimination(p,'telesoul',host);
     game.state.finisher = p;
     remember('out', p.player, [host.player], 'telesoul');
     castFX('telesoul', p);
@@ -274,7 +280,7 @@ function kill(p, cause, source = p.hitBy) {
   if (cause !== 'pandora-cataclysm' && game.state.round >= 2 && p.timeTurner && !p.silence) {
     p.hitBy = null;
     D.timeturner.apply({ p,s:game.state });
-    remember('cast', p.player, [], 'timeturner');
+    remember('cast', p.player, [], 'timeturner');masteryPassive(game.state,p,'timeturner');
     respawn(p);
     const edgeReturn = findSpot(p, p, (v) => edgeSpace(v) < 105);
     if (edgeReturn) Object.assign(p, edgeReturn);
@@ -292,10 +298,10 @@ function kill(p, cause, source = p.hitBy) {
   }
   if (game.state.round > 1 && source && source !== p) {
     game.state.finisher = source;
-    credited(source);
+    credited(source);masteryElimination(source,cause,p);
   }
   remember('out', source?.player, [p.player], cause);
-  p.eliminated = true;
+  recordOut(game.state,p);p.eliminated = true;
   settleContracts(game.state, p.player);
   p.fallProgress = view.reduced ? 1 : 0;
   p.fall = { vx: p.vx, vy: p.vy, spin: p.omega, rate: p.tip?.rate || 0, pitch: p.tip?.pitch || 0 };
@@ -379,6 +385,7 @@ function result() {
   phase('match_over');
   const winner = left[0] || game.state.finisher;
   game.state.winner = winner;
+  finishLocalProgress(game.state,winner);
   $('overlay-result').classList.toggle('victory', !!winner);
   $('result-badge').textContent = winner ? 'Match victory' : 'Match drawn';
   $('btn-play-again').textContent = game.state.practice ? 'Reset practice' : 'Play again';
@@ -396,6 +403,7 @@ function result() {
   return true;
 }
 function beginTurn() {
+  masteryAction(game.state);
   if (game.state.round >= 2)
     for (const q of survivors()) {
       unlockPowers(q);
@@ -465,7 +473,7 @@ function beginTurn() {
     return;
   }
   if (p.reward) {
-    p.reward = false;
+    p.reward = false;masteryContract(game.state,p);
     p.freezerShotsLeft++;
     p.overdrive = true;
     p.finalBoost = true;
@@ -474,7 +482,7 @@ function beginTurn() {
   ready();
 }
 export function returnToDesk(p) {
-  p.spirit = true;
+  p.spirit = true;masteryReturn(game.state,p);
   castFX('return', p);
   sfx.playPower('return');
   showToast(tag(p.player) + ' · Spirit Realm Protection');
@@ -564,6 +572,7 @@ function finishTurn() {
   game.state.limit = 1;
   game.state.controlledPlayer = null;
   game.state.controlFollowup = false;
+  game.state.aiPreviousSeat=game.state.turn;
   game.state.remaining.delete(game.state.turn);
   const s = game.state;
   if (!survivors().some((q) => s.remaining.has(q.player))) {

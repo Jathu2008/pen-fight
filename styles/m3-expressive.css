@@ -1,0 +1,328 @@
+/* Pentémon 2.3 — M3 Expressive-inspired web components.
+  Semantic tonal roles, optical hierarchy, shape families, spatial/effects motion.
+  No transforms on canvas, board, layout measurements or game simulation. */
+:root{
+ --page:#f7f5fe;--surface:#fffaff;--raised:#e9e5f5;--text:#242039;--secondary:#5f5872;--border:#d8d2e4;--action:#5945a3;--on-action:#fff;
+ --focus:#5945a3;--m3-low:#f0ecfa;--m3-primary-container:#e6ddff;--m3-on-primary-container:#28175e;--m3-secondary-container:#d1eee5;--m3-on-secondary-container:#123d34;--m3-tertiary-container:#ffdfd5;--m3-on-tertiary-container:#612e20;
+ --m3-outline:#8d829d;--m3-halo:#e5dcff;--m3-halo2:#d4eee5;--scrim:#2015348c;
+ --m3-quick:160ms;--m3-standard:300ms;--m3-long:480ms;--m3-spatial:cubic-bezier(.22,.88,.25,1.12);--m3-effects:cubic-bezier(.2,0,0,1);
+ --ui-spatial:var(--m3-spatial);--ui-effects:var(--m3-effects);--ui-fast:var(--m3-quick);--ui-mid:var(--m3-standard);--ui-slow:var(--m3-long);
+ --m3-small:12px;--m3-medium:20px;--m3-large:30px;--m3-xl:44px;
+ color-scheme:light;
+}
+:root[data-theme=dark]{
+ --page:#14121c;--surface:#201d2c;--raised:#322c43;--text:#f3edf9;--secondary:#c9bfd9;--border:#4e455f;--action:#d0bdff;--on-action:#332064;
+ --focus:#d0bdff;--m3-low:#292536;--m3-primary-container:#473380;--m3-on-primary-container:#eee4ff;--m3-secondary-container:#214c42;--m3-on-secondary-container:#bbf0de;--m3-tertiary-container:#603c34;--m3-on-tertiary-container:#ffded3;
+ --m3-outline:#9486a8;--m3-halo:#30264d;--m3-halo2:#193a33;--scrim:#080610b8;color-scheme:dark;
+}
+:root body{font-family:Montserrat,system-ui,sans-serif;letter-spacing:-.012em}
+:root :is(button,select,input,summary){font-family:inherit}
+:root :is(button,select,input):focus-visible,:root [role=tab]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+:root body.lobby #home,:root body #overlay-dice.paper-screen{background:var(--page)!important}
+:root #home #wordmark{font-size:clamp(49px,7.5vw,96px);letter-spacing:-.075em;line-height:.98}
+:root #home .home-kicker{color:var(--action);font-weight:800;letter-spacing:.1em}
+:root #home #cover{background:var(--m3-primary-container)!important;border-radius:60px 32px 72px 40px;box-shadow:none;border:0}
+:root #home .game-menu{gap:8px}
+:root #home .game-menu>button{min-height:66px;border-radius:var(--m3-medium)!important;box-shadow:none!important}
+:root #home .game-menu>button#single{min-height:86px;border-radius:32px 32px 20px 20px!important;background:var(--action)!important;color:var(--on-action)!important}
+:root #home .game-menu>button#single :is(strong,small,.menu-arrow,svg){color:var(--on-action)!important}
+:root #home .game-menu>button#private-rooms{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important}
+:root #home .game-menu>button#practice{background:var(--m3-secondary-container)!important;color:var(--m3-on-secondary-container)!important}
+:root #home .game-menu>button#progress-open{background:var(--m3-tertiary-container)!important;color:var(--m3-on-tertiary-container)!important;display:flex;align-items:center;text-align:left;gap:14px;padding:12px 20px}
+:root #home .game-menu>button#progress-open>span:first-child{font-size:26px;line-height:1;width:28px;text-align:center;flex:none}
+:root[data-theme] #home .game-menu>button:is(#private-rooms,#practice,#progress-open) :is(strong,small,.menu-arrow,svg){color:inherit!important}
+:root #home .menu-copy strong{font-size:clamp(17px,2vw,23px);font-weight:780;letter-spacing:-.035em}
+:root #home .menu-copy small{font-size:12px;opacity:.86}
+:root #home .links{gap:6px}
+:root #home .links button{border-radius:100px;background:var(--m3-low)!important;min-height:44px}
+:root #home #account-open{background:var(--surface);border:0;border-radius:24px}
+:root :is(#account-dialog,#progress-dialog,#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect){background:var(--surface)!important;color:var(--text);border:0;border-radius:32px;box-shadow:0 16px 45px #09061726}
+:root :is(#account-dialog,#progress-dialog,#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect)::backdrop{background:var(--scrim)}
+:root :is(.settings-heading h2,.rooms-header h2,.account-welcome h2,.account-profile-summary h2,#progress-content h2){font-size:clamp(23px,4vw,34px);line-height:1.12;letter-spacing:-.055em;font-weight:800}
+:root :is(.settings-group,.account-info-card,.account-benefits>div,.account-preset-box,.room-invite-card,#rooms-host-settings,#rooms-members li,.ga-info,.rule-check){background:var(--m3-low);border:0;border-radius:22px}
+:root :is(#settings,#account-dialog,#progress-dialog,#rooms-dialog,#network-lab-dialog,#academy) :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select){background:var(--m3-low);color:var(--text);border-radius:14px;border:1px solid var(--border);min-height:48px}
+:root :is(#account-dialog,#settings,#rooms-dialog,#academy,#progress-dialog,#network-lab-dialog) button{min-height:44px;border-radius:18px}
+:root :is(#account-dialog .account-primary,#rooms-create,#rooms-start,#btn-roll-dice,#btn-play-again,#apply-place,#advance){background:var(--action)!important;color:var(--on-action)!important;border:0!important;border-radius:100px!important;box-shadow:none}
+:root #account-dialog .account-tabs{background:var(--m3-low);gap:4px;border-radius:24px;padding:4px}
+:root #account-dialog .account-tabs button{border-radius:18px}
+:root #account-dialog .account-tabs button[aria-selected=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:100px}
+:root .account-profile-hero{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:32px 20px 32px 20px}
+:root .account-avatar-wrap{border-radius:36%}
+:root #solo-grid :is(.setup-rules,.pen-card,.arena-card){border-radius:28px;background:var(--surface);border:0}
+:root #solo-grid :is(.mode-cards,.difficulty-cards,#seat-options,#team-order) button,:root .pen-card #editions button{border:0;border-radius:14px;background:var(--m3-low);color:var(--text)}
+:root #solo-grid :is(.mode-cards,.difficulty-cards,#seat-options,#team-order) button[aria-pressed=true],:root .pen-card #editions button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border-radius:28px}
+:root #overlay-dice .start-tray{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border:0;border-radius:24px}
+:root #overlay-dice .setup-heading h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.06em}
+:root body:not(.lobby) .arena-hud .turn-island{border-radius:22px;background:var(--m3-low)}
+:root body:not(.lobby) .arena-hud .turn-island[data-state=your-turn]{border-radius:100px;background:var(--m3-primary-container)}
+:root body:not(.lobby) .arena-hud #roster-bar>span{border-radius:12px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{border-radius:100px}
+:root body:not(.lobby) #power-dock{border-radius:28px}
+:root #power-dock :is(#move-mode,#power-bar,.move-actions){border-radius:20px}
+:root #power-dock button{border-radius:16px}
+:root #power-dock button[aria-pressed=true],:root #power-dock #active-power-btn:not(:disabled){border-radius:26px}
+:root :is(#power-toast,#action-banner,#touch-aim){border-radius:24px}
+:root #network-actions{border-radius:24px}
+:root #overlay-result:not(.victory) #result-panel{border-radius:40px;background:var(--surface);color:var(--text)}
+:root #result-progression:not([hidden]){background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:20px;padding:12px 16px}
+:root #progress-dialog{width:min(740px,calc(100% - 24px));max-height:90dvh;overscroll-behavior:contain}
+#progress-dialog .account-sheet{gap:12px}
+#progress-content{display:grid;gap:10px}
+#progress-content .progress-hero{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:32px 20px 32px 20px;padding:20px;display:grid;gap:12px}
+#progress-content .progress-hero h2{margin:0}
+#progress-content .progress-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#progress-content .progress-metric{padding:12px;background:var(--surface);color:var(--text);border-radius:18px;display:grid;gap:3px;min-width:0}
+.progress-metric strong{font-size:clamp(17px,4vw,26px);font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.progress-metric small{font-size:11px;color:var(--secondary)}
+#progress-content .progress-tabs{display:flex;gap:4px;background:var(--m3-low);padding:4px;border-radius:24px;overflow:auto;scrollbar-width:thin}
+#progress-content .progress-tabs button{flex:1 0 auto;min-height:44px;border:0;padding:8px 12px;font-size:12px;background:transparent;border-radius:18px}
+#progress-content .progress-tabs button[aria-selected=true]{background:var(--action);color:var(--on-action);border-radius:100px}
+#progress-content .progress-panel{display:grid;gap:8px;min-width:0}
+#progress-content .progress-card{padding:14px;border-radius:22px;background:var(--m3-low);display:grid;gap:7px}
+#progress-content .progress-card h3{margin:0;font-size:16px;letter-spacing:-.03em}
+#progress-content .progress-card p{font-size:12px;line-height:1.45;color:var(--secondary)}
+#progress-content .progress-card progress{width:100%;height:8px;appearance:none;border:0;border-radius:100px;overflow:hidden;background:var(--raised);accent-color:var(--action)}
+#progress-content .progress-card progress::-webkit-progress-bar{background:var(--raised)}
+#progress-content .progress-card progress::-webkit-progress-value{background:var(--action);border-radius:100px}
+#progress-content .progress-card progress::-moz-progress-bar{background:var(--action);border-radius:100px}
+#progress-content .progress-card[data-unlocked=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#progress-content .progress-card[data-unlocked=true] p{color:inherit}
+#progress-content .progress-row{padding:8px 12px;border:0;border-radius:14px;background:var(--m3-low)}
+#progress-content .progress-panel[hidden]{display:none!important}
+@keyframes m3-enter{0%{opacity:0;translate:0 14px;scale:.98}100%{opacity:1;translate:0 0;scale:1}}
+@keyframes m3-content{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) :is(#home .game-menu>button,#home .links button,#solo-grid button,#power-dock button,#account-dialog button,#progress-dialog button,#settings button,#rooms-dialog button,#academy button,#inspect button,#network-lab-dialog button){transition:background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}
+ body:not(.reduced) :is(#home .game-menu>button,#home .links button,#solo-grid button,#power-dock button,#account-dialog button,#progress-dialog button,#settings button,#rooms-dialog button,#academy button,#inspect button,#network-lab-dialog button):enabled:active{scale:.96;border-radius:12px!important}
+ body:not(.reduced) dialog[open]{animation:m3-enter var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) .progress-panel:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
+ body:not(.reduced) .turn-island{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial)}
+}
+@media(max-width:600px){:root #home #wordmark{font-size:clamp(43px,11vw,68px)}:root #home .game-menu>button{min-height:58px}:root #home .game-menu>button#single{min-height:70px}:root #home #cover{border-radius:32px 20px 36px 24px}:root #progress-dialog{max-height:92dvh;border-radius:28px}#progress-content .progress-hero{padding:14px}.progress-metric{padding:9px}}
+@media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+body.reduced *{animation:none!important;transition:none!important}
+
+/* Intrinsic sizing: prevent two-column menu text from forcing the viewport wider. */
+:root #home .home-layout,:root #home .word,:root #home .game-menu,:root #home .home-footer{min-width:0;max-width:100%}
+:root #home .game-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+:root #home .game-menu>button{min-width:0;max-width:100%}
+:root #home .game-menu>button#progress-open{grid-column:1/-1}
+:root #home .game-menu .menu-copy{min-width:0;overflow-wrap:anywhere}
+:root #home .menu-copy small{opacity:1}
+#home #private-rooms{--card-fill:var(--m3-primary-container);--card-ink:var(--m3-on-primary-container)}
+#home #practice{--card-fill:var(--m3-secondary-container);--card-ink:var(--m3-on-secondary-container)}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice){background:var(--card-fill)!important;color:var(--card-ink)!important}
+@media(hover:hover){:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:hover{background:color-mix(in srgb,var(--card-fill) 94%,var(--card-ink) 6%)!important;color:var(--card-ink)!important}}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:active{background:color-mix(in srgb,var(--card-fill) 88%,var(--card-ink) 12%)!important;color:var(--card-ink)!important}
+:root[data-theme] #home .links button,:root[data-theme] #home .links button:is(:hover,:focus,:active){background:transparent!important;color:var(--text)!important}
+@media(max-width:380px){
+ :root body.lobby #home{padding-inline:12px}
+ :root #home #wordmark{font-size:clamp(36px,12vw,45px);max-width:100%}
+ :root #home .game-menu>button:not(#single){padding-inline:9px;gap:7px}
+ :root #home .menu-copy strong{font-size:14px}
+ :root #home .menu-copy small{font-size:11px}
+ :root #home .game-menu>button#progress-open>span:first-child{width:20px;font-size:20px}
+ :root #home .links{gap:4px;min-width:0}
+ :root #home .links button{min-width:0;padding-inline:5px;font-size:12px}
+ #progress-content .progress-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #progress-content .progress-metric{padding:8px}
+ #progress-content .progress-metric small{overflow-wrap:anywhere}
+}
+@media(max-height:550px) and (min-width:611px){:root #home .game-menu>button,:root #home .game-menu>button#single{min-height:48px;padding-block:7px}}
+
+/* Screen transitions apply to UI content only, not the geometry of the arena. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #home:not([hidden]) .home-layout,
+ body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout{animation:m3-content var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) :is(#account-dialog,#progress-dialog) [role=tabpanel]:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
+ body:not(.reduced) #result-progression:not([hidden]){animation:m3-content var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) :is(#rooms-dialog,#account-dialog,#progress-dialog,#settings) button{transition-timing-function:var(--m3-spatial)}
+}
+
+/* A short display has less room for the trophy and the new XP summary.
+   Keep the trophy width and 44px touch targets; trim decorative whitespace. */
+:root body #overlay-result.victory #result-progression:not([hidden]){width:min(100%,560px);margin:4px auto 10px;padding:8px 12px;font:650 12px/1.35 system-ui,sans-serif}
+@media(max-height:540px){
+ :root body div#overlay-result.victory #result-panel{padding:0!important;gap:4px}
+ :root body #overlay-result.victory #result-subtitle{margin:3px auto 5px}
+ :root body #overlay-result.victory #result-badge{margin-bottom:2px}
+ :root body #overlay-result.victory #result-progression:not([hidden]){margin:3px auto 6px;padding:5px 9px;font-size:11px}
+ :root body #overlay-result.victory #result-panel button{min-height:44px;padding-block:6px}
+ :root body #overlay-result.victory .victory-cup{margin-bottom:2px}
+}
+@media(max-height:430px) and (min-width:640px){
+ :root body div#overlay-result.victory #result-panel{grid-template-columns:40% minmax(0,60%);grid-template-rows:repeat(5,auto);align-items:center;align-content:center;column-gap:8px}
+ :root body #overlay-result.victory .champion-emblem{grid-column:1;grid-row:1/6}
+ :root body #overlay-result.victory :is(#result-badge,#result-title,#result-subtitle,#result-progression,.glass-panel>div:last-child){grid-column:2;min-width:0}
+}
+
+/* 2.3.1 — keep action names intact at every actual menu width, not just
+   viewport breakpoints (the desktop illustration shares the viewport). */
+:root #home .game-menu{container-type:inline-size}
+:root #home .game-menu>button{grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box}
+:root #home .game-menu>button .menu-copy{overflow-wrap:normal;word-break:normal;text-align:left;margin-left:0}
+:root #home .game-menu>button .menu-copy strong{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:clamp(15px,5cqi,21px);line-height:1.2}
+:root #home .game-menu>button .menu-copy small{white-space:normal;overflow-wrap:break-word;word-break:normal}
+:root #home .game-menu>button:not(#single){padding:10px 14px;gap:10px;min-height:56px}
+:root #home .game-menu>button>.menu-arrow{display:block;font-size:20px}
+@container (min-width:480px){
+ :root #home .game-menu>button:is(#private-rooms,#practice){grid-column:auto;padding:12px;gap:9px}
+ :root #home .game-menu>button:is(#private-rooms,#practice) .menu-copy strong{font-size:clamp(16px,3.3cqi,19px)}
+ :root #home .game-menu>button:is(#private-rooms,#practice)>.menu-arrow{display:none}
+}
+@container (max-width:350px){
+ :root #home .game-menu>button>.menu-arrow{display:none}
+ :root #home .game-menu>button .menu-copy strong{font-size:clamp(14px,5.3cqi,18px)}
+ :root #home .game-menu>button .menu-copy small{font-size:11px}
+}
+@media(max-width:610px) and (max-height:650px){
+ :root #home #cover{height:clamp(76px,15dvh,120px)}
+ :root #home .home-layout{gap:8px}
+ :root #home .game-menu>button:not(#single){min-height:52px;padding-block:8px}
+ :root #home .game-menu>button#single{min-height:58px}
+}
+@media(max-height:550px) and (min-width:611px){
+ :root #home .game-menu>button:not(#single){min-height:48px;padding-block:7px}
+ :root #home .game-menu>button>.menu-arrow{display:none}
+}
+
+/* 2.3.2: viewport-contained setup, searchable choice sheets, progression workspace. */
+html,body{overscroll-behavior:none}
+:root body #overlay-dice.paper-screen{overflow:hidden;align-items:stretch;padding:clamp(8px,2vw,24px)}
+:root #overlay-dice .solo-layout{height:100%;max-height:100%;display:flex;flex-direction:column;gap:8px;min-height:0;max-width:1000px}
+:root #overlay-dice .setup-heading{flex:none;margin:0;align-items:center;gap:10px}
+:root #overlay-dice .setup-heading h1{font-size:clamp(24px,4vw,36px);margin:0}
+:root #overlay-dice .setup-heading .subtitle{font-size:12px}
+#setup-tabs{display:flex;gap:4px;background:var(--m3-low);border-radius:24px;padding:4px;flex:none}
+#setup-tabs button{flex:1;min-width:0;min-height:44px;padding:6px;border:0;border-radius:18px;background:transparent;color:var(--text);font:700 13px/1.2 system-ui}
+#setup-tabs button[aria-pressed=true]{background:var(--action);color:var(--on-action);border-radius:100px}
+:root #solo-grid:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'step' 'start';grid-template-rows:minmax(0,1fr) auto;min-height:0;flex:1;gap:8px}
+:root #solo-grid>.setup-rules,:root #solo-grid>.pen-card,:root #solo-grid>.arena-card{grid-area:step;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;align-self:stretch;align-content:start;padding:clamp(10px,2vw,20px)}
+#solo-grid[data-step=rules]>:is(.pen-card,.arena-card),#solo-grid[data-step=pen]>:is(.setup-rules,.arena-card),#solo-grid[data-step=arena]>:is(.setup-rules,.pen-card){display:none!important}
+:root #overlay-dice:has(#solo-grid[hidden]) #setup-tabs{display:none}
+:root #overlay-dice #desk-sample{max-height:clamp(90px,28dvh,260px);object-fit:cover}
+:root #solo-grid .pen-card #pen-preview{max-height:clamp(70px,22dvh,170px)}
+:root #solo-grid .mode-cards button{min-height:78px}
+:root #overlay-dice .start-tray{flex-wrap:nowrap;flex:none;gap:7px;padding:8px 12px}
+:root #overlay-dice .start-tray #btn-roll-dice{flex:0 1 auto;min-width:0;min-height:44px;padding:10px 14px;font-size:14px;width:auto}
+#setup-next{min-height:44px;border:0;background:var(--surface);color:var(--text);border-radius:100px;padding:8px 14px;white-space:nowrap}
+#setup-next[hidden],#power-change-signature[hidden]{display:none!important}
+#setup-step-note{display:none}
+.picker-native{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important;clip-path:inset(50%)}
+:root .choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;min-height:48px;border:0!important;border-radius:18px;background:var(--m3-low)!important;color:var(--text)!important;text-align:left;font:700 15px/1.2 system-ui;padding:10px 14px}
+:root .pen-carousel .choice-trigger{width:100%;font:700 15px/1.2 system-ui;border-radius:16px;justify-content:center;gap:10px}
+:root .choice-trigger:disabled{opacity:1;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;cursor:default}
+#power-change-signature{min-height:40px;background:transparent;color:var(--m3-on-tertiary-container);border:1px solid currentColor;border-radius:16px;font-size:12px}
+:root :is(#choice-dialog,#cheat-dialog){width:min(560px,calc(100% - 24px));max-height:90dvh;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0;overflow:hidden}
+:root :is(#choice-dialog,#cheat-dialog)::backdrop{background:var(--scrim)}
+.choice-sheet{display:flex;flex-direction:column;gap:10px;padding:18px;max-height:88dvh;min-height:0}
+.choice-sheet .choice-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:transparent;flex:none}
+.choice-sheet h2{font-size:23px;letter-spacing:-.04em;margin:0}
+#choice-close{min-width:44px;min-height:44px;border-radius:100px;border:0;background:var(--m3-low);color:var(--text)}
+#choice-search,#cheat-code{min-height:48px;border-radius:16px;background:var(--m3-low);color:var(--text);border:1px solid var(--border);padding:10px 14px;width:100%}
+#choice-items{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 4px 8px;scrollbar-gutter:stable;scroll-padding:8px}
+:root #choice-items .choice-item{box-sizing:border-box;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--m3-low);color:var(--text);border:0;border-radius:18px;min-height:56px;height:auto;max-height:none;width:100%;padding:12px 14px;white-space:normal;line-height:1.35;letter-spacing:normal;overflow-wrap:anywhere;transform:none}
+:root #choice-items .choice-item[aria-pressed=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:24px}
+@media(hover:hover){:root #choice-items .choice-item:not([aria-pressed=true]):hover{background:var(--raised);color:var(--text)}}
+:root #choice-items .choice-item:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+:root #choice-items .choice-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1 1 auto;min-width:0;white-space:normal}
+#choice-items .choice-copy strong{display:block;font:700 15px/1.35 system-ui;white-space:normal}
+#choice-items .choice-copy small{display:block;font:400 13px/1.5 system-ui;color:var(--secondary);white-space:normal}
+#choice-items .choice-item[aria-pressed=true] small{color:inherit}
+#choice-items .choice-mark{flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center}
+#choice-items .choice-mark svg{width:20px;height:20px}
+#choice-search{flex:0 0 auto}
+#choice-empty{flex:none;text-align:center;font-size:13px;color:var(--secondary)}
+#choice-empty[hidden]{display:none}
+@media(max-height:500px){.choice-sheet{padding:10px;gap:6px}.choice-sheet h2{font-size:20px}#choice-search{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #choice-items .choice-item{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}body:not(.reduced) #choice-items .choice-item:active{scale:.99;border-radius:12px}}
+#progress-dialog{height:min(90dvh,900px);overflow:hidden}
+#progress-dialog .account-sheet{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+#progress-dialog .account-sheet>.account-footnote{margin:0;font-size:10px}
+#progress-content{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#progress-content .progress-hero,#progress-content .progress-tabs{flex:none}
+#progress-content .progress-panel{flex:1;overflow:auto;overscroll-behavior:contain;align-content:start;min-height:0}
+#progress-content .progress-hero{padding:12px;gap:6px}
+#progress-content .progress-metric{padding:8px}
+.player-level-bar{width:100%;height:8px;accent-color:var(--action)}
+.progress-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);gap:6px;position:sticky;top:0;z-index:1;background:var(--surface);padding:6px 0}
+.progress-tools small{grid-column:1/-1;color:var(--secondary);font-size:11px}
+#progress-content .progress-card[hidden]{display:none!important}
+.mastery-details summary{cursor:pointer;color:var(--action);font-size:12px;font-weight:700}
+@media(max-width:480px){:root #overlay-dice .start-tray{padding:8px;flex-wrap:wrap}:root #overlay-dice .start-tray>div{flex:1 1 100%;font-size:12px}:root #overlay-dice .start-tray #btn-roll-dice{flex:1}:root #overlay-dice .setup-heading .subtitle{display:none}#progress-dialog .account-sheet{padding:12px}#progress-content .progress-hero h2{font-size:22px}}
+@media(max-height:560px){:root #overlay-dice .setup-heading h1{font-size:22px}:root #overlay-dice .setup-heading .subtitle{display:none}:root #overlay-dice .setup-heading #back-home{min-height:40px}#setup-tabs button{min-height:36px}#progress-dialog .account-sheet>.account-footnote,#progress-content .progress-hero .account-eyebrow{display:none}}
+
+/* 2.3.3: compact progression workspace and consistent close affordances. */
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close){
+ display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--m3-low)!important;color:var(--text)!important;box-shadow:none!important;
+}
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close) svg{display:block!important;width:23px!important;height:23px!important;min-width:23px!important;flex:none;stroke:currentColor!important;pointer-events:none}
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close):hover{background:var(--raised)!important;color:var(--text)!important}
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close):focus-visible{outline:2px solid var(--action);outline-offset:3px}
+:root #cheat-dialog .account-sheet{display:grid;gap:12px;padding:20px}
+:root #cheat-dialog .account-primary{background:var(--action)!important;color:var(--on-action)!important;border:0;border-radius:100px;min-height:48px}
+:root #progress-dialog{width:min(850px,calc(100% - 24px));height:min(88dvh,760px)}
+:root #progress-dialog .account-sheet{padding:16px;gap:8px}
+#progress-dialog .progress-privacy{display:none}
+#progress-content{gap:7px}
+.progress-scope{display:flex;gap:4px;padding:3px;border-radius:100px;background:var(--m3-low);flex:none}
+:root #progress-content .progress-scope button{flex:1;min-height:36px;border:0;border-radius:100px;background:transparent;color:var(--text);font:700 13px/1.2 system-ui;padding:6px}
+:root #progress-content .progress-scope button[aria-pressed=true]{background:var(--action)!important;color:var(--on-action)!important}
+.scope-caption{color:var(--secondary);font-size:12px}
+#progress-content .compact-hero{padding:12px;gap:7px;border-radius:24px}
+.compact-hero-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#progress-content .compact-hero-head h2{font-size:clamp(19px,3vw,26px);margin:0}
+.compact-hero-head small{font:600 11px/1.25 system-ui}
+.compact-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.compact-hero .compact-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compact-metric{display:grid;gap:2px;min-width:0;padding:8px;background:var(--m3-low);color:var(--text);border-radius:14px}
+.compact-hero .compact-metric{background:var(--surface)}
+.compact-metric strong{font:750 clamp(16px,3.2vw,23px)/1.1 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.compact-metric small{font:500 10px/1.25 system-ui;color:var(--secondary)}
+#progress-content .progress-tabs{padding:3px;gap:3px}
+#progress-content .progress-tabs button{min-height:38px;padding:5px 9px;font:700 12px/1.2 system-ui}
+.signature-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);border-radius:20px}
+.signature-copy{min-width:0}.signature-copy h3{margin:3px 0!important;font-size:17px}.signature-copy small,.signature-copy p{font-size:11px;margin:0;color:inherit}
+:root #progress-content .signature-action{background:var(--action)!important;color:var(--on-action)!important;border:0;border-radius:100px;padding:8px 16px;min-height:44px;flex:none}
+.signature-editor{display:grid;gap:8px;padding:10px;background:var(--m3-low);border-radius:18px}
+.signature-editor[hidden]{display:none!important}
+.signature-note{font-size:12px;color:var(--secondary);margin:0}
+#progress-content .compact-detail{padding:9px 12px}
+#progress-content .compact-detail summary{font:700 13px/1.4 system-ui;cursor:pointer}
+#progress-content .progress-tools{position:static;flex:none;padding:0;grid-template-columns:minmax(0,1fr) minmax(95px,.45fr)}
+#progress-content .progress-tools :is(input,select){min-height:40px;font-size:13px}
+.collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;min-width:0}
+#progress-content .collection-grid .progress-card{padding:10px 12px;border-radius:18px;gap:4px;min-width:0}
+#progress-content .collection-grid .progress-card h3{font-size:14px;overflow-wrap:break-word}
+#progress-content .collection-grid .progress-card p{font-size:11px;margin:0;line-height:1.3}
+#progress-content .collection-grid .progress-card progress{height:6px}
+#progress-content .mastery-details{background:transparent;border:0;padding:0;margin:0}
+#progress-content .mastery-details summary{padding:4px 0;font-size:11px}
+.collection-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--secondary);font:600 12px/1.25 system-ui;padding:3px 0}
+:root #progress-content .collection-footer button{min-height:40px;padding:6px 12px;background:var(--m3-low);color:var(--text);border:0;border-radius:100px}
+@media(max-width:440px){:root #progress-dialog .account-sheet{padding:10px}#progress-content .compact-hero{padding:9px}#progress-content .progress-tabs button{padding:6px;font-size:11px}.compact-metric{padding:6px}.compact-metric small{font-size:9px}.collection-grid{gap:4px}#progress-content .collection-grid .progress-card{padding:8px}.collection-footer{font-size:11px}.signature-summary{padding:9px 10px}}
+@media(max-height:520px){:root #progress-dialog{height:94dvh}:root #progress-dialog .account-sheet{padding:8px;gap:4px}#progress-content .compact-hero{gap:4px;padding:7px}#progress-content .compact-hero .compact-metrics{display:none}#progress-content .compact-hero-head h2{font-size:18px}#progress-content .progress-tabs button{min-height:34px}#progress-content .progress-scope button{min-height:32px}}
+
+/* Private owner console: same tonal surface and shape system. */
+:root #admin-dialog{width:min(720px,calc(100% - 24px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0}
+#admin-dialog::backdrop{background:var(--scrim)}
+#admin-dialog .admin-sheet{display:grid;gap:12px;padding:18px}
+#admin-dialog .account-heading h2{margin:3px 0;font-size:24px;letter-spacing:-.04em}
+#admin-dialog .account-heading small{font:700 10px system-ui;letter-spacing:.08em;color:var(--secondary)}
+#admin-dialog #admin-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:var(--m3-low);color:var(--text);padding:0}
+#admin-close svg{width:23px;height:23px}
+#admin-dialog form,#admin-dialog section{display:grid;gap:8px;min-width:0}
+#admin-dialog [hidden],#account-admin-open[hidden]{display:none!important}
+#admin-dialog label{font:700 13px system-ui}
+#admin-dialog :is(input,select){min-width:0;min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:14px;color:var(--text);background:var(--m3-low);font:500 14px system-ui}
+#admin-dialog button{min-height:44px;border:0;border-radius:100px;padding:8px 16px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);font:700 13px system-ui}
+#admin-dialog button:disabled{opacity:.55}
+#admin-dialog #admin-apply,#admin-dialog #admin-find{background:var(--action);color:var(--on-action)}
+#admin-dialog .admin-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#admin-dialog .admin-profile{padding:12px;border-radius:18px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#admin-dialog .admin-profile :is(h3,p){margin:3px 0}
+#admin-dialog .admin-profile small{overflow-wrap:anywhere}
+#admin-dialog .admin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#admin-dialog :is(#admin-status,#admin-action-hint){font:500 12px/1.4 system-ui;color:var(--secondary);margin:0}
+#admin-dialog #admin-audit article{background:var(--m3-low);border-radius:14px;padding:10px;overflow-wrap:anywhere}
+#admin-dialog #admin-audit :is(h3,p){margin:3px 0}

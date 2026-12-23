@@ -2,6 +2,7 @@ import { definitions as D } from '../abilities/definitions.js';
 import { inventory, transition, eligible, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
 import { remember } from '../ai/memory.js';
+import {captureMastery,masteryCast,masteryBlock} from './mastery-events.js';
 import { $, canvas, config, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { POWER_META } from '../data/powers.js';
@@ -17,7 +18,7 @@ import { edges } from '../physics/collisions.js';
 import { banner, showToast } from '../ui/hud.js';
 import { cancelDrag, finishDrag } from '../ui/input.js';
 
-function castFX(key, p, q = null) {
+function castFX(key, p, q = null, extra = {}) {
   game.state.casts.push({
     key,
     x: p.x,
@@ -27,7 +28,7 @@ function castFX(key, p, q = null) {
     length: lengthOf(p),
     to: q && { x: q.x, y: q.y, angle: q.angle || 0, player: q.player },
     start: game.clock,
-    duration: view.reduced ? 950 : q ? 2520 : 2100,
+    duration: view.reduced ? 950 : q ? 2520 : 2100,...extra,
   });
   wake();
 }
@@ -35,7 +36,7 @@ function castFX(key, p, q = null) {
 function shieldFeedback(q) {
   // Public block receipt and shield animation on every successfully blocked cast.
   castFX('block', q, q);
-  remember('cast', q.player, [], 'shield');
+  remember('cast', q.player, [], 'shield');masteryBlock(game.state,q);
   sfx.playPower(D.shield.audio);
   castFX('shield', q);
 }
@@ -67,7 +68,7 @@ function resolveCast(spell, targets = [], moves = []) {
   const area = !!spell.area || d.target === 'area';
   const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
   if (game.network) return game.network.action('cast', { slot: spell.slot ?? slot, area, ids, moves });
-  const origin = { ...a };
+  const origin = { ...a },masteryBefore=captureMastery(s,p,list[slot]);
   startClip();
   const outcome = transition(s, { revision: s.revision, slot, area, ids, moves }, s.turn);
   if (!outcome) {
@@ -77,6 +78,7 @@ function resolveCast(spell, targets = [], moves = []) {
   }
   const { hits, blocked, events, next, weak } = outcome;
   remember('cast', p.player, key === 'hypnosis' ? [] : hits.map((q) => q.player), key);
+  masteryCast(s,p,key,hits,events,masteryBefore);
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   const cataclysm = events.some((e) => e.type === 'cataclysm');

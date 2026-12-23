@@ -8,9 +8,9 @@ Production is hosted on [Cloudflare Workers](https://pentemon.myuranjathu.worker
 
 The [legacy GitHub Pages address](https://jathu2008.github.io/pen-fight/) redirects to Cloudflare using a hostname-specific client-side redirect. Local development and the offline edition are unaffected. Browser settings are origin-specific and do not migrate automatically.
 
-## v2.0.0 — player accounts and Expressive interface
+## v2.0 Beta accounts
 
-Both deployed origins support optional Google sign-in and local guest play, private player profiles, settings sync and explicit solo-setup saves. Accounts share the Supabase project; room state and browser sessions remain origin-specific. See [account setup](docs/accounts.md) for deployment and verification details.
+The development branch supports optional Google sign-in and local guest play, private player profiles, settings sync and explicit solo-setup saves. Production is unchanged. See [account setup](docs/accounts.md) for deployment and verification details.
 
 ## Play
 
@@ -120,7 +120,7 @@ The main thread checks the turn and revision before acting. A failed worker or a
 
 Setup → Options → Theme applies immediately. System follows the OS, including changes during a match. The initial document resolves the local preference before style paint. Tokens live in styles/tactics.css. Use the same surface, text, secondary, border, action, focus and warning tokens for future screens.
 
-The legacy preference adapter remains available and is tested with a mock. The v2 account backend uses a separate Supabase integration. A signed-in host may supply window.PFAccount before initialization or call window.PenFightPreferences.connect(adapter) at sign-in. Provide user-scoped async read() returning an object with a theme property, async write({theme}) for a partial update and an optional onError callback. Pass null on logout. Only the theme is synchronized. Local play requires no account or credentials.
+The project has no account backend or profile screens. The optional preference adapter is tested with a mock. A signed-in host may supply window.PFAccount before initialization or call window.PenFightPreferences.connect(adapter) at sign-in. Provide user-scoped async read() returning an object with a theme property, async write({theme}) for a partial update and an optional onError callback. Pass null on logout. Only the theme is synchronized. Local play requires no account or credentials.
 
 ## Verification
 
@@ -309,6 +309,46 @@ Bounded LRU table cache (up to four entries, 8 MiB nominal cached RGBA pixel sto
 
 Nova now spends Rekindle only on a real Penalty turn; Spectre retains Slipstream across turn boundaries until hit or another flick; Oracle cuts off-centre angular impulse by the advertised 50% without increasing translation. Defensive traits scale the full received linear collision impulse, including glancing contact. Friction support uses the simulation's actual bounds. Shared rules apply to local and authoritative multiplayer. Added 16-trait contract tests, a 48-match pilot and a 792-scenario seeded local-engine sweep (22 legal mode/player-count combinations × 12 surfaces × 3 difficulties). Report separates classic and team power rankings and Chaos round exposures, ranks traits by observed/expected wins, and reports incomplete/invalid games. The sweep is not exhaustive across all drafts, personalities, seeds or human input. Prior 2,160-match report remains historical and is not presented as v1.8 results. No numerical power buffs/nerfs until measured evidence is available.
 
-## Stable v2.0.0 promotion
+## v2.0.4 beta
 
-Promotes beta `03a03543602e910614f11990f41570f72b63da65` (both CI suites passed in run 51343837384), preserving the existing production Worker, rate-limit namespaces and lab-disabled configuration. Includes updated physics presentation, game modes, player accounts, cloud preferences, redesigned profile UI and favicon. No numerical power or trait balancing changes relative to the promoted beta. Previous main: `25581c93601272f914a121b29a11a86cef37eb23`. See [release record](docs/beta-release.md). Source promotion is not independent certification of deployment or real OAuth flows.
+Optional email/password accounts, email verification/resend, password recovery and Turnstile challenge integration. Google and local guest play remain available. No gameplay balance changes. Shared Supabase CAPTCHA enforcement is not enabled by this release.
+
+## v2.1.0 beta — account core
+
+Named presets, sync status and recovery of pending settings, conflict selection, email verification and connected provider display, global and other-device sign-out, account export, privacy information and draft beta terms. Gameplay values unchanged. Production promotion remains gated on live authentication testing and security configuration.
+
+## v2.2.0 beta
+Local progression, match result summaries, pen mastery unlock thresholds, and transient authoritative room result summaries. Power XP and achievement definitions await approval. Competitive account XP intentionally disabled until server-side account binding and rewards are implemented. No match history.
+
+## v2.2.1 beta
+Local signature mastery preview, reset tokens, milestone achievements and ten-pen experimentation. Exact challenge definitions are present; not all conditions are wired. Secure account progression is not enabled.
+
+Verified progression backend is opt-in through a private Cloudflare Worker secret (see docs/progression.md). No client-side privileged credentials.
+
+Local power mastery title selection and power-themed Mythic KO animation have been added; verified versions remain release gates.
+
+## v2.3.0 beta — Expressive
+A unified Material 3 Expressive-inspired interface with tonal color roles, adaptive shape groups, spring-like spatial motion and reduced-motion support. Progression now has accessible tabs and mastery progress indicators. Physics and balance unchanged.
+
+Server-authoritative mastery challenge and achievement transaction added; requires private Worker secret and live end-to-end validation before stable release. Local and verified rewards remain separate.
+
+### v2.3.1 beta
+Responsive menu-card sizing follows the menu's available width, retaining intact titles and stacking cards when needed. Added title-wrap/clipping regression coverage; no gameplay changes.
+
+### v2.3.2 beta
+Viewport-bound three-step setup, searchable pen/power/desk pickers, visible signature restrictions (own verified room seat metadata only), interactive progression filters and mastery details, inactive cheat-code entry. Compact setup panels and long lists may scroll internally for accessibility; the match page itself does not scroll. No gameplay balance or reward changes.
+
+### v2.3.3 beta
+Compact shared local/verified progression dashboard; separate scope toggle, four sections, paginated six-card collections, hidden advanced details and accessible 44px close buttons. Preserves all existing progression data. Corrected setup selection synchronization and updated release workflow actions to Node 24-compatible versions. Cloudflare production Worker must build main only; beta Worker builds feature/private-rooms-alpha-01 only. Dashboard branch control is external to this repository.
+
+### v2.3.4 beta
+CPU targeting uses identity-neutral opportunity scores, recent hostile actions, bounded attack saturation, neutral seeded tie-breaking, teammate-safe fallbacks and shared placement suggestions. No power/trait/physics values changed. Targeting telemetry is match-scoped and bounded to 96 pairs; no permanent match history.
+
+### v2.4.0 beta — Owner administration
+The account profile exposes a private Owner admin dashboard only after authenticated server authorization. Backend uses a private immutable-UUID allowlist, service-role-only RPC, exact player lookup, bounded progression mutations and an audit record for every write. No client-provided actor, SQL, password access or account deletion is exposed. The existing Worker secret is required. Online and local progress remain distinct; owner may copy their online unlocks into their own browser explicitly without altering gameplay statistics. Admin grants are not earned competitive achievements. Shared Supabase means verified changes affect both releases.
+
+### v2.4.1 beta
+Fix compressed selection rows: non-shrinking, content-sized choice cards, readable multiline descriptions, consistent selected indicators, and independently scrolling results. Regression checks cover all powers at four viewport sizes, including the final scroll item. No changes to gameplay, account privileges or progression.
+
+## v2.4.1 — public release
+Promotes beta commit 8b3fa9bc2195e59b589dd0ca21997407ff474d95 after model and browser regression success (run 51412925960). Public build marker stable-2.4.1, production Worker pentemon, existing production GameRoom binding and rate-limit namespaces, Testing Lab disabled. Account hosts and mock browser coverage include both environments. Verified progression and owner administration require a separately configured production SUPABASE_SECRET_KEY Worker secret; the beta secret is not copied by Git. No additional balancing changes or database migrations. Live production deployment and real authenticated flows require verification.

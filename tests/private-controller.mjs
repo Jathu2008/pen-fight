@@ -9,9 +9,9 @@ export function runControllerHarness(source,assert,projection,timeline){
  const nodes=new Map();function $(id){if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:'',classList:{add(){},remove(){},toggle(){}},focus(){},close(){this.open=false;}});return nodes.get(id);}
  const game={state:{phase:'dice_roll',drag:{active:false}},clock:0,paused:false,accumulator:0};
  const view={reduced:true,DESK_W:1440,DESK_H:900},center={x:720,y:450},sent=[],lobby=[],canvas={focus(){}};
- let localStarts=0,results=0,leaves=0,edits=0,flickSounds=0;
+ let localStarts=0,results=0,leaves=0,edits=0,flickSounds=0,summary=null;
  let timer=()=>{},wall=Date.now();const clock={now:()=>wall};
- const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,...timeline,createPredictor:()=>({warm(){},start(){},clear(){},pose(){return null;},active(){return false;}}),spawnSparks(){},Date:clock,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
+ const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,...timeline,createPredictor:()=>({warm(){},start(){},clear(){},pose(){return null;},active(){return false;}}),spawnSparks(){},clearMatchStats(){summary=null;},showMatchStats(row,xp){summary={row,xp};},Date:clock,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
   startNewMatch(){localStarts++;game.state={phase:'dice_roll',drag:{active:false}};},
   startEdit(kind,p){edits++;game.state.edit={p,pt:{x:700,y:450},degrees:0};game.state.phase=kind;},
   cancelDrag(){game.state.drag={active:false};},banner(){},hideBanner(){},updateHUD(){},updateBar(){},showToast(){},resizeCanvas(){},wake(){},freeze(){},showResult(){results++;},resetFilm(){},sfx:{init(){},playPower(){},playFlick(){flickSounds++;},playWin(){},playFall(){},playClack(){}},
@@ -38,7 +38,7 @@ export function runControllerHarness(source,assert,projection,timeline){
  api.offline();game.clock+=1000;api.step();ok(!api.canAct(),'queued clip cannot restore connection after disconnect');
  api.apply(room,'a',true);ok(api.canAct(),'fresh authenticated update restores input');
  view.reduced=true;
- update({phase:'over',reaction:null,turn:null,active:null,winner:1,due:null,last:null});eq(results,1,'original result');api.rematch();eq(sent.at(-1),{type:'restart',matchId:'deadbeef'},'host rematch');
+ update({phase:'over',reaction:null,turn:null,active:null,winner:1,due:null,last:null,results:[{player:1,rank:1,eliminations:1}]});eq(results,1,'original result');eq(summary,{row:{player:1,rank:1,eliminations:1},xp:0},'server summary does not grant client account XP');api.rematch();eq(sent.at(-1),{type:'restart',matchId:'deadbeef'},'host rematch');
  api.apply({...room,members:[...room.members,{id:'watch',spectator:true}]},'watch',true);ok(!api.canInput(),'spectator cannot input');ok(!api.action('hold'),'spectator cannot act');api.rematch();eq(leaves,1,'spectator leaves without rematch');
  api.apply({...room,match:null},'a',true);eq(localStarts,1,'returns to local home');eq(game.network,null,'local controller restored');api.leave();eq(leaves,2,'leave callback');
  return checks;

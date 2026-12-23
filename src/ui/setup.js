@@ -11,6 +11,8 @@ import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
 import { showDeskInfo } from './lobby.js';
+import {localSkinUnlocked,signaturePower,selectLocalSignature,unrestrictedPowers} from './progression.js';
+import {attachPicker,syncPicker} from './choice-picker.js';
 
 const settings = $('settings'),
   sound = $('btn-sound');
@@ -32,23 +34,27 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
     c.restore();
   });
   $('pen-trait').textContent = traits[spec.id].join(' · ');
+  const notice=$('pen-mastery-note');if(notice)notice.textContent=localSkinUnlocked(spec.id,p.tier)?'Local mastery: edition unlocked':'Preview only · '+(p.tier==='epic'?'5,000':'10,000')+' pen XP required for solo play';
   c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);
 }
+let roomSelection=null;
+function setStep(step){const grid=$('solo-grid');grid.dataset.step=step;for(const b of $('setup-tabs').children)b.setAttribute('aria-pressed',String(b.dataset.setupStep===step));$('setup-next').hidden=step==='arena';$('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';}
+function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
 function describe(key = config.humanPowers[1]) {
   $('power-note').textContent =
-    POWER_META[key]?.desc || 'Draw one of the available powers at the start.';
+    (POWER_META[key]?.desc || ($('solo-mode').value==='chaos'?'A new random ability each round.':'Choose your starting power before the match.'))+( $('power-1').disabled&&key!=='random'?' · Your signature is locked.':'');
 }
 export function singlePlayer() {
   if (game.paused || game.state.dice) return;
   $('home').hidden = true;
   $('overlay-dice').classList.remove('hidden');
-  $('overlay-dice').scrollTop = 0;
+  $('overlay-dice').scrollTop = 0;setStep('rules');
   $('select-p1-pen').value = config.p1Pen;
-  $('power-1').value = config.humanPowers[1] || 'random';
+  refreshPowerChoices(config.humanPowers[1]);syncPicker($('select-p1-pen'));
   $('difficulty').value = config.aiDifficulty;
-  showDeskInfo();
+  showDeskInfo();syncPicker($('venue'));
   previewPen();
-  describe();
+  describe($('power-1').value);
   syncSetupCards();
   $('back-home').focus({ preventScroll: true });
 }
@@ -56,6 +62,8 @@ function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
   config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
+  if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){setStep('pen');$('power-note').textContent='Choose your signature power before starting.';$('power-1-picker')?.focus();return;}if(!selectLocalSignature(chosen))return;config.humanPowers[1]=chosen;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}
+  if(!localSkinUnlocked(config.p1Pen,config.looks[1]?.tier||'standard')){config.looks[1]={tier:'standard'};previewPen();}
   startNewMatch(true);
   $('home').hidden = true;
   $('overlay-dice').classList.remove('hidden');
@@ -67,7 +75,7 @@ function openSettings() {
   game.paused = true;
   freeze();
   const playing = game.state.phase !== 'dice_roll';
-  $('exit-game').hidden = !playing;
+  $('exit-game').hidden = !playing;$('open-cheat-codes').hidden=playing||!!game.network;
   $('btn-close-setup').textContent = playing ? 'Resume' : 'Done';
   settings.showModal();
 }
@@ -142,6 +150,7 @@ function initSettings() {
     e.preventDefault();
     closeSettings();
   };
+  const cheat=$('cheat-dialog');$('open-cheat-codes').onclick=()=>{if(game.network||game.state.phase!=='dice_roll'){return;} $('cheat-code').value='';$('cheat-status').textContent='No cheat codes are available yet.';cheat.showModal();};$('cheat-close').onclick=()=>cheat.close();$('cheat-form').onsubmit=e=>{e.preventDefault();$('cheat-status').textContent='Code not recognized. No cheats are enabled in this build.';};cheat.addEventListener('keydown',e=>e.stopPropagation());
   $('exit-game').onclick = () => {
     closeSettings();
     if(game.network){game.network.leave();return;}
@@ -169,7 +178,11 @@ function syncSetupCards(){
 }
 function initSetup() {
   initSettings();
-  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';syncSetupCards();};
+  for(const b of $('setup-tabs').children)b.onclick=()=>setStep(b.dataset.setupStep);
+  $('setup-next').onclick=()=>setStep($('solo-grid').dataset.step==='rules'?'pen':'arena');
+  $('power-change-signature').onclick=()=>{$('progress-open').click();};
+  $('progress-dialog').addEventListener('close',()=>{if(!roomSelection){refreshPowerChoices();}});
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));refreshPowerChoices();$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';syncSetupCards();};
   $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
   for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>choose($('solo-mode'),b.dataset.mode==='team-paired'&&$('solo-mode').value.startsWith('team-')?$('solo-mode').value:b.dataset.mode);
   for(const b of document.querySelectorAll('[data-team-order]'))b.onclick=()=>choose($('solo-mode'),b.dataset.teamOrder);
@@ -180,7 +193,7 @@ function initSetup() {
   pen.onchange = () => {
     config.p1Pen = pen.value;
     previewPen();
-    showDeskInfo();
+    showDeskInfo();syncPicker(pen);syncPicker($('venue'));
   };
   for (const button of $('editions').children)
     button.onclick = () => {
@@ -189,15 +202,15 @@ function initSetup() {
       showDeskInfo();
     };
   const powers = $('power-1');
-  powers.add(option('random', 'Random power'));
   for (const key of [...POWER_KEYS].sort((a, b) => POWER_META[a].name.localeCompare(POWER_META[b].name))) {
-    powers.add(option(key, POWER_META[key].name));
     $('practice-power').add(option(key, POWER_META[key].name));
   }
   powers.onchange = () => {
+    const locked=signaturePower();if(locked&&!unrestrictedPowers()&&$('solo-mode').value!=='chaos')powers.value=locked;
     config.humanPowers[1] = powers.value;
-    describe();
+    describe(powers.value);syncPicker(powers);
   };
+  attachPicker(pen,'Choose your pen',k=>traits[k]?.join(' · ')||'');attachPicker(powers,'Choose starting power',k=>POWER_META[k]?.desc||'Random allocation');refreshPowerChoices();
   $('difficulty').onchange = (e) => {config.aiDifficulty=e.target.value;syncSetupCards();};
   for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>choose($('difficulty'),b.dataset.difficulty);
   $('single').onclick = singlePlayer;
@@ -209,26 +222,26 @@ export { initSetup, option };
 export function createRoomPenSelection(onChange=()=>{}){
   const pen=$('select-p1-pen'),power=$('power-1'),editions=[...$('editions').children],panel=pen.closest('.choices'),anchor=document.createComment('shared pen selection');
   let mounted=false,tier='standard',saved=null,last=null;
-  const paint=()=>{previewPen(pen.value,tier);describe(power.value);};
+  const paint=()=>{previewPen(pen.value,tier);describe(power.value);syncPicker(pen);syncPicker(power);};
   return {
-    mount(member){
+    mount(member,mode='classic'){
       if(!member)return;
-      const key=[member.model,member.tier,member.power].join(':');
+      roomSelection={mode,locked:!!member.signatureLocked,signature:member.signaturePower};const key=[member.model,member.tier,member.power,mode,member.signatureLocked,member.signaturePower].join(':');
       if(!mounted){
         saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value,powerDisabled:power.disabled};
         panel.before(anchor);$('rooms-pen-selection').append(panel);mounted=true;last=null;
-        power.disabled=false;
+        refreshPowerChoices();
         pen.onchange=power.onchange=()=>{paint();onChange();};
         for(const b of editions)b.onclick=()=>{tier=b.dataset.tier;paint();onChange();};
       }
-      if(last!==key){last=key;pen.value=member.model||'normal';power.value=member.power||'random';tier=member.tier||'standard';paint();}
+      if(last!==key){last=key;pen.value=member.model||'normal';refreshPowerChoices();if(!power.disabled)power.value=member.power||'random';tier=member.tier||'standard';paint();}
     },
     value(){return {model:pen.value,tier,power:power.value};},
     restore(){
       if(!mounted)return;
       anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
       editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
-      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;previewPen();describe();
+      pen.value=saved.model;roomSelection=null;refreshPowerChoices(saved.powerValue);mounted=false;last=null;saved=null;previewPen();describe(power.value);syncPicker(pen);syncPicker(power);
     }
   };
 }

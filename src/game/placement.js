@@ -1,3 +1,4 @@
+import {masteryDisruption,masteryAction} from './mastery-events.js';
 import { intro } from '../render/mythic.js';
 import { relocated } from '../game/traits.js';
 import { nextRandom } from './random.js';
@@ -95,7 +96,7 @@ function startEdit(kind, p) {
   const pt =
     kind === 'relocate'
       ? { x: p.x, y: p.y }
-      : findSpot(p, center, (q) => dist(q, center) < 180) || findSpot(p);
+      : placementFor(p) || findSpot(p);
   game.state.edit = { p, pt, degrees: ((Math.round((p.angle * 180) / Math.PI) % 360) + 360) % 360 };
   phase(kind);
   if (view.snap) rotateTo(game.state.edit.degrees);
@@ -133,14 +134,14 @@ function syncEdit() {
   $('edit-help').classList.toggle('invalid', !valid);
 }
 export function relocate(p, pt) {
-  if (p.hypnosis === 'full') {
+  masteryAction(game.state);if (p.hypnosis === 'full') {
     const s = game.state,
       others = s.pens.filter((q) => q !== p && !q.eliminated && !q.invisibleTurns);
     const anchor =
       others.length && nextRandom(s) < 0.5 ? others[Math.floor(nextRandom(s) * others.length)] : center;
     const spot = findSpot(p, anchor, (q) => dist(anchor, q) < 180);
     if (spot) {
-      pt = { ...spot, angle: p.angle };
+      masteryDisruption(s,p,'relocate');pt = { ...spot, angle: p.angle };
       showToast('Hypnosis · Relocation redirected');
     }
   }

@@ -8,18 +8,21 @@ ORIGINS=("https://pen-fight.myuranjathu.workers.dev","https://pentemon.myuranjat
 MOCK="""
 export function createClient(){
  let profile={user_id:'test-user',player_id:'00000000-0000-4000-8000-000000000001',display_name:'Test Player',username:'test_player',avatar:null};
- let save={user_id:'test-user',settings:{theme:'dark'}};
- return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:{access_token:'mock'}}}},async getUser(){return {data:{user:{id:'test-user'}}}},async signOut(){return {data:{}}},async signInWithOAuth(){return {data:{}}}},
- from(table){let patch=null;const q={select(){return q},eq(){return q},update(v){patch=v;return q},async maybeSingle(){return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
+ let save={user_id:'test-user',settings:{theme:'dark'},updated_at:'2026-12-23T00:00:00Z'},signed=true,slots=[];
+ return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:signed?{access_token:'mock'}:null}}},async getUser(){return {data:{user:{id:'test-user',email:'test@example.com'}}}},async signOut({scope}={}){if(scope!=='others')signed=false;return {data:{}}},async signInWithOAuth(){return {data:{}}},async signInWithPassword(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');signed=true;return {data:{session:{access_token:'mock'}}}},async signUp(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{session:null}}},async resetPasswordForEmail(email,opts){if(opts.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}},async resend(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}}},
+ from(table){let patch=null,slot=null,remove=false;const q={select(){return q},eq(k,v){if(k==='slot')slot=v;return q},update(v){patch=v;return q},async insert(v){slots.push(v);return {data:v}},delete(){remove=true;return q},async order(){return {data:slots}},then(resolve){if(remove)slots=slots.filter(s=>s.slot!==slot);if(patch&&table==='player_presets')slots=slots.map(s=>s.slot===slot?{...s,...patch}:s);return Promise.resolve({data:null}).then(resolve)},async maybeSingle(){if(table==='player_saves'&&patch)save={...save,...patch};return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
 }
 """
 def main(browser, origin):
     context=browser.new_context(viewport={"width":390,"height":844},service_workers="block",color_scheme="dark")
     def route(r):
         u=urlparse(r.request.url)
+        if u.hostname=="challenges.cloudflare.com":
+            return r.fulfill(status=200,content_type="text/javascript",body="window.turnstile={ready:f=>f(),render:(el,o)=>{window.mockCaptcha=o;setTimeout(()=>o.callback('mock-token'),0);return 'test'},remove(){},reset(){setTimeout(()=>window.mockCaptcha.callback('mock-token'),0)}};")
         if u.hostname=="cdn.jsdelivr.net":
             return r.fulfill(status=200,content_type="text/javascript",headers={"Access-Control-Allow-Origin":"*"},body=MOCK)
         if u.hostname!=urlparse(origin).hostname:return r.abort()
+        if u.path=="/api/admin":return r.fulfill(status=200,content_type="application/json",body='{"allowed":false}')
         path=(ROOT / unquote(u.path.lstrip("/") or "index.html")).resolve()
         if not path.is_relative_to(ROOT) or not path.is_file():return r.fulfill(status=404,body="Not found")
         mime=mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -44,6 +47,7 @@ def main(browser, origin):
     page.wait_for_function("document.getElementById('account-entry-name').textContent==='Test Player'")
     page.locator("#account-open").click()
     assert page.is_visible("#account-profile") and page.is_hidden("#account-guest")
+    assert page.is_hidden("#account-admin-open")
     page.locator("#account-display").fill("New Name")
     page.locator("#account-save-profile").click()
     page.wait_for_function("document.getElementById('account-entry-name').textContent==='New Name'")
@@ -51,11 +55,31 @@ def main(browser, origin):
     assert page.is_visible("#account-panel-cloud") and page.is_hidden("#account-panel-profile")
     page.locator("#account-sync").click()
     page.wait_for_function("document.getElementById('account-status').textContent==='Cloud save updated.'")
+    page.locator("#account-preset-name").fill("Training")
+    page.locator("#account-preset-form button[type=submit]").click()
+    page.wait_for_function("document.getElementById(\'account-preset-list\').textContent.includes(\'Training\')")
     page.locator("#account-tab-cloud").press("ArrowRight")
     assert page.is_visible("#account-panel-manage") and page.is_hidden("#account-panel-cloud")
     page.locator("#account-signout").click()
     page.wait_for_function("!document.getElementById('account-guest').hidden")
     assert page.is_hidden("#account-profile")
+    page.locator("#account-email-open").click()
+    page.locator("#account-email-signup").click()
+    page.locator("#account-auth-name").fill("New Player")
+    page.locator("#account-auth-email").fill("test@example.com")
+    page.locator("#account-auth-password").fill("Example-passphrase-1")
+    page.locator("#account-auth-confirm").fill("Example-passphrase-1")
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("document.getElementById('account-status').textContent.includes('check your email')")
+    page.locator("#account-forgot").click()
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("document.getElementById('account-status').textContent.includes('reset link')")
+    page.locator("#account-resend").click()
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("document.getElementById('account-status').textContent.includes('verification is pending')")
+    page.locator("#account-auth-password").fill("Example-passphrase-1")
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("!document.getElementById('account-profile').hidden")
     assert not errors,errors
     context.close()
     print("Account guest/profile flows, responsive layout, cloud controls, keyboard tabs and sign-out passed (mock auth).")
@@ -64,5 +88,5 @@ if __name__=="__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
-            for origin in ORIGINS:main(browser, origin)
+            for origin in ORIGINS:main(browser,origin)
         finally:browser.close()

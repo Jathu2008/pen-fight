@@ -2,6 +2,7 @@ import { events, bodies, solve, edges } from './kernel.js';
 import { updateInk } from '../render/pens.js';
 import { game } from '../runtime.js';
 import { remember } from '../ai/memory.js';
+import {masteryPassive} from '../game/mastery-events.js';
 import { observeHit } from '../ai/strategy.js';
 import { sfx } from '../audio.js';
 import { kill } from '../game/match.js';
@@ -26,7 +27,7 @@ Object.assign(events, {
   kill,
   updateInk,
   portal(p) {
-    remember('cast', p.player, [], 'dimension');
+    remember('cast', p.player, [], 'dimension');masteryPassive(game.state,p,'dimension');
     castFX('dimension', p);
     sfx.playPower('dimension');
   },

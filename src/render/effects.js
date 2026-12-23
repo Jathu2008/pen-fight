@@ -252,6 +252,7 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
     col = glyphs[key]?.[0] || '#fdcf82';
   if (t < 0 || t >= 1) return;
   const pos = to || event;
+  if(event.mastery){c.save();c.translate(pos.x,pos.y);if(vertical)c.rotate(-pi/2);c.scale(1/scale,1/scale);c.globalAlpha*=reduced?Math.min(1,(1-t)*3):Math.sin(pi*t);const r=reduced?34:18+ease(t)*58;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.arc(0,0,r,0,tau);c.stroke();if(!reduced){for(let i=0;i<8;i++){const a=i*tau/8+t*pi/3;facet(c,Math.cos(a)*r,Math.sin(a)*r,5,a,col);}}symbol(key,0,0,28,c);c.fillStyle='#fff7cf';c.font='bold 10px system-ui';c.textAlign='center';c.fillText('MYTHIC',0,-r-8);c.restore();return;}
   if (key === 'block') {
     c.save();
     c.translate(pos.x, pos.y);
@@ -318,7 +319,7 @@ export function drawActiveFX() {
     // A moving rival may be far from the original contact point by the release.
     // Track only confirmed, publicly visible hits. Removed caps follow their own path.
     let event = f;
-    if (f.to && ['polarity', 'blackhole', 'block'].includes(f.key)) {
+    if (f.to && !f.mastery && ['polarity', 'blackhole', 'block'].includes(f.key)) {
       const q = game.state.pens.find((p) => p.player === f.to.player);
       if (!q || q.invisibleTurns || q.eliminated) continue;
       event = { ...f, to: q };

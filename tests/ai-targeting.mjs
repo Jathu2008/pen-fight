@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {hostile,rankTargets,recordAttack,targetingContext,saturationPenalty,recentThreat,opportunity} from '../src/ai/targeting.js';
+import {reaperTargets} from '../src/ai/abilities.js';
+import {PEN_TYPES} from '../src/data/pens.js';
+import {view} from '../src/runtime.js';
+const p=(player,x=400,y=250,more={})=>({player,x,y,spec:PEN_TYPES.normal,knockouts:0,aggression:0,revenge:0,shift:0,activations:0,...more});
+const actor=p(5,400,250),a=p(1,300,250,{isCPU:false}),b=p(2,500,250,{isCPU:true}),c=p(3),d=p(4),s={pens:[actor,a,b,c,d],bounds:{w:800,h:500},turn:5,order:[5,1,2,3,4],round:3,turnSerial:8,revision:1,style:'Calculist'};
+view.DESK_W=800;view.DESK_H=500;
+assert.equal(opportunity(s,actor,a),opportunity(s,actor,{...a,isCPU:true,ownerId:'human'}));
+const winners=new Set();for(let i=0;i<128;i++){s.revision=i;const first=rankTargets(s,actor,[a,b], 'shot',()=>0)[0];assert.equal(first,rankTargets(s,actor,[b,a],'shot',()=>0)[0]);winners.add(first.player);}assert.equal(winners.size,2);
+assert.equal(hostile({...actor,team:1},{...a,team:1}),false);assert.equal(rankTargets(s,{...actor,team:1},[{...a,team:1},{...b,team:2}])[0].player,2);
+for(let i=0;i<20;i++)recordAttack(s,3,[1]);recordAttack(s,4,[1]);assert.equal(s.aiAttacks.length,2);assert.equal(targetingContext(s,5,1).saturation,2);assert(saturationPenalty(s,actor,a)>0);assert.equal(rankTargets(s,actor,[a,b],'shot',q=>100-saturationPenalty(s,actor,q))[0].player,2);
+recordAttack(s,1,[5]);s.aiPreviousSeat=1;assert(recentThreat(s,actor,a)>recentThreat(s,actor,b));assert(saturationPenalty({...s,style:'Avenger'},actor,a)<saturationPenalty(s,actor,a));
+assert.equal(rankTargets(s,actor,[{...a,borrowedImmune:3},b])[0].player,2);
+s.turnSerial+=20;assert.equal(targetingContext(s,5,1).saturation,0);assert.equal(recentThreat(s,actor,a),0);
+const reaperWins=new Set();for(let i=0;i<128;i++){const st={...s,revision:i,pens:[actor,a,b],order:[5,1,2]};reaperWins.add(reaperTargets(st,actor,[a,b])[0].player);}assert.equal(reaperWins.size,2);
+console.log('Identity-neutral CPU targeting, saturation, retaliation, ally exclusion, expiry and ties passed');

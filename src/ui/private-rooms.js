@@ -1,3 +1,4 @@
+import {roomAccountToken} from './account.js';
 import {applyRoomDelta} from '../network/delta.js';
 import {unpackReplay} from '../network/replay-codec.js';
 import { initOnlineMatch } from './online-match.js';
@@ -92,7 +93,7 @@ export function initPrivateRooms(){
     ws.onerror=()=>{if(socket===ws)tell("Unable to connect. Retrying…");};
   }
   async function request(path,body,token){
-    const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(10000)});
+    const account=token?null:await roomAccountToken();const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(account?{'X-Pentemon-Account':account}:{})},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(10000)});
     const data=await response.json().catch(()=>null);
     if(!response.ok||!data)throw Error(data?.message||"Private Rooms is unavailable on this deployment.");
     return data;

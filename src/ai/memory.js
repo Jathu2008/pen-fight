@@ -1,8 +1,13 @@
+import {recordAttack} from './targeting.js';
 import { game } from '../runtime.js';
+import {progressCast} from '../ui/progression.js';
 export function remember(kind, actor, targets, key) {
   const s = game.state,
     log = (s.history ??= []);
-  log.push({ kind, actor, targets, key, round: s.round });
+  if(kind==='cast')progressCast(s,actor,key);
+  if(kind==='hit'||kind==='cast')recordAttack(s,actor,targets);
+  if(kind==='hit'&&log.some(e=>e.kind==='hit'&&e.actor===actor&&e.turn===s.turnSerial&&e.targets[0]===targets[0]))return;
+  log.push({ kind, actor, targets, key, round: s.round,turn:s.turnSerial });
   if (log.length > 64) log.shift();
 }
 export function history(s, id, me) {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="stable-2.0.0" />
+  <meta name="pf-build" content="stable-2.4.1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -62,6 +62,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/match-setup.css">
 <link rel="stylesheet" href="./styles/visual-system.css">
 <link rel="stylesheet" href="./styles/account.css">
+<link rel="stylesheet" href="./styles/m3-expressive.css">
 </head>
 <body class="lobby">
 
@@ -77,7 +78,7 @@ SOFTWARE. -->
   </header>
 
   <div id="practice-tools" hidden>
-    <label for="practice-power">Practice</label><select id="practice-power" aria-label="Practice power"></select>
+    <label for="practice-power">Experiment / drill</label><select id="practice-power" aria-label="Practice power"></select>
     <button id="practice-reset">Reset</button><button id="practice-pass">Pass</button><button id="practice-exit">Home</button>
   </div>
   <!-- Main Canvas Arena -->
@@ -142,19 +143,20 @@ SOFTWARE. -->
           <div id="account-entry" hidden><button id="account-open" type="button" aria-haspopup="dialog"><span class="account-entry-avatar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg><img id="account-entry-photo" alt="" hidden></span><span class="account-entry-copy"><strong id="account-entry-name">Your player account</strong><small id="account-entry-detail">Playing as a guest</small></span><span id="account-entry-cta">Sign in <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></button></div>
           <button id="single" class="primary"><svg viewBox="0 0 24 24"><path d="M6 4a1.6 1.6 0 0 1 2.4-1.3l13 8a1.5 1.5 0 0 1 0 2.6l-13 8A1.6 1.6 0 0 1 6 20Z"/></svg><span class="menu-copy"><strong>Single Player</strong><small>Battle the CPU</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           <button id="private-rooms"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="17.5" cy="9" r="3.3"/><path d="M1 20a7 7 0 0 1 14 0ZM16.8 20a9 9 0 0 0-2.1-5.7A6 6 0 0 1 23 20Z"/></svg><span class="menu-copy"><strong>Multiplayer</strong><small>Play with friends</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-          <button id="practice"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 3a7 7 0 1 1-7 7 7 7 0 0 1 7-7m0 3a4 4 0 1 0 4 4 4 4 0 0 0-4-4m0 2.5a1.5 1.5 0 1 1-1.5 1.5 1.5 1.5 0 0 1 1.5-1.5"/></svg><span class="menu-copy"><strong>Practice</strong><small>Master every power</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+          <button id="practice"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 3a7 7 0 1 1-7 7 7 7 0 0 1 7-7m0 3a4 4 0 1 0 4 4 4 4 0 0 0-4-4m0 2.5a1.5 1.5 0 1 1-1.5 1.5 1.5 1.5 0 0 1 1.5-1.5"/></svg><span class="menu-copy"><strong>Experimentation</strong><small>10 pens · Easy CPU · No XP</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+          <button id="progress-open" type="button"><span aria-hidden="true">★</span><span class="menu-copy"><strong>Progression</strong><small id="progress-summary">Level 1 · Rookie</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           <div class="links">
             <button id="learn"><svg viewBox="0 0 24 24"><path d="M1 4Q6 2 11 5V21Q6 18 1 20ZM23 4Q18 2 13 5V21Q18 18 23 20Z"/></svg>How to Play</button>
             <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
           </div>
         </nav>
-        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.0.0">v2.0.0</span></footer>
+        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.4.1">v2.4.1</span></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
       <div class="solo-layout">
         <div class="setup-heading"><button class="quiet" id="back-home" type="button">← Home</button><div><h1>Create a match</h1><p class="subtitle">Choose your rules, pen and arena.</p></div></div>
-        <div id="solo-grid" class="solo-grid">
+        <nav id="setup-tabs" aria-label="Match setup steps"><button type="button" data-setup-step="rules" aria-pressed="true">1 · Rules</button><button type="button" data-setup-step="pen" aria-pressed="false">2 · Pen &amp; power</button><button type="button" data-setup-step="arena" aria-pressed="false">3 · Arena</button></nav><div id="solo-grid" class="solo-grid" data-step="rules">
           <section class="setup-rules">
             <h2>Game mode</h2>
             <div class="mode-cards" role="group" aria-label="Game mode">
@@ -174,8 +176,8 @@ SOFTWARE. -->
             </div>
             <canvas id="pen-preview" width="1320" height="272" aria-label="Pen preview"></canvas>
             <div class="pen-carousel"><button type="button" id="pen-prev" aria-label="Previous pen">‹</button><select id="select-p1-pen" aria-label="Your pen"></select><button type="button" id="pen-next" aria-label="Next pen">›</button></div>
-            <p id="pen-trait"></p>
-            <div class="power-choice"><label for="power-1">Starting power</label><select id="power-1"></select><p id="power-note"></p></div>
+            <p id="pen-trait"></p><p id="pen-mastery-note" class="account-footnote"></p>
+            <div class="power-choice"><label for="power-1" id="power-label">Starting power</label><select id="power-1"></select><p id="power-note"></p><button id="power-change-signature" type="button" hidden>Manage signature in Progression</button></div>
           </div>
           <section class="choices arena-card">
             <h2 class="solo-section-heading">Arena</h2>
@@ -183,7 +185,7 @@ SOFTWARE. -->
             <div id="ai-diff-section"><h3>CPU difficulty</h3><div class="difficulty-cards" role="group" aria-label="CPU difficulty"><button type="button" data-difficulty="hard" aria-pressed="false">Easy</button><button type="button" data-difficulty="expert" aria-pressed="true">Medium</button><button type="button" data-difficulty="grandmaster" aria-pressed="false">Hard</button></div><div class="native-model"><select id="difficulty" aria-label="CPU difficulty" tabindex="-1"><option value="hard">Easy</option><option value="expert">Medium</option><option value="grandmaster">Hard</option></select></div></div>
             
           </section>
-          <div class="start-tray"><div><strong id="setup-summary">Battle Royale · 8 players</strong><small>Ready when you are.</small></div><button id="btn-roll-dice" class="primary">Start match →</button></div>
+          <div class="start-tray"><div><strong id="setup-summary">Battle Royale · 8 players</strong><small id="setup-step-note">Choose the rules, pen and arena.</small></div><button type="button" id="setup-next">Next →</button><button id="btn-roll-dice" class="primary">Start match →</button></div>
         </div>
         <div id="shuffle" hidden><div id="dice-face"></div><p id="dice-result-text" role="status"></p></div>
       </div>
@@ -218,7 +220,7 @@ SOFTWARE. -->
         </div>
         <div id="result-badge">Match Victory</div>
         <h2 id="result-title">Match complete</h2>
-        <p id="result-subtitle">Last pen standing on the desk.</p>
+        <p id="result-subtitle">Last pen standing on the desk.</p><p id="result-progression" hidden role="status"></p>
         <div>
           <button id="btn-replay">Replay</button><button id="btn-play-again">Play Again</button>
           <button id="btn-open-setup-from-result">Home</button>
@@ -227,39 +229,56 @@ SOFTWARE. -->
     </div>
 
   </main>
-  <dialog id="account-dialog" aria-label="Pentémon account">
+  <dialog id="cheat-dialog" aria-labelledby="cheat-title"><form id="cheat-form" class="account-sheet"><div class="account-heading"><strong id="cheat-title">Cheat codes</strong><button type="button" id="cheat-close" class="account-icon-button" aria-label="Close cheat codes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p>Offline experimentation only. No codes are active yet.</p><label for="cheat-code">Enter a code</label><input id="cheat-code" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Enter cheat code" required><button type="submit" class="account-primary">Apply code</button><p id="cheat-status" role="status" aria-live="polite"></p></form></dialog><dialog id="progress-dialog" aria-label="Player progression"><div class="account-sheet"><div class="account-heading"><strong>Player progression</strong><button id="progress-close" type="button" class="account-icon-button" aria-label="Close progression"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="account-footnote progress-privacy">No match history is saved. Local and online rewards are separate.</p><section id="progress-content"></section></div></dialog>
+<dialog id="admin-dialog" aria-labelledby="admin-title"><div class="admin-sheet"><div class="account-heading"><div><small>PRIVATE · OWNER ONLY</small><h2 id="admin-title">Administration</h2></div><button id="admin-close" type="button" aria-label="Close administration"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="admin-status" role="status" aria-live="polite"></p><form id="admin-search-form"><label for="admin-search">Player lookup</label><div class="admin-search-row"><input id="admin-search" placeholder="@username or Player ID" maxlength="80" required autocomplete="off"><button id="admin-find" type="submit">Find</button></div></form><section id="admin-player" aria-label="Selected player"></section><form id="admin-editor" hidden><label for="admin-action">Account modification</label><select id="admin-action"><option value="grant_all">Unlock everything</option><option value="xp">Set player XP</option><option value="tokens">Set reset tokens</option><option value="signature">Set signature power</option><option value="pen_xp">Set pen mastery XP</option><option value="power_xp">Set power mastery XP</option><option value="achievement">Set achievement</option></select><select id="admin-key" aria-label="Reward or power" hidden></select><input id="admin-value" aria-label="New numeric value" type="number" min="0" step="1" hidden><select id="admin-flag" aria-label="Achievement state" hidden><option value="true">Unlocked</option><option value="false">Locked</option></select><p id="admin-action-hint"></p><label for="admin-reason">Reason (required)</label><input id="admin-reason" maxlength="160" placeholder="Testing or correction" required><button id="admin-apply" type="submit">Apply account change</button><button id="admin-local" type="button" hidden>Copy my online unlocks to Single Player</button></form><button id="admin-audit-load" type="button">Recent admin activity</button><section id="admin-audit" aria-label="Recent administrative modifications"></section></div></dialog>
+<dialog id="account-dialog" aria-label="Pentémon account">
   <div class="account-sheet">
     <div class="account-heading"><div class="account-brand"><img src="./assets/pentemon.svg" alt="" width="30" height="30"><span>Pentémon <small>ACCOUNT</small></span></div><button id="account-close" class="account-icon-button" type="button" aria-label="Close account" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <section id="account-guest">
       <div class="account-welcome"><span class="account-emblem" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><h2 id="account-title">Make it yours.</h2><p>One player identity, wherever you play.</p></div>
-      <div class="account-benefits">
+      <div class="account-benefits" id="account-benefits">
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><span><strong>Your own identity</strong><small>Choose a username and profile picture.</small></span></div>
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18H6a4 4 0 0 1-.6-8A7 7 0 0 1 19 9a4.5 4.5 0 0 1-.5 9H17"/><path d="m9 15 3-3 3 3m-3-3v9"/></svg></span><span><strong>Keep your setup</strong><small>Save your favorite solo match configuration.</small></span></div>
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="11" rx="2"/><path d="M7 19h3m-1.5-4v4"/><rect x="15" y="10" width="6.5" height="11" rx="1.5"/></svg></span><span><strong>Pick up on another device</strong><small>Sync appearance, sound and preferences.</small></span></div>
       </div>
+      <div id="account-email-entry"><button id="account-email-open" class="account-primary" type="button">Continue with email</button><p class="account-auth-divider">or</p></div>
+      <form id="account-email-form" hidden>
+        <div id="account-auth-tabs" class="account-tabs"><button id="account-email-signin" type="button" aria-pressed="true">Sign in</button><button id="account-email-signup" type="button" aria-pressed="false">Create account</button></div>
+        <div id="account-auth-name-row" class="account-field" hidden><label for="account-auth-name">Display name</label><input id="account-auth-name" maxlength="48" autocomplete="nickname"></div>
+        <div id="account-auth-email-row" class="account-field"><label for="account-auth-email">Email address</label><input id="account-auth-email" type="email" maxlength="254" autocomplete="username" required></div>
+        <div id="account-auth-password-row" class="account-field"><label for="account-auth-password">Password</label><div class="account-password-wrap"><input id="account-auth-password" type="password" autocomplete="current-password" maxlength="128"><button id="account-password-show" type="button" class="account-quiet" aria-pressed="false">Show</button></div><small id="account-password-help" hidden>Use at least 8 characters. A longer unique passphrase is better.</small><div id="account-password-meter" hidden><meter id="account-password-strength" min="0" max="4" value="0"></meter><small id="account-password-rating"></small></div></div>
+        <div id="account-auth-confirm-row" class="account-field" hidden><label for="account-auth-confirm">Confirm password</label><input id="account-auth-confirm" type="password" autocomplete="new-password" maxlength="128"></div>
+        <div id="account-captcha" aria-label="Security verification"></div>
+        <button id="account-captcha-retry" class="account-quiet" type="button" hidden>Retry security check</button>
+        <button id="account-auth-submit" class="account-primary" type="submit">Sign in</button>
+        <div id="account-auth-links" class="account-auth-links"><button id="account-forgot" class="account-quiet" type="button">Forgot password?</button><button id="account-resend" class="account-quiet" type="button">Resend verification</button></div>
+        <button id="account-auth-back" class="account-quiet" type="button">Back to sign-in options</button>
+      </form>
       <button id="account-google" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.24 5.47-4.74 7.16l7.73 6C44.44 38.01 46.98 31.86 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.5 24c0-1.59.27-3.14.77-4.59l-7.98-6.19A24 24 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.94-2.13 15.92-5.82l-7.73-6c-2.15 1.45-4.92 2.32-8.19 2.32-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
       <button id="account-continue-guest" type="button" class="account-quiet">Continue as guest</button>
       <p class="account-footnote">No account required to play. Sign in whenever you're ready.</p>
     </section>
     <section id="account-profile" hidden aria-label="Your player profile">
-      <div class="account-profile-hero"><div class="account-avatar-wrap"><span id="account-avatar-fallback" aria-hidden="true">P</span><img id="account-avatar-preview" alt="Profile picture" hidden></div><div class="account-profile-summary"><p class="account-eyebrow">YOUR PLAYER PROFILE</p><h2 id="account-profile-name">Player</h2><p id="account-profile-handle">Choose your username</p></div><span class="account-signed-in">Signed in</span></div>
-      <div class="account-id-row"><div><span>Player ID</span><output id="account-player-id"></output></div><button id="account-copy-id" class="account-icon-button" type="button" aria-label="Copy player ID" title="Copy player ID"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
+      <div class="account-profile-hero"><div class="account-avatar-wrap"><span id="account-avatar-fallback" aria-hidden="true">P</span><img id="account-avatar-preview" alt="Profile picture" hidden></div><div class="account-profile-summary"><p class="account-eyebrow">YOUR PLAYER PROFILE</p><h2 id="account-profile-name">Player</h2><p id="account-profile-handle">Choose your username</p></div><span class="account-signed-in" id="account-verified">Signed in</span></div>
+      <p id="account-member-since" class="account-footnote"></p><div class="account-id-row"><div><span>Player ID</span><output id="account-player-id"></output></div><button id="account-copy-id" class="account-icon-button" type="button" aria-label="Copy player ID" title="Copy player ID"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
       <div class="account-tabs" role="tablist" aria-label="Account sections"><button id="account-tab-profile" role="tab" aria-selected="true" aria-controls="account-panel-profile" type="button">Profile</button><button id="account-tab-cloud" role="tab" aria-selected="false" aria-controls="account-panel-cloud" tabindex="-1" type="button">Cloud saves</button><button id="account-tab-manage" role="tab" aria-selected="false" aria-controls="account-panel-manage" tabindex="-1" type="button">Account</button></div>
-      <div id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile">
+      <div id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile"><button id="account-admin-open" type="button" class="account-primary" hidden>Owner admin dashboard</button>
         <form id="account-form"><div class="account-field"><label for="account-display">Display name</label><input id="account-display" required maxlength="48" autocomplete="nickname" placeholder="Your player name"></div><div class="account-field"><label for="account-username">Unique username</label><div class="account-input-with-prefix"><span aria-hidden="true">@</span><input id="account-username" pattern="[a-z0-9_]{3,20}" maxlength="20" autocomplete="username" placeholder="your_username" aria-describedby="account-username-help"></div><small id="account-username-help">Optional · 3–20 lowercase letters, numbers or underscores.</small></div>
         <div class="account-photo-field"><div><strong>Profile picture</strong><small>JPEG, PNG or WebP · up to 8 MB</small></div><div class="account-photo-actions"><label class="account-upload"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/></svg><span>Change</span><input id="account-avatar" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change profile picture"></label><button id="account-avatar-remove" type="button" class="account-quiet">Remove</button></div></div><button type="submit" id="account-save-profile" class="account-primary">Save profile</button></form>
       </div>
       <div id="account-panel-cloud" role="tabpanel" aria-labelledby="account-tab-cloud" hidden>
         <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="11" rx="2"/><path d="M7 19h3m-1.5-4v4"/><rect x="15" y="10" width="6.5" height="11" rx="1.5"/></svg></span><div><h3>Preferences</h3><p>Appearance, motion and audio sync automatically when signed in.</p></div></div>
         <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18H6a4 4 0 0 1-.6-8A7 7 0 0 1 19 9a4.5 4.5 0 0 1-.5 9H17"/><path d="m9 15 3-3 3 3m-3-3v9"/></svg></span><div><h3>Solo match preset</h3><p>Save or restore your mode, pen, power, edition, table and difficulty. Active matches are not saved.</p></div></div>
-        <button id="account-sync" class="account-primary" type="button">Save current setup</button><button id="account-load" class="account-secondary" type="button">Load saved setup</button>
+        <p id="account-sync-state" role="status" class="account-footnote">Not synced</p><button id="account-sync" class="account-primary" type="button">Save current setup</button><button id="account-load" class="account-secondary" type="button">Load saved setup</button><div id="account-conflict" hidden class="account-info-card"><div><h3>Cloud changes detected</h3><p>Another device saved newer settings. Choose which version to keep.</p><button id="account-keep-local" type="button" class="account-secondary">Keep my changes</button><button id="account-use-cloud" type="button" class="account-secondary">Use cloud version</button></div></div><div class="account-preset-box"><h3>Named cloud presets</h3><p class="account-footnote">Five slots per player. Save your current solo configuration.</p><form id="account-preset-form"><label for="account-preset-slot">Slot</label><select id="account-preset-slot"><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option></select><label for="account-preset-name">Preset name</label><input id="account-preset-name" required maxlength="32" placeholder="e.g. Quick battle"><button class="account-primary" type="submit">Save named preset</button></form><button id="account-presets-refresh" class="account-quiet" type="button">Refresh presets</button><div id="account-preset-list"></div></div>
       </div>
       <div id="account-panel-manage" role="tabpanel" aria-labelledby="account-tab-manage" hidden>
-        <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><div><h3>Google account</h3><p>Sign out on this device to return to your local guest settings.</p></div></div><button id="account-signout" class="account-secondary" type="button">Sign out</button>
+        <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><div><h3>Sign-in and security</h3><p>Sign out on this device to return to your local guest settings.</p></div></div><p id="account-current-email" class="account-footnote"></p><p id="account-providers" class="account-footnote"></p><button id="account-change-password" type="button" class="account-secondary">Change or add password</button>
+        <form id="account-change-email-form"><div class="account-field"><label for="account-new-email">New email address</label><input id="account-new-email" type="email" autocomplete="email" maxlength="254" required></div><button type="submit" class="account-secondary">Request email change</button></form>
+        <button id="account-signout" class="account-secondary" type="button">Sign out on this device</button><button id="account-signout-others" class="account-secondary" type="button">Sign out other devices</button><button id="account-signout-all" class="account-secondary" type="button">Sign out everywhere</button><p class="account-footnote">Revokes refresh sessions. Existing access tokens can remain valid until expiry.</p><button id="account-export" class="account-secondary" type="button">Export account data</button>
         <div class="account-danger"><h3>Delete account</h3><p>Permanently remove your profile and cloud saves. This cannot be undone.</p><button id="account-delete" type="button">Delete my account</button></div>
       </div>
     </section>
-    <p id="account-status" role="status" aria-live="polite" hidden></p>
+    <p id="account-status" role="status" aria-live="polite" hidden></p><p class="account-footnote"><a href="./privacy.html" target="_blank" rel="noopener">Privacy information</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms (beta draft)</a></p>
   </div>
 </dialog>
   <dialog id="settings" aria-labelledby="settings-title">
@@ -277,7 +296,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentémon <span class="app-version">v2.0.0</span></p>
+      <button type="button" id="open-cheat-codes">Cheat codes</button><p class="settings-version">Pentémon <span class="app-version">v2.4.1</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>
@@ -290,7 +309,7 @@ SOFTWARE. -->
 <dialog id="inspect" aria-labelledby="inspect-title"><form method="dialog"><button aria-label="Close inspection">Close</button></form><h2 id="inspect-title"></h2><div id="readout"></div></dialog>
 <dialog id="rooms-dialog" aria-labelledby="rooms-title">
   <div class="rooms-panel">
-    <div class="rooms-header"><h2 id="rooms-title">Private Rooms</h2><button id="rooms-close" type="button" aria-label="Close private rooms">×</button></div>
+    <div class="rooms-header"><h2 id="rooms-title">Private Rooms</h2><button id="rooms-close" type="button" aria-label="Close private rooms"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <p class="rooms-note">Create a private match or join friends with a room code.</p>
     <form id="rooms-form">
       <label for="rooms-name">Guest name</label><input id="rooms-name" required maxlength="48" autocomplete="nickname" placeholder="Your name">
@@ -317,7 +336,7 @@ SOFTWARE. -->
   </div>
 </dialog>
 <dialog id="network-lab-dialog" aria-labelledby="lab-title">
- <div class="rooms-panel"><div class="rooms-header"><h2 id="lab-title">Multiplayer Testing Lab</h2><button id="lab-close" type="button" aria-label="Close lab">×</button></div>
+ <div class="rooms-panel"><div class="rooms-header"><h2 id="lab-title">Multiplayer Testing Lab</h2><button id="lab-close" type="button" aria-label="Close lab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
  <p class="rooms-note">Development only · Your private solo match · Round 2. Normal matches are unaffected.</p>
  <fieldset><legend>New scenario</legend><label>Your pen <select id="lab-model"></select></label><label>Your power <select id="lab-power"></select></label><label>CPU powers <select id="lab-target-power"></select></label><label>Layout <select id="lab-layout"><option value="cluster">Close-range cluster</option><option value="spread">Spread out</option><option value="edge">Edge knockout</option><option value="duel">Final desk duel</option></select></label><button id="lab-reset" type="button">Reset scenario at Round 2</button></fieldset>
  <fieldset><legend>Control and positions</legend><label><input id="lab-manual" type="checkbox" checked> Manual CPU control (use original arena)</label><label>Seat <select id="lab-seat"></select></label><label>Pen model <select id="lab-edit-model"></select></label><label>Power <select id="lab-edit-power"></select></label><div class="lab-coords"><label>X (mm)<input id="lab-x" type="number" step="1"></label><label>Y (mm)<input id="lab-y" type="number" step="1"></label><label>Angle (°)<input id="lab-angle" type="number" min="-360" max="360" step="1"></label></div><button id="lab-edit" type="button">Apply pen and position</button><button id="lab-turn" type="button">Control selected seat</button><button id="lab-step" type="button">Run one CPU action</button><button id="lab-cataclysm" type="button">Force Pandora Cataclysm</button></fieldset>

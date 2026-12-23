@@ -32,14 +32,5 @@ Only after both automated and manual gates pass, prepare a reviewed release PR t
 
 On 2026-12-23 the owner requested promotion to main. Beta 1.4 commit `68f40fea04030b80de4ad92f3c156086c8dde42a` passed both jobs in GitHub Actions run 51282232753. Main is configured for `pentemon`, with lab disabled, production rate-limit IDs and independent durable room storage. Beta remains on its separate branch and Worker. The production commit adds its own CI configuration checks. This is source promotion, not certification that Cloudflare has deployed or that manual staging acceptance and real usage benchmarks have passed. Previous main SHA: `fb2bb1d826f722daa596f8660010960a92e0ea53`.
 
-## v1.1 promotion
-
-Beta SHA `546354b1824929d3172c2fd1456654bf105f95e3`: model and browser regression passed in run 51291448379. Production uses existing room storage and isolated rate limits, lab disabled, stable cache marker 1.1.0. Previous main SHA `58d81c9e74ab9594c511c83a7534ad2be3dfce66`. This record confirms source promotion prerequisites, not live Cloudflare deployment.
-
-## v1.2.3 release candidate
-
-Beta v1.2.2 passed model and browser regressions (run 51304836510). Follow-up beta commit `e868b39c59e8101197c073df2794e604ad5d226f` adds a regression for the shared power selector. Candidate preserves production configuration, uses stable asset version 1.2.3, and retains previous main `5b8512c6ed9a0fd4b4e5336c61a12bb13996eba5` as a parent for rollback/reference. Do not treat source preparation as live deployment certification.
-
-## v2.0.0 production promotion — 2026-12-23
-
-Owner requested promotion after reporting completion of Supabase URL configuration and marking the pre-release checklist complete. Beta `03a03543602e910614f11990f41570f72b63da65` passed both regression jobs (run 51343837384). Production keeps the existing Worker `pentemon`, isolated rate-limit IDs, GameRoom binding and migration history, and disabled lab. Stable cache marker is `stable-2.0.0`. The shared Supabase deletion function version 2 permits both exact origins with JWT verification retained. Previous main `25581c93601272f914a121b29a11a86cef37eb23` remains a merge parent; beta remains unchanged. Real OAuth and live Cloudflare deployment have not been independently certified by this source promotion. Rollback: deploy the previous known-good production version, without deleting database or Durable Object data.
+## v2.4.1 public promotion
+Owner requested public promotion. Exact beta commit 8b3fa9bc2195e59b589dd0ca21997407ff474d95 passed model and browser checks in run 51412925960. Production keeps its original Worker configuration, separate room state and disabled lab. Production-only CI and live authenticated checks remain separate gates. Previous main commit b9e7af7b37fca820c8bd7a230054fdfa7b51421e is the rollback point. Production SUPABASE_SECRET_KEY must be configured independently; never store credentials in source.

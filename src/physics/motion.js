@@ -1,4 +1,5 @@
 import { snapshot } from '../ai/strategy.js';
+import {masteryShotStart,masteryDisruption} from '../game/mastery-events.js';
 import { chooseBend } from '../ai/planner.js';
 import { nextRandom } from '../game/random.js';
 import { definitions as D } from '../abilities/definitions.js';
@@ -88,12 +89,13 @@ export function redirect(seat, angle, commit = false) {
   r.angle = angle;
   if (commit) {
     s.redirect = null;
-    release(r.p, r.grab, ...rotate(r.dx, r.dy, angle));
+    release(r.p, r.grab, ...rotate(r.dx, r.dy, angle),angle!==0?r.caster:null);
     r.p.puppetProtected = angle !== 0;
   }
   return true;
 }
-function release(p, grab, dx, dy) {
+function release(p, grab, dx, dy, puppet=null) {
+  masteryShotStart(game.state,p,puppet);
   const pull = Math.hypot(dx, dy);
   if (p.enraged) {
     // One authoritative sample per released flick, never during aim or planning.
@@ -106,7 +108,7 @@ function release(p, grab, dx, dy) {
     [dx, dy] = rotate(dx, dy, a);
   }
   if (p.hypnosis) {
-    dx = -dx;
+    masteryDisruption(game.state,p,'flick');dx = -dx;
     dy = -dy;
     sfx.play('reverse');
   }
