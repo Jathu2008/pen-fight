@@ -138,3 +138,20 @@ body.reduced *{animation:none!important;transition:none!important}
  body:not(.reduced) #result-progression:not([hidden]){animation:m3-content var(--m3-standard) var(--m3-effects)}
  body:not(.reduced) :is(#rooms-dialog,#account-dialog,#progress-dialog,#settings) button{transition-timing-function:var(--m3-spatial)}
 }
+
+/* A short display has less room for the trophy and the new XP summary.
+   Keep the trophy width and 44px touch targets; trim decorative whitespace. */
+:root body #overlay-result.victory #result-progression:not([hidden]){width:min(100%,560px);margin:4px auto 10px;padding:8px 12px;font:650 12px/1.35 system-ui,sans-serif}
+@media(max-height:540px){
+ :root body div#overlay-result.victory #result-panel{padding:0!important;gap:4px}
+ :root body #overlay-result.victory #result-subtitle{margin:3px auto 5px}
+ :root body #overlay-result.victory #result-badge{margin-bottom:2px}
+ :root body #overlay-result.victory #result-progression:not([hidden]){margin:3px auto 6px;padding:5px 9px;font-size:11px}
+ :root body #overlay-result.victory #result-panel button{min-height:44px;padding-block:6px}
+ :root body #overlay-result.victory .victory-cup{margin-bottom:2px}
+}
+@media(max-height:430px) and (min-width:640px){
+ :root body div#overlay-result.victory #result-panel{grid-template-columns:40% minmax(0,60%);grid-template-rows:repeat(5,auto);align-items:center;align-content:center;column-gap:8px}
+ :root body #overlay-result.victory .champion-emblem{grid-column:1;grid-row:1/6}
+ :root body #overlay-result.victory :is(#result-badge,#result-title,#result-subtitle,#result-progression,.glass-panel>div:last-child){grid-column:2;min-width:0}
+}
