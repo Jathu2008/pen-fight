@@ -33,11 +33,13 @@ jobs:
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
+      - name: Verify public asset cache
+        run: python tests/asset_cache.py
       - name: Verify existing browser gameplay
+        if: success() || failure()
         run: |
           set -e
           python tests/menu.py
           python tests/interaction.py
           python tests/feedback.py
           python tests/check.py
-          python tests/asset_cache.py

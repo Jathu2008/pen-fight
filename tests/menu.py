@@ -13,7 +13,12 @@ def menu(browser, url):
       window.game=(await import('./src/runtime.js')).game;
       await document.fonts.ready;
     }""")
-    assert page.get_by_role("button", name="Multiplayer", exact=False).is_disabled()
+    # Private Rooms is now a real feature on the development branch.
+    assert page.locator("#private-rooms").is_enabled()
+    page.tap("#private-rooms")
+    assert page.locator("#rooms-dialog").is_visible()
+    page.tap("#rooms-close")
+    assert not page.locator("#rooms-dialog").is_visible()
     for w, h in [(320, 568), (844, 390), (768, 1024), (1280, 800), (390, 844)]:
         page.set_viewport_size({"width": w, "height": h})
         assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)

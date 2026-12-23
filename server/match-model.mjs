@@ -82,9 +82,10 @@ function advance(room,now){
 }
 // Preserve the old four replay columns; append compact visual-only motion samples.
 function visualSample(frames,frameTicks){const last=frames.length-1,indices=new Set([0,last]);for(let i=1;i<last&&indices.size<24;i++)if(frames[i].some((p,j)=>p[3]!==frames[i-1][j][3]||p[10]!==frames[i-1][j][10])){indices.add(i-1);indices.add(i);}for(let i=1;i<48&&indices.size<48;i++)indices.add(Math.round(i*last/47));const keep=[...indices].sort((a,b)=>a-b);return {frames:keep.map(i=>frames[i]),frameTicks:keep.map(i=>frameTicks[i])};}
+const replayNumber=n=>Number.isFinite(n)?Math.round(n*1000)/1000:0;
 function replayPose(q){
  if(q.invisibleTurns)return [null,null,null,1];
- const r=n=>Number.isFinite(n)?Math.round(n*1000)/1000:0;
+ const r=replayNumber;
  const motion=q.eliminated&&q.visualFall?q.visualFall:q,tip=motion.tip;
  return [r(q.x),r(q.y),r(q.angle),q.eliminated?1:0,r(motion.vx),r(motion.vy),r(motion.omega),r(q.rollAngle),q.capless?1:0,tip?[r(tip.x),r(tip.y),r(tip.nx),r(tip.ny),r(tip.pitch),r(tip.rate)]:null,q.visualEpoch||0];
 }
@@ -336,11 +337,14 @@ function eliminate(m,p,cause,source){
 }
 function settle(m){
   const frames=[],frameTicks=[],frame=()=>m.pens.map(replayPose);
-  frames.push(frame());frameTicks.push(0);let ticks=0,drift=0;
-  while(ticks<2400&&m.pens.some(q=>visible(q)&&moving(q))){
+  frames.push(frame());frameTicks.push(0);let ticks=0,drift=0,active=m.pens.some(q=>visible(q)&&moving(q));
+  while(ticks<2400&&active){
     m.visualTick=ticks+1;integrate(m);ticks++;
-    const movingPens=m.pens.filter(q=>visible(q)&&moving(q));
-    drift=movingPens.length&&movingPens.every(q=>q.floating&&!q.tip)?drift+1:0;
+    // Reuse the same moving-state scan for drift detection and the next iteration.
+    // No simulation ticks, collision checks, or numerical thresholds are removed.
+    active=false;let allFloating=true;
+    for(const q of m.pens)if(visible(q)&&moving(q)){active=true;if(!q.floating||q.tip)allFloating=false;}
+    drift=active&&allFloating?drift+1:0;
     if(ticks%8===0||m.pens.some((q,i)=>!q.invisibleTurns&&(!!q.eliminated!==!!frames.at(-1)[i][3]||(q.visualEpoch||0)!==frames.at(-1)[i][10]))){frames.push(frame());frameTicks.push(ticks);}
     if(drift>=360)break;
   }
