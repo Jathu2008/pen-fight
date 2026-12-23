@@ -239,3 +239,8 @@ Team Battle supports 4–12 pens (even counts) in online matches and up to 10 in
 ## v1.2.2 Beta — twelve-pen solo Team Battle
 
 Team Battle now allows 4, 6, 8, 10 or 12 pens in both solo and private multiplayer. Ordinary solo Battle Royale remains 2–10, online Battle Royale 2–8, and Chaos 6–8. The selector explains mode-specific limits and exposes additional CPU personality options. Browser coverage starts a twelve-pen solo Team Battle; model fixtures reflect expanded bounds and desk-specific friction. Production remains unchanged.
+
+
+## v1.3.0 Beta — Expressive interface
+
+Material 3 Expressive-inspired tonal surfaces, semantic light/dark tokens, asymmetric home actions, grouped settings, responsive setup and room panels, and consistent guide/HUD/control styling. Glass is limited to the non-gameplay cover panel where supported; no additional blur on the moving arena. Build version is shown in the home footer and Settings, not Multiplayer. Existing gameplay, network protocols and original pen artwork are retained. Verify visual appearance on real devices in addition to browser regression.

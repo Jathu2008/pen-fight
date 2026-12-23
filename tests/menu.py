@@ -49,8 +49,11 @@ def menu(browser, url):
     }""")
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
+    assert "v1." not in page.locator("#private-rooms").inner_text()
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.3.0 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
+    assert "v1." not in page.locator("#rooms-dialog").inner_text()
     page.tap("#rooms-close")
     assert not page.locator("#rooms-dialog").is_visible()
     for w, h in [(320, 568), (844, 390), (768, 1024), (1280, 800), (390, 844)]:
@@ -58,6 +61,8 @@ def menu(browser, url):
         assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
+    assert page.locator(".settings-group").count() == 2
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.3.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
