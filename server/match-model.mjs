@@ -42,14 +42,16 @@ function autoPlace(m,p){
 }
 function selection(member){return {model:member.model||'normal',tier:member.tier||'standard',ready:!!member.ready,power:member.power||'random'};}
 function settings(room){return room.settings||{difficulty:'medium',desk:'rain'};}
-function clearReady(room){for(const m of room.members)m.ready=false;}
+function clearReady(room){for(const m of room.members){m.ready=false;m.rematch=false;}}
+const players=room=>room.members.filter(m=>!m.spectator);
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
 function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual?null:now+(cpuTurn(room)?Math.max(850,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0):90000);}
 function makeMatch(room,seed,now){
   const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
-  const choices=room.members.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
-  while(choices.length<8)choices.push({ownerId:null,name:'CPU '+(choices.length-room.members.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard',power:'random'});
+  const participants=players(room);clearReady(room);
+  const choices=participants.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
+  while(choices.length<8)choices.push({ownerId:null,name:'CPU '+(choices.length-participants.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard',power:'random'});
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(m)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   for(let i=0;i<8;i++){const c=choices[i];m.order.push(i+1);m.pens.push({player:i+1,ownerId:c.ownerId,name:c.name,model:c.model,tier:c.tier,spec:PEN_TYPES[c.model],assignedPower:m.powered?(POWER_KEYS.includes(c.power)?c.power:POWER_KEYS[Math.floor(rand(m)*POWER_KEYS.length)]):null,bank:[],used:false,freezerShotsLeft:0,thunderRounds:0,shieldRounds:0,phoenix:0,portals:0,timeTurner:0,sleepRounds:0,penalty:0,silence:0,invisibleTurns:0,powersLocked:true,placed:false,eliminated:false,x:0,y:0,angle:0,vx:0,vy:0,omega:0,tip:null});}
   room.match=m;setDeadline(room,now);return m;
@@ -172,6 +174,13 @@ function markPresentation(room,prior,now){
 function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
   const member=room.members.find(q=>q.id===id);
   if(!member||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return 'Invalid command.';
+  if(cmd.type==='role'){
+    if(room.match||typeof cmd.spectator!=='boolean'||id===room.hostId)return 'Role can only be changed in the lobby by a non-host guest.';
+    if(cmd.spectator===!!member.spectator)return null;
+    if(cmd.spectator?room.members.filter(q=>q.spectator).length>=4:players(room).length>=8)return 'That role is full.';
+    member.spectator=cmd.spectator;member.ready=false;member.rematch=false;return null;
+  }
+  if(member.spectator)return 'Spectators cannot control the match.';
   if(typeof cmd.type==='string'&&cmd.type.startsWith('lab-'))return labCommand(room,id,cmd,now,seed,labAllowed);
   if(room.match?.lab&&!labAllowed)return 'Testing mode unavailable.';
   if(cmd.type==='select'){
@@ -180,18 +189,21 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
     member.model=cmd.model;member.tier=cmd.tier;member.power=cmd.power||'random';member.ready=false;return null;
   }
   if(cmd.type==='ready'){
-    if(room.match||typeof cmd.ready!=='boolean')return 'Invalid ready state.';member.ready=cmd.ready;return null;
+    if(room.match||typeof cmd.ready!=='boolean')return 'Invalid ready state.';
+    if(cmd.ready&&cmd.model!==undefined){if(!Object.hasOwn(PEN_TYPES,cmd.model)||!TIERS.includes(cmd.tier)||!(cmd.power==='random'||POWER_KEYS.includes(cmd.power)))return 'Invalid selection.';member.model=cmd.model;member.tier=cmd.tier;member.power=cmd.power;}
+    member.ready=cmd.ready;return null;
   }
   if(cmd.type==='settings'){
     if(room.match||id!==room.hostId||!DIFFICULTIES.includes(cmd.difficulty)||!surfaces.some(s=>s.kind===cmd.desk))return 'Invalid host settings.';
     room.settings={difficulty:cmd.difficulty,desk:cmd.desk,powered:cmd.powered===true};clearReady(room);return null;
   }
   if(cmd.type==='start'){
-    if(room.match||id!==room.hostId||room.members.length<2||room.members.some(q=>!q.connection||!q.ready))return 'At least two online, ready guests are required. Only the host can start.';
+    if(room.match||id!==room.hostId||players(room).length<2||players(room).some(q=>!q.connection||!q.ready))return 'At least two online, ready guests are required. Only the host can start.';
     makeMatch(room,seed,now);return null;
   }
   if(cmd.type==='rematch'){
-    if(id!==room.hostId||room.match?.phase!=='over')return 'Only the host can return to the lobby after a match.';
+    if(room.match?.phase!=='over'||(cmd.matchId!==undefined&&cmd.matchId!==room.match.id))return 'The match is not finished.';
+    if(id!==room.hostId){member.rematch=true;return null;}
     room.match=null;clearReady(room);return null;
   }
   const m=room.match,p=m&&current(m);

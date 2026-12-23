@@ -4,7 +4,7 @@ import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, atta
 
 const PROTOCOL = "pentemon.rooms.v1";
 const TOKEN = /^[a-f0-9]{64}$/;
-const errors = {MATCH_ACTIVE:[409,"A match is in progress."],INVALID_NAME:[400,"Enter a guest name of 1–24 characters."], ROOM_FULL:[409,"This room is full."], NAME_TAKEN:[409,"That guest name is already in the room."], CONFLICT:[409,"Room code unavailable."], NOT_FOUND:[404,"Room not found or expired."], UNAUTHORIZED:[401,"Your guest session has expired."], RATE_LIMIT:[429,"Too many requests. Try again in a minute."], BAD_REQUEST:[400,"Invalid request."], FORBIDDEN:[403,"Cross-origin requests are not allowed."], UNAVAILABLE:[503,"Private Rooms is temporarily unavailable."]};
+const errors = {MATCH_ACTIVE:[409,"A match is in progress."],INVALID_NAME:[400,"Enter a guest name of 1–24 characters."], ROOM_FULL:[409,"All eight player seats are occupied."],SPECTATORS_FULL:[409,"All four spectator seats are occupied."], NAME_TAKEN:[409,"That guest name is already in the room."], CONFLICT:[409,"Room code unavailable."], NOT_FOUND:[404,"Room not found or expired."], UNAUTHORIZED:[401,"Your guest session has expired."], RATE_LIMIT:[429,"Too many requests. Try again in a minute."], BAD_REQUEST:[400,"Invalid request."], FORBIDDEN:[403,"Cross-origin requests are not allowed."], UNAVAILABLE:[503,"Private Rooms is temporarily unavailable."]};
 function json(value,status=200) {
   return new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...(status===429?{"Retry-After":"60"}:{})}});
 }
@@ -52,7 +52,7 @@ export default {
       const name=normalizeName(data.name);if(!name)return fail("INVALID_NAME");
       for(let attempt=0;attempt<(create?4:1);attempt++){
         const code=create?makeCode(crypto.getRandomValues(new Uint8Array(6))):normalizeCode(match[1]);
-        const response=await roomStub(env,code).fetch(new Request("https://room.internal/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name})}));
+        const response=await roomStub(env,code).fetch(new Request("https://room.internal/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name,spectator:!create&&data.spectator===true})}));
         if(!create||response.status!==409)return response;
       }
       return fail("UNAVAILABLE");
@@ -100,14 +100,14 @@ export class GameRoom extends DurableObject {
     const path=new URL(request.url).pathname;
     // Parse and hash before reading the mutable room; no external I/O between read and mutation.
     if(path==="/create"||path==="/join"){
-      const {name,code}=await request.json();
+      const {name,code,spectator}=await request.json();
       if(!normalizeName(name)||!normalizeCode(code))return fail("BAD_REQUEST");
       const token=randomHex(32),id=randomHex(16),hash=await hashToken(token);
       let room=await this.load();
       if(path==="/create"&&room)return fail("CONFLICT");
       if(path==="/join"&&!room)return fail("NOT_FOUND");
       if(!room)room=makeRoom(code,Date.now());
-      const error=addGuest(room,{id,hash,name},Date.now());if(error)return fail(error);
+      const error=addGuest(room,{id,hash,name,spectator:path==='/join'&&spectator===true},Date.now());if(error)return fail(error);
       await this.save(room);this.broadcast(room);
       return json({code:room.code,id,token,room:snapshot(room,id)},201);
     }

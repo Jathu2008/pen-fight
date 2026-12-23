@@ -34,7 +34,7 @@ export function initOnlineMatch(send, callbacks){
  lab.addEventListener('keydown',e=>e.stopPropagation());
  $('select').onclick=()=>send({type:'select',...selection.value()});
  $('settings-save').onclick=()=>send({type:'settings',difficulty:$('difficulty').value,desk:$('desk').value,powered:$('powered').checked});
- $('ready').onclick=()=>send({type:'ready',ready:!room?.members.find(m=>m.id===self)?.ready});
+ $('ready').onclick=()=>send({type:'ready',ready:!room?.members.find(m=>m.id===self)?.ready,...selection.value()});
  $('start').onclick=()=>send({type:'start'});
  function refresh(r,id,online){
   const prior=room;room=r;self=id;
@@ -42,9 +42,11 @@ export function initOnlineMatch(send, callbacks){
   labButton.hidden=true;if(lab.open)lab.close();
   controller.apply(r,id,online);callbacks.onLobby(true);
   const member=r.members.find(m=>m.id===id),host=r.hostId===id;
-  selection.mount(member);
-  $('setup').hidden=false;$('host-settings').hidden=!host;$('start').hidden=!host;
-  $('start').disabled=!online||r.members.length<2||r.members.some(q=>!q.online||!q.ready);
+  const participants=r.members.filter(q=>!q.spectator);
+  if(member?.spectator)selection.restore();else selection.mount(member);
+  $('setup').hidden=!!member?.spectator;$('host-settings').hidden=!host;$('start').hidden=!host;
+  $('start').disabled=!online||participants.length<2||participants.some(q=>!q.online||!q.ready);
+  $('start-hint').textContent=participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(8-participants.length)+' CPUs fill the rest.';
   $('lab-start').hidden=!(r.labAvailable&&host&&r.members.length===1);$('lab-start').disabled=!online;
   $('ready').disabled=!online;$('ready').textContent=member?.ready?'Unready':'Ready';
   $('select').disabled=$('settings-save').disabled=!online;

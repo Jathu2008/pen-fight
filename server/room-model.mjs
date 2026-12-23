@@ -1,6 +1,7 @@
 import { selection, settings, publicMatch } from './match-model.mjs';
 // Room state is persisted by the SQLite-backed Durable Object; tokens never enter public snapshots.
-const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ROOM_MS=3600000, GRACE_MS=120000, MAX_MEMBERS=8;
+const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ROOM_MS=3600000, GRACE_MS=120000, MAX_MEMBERS=8, MAX_SPECTATORS=4;
+const players=room=>room.members.filter(m=>!m.spectator);
 function normalizeCode(value) { return typeof value==="string" && /^[A-HJ-NP-Z2-9]{6}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null; }
 
 function normalizeName(value) {
@@ -18,22 +19,22 @@ function makeRoom(code,now) {
   return {code,createdAt:now,expiresAt:now+ROOM_MS,revision:0,hostId:null,members:[]};
 }
 
-function touch(room) { room.revision++; room.hostId=room.members.some(m=>m.id===room.hostId)?room.hostId:room.members[0]?.id??null; }
+function touch(room) { room.revision++; const eligible=players(room);room.hostId=eligible.some(m=>m.id===room.hostId)?room.hostId:eligible[0]?.id??null; }
 
 function prune(room,now) {
   if(!room || now>=room.expiresAt) return null;
   const kept=room.members.filter(m=>m.connection!==null || now<m.until);
   if(kept.length!==room.members.length){room.members=kept;touch(room);expediteCPU(room,now);}
-  return room.members.length?room:null;
+  return players(room).length?room:null;
 }
 
-function addGuest(room,{id,hash,name},now) {
+function addGuest(room,{id,hash,name,spectator=false},now) {
   if(!normalizeName(name)||name!==normalizeName(name)) return "INVALID_NAME";
-  if(room.match)return "MATCH_ACTIVE";
-  if(room.members.length>=MAX_MEMBERS) return "ROOM_FULL";
+  if(room.match&&(!spectator||room.match.lab))return "MATCH_ACTIVE";
+  if(spectator?room.members.filter(m=>m.spectator).length>=MAX_SPECTATORS:players(room).length>=MAX_MEMBERS)return spectator?"SPECTATORS_FULL":"ROOM_FULL";
   if(room.members.some(m=>m.name.toLowerCase()===name.toLowerCase())) return "NAME_TAKEN";
   if(room.members.some(m=>m.id===id||m.hash===hash)) return "CONFLICT";
-  room.members.push({id,hash,name,connection:null,until:Math.min(room.expiresAt,now+GRACE_MS)});
+  room.members.push({id,hash,name,spectator:!!spectator,connection:null,until:Math.min(room.expiresAt,now+GRACE_MS)});
   touch(room);return null;
 }
 
@@ -56,14 +57,14 @@ function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m
 function removeGuest(room,hash,now=Date.now()) {
   const m=room?.members.find(m=>m.hash===hash);
   if(!m)return null;
-  room.members=room.members.filter(x=>x.id!==m.id);touch(room);expediteCPU(room,now);return m.id;
+  room.members=room.members.filter(x=>x.id!==m.id);if(!players(room).length)room.members=[];touch(room);expediteCPU(room,now);return m.id;
 }
 
 function snapshot(room,viewer=null,labAllowed=false) {
   const match=publicMatch(room.match,viewer,labAllowed?room.hostId:null);
   const board=match?JSON.stringify([match.id,match.seq,match.phase,match.turn,match.pens.map(p=>[p.player,p.x,p.y,p.angle,!!p.eliminated])]):'';
   let hash=2166136261;for(let i=0;i<board.length;i++)hash=Math.imul(hash^board.charCodeAt(i),16777619);
-  return {labAvailable:!!labAllowed,boardDigest:match?(hash>>>0).toString(16).padStart(8,'0'):null,diagnostics:match&&labAllowed?{...room.match.diagnostics,payloadBytes:new TextEncoder().encode(JSON.stringify(match)).length}:null,serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match,members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
+  return {labAvailable:!!labAllowed,boardDigest:match?(hash>>>0).toString(16).padStart(8,'0'):null,diagnostics:match&&labAllowed?{...room.match.diagnostics,payloadBytes:new TextEncoder().encode(JSON.stringify(match)).length}:null,serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,spectatorCapacity:MAX_SPECTATORS,settings:settings(room),match,members:room.members.map(m=>({id:m.id,name:m.name,spectator:!!m.spectator,rematch:!!m.rematch,online:m.connection!==null,...selection(m)}))};
 }
 
 function nextAlarm(room) {
