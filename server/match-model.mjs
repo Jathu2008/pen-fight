@@ -1,3 +1,4 @@
+import {rankTargets,recordAttack,hostile} from '../src/ai/targeting.js';
 import {trackSeat,trackSeats,captureMastery,masteryAction,masteryCast,masteryBlock,masteryPassive,masteryKO,masteryImmunity,masteryReturn,masteryShotStart,masteryDisruption} from '../src/game/mastery-events.js';
 import {recordOut,resultRows} from '../src/game/progression-rules.js';
 import {validEntitlement,prepareRewardMatch,recordServerCast,rewardSummary} from './progression.mjs';
@@ -79,6 +80,7 @@ function advance(room,now){
   }else{
     finish(m);
     if(m.phase!=='over'){
+      m.aiPreviousSeat=m.turn;m.aiTurn=(m.aiTurn||0)+1;
       const old=m.order.indexOf(m.turn);
       for(let i=1;i<=m.order.length;i++){const idx=(old+i)%m.order.length,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old)m.round++;m.turn=p.player;break;}}
     }
@@ -101,7 +103,7 @@ function simulate(m,p,angle,strength,offset,lateral=0){
   for(const q of m.pens){q.direct=false;q.externalMotion=false;}
   launch(p,{x:p.x+Math.cos(p.angle)*offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*offset+Math.cos(p.angle)*lateral},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
   let ticks=0;const frames=[],frameTicks=[],contacts=[];
-  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,settings:m.settings,contacts:new Set(),visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
+  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,settings:m.settings,contacts:new Set(),observeAttack(a,b){recordAttack(m,a.player,[b.player]);},visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
   const frame=()=>m.pens.map(replayPose);
   frames.push(frame());frameTicks.push(ticks);
   while(ticks<2400&&m.pens.some(q=>!q.eliminated&&moving(q))){
@@ -144,7 +146,7 @@ function planAutomatic(room,now){
   if(m.phase==='placement'||m.round===1){
     if(!autoPlace(m,p))throw Error('Automatic placement failed');m.last={type:m.phase==='placement'?'place':'relocate',seat:p.player};advance(room,now);return true;
   }
-  const rivals=m.pens.filter(q=>q!==p&&!q.eliminated).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+  const rivals=rankTargets(m,p,m.pens);
   if(!rivals.length){finish(m);m.seq++;setDeadline(room,now);return true;}
   const target=rivals[0],distance=Math.hypot(target.x-p.x,target.y-p.y);
   // If the closest target is outside practical striking distance, approach from the centre-facing side.
@@ -326,7 +328,7 @@ function clean(m){for(const p of m.pens)delete p.hitBy;delete m.contacts;delete 
 function context(m,fn){
   const old=game.state,prior={...events};bounds(m);m.contacts=new Set();m.visuals=[];m.visualContacts=[];m.visualTick=0;
   game.state=m;
-  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){recordServerCast(m,p,'dimension');trackSeat(m,p.player,s=>masteryPassive(s,p,'dimension'));p.visualEpoch=(p.visualEpoch||0)+1;fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else {D.shield.apply({p,s:m});recordServerCast(m,p,'shield');trackSeat(m,p.player,s=>masteryBlock(s,p));}fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
+  Object.assign(events,{observeHit(a,b){b.hitBy=a;recordAttack(m,a.player,[b.player]);},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){recordServerCast(m,p,'dimension');trackSeat(m,p.player,s=>masteryPassive(s,p,'dimension'));p.visualEpoch=(p.visualEpoch||0)+1;fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else {D.shield.apply({p,s:m});recordServerCast(m,p,'shield');trackSeat(m,p.player,s=>masteryBlock(s,p));}fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
   try{return fn();}finally{
     if(m.last){if(m.visuals.length)m.last.fx=m.visuals.slice(0,32);if(m.visualContacts.length)m.last.contacts=m.visualContacts.slice(0,32);}
     clean(m);game.state=old;for(const k of Object.keys(events))delete events[k];Object.assign(events,prior);
@@ -402,7 +404,7 @@ function resetTurn(m,p){
   p.freezeCount=p.freezerShotsLeft=0;
 }
 function nextSeat(m){
-  m.rewardTurn=(m.rewardTurn||0)+1;trackSeats(m,s=>masteryAction(s));
+  m.aiPreviousSeat=m.turn;m.rewardTurn=(m.rewardTurn||0)+1;trackSeats(m,s=>masteryAction(s));
   const old=m.order.indexOf(m.turn);
   for(let i=1;i<=m.order.length;i++){const idx=(old+i)%m.order.length,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old){m.round++;for(const q of m.pens)q.host=null;}m.turn=p.player;return;}}
 }
@@ -468,7 +470,7 @@ function poweredAction(room,cmd,now){
       const masteryBefore=trackSeat(m,p.player,s=>captureMastery(s,p,inventory(m)[cmd.slot]));
       const out=transition(m,{revision:m.revision,slot:cmd.slot,ids:cmd.ids,area:cmd.area,moves:cmd.moves},p.player);
       if(!out)return 'Illegal power or target.';
-      const {key,hits,blocked,events:ev,next,weak}=out;recordServerCast(m,p,key);trackSeats(m,s=>masteryCast(s,p,key,hits,ev,masteryBefore));
+      const {key,hits,blocked,events:ev,next,weak}=out;recordAttack(m,p.player,[...hits.map(q=>q.player),...blocked]);recordServerCast(m,p,key);trackSeats(m,s=>masteryCast(s,p,key,hits,ev,masteryBefore));
       m.last={type:'power',seat:p.player,key};
       const flip=ev.find(e=>e.type==='flip'),theft=ev.find(e=>e.type==='theft'),cataclysm=ev.some(e=>e.type==='cataclysm');
       const focus=key==='blackhole'?{...origin,...cmd.moves[0]}:origin;
@@ -545,11 +547,11 @@ function poweredAutomatic(room,now){
   if(!a){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
   if(p.infinity&&!m.controlledPlayer)return poweredAction(room,{type:'hold'},now)===null;
   if(a.infinity)return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now);return true;});
-  const rivals=m.pens.filter(q=>q!==a&&q.player!==p.player&&!allies(p,q)&&visible(q)).sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y));
+  const rivals=rankTargets(m,a,m.pens.filter(q=>hostile(p,q)&&visible(q)));
   if(!rivals.length){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
   if(m.round>=2&&!m.controlledPlayer){
     for(const [slot,spell] of inventory(m).entries()){
-      const d=D[spell.key],pool=eligible(m,spell.key,spell.weak);
+      const d=D[spell.key],pool=rankTargets(m,a,eligible(m,spell.key,spell.weak),spell.key);
       
       const area=d.target==='area',ids=['one','choice'].includes(d.target)?pool.slice(0,spell.key==='reaper'||spell.key==='silencer'?2:1).map(q=>q.player):[];
       if(['one','choice'].includes(d.target)&&!ids.length)continue;
@@ -589,7 +591,7 @@ function poweredAutomatic(room,now){
       const angle=baseAngle+delta,strength=baseStrength*scale,pull=MAX_PULL*Math.min(strength/100,limit(m));
       let result;try{result=trial(visiblePens,a.player,{kind:'shot',grab:{x:a.x,y:a.y},dx:Math.cos(angle)*pull,dy:Math.sin(angle)*pull},m.controlLimit??Infinity);}catch{break;}
       const self=result.find(q=>q.player===a.player);if(!self||!finite(self.x)||!finite(self.y))continue;
-      const score=result.reduce((sum,q)=>sum+(q.player!==a.player&&q.eliminated?(m.round===1?-600:200):0),0)-(self.eliminated?500:0)+Math.min(150,self.x,self.y,m.bounds.w-self.x,m.bounds.h-self.y)*.25;
+      const score=result.reduce((sum,q)=>sum+(q.player!==a.player&&q.eliminated?(m.round===1?-600:allies(p,q)?-900:200):0),0)-(self.eliminated?500:0)+Math.min(150,self.x,self.y,m.bounds.w-self.x,m.bounds.h-self.y)*.25;
       if(score>best){best=score;cmd={type:'flick',angle,strength,offset:0};}
     }
   }
@@ -661,7 +663,7 @@ function fallbackAutomatic(room,now){
     const a=activePen(m);
     // A simple bounded shot, without the tactical search. Do not break power restrictions.
     if(a&&!a.infinity&&!p.eliminated&&m.phase==='aim'){
-      const target=m.pens.find(q=>q!==a&&visible(q)&&q.player!==p.player);
+      const target=rankTargets(m,a,m.pens.filter(q=>hostile(p,q)&&visible(q)))[0];
       if(target){
         const angle=Math.atan2(target.y-a.y,target.x-a.x);
         if(poweredAction(room,{type:'flick',angle,strength:Math.max(10,Math.min(45,limit(m)*100)),offset:0},now)===null)return true;

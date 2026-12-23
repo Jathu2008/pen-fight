@@ -124,6 +124,7 @@ function impact(a, b, c, world) {
     for (const p of [a, b]) if (p && material(p) === 'rubber') p.compression = clamp(speed / 32, 0.15, 1);
   }
   if (speed > 1.2 && world.visualContact) world.visualContact(x,y,speed,timbre);
+  if(b&&j>0&&speed>1.2&&world.observeAttack)world.observeAttack(fromA?a:b,fromA?b:a);
   if (speed > 1.2 && world === game.state) {
     if (b) events.observeHit(fromA ? a : b, fromA ? b : a);
     events.clack(speed, timbre);

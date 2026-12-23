@@ -1,3 +1,4 @@
+import {saturationPenalty,recentThreat,tie} from './targeting.js';
 import { relocated } from '../game/traits.js';
 import { view, MAX_PULL } from '../runtime.js';
 import { dimensionOpen, dist, moving, edgeSpace, lengthOf } from '../physics/body.js';
@@ -14,13 +15,13 @@ export const budgets = {
   expert: [10, 2, 1, 0.023],
   grandmaster: [13, 2, 2, 0.015],
 };
-function priority(s, p, q, all, rnd) {
+export function priority(s, p, q, all, rnd) {
   let score =
     100 -
     dist(p, q) * 0.13 +
     q.knockouts * 13 +
-    q.aggression * 7 +
-    (q.next ? 22 : 0) +
+    (q.aggression||0) * 7 +
+    (q.next ? 22 : 0) + recentThreat(s,p,q) - saturationPenalty(s,p,q) +
     (q.ready ? 10 : 0) -
     (q.borrowedImmune === s.round ? 220 : q.thunderRounds ? 140 : q.infinity ? 100 : 0) -
     (q.anchored || q.anchorTail ? 110 : q.spirit ? 45 : 0) +
@@ -226,7 +227,7 @@ export function plan(s) {
   }
   const rivals = s.pens.filter((q) => q !== p && !q.ally && q.player !== s.me);
   for (const q of rivals) q.rank = priority(s, p, q, s.pens, rnd);
-  rivals.sort((a, b) => b.rank - a.rank);
+  rivals.sort((a, b) => b.rank - a.rank || tie(s,p,b)-tie(s,p,a));
 
   if (s.canBind && p.player !== s.me) {
     const self = s.pens.find((q) => q.player === s.me);

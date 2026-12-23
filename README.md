@@ -340,3 +340,6 @@ Viewport-bound three-step setup, searchable pen/power/desk pickers, visible sign
 
 ### v2.3.3 beta
 Compact shared local/verified progression dashboard; separate scope toggle, four sections, paginated six-card collections, hidden advanced details and accessible 44px close buttons. Preserves all existing progression data. Corrected setup selection synchronization and updated release workflow actions to Node 24-compatible versions. Cloudflare production Worker must build main only; beta Worker builds feature/private-rooms-alpha-01 only. Dashboard branch control is external to this repository.
+
+### v2.3.4 beta
+CPU targeting uses identity-neutral opportunity scores, recent hostile actions, bounded attack saturation, neutral seeded tie-breaking, teammate-safe fallbacks and shared placement suggestions. No power/trait/physics values changed. Targeting telemetry is match-scoped and bounded to 96 pairs; no permanent match history.

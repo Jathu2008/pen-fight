@@ -572,6 +572,7 @@ function finishTurn() {
   game.state.limit = 1;
   game.state.controlledPlayer = null;
   game.state.controlFollowup = false;
+  game.state.aiPreviousSeat=game.state.turn;
   game.state.remaining.delete(game.state.turn);
   const s = game.state;
   if (!survivors().some((q) => s.remaining.has(q.player))) {

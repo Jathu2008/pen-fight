@@ -96,7 +96,7 @@ function startEdit(kind, p) {
   const pt =
     kind === 'relocate'
       ? { x: p.x, y: p.y }
-      : findSpot(p, center, (q) => dist(q, center) < 180) || findSpot(p);
+      : placementFor(p) || findSpot(p);
   game.state.edit = { p, pt, degrees: ((Math.round((p.angle * 180) / Math.PI) % 360) + 360) % 360 };
   phase(kind);
   if (view.snap) rotateTo(game.state.edit.degrees);

@@ -1,3 +1,4 @@
+import {saturationPenalty,recentThreat,tie} from './targeting.js';
 // Estimate tactical opportunities from public poses and visible status only.
 import { dimensionOpen, dist, edgeSpace } from '../physics/body.js';
 import { definitions as D } from '../abilities/definitions.js';
@@ -37,7 +38,7 @@ export function eliminationRisk(s, q, rivals) {
 export function reaperTargets(s, p, rivals) {
   return [...rivals].sort(
     (a, b) =>
-      eliminationRisk(s, b, [p, ...rivals]) - eliminationRisk(s, a, [p, ...rivals]) || a.player - b.player,
+      (eliminationRisk(s, b, [p, ...rivals])-saturationPenalty(s,p,b)) - (eliminationRisk(s, a, [p, ...rivals])-saturationPenalty(s,p,a)) || tie(s,p,b)-tie(s,p,a),
   );
 }
 export function consider(s, p, rivals, random, threshold) {
@@ -69,6 +70,8 @@ export function consider(s, p, rivals, random, threshold) {
     if (['collaboration', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
     if (key === 'telesoul') pool = pool.filter((t) => !t.infinity);
     if (!pool.length) continue;
+    const adjust=q=>recentThreat(s,p,q)-saturationPenalty(s,p,q);
+    const ranked=(a,b,score)=>score(b)+adjust(b)-score(a)-adjust(a)||tie(s,p,b)-tie(s,p,a);
     const field = powerField(p, D[key], weak);
     const nearby = pool.filter((q) => intersectsField(field, q));
     const exposed = nearby.filter((q) => !shielded(q));
@@ -128,7 +131,7 @@ export function consider(s, p, rivals, random, threshold) {
           (edgeSpace(p) < 140 ? 40 : 12);
         break;
       case 'deceive':
-        pool.sort((a, b) => threat(b) - (shielded(b) ? 100 : 0) - (threat(a) - (shielded(a) ? 100 : 0)));
+        pool.sort((a,b)=>ranked(a,b,q=>threat(q)-(shielded(q)?100:0)));
         q = pool[0];
         score += (q.next ? 45 : 12) + Math.min(35, threat(q) * 0.35);
         break;
@@ -153,10 +156,7 @@ export function consider(s, p, rivals, random, threshold) {
         if (key === 'sleeper' && !weak && exposed.length < 2) {
           q = [...pool].sort(
             (a, b) =>
-              threat(b) -
-              (shielded(b) ? 100 : 0) -
-              (b.sleepRounds ? 80 : 0) -
-              (threat(a) - (shielded(a) ? 100 : 0) - (a.sleepRounds ? 80 : 0)),
+              ranked(a,b,q=>threat(q)-(shielded(q)?100:0)-(q.sleepRounds?80:0)),
           )[0];
           area = false;
           score += pressure + 30;
@@ -178,10 +178,7 @@ export function consider(s, p, rivals, random, threshold) {
         else {
           pool.sort(
             (a, b) =>
-              Number(!!b.portals || !!b.phoenix || !!b.timeTurner) * 80 -
-              Number(!!a.portals || !!a.phoenix || !!a.timeTurner) * 80 +
-              edgeSpace(a) -
-              edgeSpace(b),
+              ranked(a,b,q=>Number(!!q.portals||!!q.phoenix||!!q.timeTurner)*80-edgeSpace(q)),
           );
           q = pool.find((t) => !t.shieldRounds) || pool[0];
           score += 28;
@@ -190,7 +187,7 @@ export function consider(s, p, rivals, random, threshold) {
       case 'deny':
         const urgency = (r) =>
           threat(r) + (r.spec.passive ? 15 : 0) - (shielded(r) ? 115 : 0) - (r.sleepRounds ? 25 : 0);
-        pool.sort((a, b) => urgency(b) - urgency(a));
+        pool.sort((a,b)=>ranked(a,b,urgency));
         q = pool[0];
         score += pressure + urgency(q) * 0.6;
         break;
@@ -200,9 +197,7 @@ export function consider(s, p, rivals, random, threshold) {
         if (!pool.length) continue;
         pool.sort(
           (a, b) =>
-            eliminationRisk(s, b, [p, ...pool]) +
-            threat(b) * 0.35 -
-            (eliminationRisk(s, a, [p, ...pool]) + threat(a) * 0.35),
+            ranked(a,b,q=>eliminationRisk(s,q,[p,...pool])+threat(q)*.35),
         );
         q = pool[0];
         score += edgeSpace(q) < 160 ? 65 : 35;

@@ -1,3 +1,4 @@
+import {rankTargets,hostile,targetingContext} from './targeting.js';
 import { config, game, view, pick, center } from '../runtime.js';
 import { eligible } from '../abilities/engine.js';
 import { previousPose } from '../abilities/rounds.js';
@@ -238,6 +239,7 @@ export function snapshot(observer = game.state.turn) {
           'telesoul',
         ].includes(assignedPower),
         ...history(s, player, me),
+        ...targetingContext(s,me,player),
       };
     }),
   };
@@ -294,7 +296,7 @@ function execute(move) {
 }
 function emergencyCPU(s){
   if(game.network||game.state!==s||s.phase!=='ai_thinking')return;
-  const p=active(),q=p&&living().filter(t=>t!==p).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+  const p=active(),actor=owner()||p,q=p&&rankTargets({...s,style:minds.get(s.turn)?.name},p,living().filter(t=>hostile(actor,t)))[0];
   if(p&&q&&!p.infinity){const a=Math.atan2(q.y-p.y,q.x-p.x);try{shoot(p,{x:p.x,y:p.y},Math.cos(a)*42,Math.sin(a)*42);}catch{}}
   if(game.state===s&&s.phase==='ai_thinking'&&s.due===null)finishTurn();
 }
