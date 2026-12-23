@@ -219,3 +219,7 @@ Negotiated `pentemon.replay.v1` losslessly compresses repeated replay poses, inc
 ## Multiplayer v1.0 — production promotion (2026-12-23)
 
 The main branch promotes Beta 1.4 RC (68f40fea04030b80de4ad92f3c156086c8dde42a), whose model and browser CI jobs passed. Main uses Worker `pentemon`, a fresh production GameRoom SQLite migration, production-specific rate-limit namespace IDs, and `PENTEMON_LAB=disabled`. The existing `feature/private-rooms-alpha-01` branch remains the separate `pen-fight` staging deployment with its original config. The stable origin warms versioned public assets, never private match data. The production configuration and main CI must be checked on the release commit. Live Cloudflare deployment, real multi-device acceptance and measured resource usage have not been certified by this source promotion. Previous production commit: `fb2bb1d826f722daa596f8660010960a92e0ea53`. Roll back through the known working Cloudflare deployment if required; do not delete the newly provisioned durable namespace without a separate migration review.
+
+## v1.0.1 — home menu visibility hotfix
+
+The Settings and How to Play footer links retain the theme's paper-ink color in idle, hover, focus and pressed states. Their SVG icons inherit that color and cannot shrink. The stable asset cache version is bumped to invalidate cached styles. Browser regression checks compare the actual computed foreground and icon colors in both themes.

@@ -2,6 +2,40 @@
 from check import QuietHandler, ThreadingHTTPServer, Thread, os, partial, Path, sync_playwright
 
 
+def footer_contrast(browser, url):
+    # Mouse hover and keyboard focus reproduce the dark-on-dark footer regression.
+    page = browser.new_page(color_scheme="dark", viewport={"width": 1280, "height": 800})
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    for theme in ("dark", "light"):
+        page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
+        for selector in ("#learn", "#open-config"):
+            link = page.locator(selector)
+            page.mouse.move(0, 0)
+            page.evaluate("document.activeElement.blur()")
+            def assert_ink():
+                assert link.evaluate("""el=>{
+                    const s=getComputedStyle(el), expected=getComputedStyle(document.querySelector('#home')).color;
+                    const svg=getComputedStyle(el.querySelector('svg'));
+                    return s.color===expected && s.webkitTextFillColor===expected &&
+                        svg.fill===expected && s.backgroundColor==='rgba(0, 0, 0, 0)' &&
+                        Number(s.opacity)===1 && s.visibility==='visible';
+                }"""), (theme, selector)
+            assert_ink()
+            link.hover()
+            assert_ink()
+            link.focus()
+            assert_ink()
+            page.mouse.down()
+            assert_ink()
+            page.mouse.up()
+            # Mouse release may open a dialog; close it before testing the next state.
+            page.keyboard.press("Escape")
+            page.reload()
+            page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
+    page.close()
+
+
 def menu(browser, url):
     page = browser.new_page(has_touch=True, color_scheme="dark",
                             viewport={"width": 390, "height": 844})
@@ -107,6 +141,7 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
+            footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()
