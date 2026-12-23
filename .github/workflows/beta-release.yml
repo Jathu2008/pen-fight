@@ -1,7 +1,7 @@
-name: Pen-Fight Beta release checks
+name: Pentemon multiplayer release checks
 on:
   push:
-    branches: [feature/private-rooms-alpha-01]
+    branches: [main, feature/private-rooms-alpha-01]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Validate production deployment configuration
+        if: github.ref == 'refs/heads/main'
+        run: node tests/production-config.mjs
       - name: Run deterministic regression suites
         run: |
           failed=0

@@ -251,8 +251,8 @@ initGuide();
 
 initPrivateRooms();
 
-// Only the beta deployment (and opt-in local test) registers the public asset cache.
-if ((location.protocol==='https:'&&location.hostname==='pen-fight.myuranjathu.workers.dev')||
+// Both official deployments (and opt-in local tests) can warm versioned public assets.
+if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemon.myuranjathu.workers.dev'].includes(location.hostname))||
     (['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('asset-cache-test'))) {
   const version=document.querySelector('meta[name="pf-build"]')?.content;
   if(version&&navigator.serviceWorker){

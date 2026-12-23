@@ -27,3 +27,7 @@ Only after both automated and manual gates pass, prepare a reviewed release PR t
 - Test the same match using clients with and without the optional replay capability. Compare reconstructed replay poses and board digests. Exercise reconnect and full snapshot recovery. Compression is lossless and is used only when smaller.
 - Record at least 30 flick response samples on each tested network, cold and warm cache, median and p95; record device/browser, reduced motion, frame times and prediction offsets. Record actual WebSocket bytes and Cloudflare resource usage, not merely estimated payload size. Investigate freezes or visible discontinuities.
 - Review every CI suite result, including unlimited-turn fixtures and codec tests. Do not claim a stable release until the exact staging commit and real-device tests are verified.
+
+## Production promotion record — v1.0
+
+On 2026-12-23 the owner requested promotion to main. Beta 1.4 commit `68f40fea04030b80de4ad92f3c156086c8dde42a` passed both jobs in GitHub Actions run 51282232753. Main is configured for `pentemon`, with lab disabled, production rate-limit IDs and independent durable room storage. Beta remains on its separate branch and Worker. The production commit adds its own CI configuration checks. This is source promotion, not certification that Cloudflare has deployed or that manual staging acceptance and real usage benchmarks have passed. Previous main SHA: `fb2bb1d826f722daa596f8660010960a92e0ea53`.
