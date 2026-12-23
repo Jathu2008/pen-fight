@@ -13,3 +13,7 @@ export function safeAvatar(v){
  if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v))return v;
  try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&/(^|\.)googleusercontent\.com$/.test(u.hostname)?u.href:null;}catch{return null;}
 }
+
+export function passwordRating(value){const p=String(value||'');if(!p)return 0;if(p.length<8)return 1;return Math.min(4,2+Number(p.length>=12)+Number(p.length>=16));}
+export function cleanPresetName(value){return [...String(value||'').trim().normalize('NFC')].slice(0,32).join('');}
+export function cleanPresetRow(row){const slot=Number(row?.slot),name=cleanPresetName(row?.name);if(!Number.isInteger(slot)||slot<1||slot>5||!name)return null;return {slot,name,preset:cleanSettings({solo:row.preset}).solo};}

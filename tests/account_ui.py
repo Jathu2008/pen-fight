@@ -8,9 +8,9 @@ BETA="https://pen-fight.myuranjathu.workers.dev"
 MOCK="""
 export function createClient(){
  let profile={user_id:'test-user',player_id:'00000000-0000-4000-8000-000000000001',display_name:'Test Player',username:'test_player',avatar:null};
- let save={user_id:'test-user',settings:{theme:'dark'}},signed=true;
- return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:signed?{access_token:'mock'}:null}}},async getUser(){return {data:{user:{id:'test-user',email:'test@example.com'}}}},async signOut(){signed=false;return {data:{}}},async signInWithOAuth(){return {data:{}}},async signInWithPassword(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');signed=true;return {data:{session:{access_token:'mock'}}}},async signUp(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{session:null}}},async resetPasswordForEmail(email,opts){if(opts.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}},async resend(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}}},
- from(table){let patch=null;const q={select(){return q},eq(){return q},update(v){patch=v;return q},async maybeSingle(){return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
+ let save={user_id:'test-user',settings:{theme:'dark'},updated_at:'2026-12-23T00:00:00Z'},signed=true,slots=[];
+ return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:signed?{access_token:'mock'}:null}}},async getUser(){return {data:{user:{id:'test-user',email:'test@example.com'}}}},async signOut({scope}={}){if(scope!=='others')signed=false;return {data:{}}},async signInWithOAuth(){return {data:{}}},async signInWithPassword(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');signed=true;return {data:{session:{access_token:'mock'}}}},async signUp(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{session:null}}},async resetPasswordForEmail(email,opts){if(opts.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}},async resend(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}}},
+ from(table){let patch=null,slot=null,remove=false;const q={select(){return q},eq(k,v){if(k==='slot')slot=v;return q},update(v){patch=v;return q},async insert(v){slots.push(v);return {data:v}},delete(){remove=true;return q},async order(){return {data:slots}},then(resolve){if(remove)slots=slots.filter(s=>s.slot!==slot);if(patch&&table==='player_presets')slots=slots.map(s=>s.slot===slot?{...s,...patch}:s);return Promise.resolve({data:null}).then(resolve)},async maybeSingle(){if(table==='player_saves'&&patch)save={...save,...patch};return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
 }
 """
 def main(browser):
@@ -53,6 +53,9 @@ def main(browser):
     assert page.is_visible("#account-panel-cloud") and page.is_hidden("#account-panel-profile")
     page.locator("#account-sync").click()
     page.wait_for_function("document.getElementById('account-status').textContent==='Cloud save updated.'")
+    page.locator("#account-preset-name").fill("Training")
+    page.locator("#account-preset-form button[type=submit]").click()
+    page.wait_for_function("document.getElementById(\'account-preset-list\').textContent.includes(\'Training\')")
     page.locator("#account-tab-cloud").press("ArrowRight")
     assert page.is_visible("#account-panel-manage") and page.is_hidden("#account-panel-cloud")
     page.locator("#account-signout").click()

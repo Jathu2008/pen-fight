@@ -312,3 +312,7 @@ Nova now spends Rekindle only on a real Penalty turn; Spectre retains Slipstream
 ## v2.0.4 beta
 
 Optional email/password accounts, email verification/resend, password recovery and Turnstile challenge integration. Google and local guest play remain available. No gameplay balance changes. Shared Supabase CAPTCHA enforcement is not enabled by this release.
+
+## v2.1.0 beta — account core
+
+Named presets, sync status and recovery of pending settings, conflict selection, email verification and connected provider display, global and other-device sign-out, account export, privacy information and draft beta terms. Gameplay values unchanged. Production promotion remains gated on live authentication testing and security configuration.

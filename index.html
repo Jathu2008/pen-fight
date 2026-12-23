@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-2.0.4" />
+  <meta name="pf-build" content="beta-2.1.0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -148,7 +148,7 @@ SOFTWARE. -->
             <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
           </div>
         </nav>
-        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.0.4 Beta">v2.0.4 Beta</span></footer>
+        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.1.0 Beta">v2.1.0 Beta</span></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -242,7 +242,7 @@ SOFTWARE. -->
         <div id="account-auth-tabs" class="account-tabs"><button id="account-email-signin" type="button" aria-pressed="true">Sign in</button><button id="account-email-signup" type="button" aria-pressed="false">Create account</button></div>
         <div id="account-auth-name-row" class="account-field" hidden><label for="account-auth-name">Display name</label><input id="account-auth-name" maxlength="48" autocomplete="nickname"></div>
         <div id="account-auth-email-row" class="account-field"><label for="account-auth-email">Email address</label><input id="account-auth-email" type="email" maxlength="254" autocomplete="username" required></div>
-        <div id="account-auth-password-row" class="account-field"><label for="account-auth-password">Password</label><div class="account-password-wrap"><input id="account-auth-password" type="password" autocomplete="current-password" maxlength="128"><button id="account-password-show" type="button" class="account-quiet" aria-pressed="false">Show</button></div><small id="account-password-help" hidden>Use at least 8 characters. A longer unique passphrase is better.</small></div>
+        <div id="account-auth-password-row" class="account-field"><label for="account-auth-password">Password</label><div class="account-password-wrap"><input id="account-auth-password" type="password" autocomplete="current-password" maxlength="128"><button id="account-password-show" type="button" class="account-quiet" aria-pressed="false">Show</button></div><small id="account-password-help" hidden>Use at least 8 characters. A longer unique passphrase is better.</small><div id="account-password-meter" hidden><meter id="account-password-strength" min="0" max="4" value="0"></meter><small id="account-password-rating"></small></div></div>
         <div id="account-auth-confirm-row" class="account-field" hidden><label for="account-auth-confirm">Confirm password</label><input id="account-auth-confirm" type="password" autocomplete="new-password" maxlength="128"></div>
         <div id="account-captcha" aria-label="Security verification"></div>
         <button id="account-captcha-retry" class="account-quiet" type="button" hidden>Retry security check</button>
@@ -255,8 +255,8 @@ SOFTWARE. -->
       <p class="account-footnote">No account required to play. Sign in whenever you're ready.</p>
     </section>
     <section id="account-profile" hidden aria-label="Your player profile">
-      <div class="account-profile-hero"><div class="account-avatar-wrap"><span id="account-avatar-fallback" aria-hidden="true">P</span><img id="account-avatar-preview" alt="Profile picture" hidden></div><div class="account-profile-summary"><p class="account-eyebrow">YOUR PLAYER PROFILE</p><h2 id="account-profile-name">Player</h2><p id="account-profile-handle">Choose your username</p></div><span class="account-signed-in">Signed in</span></div>
-      <div class="account-id-row"><div><span>Player ID</span><output id="account-player-id"></output></div><button id="account-copy-id" class="account-icon-button" type="button" aria-label="Copy player ID" title="Copy player ID"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
+      <div class="account-profile-hero"><div class="account-avatar-wrap"><span id="account-avatar-fallback" aria-hidden="true">P</span><img id="account-avatar-preview" alt="Profile picture" hidden></div><div class="account-profile-summary"><p class="account-eyebrow">YOUR PLAYER PROFILE</p><h2 id="account-profile-name">Player</h2><p id="account-profile-handle">Choose your username</p></div><span class="account-signed-in" id="account-verified">Signed in</span></div>
+      <p id="account-member-since" class="account-footnote"></p><div class="account-id-row"><div><span>Player ID</span><output id="account-player-id"></output></div><button id="account-copy-id" class="account-icon-button" type="button" aria-label="Copy player ID" title="Copy player ID"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
       <div class="account-tabs" role="tablist" aria-label="Account sections"><button id="account-tab-profile" role="tab" aria-selected="true" aria-controls="account-panel-profile" type="button">Profile</button><button id="account-tab-cloud" role="tab" aria-selected="false" aria-controls="account-panel-cloud" tabindex="-1" type="button">Cloud saves</button><button id="account-tab-manage" role="tab" aria-selected="false" aria-controls="account-panel-manage" tabindex="-1" type="button">Account</button></div>
       <div id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile">
         <form id="account-form"><div class="account-field"><label for="account-display">Display name</label><input id="account-display" required maxlength="48" autocomplete="nickname" placeholder="Your player name"></div><div class="account-field"><label for="account-username">Unique username</label><div class="account-input-with-prefix"><span aria-hidden="true">@</span><input id="account-username" pattern="[a-z0-9_]{3,20}" maxlength="20" autocomplete="username" placeholder="your_username" aria-describedby="account-username-help"></div><small id="account-username-help">Optional · 3–20 lowercase letters, numbers or underscores.</small></div>
@@ -265,16 +265,16 @@ SOFTWARE. -->
       <div id="account-panel-cloud" role="tabpanel" aria-labelledby="account-tab-cloud" hidden>
         <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="11" rx="2"/><path d="M7 19h3m-1.5-4v4"/><rect x="15" y="10" width="6.5" height="11" rx="1.5"/></svg></span><div><h3>Preferences</h3><p>Appearance, motion and audio sync automatically when signed in.</p></div></div>
         <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18H6a4 4 0 0 1-.6-8A7 7 0 0 1 19 9a4.5 4.5 0 0 1-.5 9H17"/><path d="m9 15 3-3 3 3m-3-3v9"/></svg></span><div><h3>Solo match preset</h3><p>Save or restore your mode, pen, power, edition, table and difficulty. Active matches are not saved.</p></div></div>
-        <button id="account-sync" class="account-primary" type="button">Save current setup</button><button id="account-load" class="account-secondary" type="button">Load saved setup</button>
+        <p id="account-sync-state" role="status" class="account-footnote">Not synced</p><button id="account-sync" class="account-primary" type="button">Save current setup</button><button id="account-load" class="account-secondary" type="button">Load saved setup</button><div id="account-conflict" hidden class="account-info-card"><div><h3>Cloud changes detected</h3><p>Another device saved newer settings. Choose which version to keep.</p><button id="account-keep-local" type="button" class="account-secondary">Keep my changes</button><button id="account-use-cloud" type="button" class="account-secondary">Use cloud version</button></div></div><div class="account-preset-box"><h3>Named cloud presets</h3><p class="account-footnote">Five slots per player. Save your current solo configuration.</p><form id="account-preset-form"><label for="account-preset-slot">Slot</label><select id="account-preset-slot"><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option></select><label for="account-preset-name">Preset name</label><input id="account-preset-name" required maxlength="32" placeholder="e.g. Quick battle"><button class="account-primary" type="submit">Save named preset</button></form><button id="account-presets-refresh" class="account-quiet" type="button">Refresh presets</button><div id="account-preset-list"></div></div>
       </div>
       <div id="account-panel-manage" role="tabpanel" aria-labelledby="account-tab-manage" hidden>
-        <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><div><h3>Sign-in and security</h3><p>Sign out on this device to return to your local guest settings.</p></div></div><p id="account-current-email" class="account-footnote"></p><button id="account-change-password" type="button" class="account-secondary">Change or add password</button>
+        <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><div><h3>Sign-in and security</h3><p>Sign out on this device to return to your local guest settings.</p></div></div><p id="account-current-email" class="account-footnote"></p><p id="account-providers" class="account-footnote"></p><button id="account-change-password" type="button" class="account-secondary">Change or add password</button>
         <form id="account-change-email-form"><div class="account-field"><label for="account-new-email">New email address</label><input id="account-new-email" type="email" autocomplete="email" maxlength="254" required></div><button type="submit" class="account-secondary">Request email change</button></form>
-        <button id="account-signout" class="account-secondary" type="button">Sign out</button>
+        <button id="account-signout" class="account-secondary" type="button">Sign out on this device</button><button id="account-signout-others" class="account-secondary" type="button">Sign out other devices</button><button id="account-signout-all" class="account-secondary" type="button">Sign out everywhere</button><p class="account-footnote">Revokes refresh sessions. Existing access tokens can remain valid until expiry.</p><button id="account-export" class="account-secondary" type="button">Export account data</button>
         <div class="account-danger"><h3>Delete account</h3><p>Permanently remove your profile and cloud saves. This cannot be undone.</p><button id="account-delete" type="button">Delete my account</button></div>
       </div>
     </section>
-    <p id="account-status" role="status" aria-live="polite" hidden></p>
+    <p id="account-status" role="status" aria-live="polite" hidden></p><p class="account-footnote"><a href="./privacy.html" target="_blank" rel="noopener">Privacy information</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms (beta draft)</a></p>
   </div>
 </dialog>
   <dialog id="settings" aria-labelledby="settings-title">
@@ -292,7 +292,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentémon <span class="app-version">v2.0.4 Beta</span></p>
+      <p class="settings-version">Pentémon <span class="app-version">v2.1.0 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>
