@@ -215,6 +215,12 @@ function updateHUD() {
   const p = active(),
     id = p?.player;
   const phase = game.state.phase;
+  const dock=$('power-dock');
+  dock.dataset.mode=game.state.edit?'edit':phase==='redirect'?'redirect':phase==='aim'?'aim':'waiting';
+  const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):phase==='redirect'?'Redirect shot':phase==='aim'?'Choose your move':'Match in progress';
+  if($('dock-title').textContent!==heading)$('dock-title').textContent=heading;
+  const context=p?.spec?.name||'';
+  if($('dock-context').textContent!==context)$('dock-context').textContent=context;
   const info = {
     dice_roll: 'Shuffle to begin',
     placement: 'Place ' + tag(game.state.placementPlayer),
@@ -249,9 +255,13 @@ function updateHUD() {
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
       (suffix ? 'R' : 'Round ') + game.state.round + (game.state.round === 1 ? ' · No KOs' : '');
-    $('turn-status' + suffix).textContent = info[phase];
+    const status=$('turn-status' + suffix), next=info[phase]||'Match in progress';
+    if(status.textContent!==next)status.textContent=next;
   }
   canvas.tabIndex = ['dice_roll', 'match_over'].includes(phase) ? -1 : 0;
+  const island=document.querySelector('.turn-island');
+  island.dataset.state=phase==='aim'&&!p?.isCPU&&(!game.network||game.network.canAct())?'your-turn':phase==='moving'?'moving':phase==='placement'||phase==='relocate'||phase==='returning'?'position':'waiting';
+  if(p?.colorPrimary)island.style.setProperty('--turn-color',p.colorPrimary);else island.style.removeProperty('--turn-color');
   const board = game.state.compact ? 'Final desk' : 'Open desk';
   $('stage-name').textContent = board;
   $('survivors').textContent =

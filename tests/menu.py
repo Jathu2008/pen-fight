@@ -50,7 +50,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.3.0 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.4.0 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -62,16 +62,18 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.3.0 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.4.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
+    page.check("#reduce-glass")
+    assert page.evaluate("document.body.classList.contains('opaque-ui')")
     page.check("#reduce")
     page.uncheck("#effects-on")
     page.tap("#btn-close-setup")
     page.reload()
     page.evaluate("async()=>window.game=(await import('./src/runtime.js')).game")
-    assert page.is_checked("#reduce") and not page.is_checked("#effects-on")
+    assert page.is_checked("#reduce") and page.is_checked("#reduce-glass") and not page.is_checked("#effects-on")
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         assert page.input_value("#volume-"+category)==value
     page.tap("#learn")
@@ -136,6 +138,14 @@ def menu(browser, url):
         s.hand[1]==='freezer' && s.models[0]==='speed';
     }""")
     assert page.locator("#roster-bar [data-player]").count()==8
+    assert page.locator(".turn-island").is_visible()
+    assert page.locator(".initiative-strip").is_visible()
+    assert page.locator("#power-dock").evaluate("el=>el.tagName==='ASIDE'")
+    for width,height in [(1280,800),(844,390),(390,844)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.wait_for_function("""()=>{const a=document.querySelector('#arena-container').getBoundingClientRect(),d=document.querySelector('#power-dock').getBoundingClientRect();return d.width>0&&d.right<=a.right+1&&d.left>=a.left-1&&d.bottom<=a.bottom+1&&d.top>=a.top-1}""")
+        assert page.evaluate("document.querySelector('header').scrollWidth<=innerWidth+1")
+    page.set_viewport_size({"width":390,"height":844})
     assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>el.title.includes('locked until round 2'))")
     page.tap("#btn-setup")
     page.tap("#exit-game")

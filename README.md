@@ -244,3 +244,8 @@ Team Battle now allows 4, 6, 8, 10 or 12 pens in both solo and private multiplay
 ## v1.3.0 Beta — Expressive interface
 
 Material 3 Expressive-inspired tonal surfaces, semantic light/dark tokens, asymmetric home actions, grouped settings, responsive setup and room panels, and consistent guide/HUD/control styling. Glass is limited to the non-gameplay cover panel where supported; no additional blur on the moving arena. Build version is shown in the home footer and Settings, not Multiplayer. Existing gameplay, network protocols and original pen artwork are retained. Verify visual appearance on real devices in addition to browser regression.
+
+
+## v1.4.0 Beta — rebuilt match cockpit
+
+The match DOM is reorganized into a turn island, initiative timeline, utility capsule and contextual action console (desktop side rail, portrait bottom dock). The viewport reserves the measured control space. Semantic Material 3 Expressive-inspired shapes and contrast are combined with CSS translucent glass, edge highlights and backdrop blur on supported devices. Reduced transparency is a persisted setting; economy mode uses opaque surfaces. Spatial transitions and effects transitions use distinct spring-like easing; reduced motion is respected. No physics or protocol changes. Design references: https://design.google/library/expressive-material-design-google-research and https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass. Browser checks include dashboard layout at three sizes, reduced transparency persistence and existing gameplay. Native Apple refraction and real-device frame pacing are not reproduced or certified.

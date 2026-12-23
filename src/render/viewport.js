@@ -6,6 +6,7 @@ import { cancelDrag } from '../ui/input.js';
 
 function setTier(low) {
   view.economy = low;
+  globalThis.document?.body?.classList.toggle('economy-ui', !!low);
   view.deskRatio = low ? 1 : 2;
   view.cache = null;
   film.load = film.fast = film.slow = 0;
@@ -51,12 +52,13 @@ function resizeCanvas() {
   if (canvas.height !== ph) canvas.height = ph;
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
-  const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;
-  const mobile=matchMedia('(max-width:720px)').matches;
-  const dock=$('power-dock'),dockHeight=dock?.getBoundingClientRect().height||0;
-  const top = h < 450 ? 40 : mobile ? 34 : 56,
-    bottom = side ? 8 : mobile ? Math.min(Math.max(84,dockHeight+16),h*.43) : Math.min(Math.max(156,dockHeight+18),h*.36);
-  const available = Math.max(40,w - (side ? 212 : 0));
+  const side = matchMedia('(min-width:1000px), (max-height:520px) and (min-width:560px)').matches;
+  const dock=$('power-dock'),rect=dock?.getBoundingClientRect();
+  const dockHeight=rect?.height||0,dockWidth=rect?.width||0;
+  const top=h<360?27:42;
+  const bottom=side?10:Math.min(Math.max(46,dockHeight+24),h*.52);
+  const reserved=side?Math.min(w*.42,(dockWidth||230)+26):0;
+  const available=Math.max(40,w-reserved);
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);

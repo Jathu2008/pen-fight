@@ -82,7 +82,7 @@ function save() {
   try {
     localStorage.setItem(
       'pf.play',
-      JSON.stringify({ volume: sfx.volume, volumes:sfx.volumes, muted: sfx.muted, reduced: view.reduced, quality: view.quality }),
+      JSON.stringify({ volume: sfx.volume, volumes:sfx.volumes, muted: sfx.muted, reduced: view.reduced, transparency: !$('reduce-glass').checked, quality: view.quality }),
     );
   } catch {}
 }
@@ -111,6 +111,9 @@ function initSettings() {
   $('quality').value = view.quality;
   setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
   $('reduce').checked = view.reduced;
+  $('reduce-glass').checked = prefs.transparency === false;
+  document.body.classList.toggle('opaque-ui', $('reduce-glass').checked);
+  $('reduce-glass').onchange=()=>{document.body.classList.toggle('opaque-ui',$('reduce-glass').checked);save();};
   syncSound();
   $('quality').onchange = (e) => {
     view.quality = e.target.value;
