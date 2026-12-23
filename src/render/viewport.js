@@ -68,7 +68,7 @@ function resizeCanvas() {
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
   const inset=portrait?12:20;
   // Modest desktop margin; retain precious mobile playing area.
-  const fit=side&&!compact?.95:1;
+  const fit=side && !compact ? 0.95 : 1;
   const usableW=Math.max(1,(available-inset)*fit),usableH=Math.max(1,(h-top-bottom)*fit);
   const wide = Math.min(usableW / view.DESK_W, usableH / view.DESK_H);
   const tall = Math.min(usableW / view.DESK_H, usableH / view.DESK_W);

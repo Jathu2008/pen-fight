@@ -308,12 +308,16 @@ function rosterChip(el, p) {
   el.onclick = () => {
     const dialog = document.getElementById('inspect');
     if (dialog.open) return;
-    const state = game.state;
+    const state = game.state, player = p.player;
     const refresh = () => {
       if (game.state !== state || state.phase === 'match_over') {
         dialog.close();
         return;
       }
+      const p=state.pens.find(q=>q.player===player);
+      if(!p){dialog.close();return;}
+      const meta=POWER_META[p.assignedPower]||{name:'No power',desc:'Physics-only match.'};
+      const style=state.practice||game.network?null:minds.get(player);
       const rows = document.getElementById('readout');
       document.getElementById('inspect-title').textContent =
         tag(p.player) + ' · ' + p.spec.name + ' · ' + (p.tier || 'standard');
@@ -365,7 +369,7 @@ function rosterChip(el, p) {
     };
     dialog.showModal();
     const timer = setInterval(refresh, 150);
-    dialog.onclose = () => clearInterval(timer);
+    dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
     refresh();
   };
   el.onkeydown = (ev) => {

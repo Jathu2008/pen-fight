@@ -54,7 +54,7 @@ function updateBar() {
     $('bend-value').value = r.angle + '°';
   }
   $('edit-box').hidden = !game.state.edit;
-  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim' || !!(game.network && !game.network.canAct());
+  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim' || !owner() || !!owner()?.isCPU || !!(game.network && !game.network.canAct());
   $('move-pen').hidden =
     !!game.state.controlledPlayer ||
     !!owner()?.deathPenalty ||
@@ -222,7 +222,7 @@ function updateHUD() {
   dock.dataset.mode=game.state.edit?'edit':phase==='redirect'&&game.state.redirect?'redirect':phase==='aim'&&!p?.isCPU&&canAct?'aim':'waiting';
   const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):dock.dataset.mode==='redirect'?'Redirect shot':dock.dataset.mode==='aim'?'Choose your move':'';
   if($('dock-title').textContent!==heading)$('dock-title').textContent=heading;
-  const context=p?.spec?.name||'';
+  const context=(game.state.edit?.p||p)?.spec?.name||'';
   if($('dock-context').textContent!==context)$('dock-context').textContent=context;
   const info = {
     dice_roll: 'Shuffle to begin',
@@ -276,9 +276,11 @@ function updateHUD() {
   const bar = $('roster-bar');
   for (const child of [...bar.children])
     if (!game.state.pens.some((q) => q.player === +child.dataset.player)) child.remove();
-  const followKey=phase==='placement'?'':String(id??'');
-  const follow=bar.dataset.follow!==followKey;
+  const followKey=phase==='placement'||phase==='dice_roll'?'':String(id??'');
+  const follow=bar._followState!==game.state||bar.dataset.follow!==followKey;
+  bar._followState=game.state;
   bar.dataset.follow=followKey;
+  let activePill;
   for (const q of game.state.pens) {
     let pill = bar.querySelector('[data-player="' + q.player + '"]');
     if (!pill) {
@@ -293,18 +295,20 @@ function updateHUD() {
       'aria-current',
       String(phase !== 'placement' && phase !== 'match_over' && q.player === id),
     );
-    if (follow && q.player === id && phase !== 'placement') {
-      const rect = pill.getBoundingClientRect(),
-        parent = bar.getBoundingClientRect();
-      if (rect.right > parent.right) bar.scrollLeft += rect.right - parent.right + 5;
-      else if (rect.left < parent.left) bar.scrollLeft += rect.left - parent.left - 5;
-    }
+    if(q.player===id) activePill=pill;
   }
+  // All chip content and ordering must be committed before measuring overflow.
+  if(follow && followKey && activePill){
+    const rect=activePill.getBoundingClientRect(),parent=bar.getBoundingClientRect();
+    if(rect.right>parent.right)bar.scrollLeft+=rect.right-parent.right+5;
+    else if(rect.left<parent.left)bar.scrollLeft+=rect.left-parent.left-5;
+  }
+  if(!followKey&&follow)bar.scrollLeft=0;
   const style = game.state.practice || game.network ? null : minds.get(game.state.turn);
   $('hint-bar').textContent = [
     game.state.practice ? 'You control every pen' : game.state.surface.name,
-    p?.spec.name,
-    style?.name,
+    (game.state.edit?.p||p)?.spec?.name,
+    phase==='placement'?null:style?.name,
     phase === 'aim'
       ? p?.infinity
         ? 'Absolute Infinity · No flick'

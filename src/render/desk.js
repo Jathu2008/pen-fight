@@ -31,8 +31,8 @@ function texture(surface,width,height){
  const boardTones=Array.from({length:boards},()=>r()*8-4);
  const layer=document.createElement('canvas');layer.width=width;layer.height=height;
  const c=layer.getContext('2d'),image=c.createImageData(width,height),d=image.data;
- for(let y=0;y<height;y++){const v=y/(height-1);for(let x=0;x<width;x++){
-  const u=x/(width-1),i=(y*width+x)*4;
+ for(let y=0;y<height;y++){const v=y/Math.max(1,height-1);for(let x=0;x<width;x++){
+  const u=x/Math.max(1,width-1),i=(y*width+x)*4;
   let tone=0,grainShift=0,noise=r()*2-1,local=broad(u,v);
   if(m.type==='wood'){
    // Curving longitudinal fibres, growth bands, pores and elliptical knots.

@@ -289,3 +289,8 @@ Richer tabletop finish: stronger coherent wood figure, warped knots, directional
 ## v1.6.3 Beta — arena-first tabletop art
 
 Reduced high-contrast grain and material patterns, raised midtones on dark surfaces, reduced reflection brightness and added small, muted setting-specific decorative details clipped to the outer 14% margins. The central 72% by 72% rectangle has no props. These are baked into the static texture, with no physics objects or friction changes. Renamed Rainy afternoon to Window-side glass desk and clarified classroom/office/study names. Opening arena dimensions (shared by local and authoritative room simulation) are now 1440×900 for 2–4, 1600×1000 for 5–8, 1760×1100 for 9–10, and 1920×1200 for 11–12. Final desk unchanged (960×600). Desktop uses a 5% smaller fit margin, mobile unchanged. Pen contact shadows are slightly stronger. Smaller opening arena is an intentional balance change; props do not affect game mechanics. All textures remain cached and offline.
+
+
+## v1.6.4 Beta — stabilization
+
+Updated browser regression expectations for the smaller eight-player arena. Fixed placement model readout, CPU/absent-owner action visibility, roster overflow measurement after all chips are ordered, and stale inspection data when an ability or pen object changes during a match. Inspection timers now clean up on dialog close. Texture generation handles one-pixel previews without division by zero. Existing arena sizes, power rules, visuals and multiplayer protocol remain unchanged. This release is a targeted stability pass, not a comprehensive performance audit.
