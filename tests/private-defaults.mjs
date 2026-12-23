@@ -11,10 +11,13 @@ const normal=lobby();eq(M.settings(normal),{difficulty:'medium',desk:'rain',powe
 eq(R.snapshot(normal).settings.powered,true,'lobby shows powered');
 eq(cmd(normal,'u0','ready',{ready:true,model:'normal',tier:'standard',power:'freezer'}),null,'explicit power');
 const m=start(normal);eq(m.powered,true,'normal start powered');ok(m.pens.every(p=>POWER_KEYS.includes(p.assignedPower)),'all seats get power');ok(m.pens.every(p=>p.powersLocked),'round one locked');
+// Explicitly simulate offline seats for the automated placement fixture.
+for(const g of normal.members)R.detachGuest(normal,g.id,g.connection,t);M.repairDeadline(normal,t);
 for(let i=0;i<8;i++)ok(M.automatic(normal,normal.match.due),'placement');
+for(const g of normal.members)R.attachGuest(normal,g.hash,'rejoin-'+g.id,t);
 eq(m.phase,'aim','placement done');eq(m.round,1,'round one');
 ok(m.pens.every(p=>p.powersLocked),'still locked after placement');
-for(let i=0;i<8;i++){const q=m.pens.find(p=>p.player===m.turn);eq(M.doAction(normal,{type:'relocate',x:q.x,y:q.y,angle:q.angle},m.due-1),null,'round one relocation');}
+for(let i=0;i<8;i++){const q=m.pens.find(p=>p.player===m.turn);eq(M.doAction(normal,{type:'relocate',x:q.x,y:q.y,angle:q.angle},Number.isFinite(m.due)?m.due-1:t+100000),null,'round one relocation');}
 eq(m.round,2,'round two');ok(m.pens.every(p=>p.eliminated||!p.powersLocked),'unlocked round two');
 const own=m.pens.find(p=>p.ownerId==='u0');eq(own.assignedPower,'freezer','selection retained');eq(traitPower(own,own.spec.passive),1,'intrinsic unlocked');
 ok(M.publicMatch(m,own.ownerId).powered,'public powered state');

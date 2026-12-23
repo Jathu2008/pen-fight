@@ -1,4 +1,5 @@
 import {roomPacket} from '../src/network/delta.js';
+import {packReplay} from '../src/network/replay-codec.js';
 import { validEnvelope, syncAllowed } from './protocol.mjs';
 import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
@@ -91,7 +92,7 @@ export class GameRoom extends DurableObject {
     const next=snapshot(room,a.id,this.labAllowed(a));
     if(syncAck)next.syncAck=true;
     const packet=a.delta&&!full?roomPacket(this.baselines.get(ws),next):{type:'lobby',room:next};
-    if(this.send(ws,packet)&&a.delta)this.baselines.set(ws,JSON.parse(JSON.stringify(next)));else this.baselines.delete(ws);
+    if(this.send(ws,a.replay?packReplay(packet):packet)&&a.delta)this.baselines.set(ws,JSON.parse(JSON.stringify(next)));else this.baselines.delete(ws);
   }
   broadcast(room){
     
@@ -139,7 +140,7 @@ export class GameRoom extends DurableObject {
       this.kv.put("room",room);
       this.closeGuest(id,"Session replaced");
       this.state.acceptWebSocket(server,[id]);
-      server.serializeAttachment({id,connection,window:Date.now(),count:0,delta:protocols.includes("pentemon.delta.v1"),lab:this.labEnabled&&request.headers.get("X-Pentemon-Lab")==="yes"});
+      server.serializeAttachment({id,connection,window:Date.now(),count:0,delta:protocols.includes("pentemon.delta.v1"),replay:protocols.includes("pentemon.replay.v1"),lab:this.labEnabled&&request.headers.get("X-Pentemon-Lab")==="yes"});
       await this.schedule(room);
       this.broadcast(room);
       return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":PROTOCOL}});

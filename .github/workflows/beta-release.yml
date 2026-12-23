@@ -16,11 +16,14 @@ jobs:
           node-version: '24'
       - name: Run deterministic regression suites
         run: |
-          set -e
+          failed=0
           for test in tests/*.mjs; do
             case "$test" in *balance.mjs|*rate.mjs|*benchmark.mjs) continue ;; esac
-            node "$test"
+            echo "::group::$test"
+            node "$test" || failed=1
+            echo "::endgroup::"
           done
+          exit "$failed"
   browser-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 35

@@ -1,4 +1,4 @@
-# Pen-Fight Beta 1.1 — release candidate checklist
+# Pen-Fight Beta 1.4 — release candidate checklist
 
 Target only the Worker `pen-fight` and branch `feature/private-rooms-alpha-01`. Do not merge to main or change production `pentemon` for this candidate. This combines Beta 1.0 protocol/CPU/presentation hardening with the release-candidate checks. No catalogue, physics, monetization, account or matchmaking changes.
 
@@ -20,3 +20,10 @@ Target only the Worker `pen-fight` and branch `feature/private-rooms-alpha-01`. 
 ## Rollout and rollback
 
 Only after both automated and manual gates pass, prepare a reviewed release PR targeting main; separately review the Worker name, production migration, static asset exclusions, lab flag and production deployment configuration. Preserve the previously working deployment/version for rollback. Never treat this document or a successful source push as certification of a live deployment.
+
+## Beta 1.4 acceptance additions
+
+- Leave a connected human idle for longer than 90 seconds during placement and aiming; no countdown, takeover or resync storm. Verify disconnected seats still advance and reconnect clears takeover when applicable. Room lifetime remains one hour.
+- Test the same match using clients with and without the optional replay capability. Compare reconstructed replay poses and board digests. Exercise reconnect and full snapshot recovery. Compression is lossless and is used only when smaller.
+- Record at least 30 flick response samples on each tested network, cold and warm cache, median and p95; record device/browser, reduced motion, frame times and prediction offsets. Record actual WebSocket bytes and Cloudflare resource usage, not merely estimated payload size. Investigate freezes or visible discontinuities.
+- Review every CI suite result, including unlimited-turn fixtures and codec tests. Do not claim a stable release until the exact staging commit and real-device tests are verified.

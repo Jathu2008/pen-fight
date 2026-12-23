@@ -211,3 +211,7 @@ The Beta client prewarms one module worker and predicts at most 100 ms / 48 mm o
 ## Beta 1.3.1 — unlimited human turns
 
 Connected human players can place, aim, relocate and use normal powers without a turn deadline. Existing persisted human deadlines are cleared on load and cannot trigger an automatic move. Reconnection clears a pending CPU takeover deadline; disconnected/departed seats still schedule CPU actions. Melter and Puppet Strings retain their original reaction windows, and the one-hour room expiry and reservation grace remain unchanged. The HUD only counts down actual power reactions; missing CPU alarms still trigger recovery. Run `node tests/private-untimed.mjs` for both match modes and reconnect migration coverage.
+
+## Beta 1.4 — release candidate
+
+Negotiated `pentemon.replay.v1` losslessly compresses repeated replay poses, including stationary and invisible pens, only when smaller. Older clients still receive normal receipts. The prediction worker receives only the match fields it requires. Prediction rendering stops requesting frames after the short prediction window, without modifying authoritative physics. Cache version and tests are updated; the powered-default fixture explicitly disconnects humans before automatic placement and reconnects them afterward. CI runs all ordinary model suites even if one fails and still fails the job on any error. No changes to powers, traits, unlimited human turns, reaction windows or 120 Hz authoritative physics. See `docs/beta-release.md`; live performance and rollout remain gated on verification.

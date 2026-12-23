@@ -195,7 +195,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];cancelDrag();showSnapshot(state);canvas.focus({preventScroll:true});
  }
  const api={
-  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||predictor.active(),
+  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||predictor.active(game.clock),
   visualPose(p){if(view.reduced)return null;const pose=predictor.pose(p.player,game.clock);if(pose)return pose;if(correction?.seat===p.player&&!p.eliminated&&!p.invisibleTurns&&!p.tip){const u=Math.max(0,1-(game.clock-correction.start)/100);if(u>0)return {x:p.x+correction.dx*u,y:p.y+correction.dy*u,angle:p.angle+correction.da*u};}return null;},
   canAct,canInput,canEdit:(kind,p)=>canInput()&&owns()&&p?.ownerId===self&&((kind==='placement'&&room.match.phase==='placement')||(kind==='returning'&&room.match.phase==='returning')||(kind==='relocate'&&canAct())),
   selectable:p=>canInput()&&(room.match.reaction?.kind==='melter'?p.ownerId===self:!room.match.reaction),
