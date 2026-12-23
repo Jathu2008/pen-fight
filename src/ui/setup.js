@@ -55,6 +55,7 @@ export function singlePlayer() {
 function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
+  config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
   startNewMatch(true);
   $('home').hidden = true;
   $('overlay-dice').classList.remove('hidden');
@@ -147,6 +148,8 @@ function initSettings() {
 }
 function initSetup() {
   initSettings();
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=mode==='chaos'?[6,7,8]:mode.startsWith('team-')?[4,6,8]:[8];for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'Pairs share powers; your partner is a CPU.':'Last pen standing.';};
+  $('solo-mode').onchange=updateMode;updateMode();
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
   pen.onchange = () => {

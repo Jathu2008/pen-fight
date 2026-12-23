@@ -33,7 +33,7 @@ export function observeHit(a, b) {
 export function placementFor(p) {
   let best,
     score = -Infinity;
-  const rivals = living().filter((q) => q !== p);
+  const rivals = living().filter((q) => q !== p && !(p.team!=null&&p.team===q.team));
   for (let i = 0; i < 6; i++) {
     const pt = findSpot(p);
     if (!pt) break;

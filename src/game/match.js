@@ -3,6 +3,9 @@ import { credited, flickLimit, traitPower, setTraitFlag } from './traits.js';
 import { support } from '../physics/support.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { nextRandom } from './random.js';
+import {modeOf,teamMode,validCount,shuffleMode,lastSide,friendlyElimination,allies,initializeTeamPassives,chaosRound} from './modes.js';
+import {POWER_KEYS} from '../data/powers.js';
+import {config} from '../runtime.js';
 import { remember } from '../ai/memory.js';
 import { $, canvas, center, game, pick, view } from '../runtime.js';
 import { dealPowers, minds, resetMinds } from '../ai/strategy.js';
@@ -47,8 +50,9 @@ function startNewMatch(keepPreview = false, practice = false) {
   game.lastFrame = null;
   game.keyboard = null;
   game.hover = false;
+  const mode=practice?'classic':modeOf(config.mode),count=practice?8:validCount(mode,config.seatCount)?config.seatCount:8;
   game.state = {
-    practice,
+    practice,mode,
     randomState: Math.floor(Math.random() * 4294967296),
     bounds: { ...OPEN },
     revision: 0,
@@ -60,7 +64,7 @@ function startNewMatch(keepPreview = false, practice = false) {
     turnSerial: 0,
     ticks: 0,
     surface,
-    order: seats.slice(),
+    order: seats.slice(0,count),
     phase: 'dice_roll',
     turn: null,
     round: 1,
@@ -89,6 +93,7 @@ function startNewMatch(keepPreview = false, practice = false) {
     duelShots: 0,
     aiUsed: false,
   };
+  if(mode==='chaos')for(const id of game.state.order)game.state.hand[id]=POWER_KEYS[Math.floor(nextRandom(game.state)*POWER_KEYS.length)];
   $('game-canvas').classList.remove('close-in');
   document.body.dataset.phase = 'dice_roll';
   document.body.classList.remove('compact');
@@ -192,7 +197,7 @@ export function phoenixPose(s, p) {
   return null;
 }
 function rebirth(p) {
-  D.phoenix.apply({ p });
+  D.phoenix.apply({ p,s:game.state });
   const s = game.state;
   if (p.player === s.turn) s.servingRebirthDebuff = false;
   const pose = phoenixPose(s, p);
@@ -205,7 +210,8 @@ function rebirth(p) {
   showToast(tag(p.player) + ' reborn · Uncapped · Rebirth Debuff 2 turns');
 }
 function kill(p, cause, source = p.hitBy) {
-  if (p.eliminated) return 'out';
+  if (!p||p.eliminated) return 'out';
+  if(friendlyElimination(game.state,p,source,cause)){if(cause==='ringout'||!support(p).stable)respawn(p);p.hitBy=null;return 'saved';}
   if (
     cause !== 'pandora-cataclysm' &&
     (p.borrowedImmune === game.state.round || (cause === 'ringout' && p.puppetProtected && !p.externalMotion))
@@ -226,7 +232,7 @@ function kill(p, cause, source = p.hitBy) {
     return 'saved';
   }
   const host = cause !== 'pandora-cataclysm' && p.hostRound === game.state.round && byID(p.host);
-  if (host && visible(host) && !p.silence && host.borrowedImmune !== game.state.round) {
+  if (host && !allies(p,host) && visible(host) && !p.silence && host.borrowedImmune !== game.state.round) {
     p.host = null;
     const { x, y, angle } = host;
     Object.assign(p, { x, y, angle, tip: null, hitBy: null, vx: 0, vy: 0, omega: 0 });
@@ -267,7 +273,7 @@ function kill(p, cause, source = p.hitBy) {
   }
   if (cause !== 'pandora-cataclysm' && game.state.round >= 2 && p.timeTurner && !p.silence) {
     p.hitBy = null;
-    D.timeturner.apply({ p });
+    D.timeturner.apply({ p,s:game.state });
     remember('cast', p.player, [], 'timeturner');
     respawn(p);
     const edgeReturn = findSpot(p, p, (v) => edgeSpace(v) < 105);
@@ -365,7 +371,7 @@ function finalDesk(left) {
 function result() {
   const left = survivors();
   if (!game.state.practice && left.length > 1 && left.length <= 3 && !game.state.compact) finalDesk(left);
-  if (left.length > 1) return false;
+  if (!lastSide(left)) return false;
   game.state.controlledPlayer = null;
   game.state.melter = null;
   game.state.pendingPower = null;
@@ -376,9 +382,9 @@ function result() {
   $('overlay-result').classList.toggle('victory', !!winner);
   $('result-badge').textContent = winner ? 'Match victory' : 'Match drawn';
   $('btn-play-again').textContent = game.state.practice ? 'Reset practice' : 'Play again';
-  $('result-title').textContent = winner ? tag(winner.player) + ' wins!' : 'Draw';
+  $('result-title').textContent = winner ? (winner.team!=null?'Team '+winner.team:tag(winner.player)) + ' wins!' : 'Draw';
   $('result-subtitle').textContent =
-    (left.length ? 'Last pen standing' : winner ? 'Final blow • Mutual knockout' : 'No surviving pens') +
+    (left.length ? (winner?.team!=null?'Last team standing':'Last pen standing') : winner ? 'Final blow • Mutual knockout' : 'No surviving pens') +
     ' • Round ' +
     game.state.round;
   $('btn-replay').hidden = !film.frames.length;
@@ -397,6 +403,8 @@ function beginTurn() {
       expireStolen(q, game.state.round);
       if (q.borrowedImmune !== game.state.round) q.borrowedImmune = null;
     }
+  initializeTeamPassives(game.state);
+  if(chaosRound(game.state)){sfx.warmPowers(game.state.pens.filter(q=>!q.eliminated).map(q=>q.assignedPower));showToast('Chaos · New powers for every survivor');}
   recordRound(game.state);
   resetCredit();
   game.state.skipEcho = false;
@@ -563,7 +571,7 @@ function finishTurn() {
     s.round++;
     s.remaining = new Set(survivors().map((q) => q.player));
     if (s.round === 2) showToast('Round 2 • Powers and traits unlocked');
-    s.initiative = [...s.order];
+    s.initiative = s.mode==='team-random'?shuffleMode(s.order,s.mode,()=>nextRandom(s)):[...s.order];
     for (const q of survivors()) {
       q.host = null;
     }
@@ -594,7 +602,7 @@ function roll() {
   $('shuffle').hidden = false;
   $('btn-roll-dice').disabled = true;
   $('btn-roll-dice').textContent = 'Shuffling…';
-  game.state.order = shuffle();
+  game.state.order = teamMode(game.state.mode)?shuffleMode(game.state.order,game.state.mode):shuffleMode(game.state.order,game.state.mode);
   game.state.dice = { winner: game.state.order[0], ticks: view.reduced ? 11 : 0, next: game.clock };
   wake();
 }
@@ -604,7 +612,7 @@ function diceStep() {
   if (d.ticks === 12) return startPlacement(d.winner);
   d.ticks++;
   const done = d.ticks === 12;
-  displayOrder(done ? game.state.order : shuffle());
+  displayOrder(done ? game.state.order : shuffleMode(game.state.order,game.state.mode));
   if (done) {
     $('btn-roll-dice').textContent = 'Placing pens…';
     $('dice-result-text').textContent = tag(d.winner) + ' leads • ' + humanSlots();

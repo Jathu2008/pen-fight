@@ -73,6 +73,7 @@ function flick(p, q, power, error, arm) {
 export function trial(pens, id, move, forceCap = Infinity) {
   const world = {
       turn: id,
+      teamPassivesReady:pens.some(p=>p.team!=null)&&pens[0]?.simulationRound>=2,
       bounds: { w: view.DESK_W, h: view.DESK_H },
       pens: pens.map((p) => ({
         ...p,

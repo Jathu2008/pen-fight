@@ -42,7 +42,7 @@ function shieldFeedback(q) {
 function ward(q) {
   if (!q.shieldRounds && !q.echoShield) return false;
   if (q.echoShield) q.echoShield = 0;
-  else D.shield.apply({ p: q });
+  else D.shield.apply({ p: q,s:game.state });
   shieldFeedback(q);
   showToast('🛡 ' + tag(q.player) + ' blocked • ' + q.shieldRounds + ' left');
   return true;
@@ -63,7 +63,7 @@ function resolveCast(spell, targets = [], moves = []) {
   const list = options(),
     slot = list.includes(spell)
       ? list.indexOf(spell)
-      : list.findIndex((o) => o.key === key && !!o.weak === !!spell.weak);
+      : list.findIndex((o) => o.key === key && !!o.weak === !!spell.weak && o.sourceSeat===spell.sourceSeat && o.bankIndex===spell.bankIndex);
   const area = !!spell.area || d.target === 'area';
   const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
   if (game.network) return game.network.action('cast', { slot: spell.slot ?? slot, area, ids, moves });

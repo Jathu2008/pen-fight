@@ -60,7 +60,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
     $('overlay-result').classList.toggle('victory',!!state.winner);
     $('overlay-result').classList.toggle('reveal',!view.reduced);
     $('result-badge').textContent=state.winner?'Match victory':'Match drawn';
-    $('result-title').textContent=state.winner?(state.winner.guestName||api.tag(state.winner.player))+' wins!':'Draw';
+    $('result-title').textContent=state.winner?(state.winner.team!=null?'Team '+state.winner.team:state.winner.guestName||api.tag(state.winner.player))+' wins!':'Draw';
     $('result-subtitle').textContent=room.match.fault||'Online match · Round '+state.round;
     $('btn-replay').hidden=true;
     $('btn-open-setup-from-result').textContent='Leave room';

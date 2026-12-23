@@ -2,6 +2,7 @@ import { definitions as D } from './definitions.js';
 import { contact, getPenEndpoints, nearest } from '../physics/geometry.js';
 import { dist, lengthOf, visible } from '../physics/body.js';
 import { passive } from '../data/powers.js';
+import {allies} from '../game/modes.js';
 export const actor = (s, id) => s.pens.find((q) => q.player === id && !q.eliminated);
 export function inventory(s) {
   const p = actor(s, s.turn);
@@ -17,6 +18,13 @@ export function inventory(s) {
   )
     return [];
   if (s.controlledPlayer) return [];
+  if(p.team!=null){
+    const sources=s.pens.filter(q=>q.team===p.team).sort((a,b)=>a===p?-1:b===p?1:a.player-b.player);
+    return sources.flatMap(q=>[
+      ...(!q.used&&Object.hasOwn(D,q.assignedPower)&&!passive(q.assignedPower)&&!(q.assignedPower==='roulette'&&p.flipped)?[{key:q.assignedPower,sourceSeat:q.player,bankIndex:-1}]:[]),
+      ...(q.bank||[]).flatMap((item,bankIndex)=>Object.hasOwn(D,item.key)&&(item.key!=='roulette'||!p.flipped)?[{...item,sourceSeat:q.player,bankIndex}]:[])
+    ]);
+  }
   return [
     ...(!p.used &&
     Object.hasOwn(D, p.assignedPower) &&
@@ -32,7 +40,7 @@ export function eligible(s, key, weak = false) {
     a = actor(s, s.controlledPlayer || s.turn);
   if (!d || !a) return [];
   return s.pens.filter(
-    (q) => visible(q) && q.player !== s.turn && q !== a && (!d.eligible || d.eligible(q, weak, s)),
+    (q) => visible(q) && q.player !== s.turn && q !== a && !allies(a,q) && !allies(actor(s,s.turn),q) && (!d.eligible || d.eligible(q, weak, s)),
   );
 }
 // Desk units are millimetres. Allow only floating point rounding at tangency.
@@ -158,7 +166,12 @@ export function transition(s, cmd, seat) {
   const events = [{ type: 'cast', key: d.key, id: a.player }],
     blocked = [],
     hits = [];
-  if (s.echo === spell) s.echo = null;
+  if(spell.sourceSeat!==undefined){
+    const source=s.pens.find(q=>q.player===spell.sourceSeat);
+    if(spell.bankIndex>=0){source.bank.splice(spell.bankIndex,1);if(d.key==='roulette')p.flipped=true;}
+    else if(d.key==='roulette'){source.flips=(source.flips||0)+1;source.used=source.flips>=2;p.flipped=true;}
+    else source.used=true;
+  } else if (s.echo === spell) s.echo = null;
   else if (p.bank.includes(spell)) {
     p.bank.splice(p.bank.indexOf(spell), 1);
     if (d.key === 'roulette') p.flipped = true;
@@ -171,12 +184,13 @@ export function transition(s, cmd, seat) {
     if (field && !intersectsField(field, q)) continue;
     if ((q.shieldRounds || q.echoShield) && !['reaper', 'erasure'].includes(d.key)) {
       if (q.echoShield) q.echoShield = 0;
-      else D.shield.apply({ p: q });
+      else D.shield.apply({ p: q, s });
       blocked.push(q.player);
       events.push({ type: 'block', id: q.player });
     } else hits.push(q);
   }
   const next = d.apply({ ...check, field, s, events, hits, blocked, moves: cmd.moves }) || 'continue';
+  if(s.mode==='chaos'&&!weak&&d.key==='blackhole')a.chaosDenseActive=true;
   s.pendingPower = null;
   s.picks = [];
   s.revision++;
