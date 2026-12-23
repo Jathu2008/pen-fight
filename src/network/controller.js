@@ -8,7 +8,6 @@ import { resizeCanvas } from '../render/viewport.js';
 import { wake, freeze } from '../game/loop.js';
 import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
-import { POWER_META } from '../data/powers.js';
 export function createNetworkController(send,{onLeave,onLobby}){
  let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
@@ -55,7 +54,7 @@ export function createNetworkController(send,{onLeave,onLobby}){
   connection();wake();
  }
  function apply(roomValue,viewer,connected){
-  const prev=room?.match,first=game.network!==api||roomValue.match?.id!==matchId;
+  const prev=room?.match,wasOnline=online,first=game.network!==api||roomValue.match?.id!==matchId;
   room=roomValue;self=viewer;online=connected;
   if(Number.isFinite(room.serverTime))clockOffset=room.serverTime-Date.now();
   if(!room.match){if(game.network===api)exit();return;}
@@ -68,12 +67,16 @@ export function createNetworkController(send,{onLeave,onLobby}){
     onLobby(false);clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
   }
   if(!first&&m.seq===lastSeq){
+    if(online&&!wasOnline&&!clip){pending=false;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
     if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));
     connection();updateBar();wake();return;
   }
-  cancelDrag();pending=false;clip=null;
+  const priorDrag=game.state.drag;
+  const keepEscapeDrag=!first&&priorDrag?.active&&!priorDrag.aim&&prev?.reaction?.kind==='melter'&&m.reaction?.id===prev.reaction.id&&m.reaction?.kind==='melter'&&priorDrag.pen?.ownerId===self&&online&&!pending;
+  if(!keepEscapeDrag)cancelDrag();pending=false;clip=null;
   const state=project(room,self,game.clock),changedBounds=first||prev?.bounds.w!==m.bounds.w||prev?.bounds.h!==m.bounds.h;
   if(changedBounds){view.DESK_W=m.bounds.w;view.DESK_H=m.bounds.h;center.x=m.bounds.w/2;center.y=m.bounds.h/2;view.cache=null;}
+  if(keepEscapeDrag){const p=state.pens.find(q=>q.player===priorDrag.pen.player);if(p&&!p.eliminated)state.drag={...priorDrag,pen:p};else cancelDrag();}
   const last=m.last;
   if(!first&&m.seq===lastSeq+1){
     state.casts=(last?.fx||[]).map(f=>({...f,start:game.clock,duration:view.reduced?950:2100,turnSerial:m.seq,showUntil:game.clock+2100}));

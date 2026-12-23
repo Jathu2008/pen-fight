@@ -10,7 +10,7 @@ export function project(room,self,clock=0){
  const allowedInventory=mine?(m.inventory||[]):[];
  const pens=m.pens.filter(p=>p.placed||p.eliminated).map(p=>hydrate(p,room,self,m.powered,allowedInventory,mine&&p.player===m.turn));
  const state={
-  practice:false, network:true, bounds:{...m.bounds},compact:m.bounds.w!==OPEN.w,
+  practice:false, network:true, powered:!!m.powered, bounds:{...m.bounds},compact:m.bounds.w!==OPEN.w,
   phase,round:m.round,turn:m.turn,placementPlayer:m.phase==='placement'?m.turn:null,
   order:m.pens.map(p=>p.player),initiative:m.pens.map(p=>p.player),remaining:new Set(),
   models:m.pens.map(p=>p.model),editions:m.pens.map(p=>p.tier),hand:Object.fromEntries(m.pens.map(p=>[p.player,p.assignedPower])),

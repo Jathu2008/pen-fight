@@ -1,5 +1,5 @@
 import { initOnlineMatch } from './online-match.js';
-// Private Rooms runs separately from the single-player match controller.
+// Only the room lifecycle is separate. Both game modes use the shared arena.
 const KEY="pf.privateRoom.v1", CODE=/^[A-HJ-NP-Z2-9]{6}$/, TOKEN=/^[a-f0-9]{64}$/;
 export function initPrivateRooms(){
   const $=id=>document.getElementById(id), button=$("private-rooms"), dialog=$("rooms-dialog");
@@ -53,7 +53,7 @@ export function initPrivateRooms(){
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;retries=0;tell("Connected. Invite your friends.");};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}}catch{tell("Invalid lobby response.");}
+      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}}catch(e){console.error("Room update failed",e);tell("Invalid lobby response.");}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;

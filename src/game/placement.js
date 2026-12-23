@@ -119,7 +119,7 @@ function syncEdit() {
   const viewAngle = (game.state.edit.degrees + (view.vertical ? 90 : 0)) % 360;
   $('angle').value = viewAngle;
   $('angle-value').value = viewAngle;
-  $('apply-place').disabled = !valid;
+  $('apply-place').disabled = !valid || !!(game.network && !game.network.canInput());
   $('apply-place').textContent =
     mode === 'relocate' ? 'Use move' : mode === 'returning' ? 'Return to desk' : 'Place pen';
   $('undo-place').hidden = mode !== 'relocate';

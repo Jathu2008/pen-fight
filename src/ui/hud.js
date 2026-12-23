@@ -207,7 +207,8 @@ function updateBar() {
                                       ? ''
                                       : 'Used';
   $('power-bar').hidden = game.state.phase !== 'aim' || vault || !!p?.isCPU || !!(game.network && !game.network.canAct());
-  if (game.state.controlledPlayer && !s) powerButton.hidden = true;
+  if (game.network && !game.state.powered) { $('power-bar').hidden = true; powerButton.hidden = true; }
+  else if (game.state.controlledPlayer && !s) powerButton.hidden = true;
   else powerButton.hidden = false;
 }
 function updateHUD() {
@@ -221,7 +222,7 @@ function updateHUD() {
     relocate: 'Relocate ' + tag(id),
     returning: tag(id) + ' returns',
     moving: 'Pens in motion',
-    redirect: 'Puppet Strings · ' + tag(game.state.redirect?.caster) + ' chooses',
+    redirect: game.network && !game.state.redirect ? 'Puppet Strings · Waiting for caster' : 'Puppet Strings · ' + tag(game.state.redirect?.caster) + ' chooses',
     match_over: 'Match complete',
     sleep: tag(game.state.turn) + ' asleep',
     ai_move: tag(game.state.turn) + ' relocating',

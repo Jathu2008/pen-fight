@@ -11,6 +11,7 @@ const labelWidths = new Map();
 
 import { glyphs, iconHTML, symbol } from './icons.js';
 function currentTrait(p) {
+  if (game.network && !game.state.powered) return ['Physics-only', 'Powers and traits disabled for this room.'];
   if (p.silence) return ['Trait silenced', 'Returns when Silence ends.'];
   if (p.traitSuppression) return ['Trait suppressed', 'Returns when the suppression expires.'];
   if (p.powersLocked) return [traits[p.spec.id][0], 'Unlocks in round 2.'];
@@ -100,6 +101,7 @@ function conditions(p) {
         ? 'Dimension Break available'
         : 'Dimensional Collapse · requires three other surviving pens',
     );
+  if (game.network && !game.state.powered) return a;
   if (p.powersLocked) add(p.assignedPower, '', 'Powers and traits locked until round 2');
   else if (p.traitSuppression)
     add('erasure', p.traitSuppression.until - game.state.round, 'Trait suppressed · rounds');
@@ -135,7 +137,7 @@ function conditions(p) {
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
 
   if (p.capless) add('uncapped', '', 'Uncapped');
-  if (p.bank.length) add('ringstealer', p.bank.length, 'Stored powers');
+  if (p.bankCount ?? p.bank.length) add('ringstealer', p.bankCount ?? p.bank.length, 'Stored powers');
   return a;
 }
 // Score several positions around each barrel in screen pixels, keeping
@@ -255,6 +257,10 @@ function rosterChip(el, p) {
   if (el._markup !== html) {
     el.innerHTML = html;
     el._markup = html;
+  }
+  if (game.network && p.guestName) {
+    const who = el.querySelector('.who');
+    if (who?.lastChild) who.lastChild.textContent = p.remoteCPU ? tag(p.player) : (p.isCPU ? p.guestName : 'You');
   }
   const text = [
     tag(p.player),
