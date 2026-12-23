@@ -25,6 +25,8 @@ import { spawnSparks } from '../render/effects.js';
 import { resizeCanvas } from '../render/viewport.js';
 import { displayOrder, hideBanner, humanSlots, showToast, updateHUD } from '../ui/hud.js';
 import { cancelDrag } from '../ui/input.js';
+import {recordOut} from './progression-rules.js';
+import {startProgress,finishLocalProgress,clearMatchStats} from '../ui/progression.js';
 
 function randomDesk() {
   return makeSurface(pick(surfaces.filter((s) => s.kind !== game.state?.surface?.kind)));
@@ -93,6 +95,7 @@ function startNewMatch(keepPreview = false, practice = false) {
     duelShots: 0,
     aiUsed: false,
   };
+  startProgress(game.state);clearMatchStats();
   if(mode==='chaos')for(const id of game.state.order)game.state.hand[id]=POWER_KEYS[Math.floor(nextRandom(game.state)*POWER_KEYS.length)];
   $('game-canvas').classList.remove('close-in');
   document.body.dataset.phase = 'dice_roll';
@@ -242,7 +245,7 @@ function kill(p, cause, source = p.hitBy) {
       sfx.playPower('telesoul');
       return 'saved';
     }
-    host.eliminated = true;
+    recordOut(game.state,host);host.eliminated = true;
     settleContracts(game.state, host.player);
     host.fallProgress = 1;
     host.hitBy = null;
@@ -295,7 +298,7 @@ function kill(p, cause, source = p.hitBy) {
     credited(source);
   }
   remember('out', source?.player, [p.player], cause);
-  p.eliminated = true;
+  recordOut(game.state,p);p.eliminated = true;
   settleContracts(game.state, p.player);
   p.fallProgress = view.reduced ? 1 : 0;
   p.fall = { vx: p.vx, vy: p.vy, spin: p.omega, rate: p.tip?.rate || 0, pitch: p.tip?.pitch || 0 };
@@ -379,6 +382,7 @@ function result() {
   phase('match_over');
   const winner = left[0] || game.state.finisher;
   game.state.winner = winner;
+  finishLocalProgress(game.state,winner);
   $('overlay-result').classList.toggle('victory', !!winner);
   $('result-badge').textContent = winner ? 'Match victory' : 'Match drawn';
   $('btn-play-again').textContent = game.state.practice ? 'Reset practice' : 'Play again';

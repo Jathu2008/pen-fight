@@ -316,3 +316,6 @@ Optional email/password accounts, email verification/resend, password recovery a
 ## v2.1.0 beta — account core
 
 Named presets, sync status and recovery of pending settings, conflict selection, email verification and connected provider display, global and other-device sign-out, account export, privacy information and draft beta terms. Gameplay values unchanged. Production promotion remains gated on live authentication testing and security configuration.
+
+## v2.2.0 beta
+Local progression, match result summaries, pen mastery unlock thresholds, and transient authoritative room result summaries. Power XP and achievement definitions await approval. Competitive account XP intentionally disabled until server-side account binding and rewards are implemented. No match history.

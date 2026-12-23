@@ -11,6 +11,7 @@ import { sfx } from '../audio.js';
 import { motionMs, sampleAt, samplePen, liveCasts, newCast, visualAction, queueSnapshot } from './timeline.js';
 import { spawnSparks } from '../render/effects.js';
 import {createPredictor} from './predictor.js';
+import {clearMatchStats,showMatchStats} from '../ui/progression.js';
 export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{},onDiagnostics=()=>{}}){
  let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,resultUntil=0,deferred=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false,pendingFlick=null,flickRTT=null;
  const predictor=createPredictor();let correction=null,predictionError=null;
@@ -57,6 +58,8 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
     if(p)startEdit(state.phase,hydrate(p,room,self,room.match.powered));
   }
   if(state.phase==='match_over'){
+    const mine=room.match.pens.find(p=>p.ownerId===self),row=room.match.results?.find(r=>r.player===mine?.player);
+    if(row)showMatchStats(row,0,'Server result · Account XP not enabled',0);else clearMatchStats();
     $('overlay-result').classList.toggle('victory',!!state.winner);
     $('overlay-result').classList.toggle('reveal',!view.reduced);
     $('result-badge').textContent=state.winner?'Match victory':'Match drawn';
@@ -89,7 +92,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(first){
     freeze();resetFilm();game.network=api;game.paused=false;game.clock=game.accumulator=0;game.lastFrame=null;
     $('home').hidden=true;$('overlay-dice').classList.add('hidden');$('practice-tools').hidden=true;
-    $('overlay-result').classList.add('hidden');$('network-status').hidden=false;
+    clearMatchStats();$('overlay-result').classList.add('hidden');$('network-status').hidden=false;
     $('network-leave').hidden=false;$('network-sync').hidden=false;document.body.classList.remove('lobby');document.body.classList.add('online-match');
     onLobby(false);resultUntil=0;deferred=null;clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();sfx.warmPowers?.(m.pens.map(p=>p.assignedPower).filter(Boolean));matchId=m.id;lastSeq=-1;clip=null;pendingFlick=null;flickRTT=null;predictor.clear();correction=null;predictionError=null;predictor.warm();
   }

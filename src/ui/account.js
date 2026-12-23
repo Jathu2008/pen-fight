@@ -5,6 +5,7 @@ import {applyPlayPreferences} from './setup.js';
 import {resizeCanvas} from '../render/viewport.js';
 import {cleanSettings,cleanName,safeAvatar,passwordRating,cleanPresetName,cleanPresetRow} from './account-data.js';
 import {startCaptcha,stopCaptcha,captchaToken,resetCaptcha} from './captcha.js';
+import {setProgressScope} from './progression.js';
 const BETA='pen-fight.myuranjathu.workers.dev', URL_BASE='https://gxjphvojhngytjkcqnvt.supabase.co', KEY='sb_publishable_noZcwFJ6v4CgLgMwzbroYw_kRBoimVl';
 const SESSION='pf.beta.auth.v2', GUEST='pf.beta.guest.v2', LOCAL='pf.beta.solo.v2';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
@@ -177,7 +178,7 @@ async function openSession(){
  let row=await readRow('player_saves',user.id);
  if(!row)row=await insertOrRead('player_saves',user.id,{settings:cleanSettings(guest)});
  if(ticket!==generation)return;
- uid=user.id;profile=p;cloud=cleanSettings(row.settings);dirty=false;syncStamp=row.updated_at||null;conflict=null;$('account-conflict').hidden=true;
+ uid=user.id;profile=p;setProgressScope(user.id);cloud=cleanSettings(row.settings);dirty=false;syncStamp=row.updated_at||null;conflict=null;$('account-conflict').hidden=true;
  const pending=read(pendingKey(uid));
  if(pending?.settings){if(pending.base===syncStamp){cloud=cleanSettings(pending.settings);dirty=true;}else{conflict={local:cleanSettings(pending.settings),remote:cloud,stamp:syncStamp};$('account-conflict').hidden=false;}}
  syncState(conflict?'Cloud changes detected':dirty?'Waiting to sync':'Last synced: '+stampText(syncStamp));
@@ -186,7 +187,7 @@ async function openSession(){
  render();if(dirty&&!conflict)timer=setTimeout(()=>saveCloud(true),500);status(conflict?'Review cloud changes in Cloud saves.':dirty?'Signed in. Pending changes will sync.':'Signed in. Your settings are synced.','success');
 }
 function clearAccount(){
- generation++;clearTimeout(timer);dirty=false;const oldName=profile?.display_name;uid=null;profile=null;cloud=null;avatar=null;accountEmail='';accountUser=null;recovery=false;presets=[];syncStamp=null;conflict=null;$('account-conflict').hidden=true;$('account-preset-list').replaceChildren();
+ generation++;clearTimeout(timer);dirty=false;const oldName=profile?.display_name;uid=null;profile=null;setProgressScope(null);cloud=null;avatar=null;accountEmail='';accountUser=null;recovery=false;presets=[];syncStamp=null;conflict=null;$('account-conflict').hidden=true;$('account-preset-list').replaceChildren();
  const guest=read(GUEST);if(guest){applySettings(guest);if(!inRoom()&&game.state.phase==='dice_roll')applySolo(guest);}put(GUEST,null);
  if(oldName&&$('rooms-name').value===oldName)$('rooms-name').value='';
  render();authScreen('options');status('');

@@ -11,6 +11,7 @@ import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
 import { showDeskInfo } from './lobby.js';
+import {localSkinUnlocked} from './progression.js';
 
 const settings = $('settings'),
   sound = $('btn-sound');
@@ -32,6 +33,7 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
     c.restore();
   });
   $('pen-trait').textContent = traits[spec.id].join(' · ');
+  const notice=$('pen-mastery-note');if(notice)notice.textContent=localSkinUnlocked(spec.id,p.tier)?'Local mastery: edition unlocked':'Preview only · '+(p.tier==='epic'?'5,000':'10,000')+' pen XP required for solo play';
   c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);
 }
 function describe(key = config.humanPowers[1]) {
@@ -56,6 +58,7 @@ function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
   config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
+  if(!localSkinUnlocked(config.p1Pen,config.looks[1]?.tier||'standard')){config.looks[1]={tier:'standard'};previewPen();}
   startNewMatch(true);
   $('home').hidden = true;
   $('overlay-dice').classList.remove('hidden');

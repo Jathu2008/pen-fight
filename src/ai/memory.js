@@ -1,7 +1,9 @@
 import { game } from '../runtime.js';
+import {progressCast} from '../ui/progression.js';
 export function remember(kind, actor, targets, key) {
   const s = game.state,
     log = (s.history ??= []);
+  if(kind==='cast')progressCast(s,actor,key);
   log.push({ kind, actor, targets, key, round: s.round });
   if (log.length > 64) log.shift();
 }
