@@ -9,7 +9,8 @@ export function runControllerHarness(source,assert,projection){
  const game={state:{phase:'dice_roll',drag:{active:false}},clock:0,paused:false,accumulator:0};
  const view={reduced:true,DESK_W:1440,DESK_H:900},center={x:720,y:450},sent=[],lobby=[],canvas={focus(){}};
  let localStarts=0,results=0,leaves=0,edits=0;
- const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
+ let wall=Date.now();const clock={now:()=>wall};
+ const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,Date:clock,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
   startNewMatch(){localStarts++;game.state={phase:'dice_roll',drag:{active:false}};},
   startEdit(kind,p){edits++;game.state.edit={p,pt:{x:700,y:450},degrees:0};game.state.phase=kind;},
   cancelDrag(){game.state.drag={active:false};},banner(){},hideBanner(){},updateHUD(){},updateBar(){},showToast(){},resizeCanvas(){},wake(){},freeze(){},showResult(){results++;},resetFilm(){},sfx:{init(){},playPower(){},playFlick(){},playWin(){},playFall(){}},
@@ -21,8 +22,9 @@ export function runControllerHarness(source,assert,projection){
  function update(extra={}){room={...room,match:{...room.match,seq:room.match.seq+1,...extra}};api.apply(room,'a',true);}
  api.apply(room,'a',true);eq(game.network,api,'shared network controller');eq(lobby,[false],'close lobby without closing transport');eq(edits,1,'original placement editor');eq(game.state.pens.length,1,'unplaced excluded');
  ok(api.canInput(),'own placement');ok(api.action('place',{x:700,y:450,angle:0}),'send placement');eq(sent.at(-1),{type:'place',matchId:'deadbeef',seq:1,x:700,y:450,angle:0},'validated command shape');ok(!api.action('place',{x:800,y:450,angle:0}),'duplicate blocked');eq(game.state.pens.length,1,'not locally applied');
- update({phase:'aim',turn:2,pens:[p('a',1),p('b',2)]});ok(!api.canAct(),'remote turn');ok(!api.shoot(game.state.pens[1],{x:600,y:450},60,0),'remote flick blocked');
- update({turn:1,active:2,limit:.5,canBind:true});ok(api.canAct(),'local control of rival');ok(api.shoot(game.state.pens[1],{x:620,y:453},70,0),'controlled flick');eq(sent.at(-1).lateral,3,'lateral offset');eq(sent.at(-1).strength,50,'strength');
+ update({phase:'aim',turn:2,pens:[p('a',1),p('b',2)],due:wall+100});ok(!api.canAct(),'remote turn');
+ wall+=3000;api.step();eq(sent.at(-1).type,'sync','overdue CPU watchdog sends resync');const count=sent.length;api.step();eq(sent.length,count,'resync rate limited');ok(!api.shoot(game.state.pens[1],{x:600,y:450},60,0),'remote flick blocked');
+ update({turn:1,active:2,limit:.5,canBind:true,due:wall+90000});ok(api.canAct(),'local control of rival');ok(api.shoot(game.state.pens[1],{x:620,y:453},70,0),'controlled flick');eq(sent.at(-1).lateral,3,'lateral offset');eq(sent.at(-1).strength,50,'strength');
  api.offline();ok(!api.canInput(),'offline blocks commands');api.apply(room,'a',true);ok(api.canInput(),'same revision reconnect restores input');
  update({phase:'reaction',reaction:{id:9,kind:'puppet',caster:1,victim:2,max:45,shot:{angle:0,strength:50,offset:0},end:Date.now()+10000}});
  ok(!api.redirect(2,30,true),'wrong caster');ok(!api.redirect(1,46,true),'invalid bend');ok(api.redirect(1,30,true),'authorized bend');eq(sent.at(-1).reactionId,9,'reaction identity');

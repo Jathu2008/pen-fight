@@ -9,7 +9,7 @@ import { wake, freeze } from '../game/loop.js';
 import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
 export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>{}}){
- let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0;
+ let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
  const playable=()=>game.network===api&&online&&!pending&&!clip&&!game.paused;
  const reactionMine=()=>{const m=room?.match,r=m?.reaction,p=m?.pens.find(q=>q.ownerId===self);return !!(r&&p&&!p.eliminated&&(r.kind==='puppet'?p.player===r.caster:r.targets.some(t=>t.player===p.player)&&!p.sleepRounds&&!p.anchored));};
@@ -20,11 +20,12 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   const m=room.match,r=m.reaction;const due=r?.end??m.due;
   const now=Date.now(),seconds=due==null?null:Math.max(0,Math.ceil((due-(now+clockOffset))/1000));
   const overdue=Number.isFinite(due)&&now+clockOffset>due+2000;
-  if(online&&(overdue||(pending&&now-pendingSince>5000)||!digestOK)&&now-lastSync>=5000){lastSync=now;send({type:'sync'});}
+  const missingDue=!m.lab?.manual&&m.phase!=='over'&&!Number.isFinite(due);
+  if(online&&(overdue||missingDue||displayFault||(pending&&now-pendingSince>5000)||!digestOK)&&now-lastSync>=5000){lastSync=now;send({type:'sync'});}
   if(online&&room.labAvailable&&m.lab&&now-lastPing>=10000){lastPing=now;send({type:'ping',nonce:now});}
   if(clip&&now-clip.wallStart>Math.max(3500,clip.duration+1500)&&!document.hidden){const target=clip.state;clip=null;showSnapshot(target);return;}
   if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
-  $('network-status').textContent=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(overdue?' · Recovering':seconds==null?'':' · '+seconds+'s');
+  $('network-status').textContent=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
   if(r?.kind==='melter')$('action-banner-text').textContent='Escape the heat · '+Math.max(0,(r.end-(Date.now()+clockOffset))/1000).toFixed(1)+'s';
  }
  function sendAction(type,args={}){
@@ -56,7 +57,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     $('btn-play-again').textContent=room.hostId===self?'Return to room':'Leave room';
     showResult();
   }
-  connection();wake();
+  displayFault=false;connection();wake();
  }
  function apply(roomValue,viewer,connected){
   const prev=room?.match,wasOnline=online,first=game.network!==api||roomValue.match?.id!==matchId;
@@ -69,10 +70,10 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     freeze();resetFilm();game.network=api;game.paused=false;game.clock=game.accumulator=0;game.lastFrame=null;
     $('home').hidden=true;$('overlay-dice').classList.add('hidden');$('practice-tools').hidden=true;
     $('overlay-result').classList.add('hidden');$('network-status').hidden=false;
-    $('network-leave').hidden=false;document.body.classList.remove('lobby');document.body.classList.add('online-match');
+    $('network-leave').hidden=false;$('network-sync').hidden=false;document.body.classList.remove('lobby');document.body.classList.add('online-match');
     onLobby(false);clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
   }
-  if(!first&&m.seq===lastSeq){
+  if(!first&&m.seq===lastSeq&&!displayFault){
     if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;if(!clip)showSnapshot(project(room,self,game.clock));}
     if(online&&!wasOnline&&!clip){pending=false;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
     if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));
@@ -121,7 +122,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
  function exit(){
   if(game.network!==api)return;
   freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;matchId=null;lastSeq=-1;pending=false;online=false;
-  $('network-status').hidden=true;$('network-leave').hidden=true;document.body.classList.remove('online-match');
+  $('network-status').hidden=true;$('network-leave').hidden=true;$('network-sync').hidden=true;displayFault=false;document.body.classList.remove('online-match');
   $('overlay-result').classList.add('hidden');$('settings')?.open&&$('settings').close();game.paused=false;startNewMatch();
  }
  function reset(){exit();room=null;self=null;pending=false;clip=null;}
@@ -144,8 +145,9 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   rematch(){if(room?.hostId===self&&room.match.phase==='over'&&online){send({type:'rematch'});return;}onLeave();},
   leave(){onLeave();},
   labCommand(type,args={}){const m=room?.match;if(!online||!room?.labAvailable||!m?.lab||room.hostId!==self)return false;return send({type,matchId:m.id,seq:m.seq,...args});},
-  sync(){if(online){lastSync=Date.now();send({type:'sync'});}},
+  sync(){if(online&&Date.now()-lastSync>=1000){lastSync=Date.now();send({type:'sync'});}},
+  renderError(){if(game.network===api){displayFault=true;pending=false;clip=null;connection();}},
  };
- $('network-leave').onclick=()=>api.leave();
+ $('network-leave').onclick=()=>api.leave();$('network-sync').onclick=()=>api.sync();
  return api;
 }

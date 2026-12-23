@@ -54,7 +54,7 @@ export function initPrivateRooms(){
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;retries=0;tell("Connected. Invite your friends.");};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response.");}
+      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;
