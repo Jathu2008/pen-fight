@@ -56,6 +56,18 @@ check(M.roomCommand(pu,'u2',bend,now+1,1)!==null,'wrong reaction owner');
 check(M.roomCommand(pu,'u0',{...bend,degrees:46},now+1,1)!==null,'invalid angle');
 check(M.roomCommand(pu,'u0',bend,pr.end,1)!==null,'expired redirect');
 eq(M.roomCommand(pu,'u0',bend,now+1,1),null,'valid redirect');check(!pu.match.reaction,'resolved');
+// A caster reconnecting before the CPU redirect alarm keeps the original reaction window.
+const re=fixture('puppet');eq(cast(re,'puppet'),null,'reconnect puppet cast');
+re.match.turn=2;re.match.phase='aim';re.match.due=now+90000;
+check(R.detachGuest(re,'u0','c0',now),'caster disconnected');
+eq(M.roomCommand(re,'u1',{type:'flick',matchId:re.match.id,seq:re.match.seq,angle:0,strength:20,offset:0},now,1),null,'offline caster committed shot');
+const reactionId=re.match.reaction.id,end=re.match.reaction.end,early=re.match.due;
+check(early<end,'CPU redirect scheduled');
+eq(R.attachGuest(re,'s0','replacement',now+100),'u0','caster returns');
+check(M.automatic(re,early),'early alarm rescheduled');
+eq(re.match.reaction.id,reactionId,'reaction preserved');eq(re.match.due,end,'original reaction deadline retained');
+eq(M.roomCommand(re,'u0',{type:'bend',matchId:re.match.id,reactionId,degrees:15},early+1,1),null,'returning caster can redirect');
+check(!re.match.reaction,'redirect resolved');
 const lava=fixture('melter');eq(cast(lava,'melter'),null,'lava');const lr=lava.match.reaction;
 eq(lr.end-now,3000,'lava duration');check(M.roomCommand(lava,'u0',{type:'escape',matchId:lava.match.id,reactionId:lr.id,x:100,y:100},now+1,1)!==null,'caster cannot escape');
 const escape={type:'escape',matchId:lava.match.id,reactionId:lr.id,x:100,y:100};

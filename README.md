@@ -195,3 +195,7 @@ New private rooms enable powers and intrinsic traits automatically. The original
 ## Beta 1.0 — reliability and protocol hardening
 
 Powered mode remains default with the original Round 2 unlock. The WebSocket validates command envelopes before dispatch, rejects malformed numbers and target shapes, and throttles repeated resync requests per socket. An overdue resync that advances the match uses its existing authoritative broadcast instead of sending a redundant full snapshot. A queued presentation no longer restores an offline session; same-sequence lobby updates preserve current animation and refresh takeover indicators. Invalid actions retain active effects when possible. CPU candidate angles and strengths use a fixed baseline and penalize protected Round 1 knockouts; existing online search and physics caps remain unchanged. Finished matches clear stale deadlines. Beta is deployed only from the development branch. Test with `node tests/private-protocol.mjs` and the existing regression suites. Live Cloudflare CPU billing, FPS and visual parity must be verified separately.
+
+## Beta 1.1 — release candidate
+
+The candidate adds a regression for reconnection during an outstanding Puppet Strings CPU redirect, model-level multi-room/spectator smoke checks, and separate model/browser CI gates. See [release checklist](docs/beta-release.md). Live deployment, device acceptance and Cloudflare usage remain unverified until recorded. No production merge or numerical balance changes.

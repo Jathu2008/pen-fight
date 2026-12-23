@@ -1,0 +1,22 @@
+# Pen-Fight Beta 1.1 — release candidate checklist
+
+Target only the Worker `pen-fight` and branch `feature/private-rooms-alpha-01`. Do not merge to main or change production `pentemon` for this candidate. This combines Beta 1.0 protocol/CPU/presentation hardening with the release-candidate checks. No catalogue, physics, monetization, account or matchmaking changes.
+
+## Automated gates
+
+- GitHub Actions model regression: all ordinary Node test entry points, including protocol, room/match, powers, presentation, controller, animations, and the new interleaved-room smoke test. The smoke test measures serialized snapshot and room sizes; it is not a real network or billed CPU load test.
+- Browser regression: existing local Chromium menu, interaction, feedback and simulation suites. These do not establish real online visual parity.
+- Both jobs must pass on the exact candidate SHA. No automatic merge or production deployment.
+
+## Staging acceptance (record device, browser, SHA and observed result)
+
+- Create and join with two distinct browser profiles, then 8 humans plus 4 spectators; confirm role restrictions and full-room responses.
+- Verify all 30 powers and 16 traits in the staging Testing Lab and regular matches; include Round 1 protection, Round 2 unlocking, Melter, Puppet Strings, hidden/returning pens, resurrection, cap removal, round transitions and victory.
+- Test Android Chrome, iOS Safari, desktop Chromium and Firefox; portrait/landscape, touch cancellation, placement/rotation, power targeting, reduced motion, sounds, cinematics and rematches.
+- Interrupt the connection mid-clip and during a reaction, resume before grace expiry, then test expired reservations and CPU takeover. Never permit an offline, stale or spectator command.
+- Run 2, 4 and 8-player matches with spectators; observe browser FPS, payload sizes, WebSocket close/error rate, Cloudflare Worker CPU and Durable Object storage/alarms in the dashboard. Investigate every stall or match fault; verify resources remain within the intended plan.
+- Confirm staging deployment SHA, and independently confirm production remains unchanged. Ensure the lab flag is disabled on any eventual production rollout.
+
+## Rollout and rollback
+
+Only after both automated and manual gates pass, prepare a reviewed release PR targeting main; separately review the Worker name, production migration, static asset exclusions, lab flag and production deployment configuration. Preserve the previously working deployment/version for rollback. Never treat this document or a successful source push as certification of a live deployment.

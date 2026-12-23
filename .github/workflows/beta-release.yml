@@ -1,0 +1,42 @@
+name: Pen-Fight Beta release checks
+on:
+  push:
+    branches: [feature/private-rooms-alpha-01]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run deterministic regression suites
+        run: |
+          set -e
+          for test in tests/*.mjs; do
+            case "$test" in *balance.mjs|*rate.mjs|*benchmark.mjs) continue ;; esac
+            node "$test"
+          done
+  browser-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify existing browser gameplay
+        run: |
+          set -e
+          python tests/menu.py
+          python tests/interaction.py
+          python tests/feedback.py
+          python tests/check.py

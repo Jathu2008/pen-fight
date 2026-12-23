@@ -495,7 +495,7 @@ function poweredAutomatic(room,now){
   if(m.reaction){
     const r=m.reaction;
     return context(m,()=>{
-      if(r.kind==='puppet'){m.reaction=null;const q=m.pens.find(q=>q.player===r.victim),caster=m.pens.find(q=>q.player===r.caster);const isCPU=!caster?.ownerId||!room.members.some(x=>x.id===caster.ownerId&&x.connection);let bend=0;if(isCPU){const target=Math.atan2(q.y-m.bounds.h/2,q.x-m.bounds.w/2);const delta=Math.atan2(Math.sin(target-r.shot.angle),Math.cos(target-r.shot.angle))*180/Math.PI;bend=Math.max(-r.max,Math.min(r.max,delta));}released(room,q,r.shot,now,bend);return true;}
+      if(r.kind==='puppet'){const q=m.pens.find(q=>q.player===r.victim),caster=m.pens.find(q=>q.player===r.caster);const isCPU=!caster?.ownerId||!room.members.some(x=>x.id===caster.ownerId&&x.connection);if(!isCPU&&now<r.end){m.due=r.end;m.seq++;m.last={type:'reaction',seat:r.victim};return true;}m.reaction=null;let bend=0;if(isCPU){const target=Math.atan2(q.y-m.bounds.h/2,q.x-m.bounds.w/2);const delta=Math.atan2(Math.sin(target-r.shot.angle),Math.cos(target-r.shot.angle))*180/Math.PI;bend=Math.max(-r.max,Math.min(r.max,delta));}released(room,q,r.shot,now,bend);return true;}
       if(!r.cpuDone){for(const t of r.targets){const q=m.pens.find(q=>q.player===t.player&&visible(q));if(q&&!q.sleepRounds&&!q.anchored&&(!q.ownerId||!room.members.some(x=>x.id===q.ownerId&&x.connection)))escapeCPU(m,q,r);}r.cpuDone=true;if(now<r.end){m.due=r.end;m.seq++;m.last={type:'reaction',seat:r.caster};return true;}}
       m.reaction=null;m.last={type:'power',seat:r.caster,key:'melter'};
       for(const t of r.targets){const q=m.pens.find(q=>q.player===t.player&&visible(q));if(q&&r.targets.some(pool=>touchesCircle(pool,pool.r,q)))eliminate(m,q,'lava',p);}
