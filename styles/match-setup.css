@@ -149,3 +149,8 @@ body.reduced #home .game-menu>button{transition:none!important;transform:none!im
 }
 
 #solo-grid .arena-card{align-self:start}
+
+/* Spent powers retain their original icon; the slash identifies consumption. */
+#roster-bar .mark.power-spent{position:relative}
+#roster-bar .mark.power-spent::after{content:'';position:absolute;width:15px;height:1.5px;left:0;top:50%;background:currentColor;box-shadow:0 0 0 1px var(--surface);transform:rotate(-45deg);pointer-events:none}
+#active-power-icon:empty{display:none}

@@ -141,6 +141,22 @@ function conditions(p) {
   if (p.bankCount ?? p.bank.length) add('ringstealer', p.bankCount ?? p.bank.length, 'Stored powers');
   return a;
 }
+// One display policy for the roster and canvas. The assigned ability is always
+// first after unlocking, even if a different status effect or spent flag is present.
+function powerBadges(p, state = game.state) {
+  if (p.eliminated) return [{key:'out'}];
+  if (state.round < 2) return [];
+  const effects = conditions(p);
+  if (state.powersEnabled === false || state.powered === false || !POWER_META[p.assignedPower]) return effects;
+  const key = p.assignedPower;
+  const matching = effects.find(v=>v.key===key && v.n) || effects.find(v=>v.key===key);
+  const assigned = {key, n:matching?.n || '', spent:!!p.used, label:POWER_META[key].name + (p.used?' · Spent':'')};
+  return [assigned,...effects.filter(v=>v.key!==key)];
+}
+function badgeMarkup(v) {
+  const markup=iconHTML(v.key,v.n);
+  return v.spent?markup.replace('class="mark"','class="mark power-spent"'):markup;
+}
 // Score several positions around each barrel in screen pixels, keeping
 // chips clear of other labels and avoiding pen shafts on crowded boards.
 const labels = [];
@@ -166,8 +182,8 @@ function paintLabels() {
   const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
   for (const { p, x, y, dx, dy } of points) {
-    const all = conditions(p),
-      a = view.scale<.48?all.slice(0,1):all,
+    const all = powerBadges(p),
+      a = view.scale<.48?all.slice(0,1):all.slice(0,3),
       label = view.scale<.48&&game.network?(p.ownerId&&!p.isCPU?'You':'P'+p.player):tag(p.player);
     if (!labelWidths.has(label)) labelWidths.set(label, view.ctx.measureText(label).width);
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
@@ -232,11 +248,16 @@ function paintLabels() {
     view.ctx.textAlign = 'left';
     view.ctx.fillText(label, 13, 0.5);
     let cursor = 16 + labelWidths.get(label);
-    for (const { key, n } of a) {
+    for (const { key, n, spent } of a) {
       symbol(key, cursor + 7, 0, 14);
+      if (spent) {
+        view.ctx.beginPath();view.ctx.moveTo(cursor+1,6);view.ctx.lineTo(cursor+13,-6);
+        view.ctx.strokeStyle='#303749';view.ctx.lineWidth=3;view.ctx.stroke();
+        view.ctx.strokeStyle='#ffffff';view.ctx.lineWidth=1.25;view.ctx.stroke();
+      }
       cursor += 16;
       if (n) {
-        view.ctx.fillStyle = glyphs[key][0];
+        view.ctx.fillStyle = (glyphs[key] || glyphs.random)[0];
         view.ctx.fillText(n, cursor - 1, 0.5);
         cursor += 8;
       }
@@ -249,8 +270,8 @@ function rosterChip(el, p) {
   const e = conditions(p),
     meta = POWER_META[p.assignedPower] || { name: 'No power', desc: 'Physics-only match.' },
     style = game.state.practice || game.network ? null : minds.get(p.player);
-  const badges = e.length ? e : [{ key: p.eliminated ? 'out' : p.used ? 'used' : p.assignedPower }];
-  const icon = badges.map((v) => iconHTML(v.key, v.n)).join('');
+  const badges = powerBadges(p);
+  const icon = badges.map(badgeMarkup).join('');
   const html =
     '<b class="who"><i style="background:' +
     p.colorPrimary +
@@ -359,4 +380,4 @@ function rosterChip(el, p) {
 // Screen-scaled symbols and short trails keep effects legible on small desks.
 // No effect reads hit distances or consumes the gameplay random stream.
 
-export { glyphs, iconHTML, labels, paintLabels, rosterChip, symbol };
+export { glyphs, iconHTML, labels, paintLabels, powerBadges, rosterChip, symbol };

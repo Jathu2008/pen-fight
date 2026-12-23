@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.3 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.4 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -99,7 +99,7 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.3 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.4 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -187,6 +187,24 @@ def menu(browser, url):
             page.wait_for_function("""async()=>{const {view}=await import('/src/runtime.js');const a=document.querySelector('#arena-container').getBoundingClientRect();return view.vertical && view.DESK_W*view.scale>a.height*.58 && view.DESK_H*view.scale<=a.width;}""")
     page.set_viewport_size({"width":390,"height":844})
     assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>el.title.includes('locked until round 2'))")
+    assert page.locator('#roster-bar .mark').count()==0
+    assert page.evaluate("""async()=>{
+        const {powerBadges,rosterChip}=await import('./src/ui/status.js');
+        const s=game.state, original=s.round,p=s.pens[0],el=document.createElement('span');
+        try{
+            const pen={...p,assignedPower:'shield',shieldRounds:3,used:false,powersLocked:false};
+            s.round=1;rosterChip(el,pen);
+            if(powerBadges(pen).length||el.querySelector('.mark'))return false;
+            s.round=2;rosterChip(el,pen);
+            const ready=powerBadges(pen);
+            if(ready[0].key!=='shield'||ready[0].n!==3||!el.querySelector('.mark'))return false;
+            pen.used=true;pen.shieldRounds=0;pen.silence=2;rosterChip(el,pen);
+            const spent=powerBadges(pen);
+            if(spent[0].key!=='shield'||!spent[0].spent||!spent.some(b=>b.key==='silencer')||!el.querySelector('.power-spent'))return false;
+            pen.assignedPower='freezer';pen.used=false;pen.silence=0;s.round=3;
+            return powerBadges(pen)[0].key==='freezer'&&!powerBadges(pen)[0].spent;
+        }finally{s.round=original;}
+    }""")
     page.tap("#btn-setup")
     page.tap("#exit-game")
     assert page.is_visible("#home") and not page.is_visible("#practice-tools")

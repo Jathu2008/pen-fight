@@ -264,3 +264,8 @@ Compact mobile HUD and dock, stable smaller action-space reservation, portrait-f
 ## v1.5.3 Beta — Random CPU personalities
 
 Removed manual personality settings and sample solo CPU profiles independently with replacement on match initialization. Duplicate personalities are permitted. Retains v1.5.2 mobile arena fixes. Online CPU behaviour unchanged.
+
+
+## v1.5.4 Beta — consistent ability indicators
+
+Roster and arena labels share the same icon policy: no ability icons in Round 1, assigned ability first from Round 2, live counters when present, and a slash for spent abilities. Other status effects follow the assigned icon; small canvas labels prioritize it. Chaos displays the current draw. The action dock shows a locked label without an icon in Round 1. No ability mechanics changed.

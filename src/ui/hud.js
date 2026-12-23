@@ -136,7 +136,7 @@ function updateBar() {
             ? echoText[key]
             : m?.desc;
   powerButton.disabled = !aiming || !s || !!vault;
-  $('active-power-icon').innerHTML = key ? iconHTML(key) : '';
+  $('active-power-icon').innerHTML = game.state.round >= 2 && key ? iconHTML(key) : '';
   $('active-power-name').textContent =
     game.state.controlledPlayer && !s
       ? 'Flick only'
@@ -153,7 +153,8 @@ function updateBar() {
       ? ' — ' + info
       : '';
   powerButton.title = info || '';
-  if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
+  if (game.state.round < 2) $('active-power-name').textContent = 'Power locked';
+  else if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
   $('power-bar-label').textContent = !p
     ? ''
     : game.state.controlledPlayer
