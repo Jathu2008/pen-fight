@@ -4,7 +4,7 @@ import {recordOut,resultRows} from '../src/game/progression-rules.js';
 import {validEntitlement,prepareRewardMatch,recordServerCast,rewardSummary} from './progression.mjs';
 import { trial } from '../src/ai/planner.js';
 import { definitions as D } from '../src/abilities/definitions.js';
-import { inventory, eligible, transition, touchesCircle } from '../src/abilities/engine.js';
+import { inventory, eligible, transition, touchesCircle, powerField, intersectsField } from '../src/abilities/engine.js';
 import { POWER_KEYS, passive } from '../src/data/powers.js';
 import { restoreTraits, expireStolen, recordRound, settleContracts } from '../src/abilities/rounds.js';
 import { flickLimit, relocated, credited, consumePenaltyTrait, setTraitFlag } from '../src/game/traits.js';
@@ -551,11 +551,12 @@ function poweredAutomatic(room,now){
   if(!rivals.length){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
   if(m.round>=2&&!m.controlledPlayer){
     for(const [slot,spell] of inventory(m).entries()){
-      const d=D[spell.key],pool=rankTargets(m,a,eligible(m,spell.key,spell.weak),spell.key);
+      const d=D[spell.key],single=['one','choice'].includes(d.target),area=d.target==='area',limited=area||d.range==='near'||(spell.weak&&single&&d.range==='any');
+      const field=limited?powerField(a,d,spell.weak):null,pool=rankTargets(m,a,eligible(m,spell.key,spell.weak).filter(q=>!field||intersectsField(field,q)),spell.key);
       
-      const area=d.target==='area',ids=['one','choice'].includes(d.target)?pool.slice(0,spell.key==='reaper'||spell.key==='silencer'?2:1).map(q=>q.player):[];
+      const ids=single?pool.slice(0,!spell.weak&&(spell.key==='reaper'||spell.key==='silencer')?2:1).map(q=>q.player):[];
       if(['one','choice'].includes(d.target)&&!ids.length)continue;
-      if(area&&!pool.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<230))continue;
+      if(area&&!pool.length)continue;
       const moves=d.target==='point'?[{x:m.bounds.w/2,y:m.bounds.h/2}]:[];
       if(d.target==='placement'){
         const candidates=[...pool.filter(q=>!q.anchored),p];

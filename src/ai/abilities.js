@@ -67,6 +67,7 @@ export function consider(s, p, rivals, random, threshold) {
                 q.shieldRounds
               : true,
       );
+    if(weak&&spell.single&&D[key].range==='any')pool=pool.filter(q=>intersectsField(powerField(p,D[key],weak),q));
     if (['collaboration', 'telesoul'].includes(key)) pool = pool.filter((t) => !t.anchored);
     if (key === 'telesoul') pool = pool.filter((t) => !t.infinity);
     if (!pool.length) continue;
