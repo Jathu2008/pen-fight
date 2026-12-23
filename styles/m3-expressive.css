@@ -216,14 +216,26 @@ html,body{overscroll-behavior:none}
 :root :is(#choice-dialog,#cheat-dialog){width:min(560px,calc(100% - 24px));max-height:90dvh;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0;overflow:hidden}
 :root :is(#choice-dialog,#cheat-dialog)::backdrop{background:var(--scrim)}
 .choice-sheet{display:flex;flex-direction:column;gap:10px;padding:18px;max-height:88dvh;min-height:0}
-.choice-sheet header{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:transparent;flex:none}
+.choice-sheet .choice-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:transparent;flex:none}
 .choice-sheet h2{font-size:23px;letter-spacing:-.04em;margin:0}
 #choice-close{min-width:44px;min-height:44px;border-radius:100px;border:0;background:var(--m3-low);color:var(--text)}
 #choice-search,#cheat-code{min-height:48px;border-radius:16px;background:var(--m3-low);color:var(--text);border:1px solid var(--border);padding:10px 14px;width:100%}
-#choice-items{overflow:auto;overscroll-behavior:contain;min-height:0;display:grid;gap:5px}
-.choice-item{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--m3-low);color:var(--text);border:0;border-radius:16px;min-height:48px;padding:10px 14px}
-.choice-item[aria-pressed=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:22px}
-.choice-item span:first-child{display:grid;gap:3px;min-width:0}.choice-item small{font:500 12px/1.4 system-ui}
+#choice-items{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 4px 8px;scrollbar-gutter:stable;scroll-padding:8px}
+:root #choice-items .choice-item{box-sizing:border-box;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--m3-low);color:var(--text);border:0;border-radius:18px;min-height:56px;height:auto;max-height:none;width:100%;padding:12px 14px;white-space:normal;line-height:1.35;letter-spacing:normal;overflow-wrap:anywhere;transform:none}
+:root #choice-items .choice-item[aria-pressed=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:24px}
+@media(hover:hover){:root #choice-items .choice-item:not([aria-pressed=true]):hover{background:var(--raised);color:var(--text)}}
+:root #choice-items .choice-item:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+:root #choice-items .choice-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1 1 auto;min-width:0;white-space:normal}
+#choice-items .choice-copy strong{display:block;font:700 15px/1.35 system-ui;white-space:normal}
+#choice-items .choice-copy small{display:block;font:400 13px/1.5 system-ui;color:var(--secondary);white-space:normal}
+#choice-items .choice-item[aria-pressed=true] small{color:inherit}
+#choice-items .choice-mark{flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center}
+#choice-items .choice-mark svg{width:20px;height:20px}
+#choice-search{flex:0 0 auto}
+#choice-empty{flex:none;text-align:center;font-size:13px;color:var(--secondary)}
+#choice-empty[hidden]{display:none}
+@media(max-height:500px){.choice-sheet{padding:10px;gap:6px}.choice-sheet h2{font-size:20px}#choice-search{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #choice-items .choice-item{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}body:not(.reduced) #choice-items .choice-item:active{scale:.99;border-radius:12px}}
 #progress-dialog{height:min(90dvh,900px);overflow:hidden}
 #progress-dialog .account-sheet{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;gap:8px}
 #progress-dialog .account-sheet>.account-footnote{margin:0;font-size:10px}

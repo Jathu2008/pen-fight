@@ -4,7 +4,7 @@ let dialog,active=null,returnFocus=null;
 function ensure(){
  if(dialog)return dialog;
  dialog=document.createElement('dialog');dialog.id='choice-dialog';dialog.setAttribute('aria-labelledby','choice-title');
- dialog.innerHTML='<div class="choice-sheet"><header><h2 id="choice-title"></h2><button id="choice-close" type="button" aria-label="Close selection"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><input id="choice-search" type="search" placeholder="Search…" aria-label="Search choices" autocomplete="off"><div id="choice-items" role="group" aria-label="Available choices"></div><p id="choice-empty" hidden>No matching choices.</p></div>';
+ dialog.innerHTML='<div class="choice-sheet"><div class="choice-heading"><h2 id="choice-title"></h2><button id="choice-close" type="button" aria-label="Close selection"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><input id="choice-search" type="search" placeholder="Search…" aria-label="Search choices" autocomplete="off"><div id="choice-items" role="group" aria-label="Available choices"></div><p id="choice-empty" hidden>No matching choices.</p></div>';
  document.body.append(dialog);
  dialog.querySelector('#choice-close').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{const focus=returnFocus;active=null;returnFocus=null;if(focus?.isConnected)focus.focus({preventScroll:true});});
@@ -13,9 +13,9 @@ function ensure(){
  return dialog;
 }
 function render(){
- if(!active)return;const {select,detail}=active,q=dialog.querySelector('#choice-search').value.trim().toLowerCase(),list=dialog.querySelector('#choice-items');list.replaceChildren();
+ if(!active)return;const {select,detail}=active,q=dialog.querySelector('#choice-search').value.trim().toLowerCase(),list=dialog.querySelector('#choice-items');list.replaceChildren();list.scrollTop=0;
  for(const o of select.options){if(o.hidden||o.disabled)continue;const description=detail?.(o.value)||'';if(q&&!(o.textContent+' '+description).toLowerCase().includes(q))continue;
- const b=document.createElement('button');b.type='button';b.className='choice-item';b.setAttribute('aria-pressed',String(o.value===select.value));const text=document.createElement('span');const title=document.createElement('strong');title.textContent=o.textContent;text.append(title);if(description){const sub=document.createElement('small');sub.textContent=description;text.append(sub);}b.append(text);if(o.value===select.value){const mark=document.createElement('span');mark.textContent='✓';mark.setAttribute('aria-hidden','true');b.append(mark);}
+ const b=document.createElement('button');b.type='button';b.className='choice-item';b.setAttribute('aria-pressed',String(o.value===select.value));const text=document.createElement('span');text.className='choice-copy';const title=document.createElement('strong');title.textContent=o.textContent;text.append(title);if(description){const sub=document.createElement('small');sub.textContent=description;text.append(sub);}b.append(text);const mark=document.createElement('span');mark.className='choice-mark';mark.setAttribute('aria-hidden','true');if(o.value===select.value)mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(mark);
  b.onclick=()=>{if(select.disabled||o.disabled)return;select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();};list.append(b);
  }
  dialog.querySelector('#choice-empty').hidden=!!list.childElementCount;

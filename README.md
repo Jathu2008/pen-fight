@@ -346,3 +346,6 @@ CPU targeting uses identity-neutral opportunity scores, recent hostile actions, 
 
 ### v2.4.0 beta — Owner administration
 The account profile exposes a private Owner admin dashboard only after authenticated server authorization. Backend uses a private immutable-UUID allowlist, service-role-only RPC, exact player lookup, bounded progression mutations and an audit record for every write. No client-provided actor, SQL, password access or account deletion is exposed. The existing Worker secret is required. Online and local progress remain distinct; owner may copy their online unlocks into their own browser explicitly without altering gameplay statistics. Admin grants are not earned competitive achievements. Shared Supabase means verified changes affect both releases.
+
+### v2.4.1 beta
+Fix compressed selection rows: non-shrinking, content-sized choice cards, readable multiline descriptions, consistent selected indicators, and independently scrolling results. Regression checks cover all powers at four viewport sizes, including the final scroll item. No changes to gameplay, account privileges or progression.
