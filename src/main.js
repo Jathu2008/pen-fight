@@ -23,6 +23,7 @@ import { initSetup, option } from './ui/setup.js';
 
 import { initControls } from './ui/controls.js';
 import { initPreferences } from './ui/preferences.js';
+import { initAccount } from './ui/account.js';
 initSetup();
 initControls();
 initPreferences();
@@ -248,6 +249,7 @@ resizeCanvas();
 initGuide();
 
 initPrivateRooms();
+initAccount();
 
 // Both official deployments (and opt-in local tests) can warm versioned public assets.
 if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemon.myuranjathu.workers.dev'].includes(location.hostname))||

@@ -8,6 +8,10 @@ Production is hosted on [Cloudflare Workers](https://pentemon.myuranjathu.worker
 
 The [legacy GitHub Pages address](https://jathu2008.github.io/pen-fight/) redirects to Cloudflare using a hostname-specific client-side redirect. Local development and the offline edition are unaffected. Browser settings are origin-specific and do not migrate automatically.
 
+## v2.0 Beta accounts
+
+The development branch supports optional Google sign-in and local guest play, private player profiles, settings sync and explicit solo-setup saves. Production is unchanged. See [account setup](docs/accounts.md) for deployment and verification details.
+
 ## Play
 
 - **Single Player** starts an eight-pen match against seven CPUs. Choose a pen, edition, power, desk and difficulty. CPU personalities are optional.

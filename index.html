@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-1.8.0" />
+  <meta name="pf-build" content="beta-2.0.0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -61,6 +61,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/arena-expressive.css">
 <link rel="stylesheet" href="./styles/match-setup.css">
 <link rel="stylesheet" href="./styles/visual-system.css">
+<link rel="stylesheet" href="./styles/account.css">
 </head>
 <body class="lobby">
 
@@ -146,7 +147,7 @@ SOFTWARE. -->
             <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
           </div>
         </nav>
-        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 1.8.0 Beta">v1.8.0 Beta</span></footer>
+        <footer class="home-footer"><button id="account-open" type="button" hidden>Guest · Account</button><span class="app-version" aria-label="Version 2.0.0 Beta">v2.0.0 Beta</span></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -225,6 +226,7 @@ SOFTWARE. -->
     </div>
 
   </main>
+  <dialog id="account-dialog" aria-labelledby="account-title"><div class="account-sheet"><div class="account-heading"><h2 id="account-title">Player account</h2><button id="account-close" type="button" aria-label="Close account">×</button></div><p id="account-status" role="status" aria-live="polite">Play as a guest. No account required.</p><section id="account-guest"><p>Sign in to keep your profile, settings and saved solo setup across devices.</p><button id="account-google" class="primary" type="button">Continue with Google</button></section><section id="account-profile" hidden><div class="account-identity"><img id="account-avatar-preview" alt="Profile picture" hidden><div><label for="account-player-id">Player ID</label><output id="account-player-id"></output></div></div><form id="account-form"><label for="account-display">Display name</label><input id="account-display" required maxlength="48" autocomplete="nickname"><label for="account-username">Unique username</label><input id="account-username" pattern="[a-z0-9_]{3,20}" maxlength="20" autocomplete="username" placeholder="3–20 lowercase characters"><label for="account-avatar">Profile picture (optional)</label><input id="account-avatar" type="file" accept="image/png,image/jpeg,image/webp"><button id="account-avatar-remove" type="button">Remove picture</button><button type="submit" class="primary">Save profile</button></form><div class="account-actions"><button id="account-sync" type="button">Save settings &amp; solo setup</button><button id="account-load" type="button">Load saved solo setup</button><button id="account-signout" type="button">Sign out</button><button id="account-delete" type="button">Delete account</button></div></section></div></dialog>
   <dialog id="settings" aria-labelledby="settings-title">
     <div class="settings-sheet">
       <div class="settings-heading"><h2 id="settings-title">Settings</h2><p>Make Pentémon yours.</p></div>
@@ -240,7 +242,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentémon <span class="app-version">v1.8.0 Beta</span></p>
+      <p class="settings-version">Pentémon <span class="app-version">v2.0.0 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>

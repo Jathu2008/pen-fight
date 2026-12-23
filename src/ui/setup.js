@@ -97,11 +97,7 @@ function syncSound() {
   $('level').value = $('volume').value + '%';
   for(const key of Object.keys(sfx.volumes)){const input=$('volume-'+key);input.value=Math.round(sfx.volumes[key]*100);input.disabled=sfx.muted;$('level-'+key).value=input.value+'%';}sfx.syncVolumes();
 }
-function initSettings() {
-  let prefs = {};
-  try {
-    prefs = JSON.parse(localStorage.getItem('pf.play')) || {};
-  } catch {}
+export function applyPlayPreferences(prefs = {}) {
   if (['auto', 'high', 'low'].includes(prefs.quality)) view.quality = prefs.quality;
   if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced;
   if (typeof prefs.muted === 'boolean') sfx.muted = prefs.muted;
@@ -111,6 +107,12 @@ function initSettings() {
   setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
   $('reduce').checked = view.reduced;
   syncSound();
+  document.body.classList.toggle('reduced', view.reduced);
+}
+function initSettings() {
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem('pf.play')) || {}; } catch {}
+  applyPlayPreferences(prefs);
   $('quality').onchange = (e) => {
     view.quality = e.target.value;
     setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
