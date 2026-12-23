@@ -159,7 +159,7 @@ def menu(browser, url):
     assert page.evaluate("!game.paused")
     page.tap("#practice-exit")
     page.tap("#practice")
-    assert page.evaluate("game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty===\'hard\'")
+    assert page.evaluate("""async()=>{const {config}=await import('./src/runtime.js');return game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty==='hard';}""")
     page.tap("#practice-exit")
     page.tap("#single")
     assert page.locator("#difficulty option").all_text_contents() == ["Easy","Medium","Hard"]

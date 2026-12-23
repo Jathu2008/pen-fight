@@ -1,7 +1,7 @@
 import {roomPacket} from '../src/network/delta.js';
 import {packReplay} from '../src/network/replay-codec.js';
 import { validEnvelope, syncAllowed } from './protocol.mjs';
-import {accountRewardsEnabled,verifiedAccount,chooseSignature,settleRewards} from './progression.mjs';
+import {accountRewardsEnabled,verifiedAccount,chooseSignature,settleRewards,refreshEntitlements} from './progression.mjs';
 import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
 import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
@@ -80,6 +80,7 @@ export class GameRoom extends DurableObject {
   }
   async save(room){
     if(!room||!room.members.length){await this.clear();return;}
+    if(room.match?.phase==='over'&&room.match.rewardId)room.match.rewardCompleted??=Date.now();
     this.kv.put("room",room);
     if(room.match?.phase==='over'&&room.match.rewardId&&!room.match.rewardClosed){await settleRewards(this.rewardEnv,room,Date.now());this.kv.put("room",room);}
     await this.schedule(room);
@@ -176,6 +177,7 @@ export class GameRoom extends DurableObject {
       this.sendRoom(ws,room,a,true,true);return;
     }
     const started=Date.now();
+    if((cmd.type==='start'||cmd.type==='restart')&&a.id===room.hostId){try{await refreshEntitlements(this.rewardEnv,room);}catch{this.send(ws,{type:'error',message:'Account entitlements could not be refreshed. Retry or rejoin.'});return;}}
     let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0],{labAllowed:this.labAllowed(a)});}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
     if(error){this.send(ws,{type:"error",message:error});return;}
     if(room.match?.lab){room.match.diagnostics={...room.match.diagnostics,commandElapsedMs:Math.max(0,Date.now()-started)};}

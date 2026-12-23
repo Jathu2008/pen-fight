@@ -17,10 +17,12 @@ export async function settleRewards(env,room,now){const m=room.match;if(!account
  m.rewardCompleted??=now;if(m.rewardCompleted-m.rewardStarted<180000||m.round<2||m.winner==null||Object.keys(m.rewardAccounts).some(id=>!room.members.some(q=>q.id===id&&q.connection))){m.rewardClosed=true;return;}
  if(now-m.rewardCompleted>1800000){m.rewardClosed=true;return;}
  const secret=env.SUPABASE_SERVICE_ROLE_KEY,rows=resultRows(m,m.winner);m.rewardResults??={};
- for(const p of m.pens){const user=m.rewardAccounts[p.ownerId];if(!user||m.rewardResults[p.player])continue;
- const opponents=m.pens.filter(q=>q!==p&&(p.team==null||q.team!==p.team)&&m.rewardAccounts[q.ownerId]).map(q=>m.rewardAccounts[q.ownerId]).sort();if(!opponents.length){m.rewardResults[p.player]={status:'ineligible'};continue;}
+ await Promise.all(m.pens.map(async p=>{const user=m.rewardAccounts[p.ownerId];if(!user||m.rewardResults[p.player])return;
+ const opponents=m.pens.filter(q=>q!==p&&(p.team==null||q.team!==p.team)&&m.rewardAccounts[q.ownerId]).map(q=>m.rewardAccounts[q.ownerId]).sort();if(!opponents.length){m.rewardResults[p.player]={status:'ineligible'};return;}
  const row=rows.find(r=>r.player===p.player);try{m.rewardResults[p.player]=await call('/rest/v1/rpc/pentemon_reward',secret,secret,{p_user:user,p_receipt:m.rewardId,p_completed:new Date(m.rewardCompleted).toISOString(),p_opponents:await sha(opponents.join(',')),p_rank:row.rank,p_elims:row.eliminations,p_pen:row.model,p_casts:p.rewardCasts||{}});}catch{/* retry only on later room saves, never trust a browser receipt */}
- }
+ }));
  m.rewardClosed=m.pens.filter(p=>m.rewardAccounts[p.ownerId]).every(p=>!!m.rewardResults[p.player]);
 }
 export function rewardSummary(m,viewer){const p=m.pens.find(p=>p.ownerId===viewer);return p&&m.rewardResults?.[p.player]||null;}
+
+export async function refreshEntitlements(env,room){if(!accountRewardsEnabled(env))return;const secret=env.SUPABASE_SERVICE_ROLE_KEY;const members=room.members.filter(q=>!q.spectator&&q.account);const rows=await Promise.all(members.map(async q=>{const id=q.account.id;if(!uuid.test(id))throw Error('Invalid bound account');const row=await call('/rest/v1/player_progression?select=signature,pens,powers&user_id=eq.'+id,secret,secret);if(!POWER_KEYS.includes(row[0]?.signature))throw Error('Account progression unavailable');return entitlement(id,row[0]);}));members.forEach((q,i)=>{q.account=rows[i];});}
