@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.2 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.3 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -111,6 +111,11 @@ def menu(browser, url):
     assert page.locator("#progress-dialog").is_visible()
     page.get_by_role("tab",name="Powers",exact=True).tap()
     assert page.locator("#progress-tab-panel progress").count()==30
+    assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
+    page.get_by_role("button",name="Next ›",exact=True).click()
+    assert "7–12 / 30" in page.locator(".collection-footer").inner_text()
+    page.get_by_role("button",name="‹ Previous",exact=True).click()
+    assert page.locator("#progress-close svg").bounding_box()["width"]>=22
     page.get_by_role("searchbox",name="Search powers").fill("Freezer")
     assert page.locator("#progress-tab-panel .progress-card:visible").count() == 1
     page.get_by_role("searchbox",name="Search powers").fill("")
@@ -118,6 +123,7 @@ def menu(browser, url):
     assert page.locator("#progress-tab-panel progress").count()==16
     page.get_by_role("tab",name="Achievements",exact=True).tap()
     assert page.locator("#progress-tab-panel .progress-card").count()==62
+    assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
     page.tap("#progress-close")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
@@ -125,8 +131,9 @@ def menu(browser, url):
     page.locator("#cheat-code").fill("TEST")
     page.locator("#cheat-form button[type=submit]").click()
     assert "not recognized" in page.locator("#cheat-status").inner_text()
+    assert page.locator("#cheat-close svg").bounding_box()["width"]>=22
     page.tap("#cheat-close")
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.2 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.3 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"

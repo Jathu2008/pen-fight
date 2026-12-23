@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-2.3.2" />
+  <meta name="pf-build" content="beta-2.3.3" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -150,7 +150,7 @@ SOFTWARE. -->
             <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
           </div>
         </nav>
-        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.3.2 Beta">v2.3.2 Beta</span></footer>
+        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.3.3 Beta">v2.3.3 Beta</span></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -229,7 +229,7 @@ SOFTWARE. -->
     </div>
 
   </main>
-  <dialog id="cheat-dialog" aria-labelledby="cheat-title"><form id="cheat-form" class="account-sheet"><div class="account-heading"><strong id="cheat-title">Cheat codes</strong><button type="button" id="cheat-close" class="account-icon-button" aria-label="Close cheat codes">×</button></div><p>Reserved for future offline experimentation codes. Codes never affect verified progression, achievements, tokens or online matches.</p><label for="cheat-code">Enter a code</label><input id="cheat-code" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Enter cheat code" required><button type="submit" class="account-primary">Apply code</button><p id="cheat-status" role="status" aria-live="polite"></p></form></dialog><dialog id="progress-dialog" aria-label="Local progression"><div class="account-sheet"><div class="account-heading"><strong>Pentémon Progression</strong><button id="progress-close" type="button" class="account-icon-button" aria-label="Close progression">×</button></div><p class="account-footnote">Unverified local progression on this browser, separate from online competitive rewards. Practice does not award XP. No match history is saved.</p><section id="progress-content"></section></div></dialog>
+  <dialog id="cheat-dialog" aria-labelledby="cheat-title"><form id="cheat-form" class="account-sheet"><div class="account-heading"><strong id="cheat-title">Cheat codes</strong><button type="button" id="cheat-close" class="account-icon-button" aria-label="Close cheat codes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p>Offline experimentation only. No codes are active yet.</p><label for="cheat-code">Enter a code</label><input id="cheat-code" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Enter cheat code" required><button type="submit" class="account-primary">Apply code</button><p id="cheat-status" role="status" aria-live="polite"></p></form></dialog><dialog id="progress-dialog" aria-label="Player progression"><div class="account-sheet"><div class="account-heading"><strong>Player progression</strong><button id="progress-close" type="button" class="account-icon-button" aria-label="Close progression"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="account-footnote progress-privacy">No match history is saved. Local and online rewards are separate.</p><section id="progress-content"></section></div></dialog>
 <dialog id="account-dialog" aria-label="Pentémon account">
   <div class="account-sheet">
     <div class="account-heading"><div class="account-brand"><img src="./assets/pentemon.svg" alt="" width="30" height="30"><span>Pentémon <small>ACCOUNT</small></span></div><button id="account-close" class="account-icon-button" type="button" aria-label="Close account" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -295,7 +295,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <button type="button" id="open-cheat-codes">Cheat codes</button><p class="settings-version">Pentémon <span class="app-version">v2.3.2 Beta</span></p>
+      <button type="button" id="open-cheat-codes">Cheat codes</button><p class="settings-version">Pentémon <span class="app-version">v2.3.3 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>
@@ -308,7 +308,7 @@ SOFTWARE. -->
 <dialog id="inspect" aria-labelledby="inspect-title"><form method="dialog"><button aria-label="Close inspection">Close</button></form><h2 id="inspect-title"></h2><div id="readout"></div></dialog>
 <dialog id="rooms-dialog" aria-labelledby="rooms-title">
   <div class="rooms-panel">
-    <div class="rooms-header"><h2 id="rooms-title">Private Rooms</h2><button id="rooms-close" type="button" aria-label="Close private rooms">×</button></div>
+    <div class="rooms-header"><h2 id="rooms-title">Private Rooms</h2><button id="rooms-close" type="button" aria-label="Close private rooms"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <p class="rooms-note">Create a private match or join friends with a room code.</p>
     <form id="rooms-form">
       <label for="rooms-name">Guest name</label><input id="rooms-name" required maxlength="48" autocomplete="nickname" placeholder="Your name">
@@ -335,7 +335,7 @@ SOFTWARE. -->
   </div>
 </dialog>
 <dialog id="network-lab-dialog" aria-labelledby="lab-title">
- <div class="rooms-panel"><div class="rooms-header"><h2 id="lab-title">Multiplayer Testing Lab</h2><button id="lab-close" type="button" aria-label="Close lab">×</button></div>
+ <div class="rooms-panel"><div class="rooms-header"><h2 id="lab-title">Multiplayer Testing Lab</h2><button id="lab-close" type="button" aria-label="Close lab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
  <p class="rooms-note">Development only · Your private solo match · Round 2. Normal matches are unaffected.</p>
  <fieldset><legend>New scenario</legend><label>Your pen <select id="lab-model"></select></label><label>Your power <select id="lab-power"></select></label><label>CPU powers <select id="lab-target-power"></select></label><label>Layout <select id="lab-layout"><option value="cluster">Close-range cluster</option><option value="spread">Spread out</option><option value="edge">Edge knockout</option><option value="duel">Final desk duel</option></select></label><button id="lab-reset" type="button">Reset scenario at Round 2</button></fieldset>
  <fieldset><legend>Control and positions</legend><label><input id="lab-manual" type="checkbox" checked> Manual CPU control (use original arena)</label><label>Seat <select id="lab-seat"></select></label><label>Pen model <select id="lab-edit-model"></select></label><label>Power <select id="lab-edit-power"></select></label><div class="lab-coords"><label>X (mm)<input id="lab-x" type="number" step="1"></label><label>Y (mm)<input id="lab-y" type="number" step="1"></label><label>Angle (°)<input id="lab-angle" type="number" min="-360" max="360" step="1"></label></div><button id="lab-edit" type="button">Apply pen and position</button><button id="lab-turn" type="button">Control selected seat</button><button id="lab-step" type="button">Run one CPU action</button><button id="lab-cataclysm" type="button">Force Pandora Cataclysm</button></fieldset>

@@ -337,3 +337,6 @@ Responsive menu-card sizing follows the menu's available width, retaining intact
 
 ### v2.3.2 beta
 Viewport-bound three-step setup, searchable pen/power/desk pickers, visible signature restrictions (own verified room seat metadata only), interactive progression filters and mastery details, inactive cheat-code entry. Compact setup panels and long lists may scroll internally for accessibility; the match page itself does not scroll. No gameplay balance or reward changes.
+
+### v2.3.3 beta
+Compact shared local/verified progression dashboard; separate scope toggle, four sections, paginated six-card collections, hidden advanced details and accessible 44px close buttons. Preserves all existing progression data. Corrected setup selection synchronization and updated release workflow actions to Node 24-compatible versions. Cloudflare production Worker must build main only; beta Worker builds feature/private-rooms-alpha-01 only. Dashboard branch control is external to this repository.

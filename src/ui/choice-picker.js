@@ -4,7 +4,7 @@ let dialog,active=null,returnFocus=null;
 function ensure(){
  if(dialog)return dialog;
  dialog=document.createElement('dialog');dialog.id='choice-dialog';dialog.setAttribute('aria-labelledby','choice-title');
- dialog.innerHTML='<div class="choice-sheet"><header><h2 id="choice-title"></h2><button id="choice-close" type="button" aria-label="Close selection">×</button></header><input id="choice-search" type="search" placeholder="Search…" aria-label="Search choices" autocomplete="off"><div id="choice-items" role="group" aria-label="Available choices"></div><p id="choice-empty" hidden>No matching choices.</p></div>';
+ dialog.innerHTML='<div class="choice-sheet"><header><h2 id="choice-title"></h2><button id="choice-close" type="button" aria-label="Close selection"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><input id="choice-search" type="search" placeholder="Search…" aria-label="Search choices" autocomplete="off"><div id="choice-items" role="group" aria-label="Available choices"></div><p id="choice-empty" hidden>No matching choices.</p></div>';
  document.body.append(dialog);
  dialog.querySelector('#choice-close').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{const focus=returnFocus;active=null;returnFocus=null;if(focus?.isConnected)focus.focus({preventScroll:true});});

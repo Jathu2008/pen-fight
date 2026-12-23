@@ -239,3 +239,54 @@ html,body{overscroll-behavior:none}
 .mastery-details summary{cursor:pointer;color:var(--action);font-size:12px;font-weight:700}
 @media(max-width:480px){:root #overlay-dice .start-tray{padding:8px;flex-wrap:wrap}:root #overlay-dice .start-tray>div{flex:1 1 100%;font-size:12px}:root #overlay-dice .start-tray #btn-roll-dice{flex:1}:root #overlay-dice .setup-heading .subtitle{display:none}#progress-dialog .account-sheet{padding:12px}#progress-content .progress-hero h2{font-size:22px}}
 @media(max-height:560px){:root #overlay-dice .setup-heading h1{font-size:22px}:root #overlay-dice .setup-heading .subtitle{display:none}:root #overlay-dice .setup-heading #back-home{min-height:40px}#setup-tabs button{min-height:36px}#progress-dialog .account-sheet>.account-footnote,#progress-content .progress-hero .account-eyebrow{display:none}}
+
+/* 2.3.3: compact progression workspace and consistent close affordances. */
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close){
+ display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--m3-low)!important;color:var(--text)!important;box-shadow:none!important;
+}
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close) svg{display:block!important;width:23px!important;height:23px!important;min-width:23px!important;flex:none;stroke:currentColor!important;pointer-events:none}
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close):hover{background:var(--raised)!important;color:var(--text)!important}
+:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close):focus-visible{outline:2px solid var(--action);outline-offset:3px}
+:root #cheat-dialog .account-sheet{display:grid;gap:12px;padding:20px}
+:root #cheat-dialog .account-primary{background:var(--action)!important;color:var(--on-action)!important;border:0;border-radius:100px;min-height:48px}
+:root #progress-dialog{width:min(850px,calc(100% - 24px));height:min(88dvh,760px)}
+:root #progress-dialog .account-sheet{padding:16px;gap:8px}
+#progress-dialog .progress-privacy{display:none}
+#progress-content{gap:7px}
+.progress-scope{display:flex;gap:4px;padding:3px;border-radius:100px;background:var(--m3-low);flex:none}
+:root #progress-content .progress-scope button{flex:1;min-height:36px;border:0;border-radius:100px;background:transparent;color:var(--text);font:700 13px/1.2 system-ui;padding:6px}
+:root #progress-content .progress-scope button[aria-pressed=true]{background:var(--action)!important;color:var(--on-action)!important}
+.scope-caption{color:var(--secondary);font-size:12px}
+#progress-content .compact-hero{padding:12px;gap:7px;border-radius:24px}
+.compact-hero-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#progress-content .compact-hero-head h2{font-size:clamp(19px,3vw,26px);margin:0}
+.compact-hero-head small{font:600 11px/1.25 system-ui}
+.compact-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.compact-hero .compact-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compact-metric{display:grid;gap:2px;min-width:0;padding:8px;background:var(--m3-low);color:var(--text);border-radius:14px}
+.compact-hero .compact-metric{background:var(--surface)}
+.compact-metric strong{font:750 clamp(16px,3.2vw,23px)/1.1 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.compact-metric small{font:500 10px/1.25 system-ui;color:var(--secondary)}
+#progress-content .progress-tabs{padding:3px;gap:3px}
+#progress-content .progress-tabs button{min-height:38px;padding:5px 9px;font:700 12px/1.2 system-ui}
+.signature-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);border-radius:20px}
+.signature-copy{min-width:0}.signature-copy h3{margin:3px 0!important;font-size:17px}.signature-copy small,.signature-copy p{font-size:11px;margin:0;color:inherit}
+:root #progress-content .signature-action{background:var(--action)!important;color:var(--on-action)!important;border:0;border-radius:100px;padding:8px 16px;min-height:44px;flex:none}
+.signature-editor{display:grid;gap:8px;padding:10px;background:var(--m3-low);border-radius:18px}
+.signature-editor[hidden]{display:none!important}
+.signature-note{font-size:12px;color:var(--secondary);margin:0}
+#progress-content .compact-detail{padding:9px 12px}
+#progress-content .compact-detail summary{font:700 13px/1.4 system-ui;cursor:pointer}
+#progress-content .progress-tools{position:static;flex:none;padding:0;grid-template-columns:minmax(0,1fr) minmax(95px,.45fr)}
+#progress-content .progress-tools :is(input,select){min-height:40px;font-size:13px}
+.collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;min-width:0}
+#progress-content .collection-grid .progress-card{padding:10px 12px;border-radius:18px;gap:4px;min-width:0}
+#progress-content .collection-grid .progress-card h3{font-size:14px;overflow-wrap:break-word}
+#progress-content .collection-grid .progress-card p{font-size:11px;margin:0;line-height:1.3}
+#progress-content .collection-grid .progress-card progress{height:6px}
+#progress-content .mastery-details{background:transparent;border:0;padding:0;margin:0}
+#progress-content .mastery-details summary{padding:4px 0;font-size:11px}
+.collection-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--secondary);font:600 12px/1.25 system-ui;padding:3px 0}
+:root #progress-content .collection-footer button{min-height:40px;padding:6px 12px;background:var(--m3-low);color:var(--text);border:0;border-radius:100px}
+@media(max-width:440px){:root #progress-dialog .account-sheet{padding:10px}#progress-content .compact-hero{padding:9px}#progress-content .progress-tabs button{padding:6px;font-size:11px}.compact-metric{padding:6px}.compact-metric small{font-size:9px}.collection-grid{gap:4px}#progress-content .collection-grid .progress-card{padding:8px}.collection-footer{font-size:11px}.signature-summary{padding:9px 10px}}
+@media(max-height:520px){:root #progress-dialog{height:94dvh}:root #progress-dialog .account-sheet{padding:8px;gap:4px}#progress-content .compact-hero{gap:4px;padding:7px}#progress-content .compact-hero .compact-metrics{display:none}#progress-content .compact-hero-head h2{font-size:18px}#progress-content .progress-tabs button{min-height:34px}#progress-content .progress-scope button{min-height:32px}}

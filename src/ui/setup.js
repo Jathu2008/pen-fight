@@ -39,7 +39,7 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
 }
 let roomSelection=null;
 function setStep(step){const grid=$('solo-grid');grid.dataset.step=step;for(const b of $('setup-tabs').children)b.setAttribute('aria-pressed',String(b.dataset.setupStep===step));$('setup-next').hidden=step==='arena';$('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';}
-function refreshPowerChoices(){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
+function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
 function describe(key = config.humanPowers[1]) {
   $('power-note').textContent =
     (POWER_META[key]?.desc || ($('solo-mode').value==='chaos'?'A new random ability each round.':'Choose your starting power before the match.'))+( $('power-1').disabled&&key!=='random'?' · Your signature is locked.':'');
@@ -50,7 +50,7 @@ export function singlePlayer() {
   $('overlay-dice').classList.remove('hidden');
   $('overlay-dice').scrollTop = 0;setStep('rules');
   $('select-p1-pen').value = config.p1Pen;
-  refreshPowerChoices();syncPicker($('select-p1-pen'));
+  refreshPowerChoices(config.humanPowers[1]);syncPicker($('select-p1-pen'));
   $('difficulty').value = config.aiDifficulty;
   showDeskInfo();syncPicker($('venue'));
   previewPen();
@@ -62,7 +62,7 @@ function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
   config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
-  if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){setStep('pen');$('power-note').textContent='Choose your signature power before starting.';$('power-1-picker')?.focus();return;}if(!selectLocalSignature(chosen))return;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}
+  if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){setStep('pen');$('power-note').textContent='Choose your signature power before starting.';$('power-1-picker')?.focus();return;}if(!selectLocalSignature(chosen))return;config.humanPowers[1]=chosen;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}
   if(!localSkinUnlocked(config.p1Pen,config.looks[1]?.tier||'standard')){config.looks[1]={tier:'standard'};previewPen();}
   startNewMatch(true);
   $('home').hidden = true;
@@ -241,7 +241,7 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!mounted)return;
       anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
       editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
-      pen.value=saved.model;roomSelection=null;refreshPowerChoices();if(!power.disabled)power.value=saved.powerValue;mounted=false;last=null;saved=null;previewPen();describe(power.value);syncPicker(pen);syncPicker(power);
+      pen.value=saved.model;roomSelection=null;refreshPowerChoices(saved.powerValue);mounted=false;last=null;saved=null;previewPen();describe(power.value);syncPicker(pen);syncPicker(power);
     }
   };
 }
