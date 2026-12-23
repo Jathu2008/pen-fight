@@ -14,7 +14,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
  let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,resultUntil=0,deferred=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false;
  const spectator=()=>!!room?.members.find(m=>m.id===self)?.spectator;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
- const playable=()=>game.network===api&&online&&!pending&&!clip&&!game.paused;
+ const playable=()=>game.network===api&&online&&!spectator()&&!pending&&!clip&&!game.paused;
  const reactionMine=()=>{const m=room?.match,r=m?.reaction,p=m?.pens.find(q=>q.ownerId===self);return !!(r&&p&&!p.eliminated&&(r.kind==='puppet'?p.player===r.caster:r.targets.some(t=>t.player===p.player)&&!p.sleepRounds&&!p.anchored));};
  const canAct=()=>playable()&&owns()&&room.match.phase==='aim';
  const canInput=()=>playable()&&(reactionMine()||owns()&&['aim','placement','returning'].includes(room.match.phase));
@@ -186,7 +186,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   redirect(seat,angle,commit){const r=game.state.redirect;if(!playable()||!reactionMine()||!r||seat!==r.caster||!Number.isFinite(angle)||Math.abs(angle)>r.max)return false;if(commit)return sendAction('bend',{degrees:angle});r.angle=angle;return true;},
   options:()=>canInput()&&owns()?(room.match.inventory||[]):[],
   candidates(spell){const ids=room.match.inventory?.find(s=>s.slot===spell.slot)?.eligible||[];return game.state.pens.filter(p=>ids.includes(p.player));},
-  cancel,tag(id,rank){const p=room?.match?.pens.find(p=>p.player===id);return !rank?'—':p?.ownerId===self?'You · P'+rank:!p?.ownerId||!room.members.some(m=>m.id===p.ownerId)?'CPU'+rank:'P'+rank;},
+  cancel,tag(id,rank){const p=room?.match?.pens.find(p=>p.player===id);return !rank?'—':p?.ownerId===self?'You · P'+rank:!p?.ownerId||!room.members.some(m=>m.id===p.ownerId&&m.online!==false)?'CPU'+rank:'P'+rank;},
   offline(){online=false;pending=false; if(game.network===api){if(room?.match?.phase==='over')$('btn-play-again').disabled=true;cancelDrag();connection();updateBar();}},
   error(message){pending=false;if(game.network===api&&room?.match){clip=null;deferred=null;showSnapshot(project(room,self,game.clock));showToast(message||'Action rejected');}},
   rematch(){if(spectator()){onLeave();return;}if(room?.match?.phase==='over'&&online)send({type:'rematch',matchId:room.match.id});},

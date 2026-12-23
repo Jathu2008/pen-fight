@@ -183,7 +183,7 @@ function initSetup() {
 }
 export { initSetup, option };
 
-export function createRoomPenSelection(){
+export function createRoomPenSelection(onChange=()=>{}){
   const pen=$('select-p1-pen'),power=$('power-1'),editions=[...$('editions').children],panel=pen.closest('.choices'),anchor=document.createComment('shared pen selection');
   let mounted=false,tier='standard',saved=null,last=null;
   const paint=()=>{previewPen(pen.value,tier);describe(power.value);};
@@ -194,8 +194,8 @@ export function createRoomPenSelection(){
       if(!mounted){
         saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value};
         panel.before(anchor);$('rooms-pen-selection').append(panel);mounted=true;last=null;
-        pen.onchange=power.onchange=paint;
-        for(const b of editions)b.onclick=()=>{tier=b.dataset.tier;paint();};
+        pen.onchange=power.onchange=()=>{paint();onChange();};
+        for(const b of editions)b.onclick=()=>{tier=b.dataset.tier;paint();onChange();};
       }
       if(last!==key){last=key;pen.value=member.model||'normal';power.value=member.power||'random';tier=member.tier||'standard';paint();}
     },

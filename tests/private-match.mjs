@@ -7,7 +7,7 @@ let checks=0;
 const check=(v,label)=>{assert.ok(v,label);checks++;};
 const eq=(a,b,label)=>{assert.deepEqual(a,b,label);checks++;};
 function lobby(k){
-  const r=R.makeRoom('ABCDE9',t);
+  const r=R.makeRoom('ABCDE9',t);r.settings={difficulty:'medium',desk:'rain',powered:false};
   for(let i=0;i<k;i++){eq(R.addGuest(r,{id:'u'+i,hash:'s'+i,name:'Guest '+i},t),null,'join');R.attachGuest(r,'s'+i,'c'+i);}
   return r;
 }
@@ -16,8 +16,8 @@ function start(k,seed=17){const r=lobby(k);ready(r);eq(M.roomCommand(r,'u0',{typ
 function cmd(r,id,type,extra={}){return M.roomCommand(r,id,{type,matchId:r.match.id,seq:r.match.seq,...extra},r.match.due-1,1);}
 const a=lobby(2);
 check(M.roomCommand(a,'u0',{type:'start'},t,1)!==null,'not ready');
-check(M.roomCommand(a,'u1',{type:'settings',difficulty:'hard',desk:'night'},t,1)!==null,'host-only settings');
-eq(M.roomCommand(a,'u0',{type:'settings',difficulty:'hard',desk:'night'},t,1),null,'settings');
+check(M.roomCommand(a,'u1',{type:'settings',difficulty:'hard',desk:'night',powered:false},t,1)!==null,'host-only settings');
+eq(M.roomCommand(a,'u0',{type:'settings',difficulty:'hard',desk:'night',powered:false},t,1),null,'settings');
 check(M.roomCommand(a,'u1',{type:'select',model:'bad',tier:'mythic'},t,1)!==null,'invalid model');
 eq(M.roomCommand(a,'u1',{type:'select',model:'speed',tier:'mythic'},t,1),null,'valid selection');
 ready(a);check(M.roomCommand(a,'u1',{type:'start'},t,1)!==null,'nonhost start rejected');

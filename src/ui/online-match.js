@@ -5,12 +5,21 @@ import { PEN_TYPES } from '../data/pens.js';
 import { createRoomPenSelection } from './setup.js';
 import { createNetworkController } from '../network/controller.js';
 export function initOnlineMatch(send, callbacks){
- const $=id=>document.getElementById('rooms-'+id),selection=createRoomPenSelection();
+ const $=id=>document.getElementById('rooms-'+id),selection=createRoomPenSelection(()=>selectionChanged());
  const lab=document.getElementById('network-lab-dialog'),labButton=document.getElementById('network-lab'),byId=id=>document.getElementById('lab-'+id);
  const controller=createNetworkController(send,{...callbacks,onDiagnostics:d=>{
   byId('diagnostics').textContent='Revision '+d.seq+' · digest '+(d.digest||'—')+' '+(d.digestOK?'OK':'MISMATCH')+' · RTT '+(d.rtt??'—')+' ms · payload '+(d.payloadBytes??'—')+' B · CPU recoveries '+(d.recoveries||0)+' / '+(d.actions||0)+' · action elapsed '+(d.elapsedMs??'—')+' ms'+(d.lastReason?' · '+d.lastReason:'');
  }});
- let room=null,self=null;
+ let room=null,self=null,connected=false,unreadySent=false;
+ function selectionChanged(){if(!room||room.match)return;const me=room.members.find(m=>m.id===self);if(me?.ready&&connected&&!unreadySent){unreadySent=send({type:'ready',ready:false});}updateLobbyControls();}
+ function settingsDirty(){return !!room&&($('difficulty').value!==room.settings.difficulty||$('desk').value!==room.settings.desk||$('powered').checked!==(room.settings.powered!==false));}
+ function updateLobbyControls(){if(!room||room.match)return;const member=room.members.find(m=>m.id===self),host=room.hostId===self,participants=room.members.filter(q=>!q.spectator),dirty=host&&settingsDirty(),pickDirty=!!member&&!member.spectator&&['model','tier','power'].some(k=>selection.value()[k]!==member[k]);
+  $('start').disabled=!connected||dirty||pickDirty||participants.length<2||participants.some(q=>!q.online||!q.ready);
+  $('ready').disabled=!connected||dirty;$('ready').textContent=member?.ready&&!pickDirty?'Unready':'Ready';
+  $('start-hint').textContent=dirty?'Apply match settings before readying or starting.':pickDirty?'Ready saves your current pen and power.':participants.length<2?'Invite at least one more player.':participants.some(q=>!q.online)?'Waiting for disconnected players.':participants.some(q=>!q.ready)?'Waiting for all players to ready up.':'All players ready · '+(8-participants.length)+' CPUs fill the rest.';
+  $('mode-note').textContent=room.settings.powered!==false?'Powered match · All 30 powers and 16 traits · Unlock in Round 2':'Physics-only match · Powers and traits disabled';
+ }
+ for(const id of ['difficulty','desk','powered'])$(id).addEventListener('change',updateLobbyControls);
  for(const d of surfaces)$('desk').add(new Option(d.name,d.kind));
  for(const key of POWER_KEYS){for(const id of ['power','target-power','edit-power'])byId(id).add(new Option(POWER_META[key].name,key));}
  for(const [key,spec] of Object.entries(PEN_TYPES)){byId('model').add(new Option(spec.name,key));byId('edit-model').add(new Option(spec.name,key));}
@@ -34,10 +43,10 @@ export function initOnlineMatch(send, callbacks){
  lab.addEventListener('keydown',e=>e.stopPropagation());
  $('select').onclick=()=>send({type:'select',...selection.value()});
  $('settings-save').onclick=()=>send({type:'settings',difficulty:$('difficulty').value,desk:$('desk').value,powered:$('powered').checked});
- $('ready').onclick=()=>send({type:'ready',ready:!room?.members.find(m=>m.id===self)?.ready,...selection.value()});
+ $('ready').onclick=()=>{const member=room?.members.find(m=>m.id===self),value=selection.value(),dirty=member&&['model','tier','power'].some(k=>value[k]!==member[k]);if(member&&connected)send({type:'ready',ready:dirty||!member.ready,...value});};
  $('start').onclick=()=>send({type:'start'});
  function refresh(r,id,online){
-  const prior=room;room=r;self=id;
+  const prior=room;room=r;self=id;connected=online;if(!r.members.find(m=>m.id===id)?.ready)unreadySent=false;
   if(r.match){selection.restore();labButton.hidden=!(r.labAvailable&&r.match.lab&&r.hostId===id);if(r.match.lab){if(prior?.match?.id!==r.match.id){const p=r.match.pens.find(p=>p.player===1);byId('model').value=p.model;byId('power').value=p.assignedPower;byId('target-power').value=r.match.pens[1].assignedPower;}byId('manual').checked=!!r.match.lab.manual;byId('layout').value=r.match.lab.layout;const current=r.match.pens.find(p=>p.player===r.match.turn);byId('step').disabled=!!(current?.ownerId&&r.match.lab.controlSeat!==current.player)||!!r.match.reaction||r.match.phase==='over';}controller.apply(r,id,online);return;}
   labButton.hidden=true;if(lab.open)lab.close();
   controller.apply(r,id,online);callbacks.onLobby(true);
@@ -51,8 +60,9 @@ export function initOnlineMatch(send, callbacks){
   $('ready').disabled=!online;$('ready').textContent=member?.ready?'Unready':'Ready';
   $('select').disabled=$('settings-save').disabled=!online;
   if(!prior||prior.match||prior.settings?.difficulty!==r.settings?.difficulty||prior.settings?.desk!==r.settings?.desk||prior.settings?.powered!==r.settings?.powered){
-    $('difficulty').value=r.settings?.difficulty||'medium';$('desk').value=r.settings?.desk||'rain';$('powered').checked=!!r.settings?.powered;
+    $('difficulty').value=r.settings?.difficulty||'medium';$('desk').value=r.settings?.desk||'rain';$('powered').checked=r.settings?.powered!==false;
   }
+  updateLobbyControls();
  }
- return {refresh,renderError(){controller.renderError();},pong(nonce){controller.pong(nonce);},offline(){controller.offline();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;$('role').disabled=true;},error(message){controller.error(message);},reset(){selection.restore();controller.reset();labButton.hidden=true;if(lab.open)lab.close();room=null;self=null;}};
+ return {refresh,renderError(){controller.renderError();},pong(nonce){controller.pong(nonce);},offline(){connected=false;unreadySent=false;controller.offline();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;$('role').disabled=true;},error(message){controller.error(message);},reset(){connected=false;unreadySent=false;selection.restore();controller.reset();labButton.hidden=true;if(lab.open)lab.close();room=null;self=null;}};
 }

@@ -22,6 +22,7 @@ eq(r.members[1].ready,undefined,'invalid ready no mutation');
 eq(cmd('u1','ready',{ready:true}),null,'legacy ready');
 eq(cmd('u0','start'),null,'spectator does not block start');
 eq(r.match.pens.length,8,'eight seats');
+eq(r.match.powered,true,'new rooms default to powered');
 eq(r.match.pens.filter(p=>p.ownerId).length,2,'two players six CPUs');
 ok(!r.match.pens.some(p=>p.ownerId==='u2'),'spectator no pen');
 eq(R.addGuest(r,guest(3),t),'MATCH_ACTIVE','late player rejected');

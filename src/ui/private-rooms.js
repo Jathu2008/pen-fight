@@ -63,7 +63,7 @@ export function initPrivateRooms(){
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;lastMessage=lastPing=Date.now();awaiting=false;heartbeat=setInterval(()=>{if(socket!==ws||document.hidden)return;const now=Date.now(),decision=heartbeatDecision(now,lastMessage,lastPing,awaiting);if(decision==="close"){ws.close(4000,"Heartbeat timeout");return;}if(decision==="ping"){lastPing=now;awaiting=true;try{ws.send(JSON.stringify({type:"ping",nonce:now}));}catch{ws.close();}}},5000);};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=JSON.parse(e.data);lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
+      try{const data=JSON.parse(e.data);lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws)tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;
@@ -125,6 +125,6 @@ export function initPrivateRooms(){
   window.addEventListener("online",()=>{if(session&&(dialog.open||inMatch)&&socket?.readyState!==WebSocket.OPEN)connect();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden||!session||(!dialog.open&&!inMatch))return;if(socket?.readyState===WebSocket.OPEN){if(Date.now()-lastPing<5000)return;lastPing=Date.now();awaiting=true;try{socket.send(JSON.stringify({type:"ping",nonce:lastPing}));}catch{socket.close();}}else connect();});
   const invite=new URLSearchParams(location.search).get("room")?.toUpperCase();
-  if(invite&&CODE.test(invite)){code.value=invite;open();if(!session)tell("Enter your guest name and select Join room.");}
+  if(invite&&CODE.test(invite)){code.value=invite;open();if(!session)tell("Enter your guest name and select Join as player or Watch match.");}
   else if(stored())open();
 }
