@@ -52,6 +52,7 @@ jobs:
         if: success() || failure()
         run: |
           set -e
+          python tests/account_ui.py
           python tests/menu.py
           python tests/interaction.py
           python tests/feedback.py
