@@ -200,8 +200,9 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!member)return;
       const key=[member.model,member.tier,member.power].join(':');
       if(!mounted){
-        saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value};
+        saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value,powerDisabled:power.disabled};
         panel.before(anchor);$('rooms-pen-selection').append(panel);mounted=true;last=null;
+        power.disabled=false;
         pen.onchange=power.onchange=()=>{paint();onChange();};
         for(const b of editions)b.onclick=()=>{tier=b.dataset.tier;paint();onChange();};
       }
@@ -212,7 +213,7 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!mounted)return;
       anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
       editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
-      pen.value=saved.model;power.value=saved.powerValue;mounted=false;last=null;saved=null;
+      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;
     }
   };
 }
