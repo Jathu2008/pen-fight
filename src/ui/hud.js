@@ -97,7 +97,7 @@ function updateBar() {
     panel.append(b);
     return b;
   }
-  const vault = aiming && !game.state.controlledPlayer && p.bank.length > 0 && !!s;
+  const vault = aiming && !game.state.controlledPlayer && (p.bank.length > 0 || p.team!=null&&spells.length>1) && !!s;
   function choices(spell) {
     const k = spell.key,
       meta = POWER_META[k];
@@ -122,7 +122,7 @@ function updateBar() {
     !!(aiming && !vault && s && !s.weak && ['ringstealer', 'sleeper', 'headstealer'].includes(s.key)),
   );
   if (vault) {
-    label('Vault  /  ' + p.bank.length);
+    label(p.team!=null?'Team powers / '+spells.length:'Vault  /  '+p.bank.length);
     spells.forEach(choices);
   } else if (aiming && s) choices(s);
   const info =
@@ -141,7 +141,7 @@ function updateBar() {
     game.state.controlledPlayer && !s
       ? 'Flick only'
       : vault
-        ? 'Stolen powers'
+        ? (p?.team!=null?'Team powers':'Stolen powers')
         : (s?.weak ? 'Weak · ' : '') +
           (m?.name || 'Power') +
           (aiming && s && !s.weak && ['sleeper', 'headstealer', 'ringstealer'].includes(key)
@@ -329,7 +329,7 @@ function displayOrder(ids) {
     cell.style.setProperty('--ink', PLAYER_COLORS[id].accent);
     cell.textContent = tag(id);
     const small = document.createElement('small');
-    small.textContent = colorNames[id];
+    small.textContent = game.state.mode?.startsWith('team-')?'Team '+Math.ceil(id/2)+' · '+colorNames[id]:colorNames[id];
     cell.append(small);
     row.append(cell);
   });

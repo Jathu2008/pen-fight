@@ -1,7 +1,8 @@
 // Only public server state enters the shared arena. Never run the match engine on this projection.
 import { PEN_TYPES } from '../data/pens.js';
 import { PLAYER_COLORS } from '../data/players.js';
-import { surfaces, OPEN } from '../data/desks.js';
+import { surfaces, FINAL } from '../data/desks.js';
+import {makeSurface} from '../physics/terrain.js';
 export function project(room,self,clock=0){
  const m=room.match, owned=m.pens.find(p=>p.ownerId===self),owner=m.pens.find(p=>p.player===m.turn);
  const mine=!!owner&&owner.ownerId===self;
@@ -10,11 +11,11 @@ export function project(room,self,clock=0){
  const allowedInventory=mine?(m.inventory||[]):[];
  const pens=m.pens.filter(p=>p.placed||p.eliminated).map(p=>hydrate(p,room,self,m.powered,allowedInventory,mine&&p.player===m.turn));
  const state={
-  practice:false, network:true, powered:!!m.powered, powersEnabled:m.settings.powered!==false, traitsEnabled:m.settings.traits!==false, bounds:{...m.bounds},compact:m.bounds.w!==OPEN.w,
+  practice:false, network:true, mode:m.mode||'classic', powered:!!m.powered, powersEnabled:m.settings.powered!==false, traitsEnabled:m.settings.traits!==false, bounds:{...m.bounds},compact:m.bounds.w<=FINAL.w,
   phase,round:m.round,turn:m.turn,placementPlayer:m.phase==='placement'?m.turn:null,
-  order:m.pens.map(p=>p.player),initiative:m.pens.map(p=>p.player),remaining:new Set(),
+  order:m.order||m.pens.map(p=>p.player),initiative:m.order||m.pens.map(p=>p.player),remaining:new Set(),
   models:m.pens.map(p=>p.model),editions:m.pens.map(p=>p.tier),hand:Object.fromEntries(m.pens.map(p=>[p.player,p.assignedPower])),
-  surface:{...(surfaces.find(s=>s.kind===m.settings.desk)||surfaces[0]),seed:parseInt(m.id,16)>>>0,note:'Standard physics · Online'},
+  surface:makeSurface(surfaces.find(s=>s.kind===m.settings.desk)||surfaces[0],parseInt(m.id,16)>>>0),
   pens,limit:m.limit??1,controlledPlayer:active!==m.turn?active:null,canBind:!!m.canBind,
   revision:m.seq,turnSerial:m.seq,ticks:0,randomState:0x6b8b4567,particles:[],fxBolts:[],casts:[],
   picks:[],pendingPower:null,collabMovedIds:[],proposals:[],snapshot:null,contacts:new Set(),drag:{active:false},

@@ -3,9 +3,10 @@ import { config, game } from '../runtime.js';
 import { PEN_TYPES } from '../data/pens.js';
 import { PLAYER_COLORS } from '../data/players.js';
 import { visible } from '../physics/body.js';
+import {teamFor} from './modes.js';
 
-function shuffle() {
-  const ids = seats.slice();
+function shuffle(count=8) {
+  const ids = seats.slice(0,count);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -21,8 +22,8 @@ function tag(id) {
 const seats = Object.keys(PLAYER_COLORS).map(Number);
 const types = Object.keys(PEN_TYPES);
 // Draw seven different opponents once, keeping previews and placement consistent.
-function dealModels() {
-  const chosen = seats.map((id) =>
+function dealModels(count=8) {
+  const chosen = seats.slice(0,count).map((id) =>
     id === 1
       ? config.p1Pen
       : id <= config.humanCount
@@ -59,6 +60,7 @@ function createPen(player, x, y, angle, preview = false) {
   const locked = !preview && game.state.round === 1;
   return {
     powersLocked: locked,
+    team:teamFor(game.state.mode,player),
     player,
     isCPU,
     spec: locked ? { ...PEN_TYPES[key], passive: null } : PEN_TYPES[key],

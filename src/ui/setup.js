@@ -8,6 +8,7 @@ import { freeze, wake } from '../game/loop.js';
 import { startNewMatch, roll } from '../game/match.js';
 import { film } from '../game/replay.js';
 import { createPen, seats } from '../game/roster.js';
+import {validCount} from '../game/modes.js';
 import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
@@ -55,6 +56,7 @@ export function singlePlayer() {
 function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
+  config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
   startNewMatch(true);
   $('home').hidden = true;
   $('overlay-dice').classList.remove('hidden');
@@ -147,6 +149,8 @@ function initSettings() {
 }
 function initSetup() {
   initSettings();
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';for(const label of $('personalities').children)label.hidden=Number(label.dataset.seat)>Number(select.value);};
+  $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
   pen.onchange = () => {
@@ -174,7 +178,7 @@ function initSetup() {
   for (const id of seats.slice(1)) {
     const label = document.createElement('label'),
       sel = document.createElement('select');
-    label.textContent = colorNames[id];
+    label.textContent = colorNames[id];label.dataset.seat=String(id);label.hidden=id>Number($('solo-seats').value);
     sel.add(option('', 'Auto'));
     for (const [name] of profiles) sel.add(option(name, name));
     sel.onchange = () => (config.styles[id] = sel.value);
@@ -196,8 +200,9 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!member)return;
       const key=[member.model,member.tier,member.power].join(':');
       if(!mounted){
-        saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value};
+        saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value,powerDisabled:power.disabled};
         panel.before(anchor);$('rooms-pen-selection').append(panel);mounted=true;last=null;
+        power.disabled=false;
         pen.onchange=power.onchange=()=>{paint();onChange();};
         for(const b of editions)b.onclick=()=>{tier=b.dataset.tier;paint();onChange();};
       }
@@ -208,7 +213,7 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!mounted)return;
       anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
       editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
-      pen.value=saved.model;power.value=saved.powerValue;mounted=false;last=null;saved=null;
+      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;
     }
   };
 }

@@ -120,13 +120,13 @@ def menu(browser, url):
     assert page.input_value("#difficulty") == "expert"
     assert page.input_value("#select-p1-pen") == "speed"
     assert page.input_value("#power-1") == "freezer"
-    assert page.locator("#personalities select").count() == 7
+    assert page.locator("#personalities select").count() == 11
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")
     assert page.evaluate("""()=>{
         const s=game.state;
-        return !s.practice && s.bounds.w===1440 && s.bounds.h===900 && s.pens.length===8 &&
+        return !s.practice && s.bounds.w===1800 && s.bounds.h===1125 && s.pens.length===8 &&
         s.pens.filter(p=>p.isCPU).length===7 && new Set(Object.values(s.hand)).size===8 &&
         s.hand[1]==='freezer' && s.models[0]==='speed';
     }""")
@@ -135,6 +135,17 @@ def menu(browser, url):
     page.tap("#btn-setup")
     page.tap("#exit-game")
     assert page.is_visible("#home") and not page.is_visible("#practice-tools")
+    page.tap("#single")
+    page.select_option("#solo-mode", "chaos")
+    assert page.locator("#power-1").is_disabled()
+    assert page.evaluate("""async()=>{const {createRoomPenSelection}=await import("/src/ui/setup.js");const picker=createRoomPenSelection();picker.mount({model:"normal",tier:"standard",power:"freezer"});const enabled=!document.getElementById("power-1").disabled;picker.restore();return enabled&&document.getElementById("power-1").disabled;}""")
+    page.select_option("#solo-mode", "team-paired")
+    assert page.locator("#power-1").is_enabled()
+    page.select_option("#solo-seats", "12")
+    page.tap("#btn-roll-dice")
+    page.wait_for_selector("#apply-place", state="visible")
+    page.tap("#apply-place")
+    assert page.evaluate("""()=>{const s=game.state;return s.pens.length===12 && s.bounds.w===2160 && s.order.every((id,i)=>i%2||Math.ceil(id/2)===Math.ceil(s.order[i+1]/2));}""")
     assert not issues, issues
     print("Passed responsive menu, preferences, 7 lessons, 30 drills, shield, reset, pass and 8-player setup.")
     page.close()

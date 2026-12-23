@@ -7,6 +7,7 @@ const canvas = globalThis.document?.getElementById('game-canvas');
 const container = globalThis.document?.getElementById('arena-container');
 
 const config = {
+  mode:'classic',seatCount:8,
   humanCount: 1, // one human and seven CPUs in Single Player
   aiDifficulty: 'expert',
   looks: {},

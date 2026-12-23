@@ -1,6 +1,6 @@
 import { selection, settings, publicMatch } from './match-model.mjs';
 // Room state is persisted by the SQLite-backed Durable Object; tokens never enter public snapshots.
-const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ROOM_MS=3600000, GRACE_MS=120000, MAX_MEMBERS=8, MAX_SPECTATORS=4;
+const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ROOM_MS=3600000, GRACE_MS=120000, MAX_MEMBERS=12, MAX_SPECTATORS=4;
 const players=room=>room.members.filter(m=>!m.spectator);
 function normalizeCode(value) { return typeof value==="string" && /^[A-HJ-NP-Z2-9]{6}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null; }
 

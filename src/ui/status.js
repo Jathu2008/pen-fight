@@ -259,6 +259,7 @@ function rosterChip(el, p) {
     '</b><b class="badges">' +
     icon +
     '</b>';
+  if (p.team!=null)el.dataset.team=String(p.team);else delete el.dataset.team;
   if (el._markup !== html) {
     el.innerHTML = html;
     el._markup = html;
@@ -267,7 +268,9 @@ function rosterChip(el, p) {
     const who = el.querySelector('.who');
     if (who?.lastChild) who.lastChild.textContent = p.remoteCPU ? tag(p.player) : (p.isCPU ? p.guestName : 'You');
   }
+  if(p.team!=null){const who=el.querySelector('.who');if(who?.lastChild){const txt=who.lastChild.textContent;if(!txt.startsWith('T'+p.team+' · '))who.lastChild.textContent='T'+p.team+' · '+txt;}}
   const text = [
+    p.team!=null?'Team '+p.team:'',
     tag(p.player),
     p.guestName,
     style?.name,

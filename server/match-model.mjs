@@ -6,12 +6,13 @@ import { restoreTraits, expireStolen, recordRound, settleContracts } from '../sr
 import { flickLimit, relocated, credited, traitPower, setTraitFlag } from '../src/game/traits.js';
 import { unlockPowers } from '../src/game/roster.js';
 import { nextRandom } from '../src/game/random.js';
+import {MODES,modeOf,teamMode,teamFor,validCount,shuffleMode,lastSide,friendlyElimination,allies,initializeTeamPassives,chaosRound} from '../src/game/modes.js';
 import { lengthOf, bodyOffset, dimensionOpen, visible } from '../src/physics/body.js';
 import { support } from '../src/physics/support.js';
 import { events, edges } from '../src/physics/kernel.js';
 import { game } from '../src/runtime.js';
 import { PEN_TYPES } from '../src/data/pens.js';
-import { OPEN, FINAL, surfaces } from '../src/data/desks.js';
+import { OPEN, FINAL, surfaces, arenaFor, surfaceMu } from '../src/data/desks.js';
 import { view, MAX_PULL } from '../src/runtime.js';
 import { contact, inside } from '../src/physics/geometry.js';
 import { moving } from '../src/physics/body.js';
@@ -41,27 +42,28 @@ function autoPlace(m,p){
   return false;
 }
 function selection(member){return {model:member.model||'normal',tier:member.tier||'standard',ready:!!member.ready,power:member.power||'random'};}
-function settings(room){const s=room.settings||{};return {difficulty:DIFFICULTIES.includes(s.difficulty)?s.difficulty:'medium',desk:surfaces.some(d=>d.kind===s.desk)?s.desk:'rain',powered:s.powered!==false,traits:typeof s.traits==='boolean'?s.traits:s.powered!==false,seats:Number.isInteger(s.seats)&&s.seats>=2&&s.seats<=8?s.seats:8,fillCPU:s.fillCPU!==false};}
+function settings(room){const s=room.settings||{};return {mode:modeOf(s.mode),difficulty:DIFFICULTIES.includes(s.difficulty)?s.difficulty:'medium',desk:surfaces.some(d=>d.kind===s.desk)?s.desk:'rain',powered:s.powered!==false,traits:typeof s.traits==='boolean'?s.traits:s.powered!==false,seats:validCount(modeOf(s.mode),s.seats)?s.seats:8,fillCPU:s.fillCPU!==false};}
 function clearReady(room){for(const m of room.members){m.ready=false;m.rematch=false;}}
 const players=room=>room.members.filter(m=>!m.spectator);
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
 function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual||!cpuTurn(room)?null:now+Math.max(500,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0);}
 function makeMatch(room,seed,now){
-  const rules=settings(room);const m={powered:rules.powered||rules.traits,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
+  const rules=settings(room);const m={mode:rules.mode,powered:rules.powered||rules.traits||teamMode(rules.mode)||rules.mode==='chaos',revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:arenaFor(rules.fillCPU?rules.seats:players(room).length),round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const participants=players(room);clearReady(room);
   const choices=participants.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
   while(rules.fillCPU&&choices.length<rules.seats)choices.push({ownerId:null,name:'CPU '+(choices.length-participants.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard',power:'random'});
-  for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(m)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
-  for(let i=0;i<choices.length;i++){const c=choices[i];m.order.push(i+1);m.pens.push({player:i+1,ownerId:c.ownerId,name:c.name,model:c.model,tier:c.tier,spec:PEN_TYPES[c.model],traitsDisabled:!rules.traits,assignedPower:rules.powered?(POWER_KEYS.includes(c.power)?c.power:POWER_KEYS[Math.floor(rand(m)*POWER_KEYS.length)]):null,bank:[],used:false,freezerShotsLeft:0,thunderRounds:0,shieldRounds:0,phoenix:0,portals:0,timeTurner:0,sleepRounds:0,penalty:0,silence:0,invisibleTurns:0,powersLocked:true,placed:false,eliminated:false,x:0,y:0,angle:0,vx:0,vy:0,omega:0,tip:null});}
+  for(let i=teamMode(rules.mode)?0:choices.length-1;i>0;i--){const j=Math.floor(rand(m)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  for(let i=0;i<choices.length;i++){const c=choices[i];m.order.push(i+1);m.pens.push({player:i+1,team:teamFor(rules.mode,i+1),ownerId:c.ownerId,name:c.name,model:c.model,tier:c.tier,spec:PEN_TYPES[c.model],traitsDisabled:!rules.traits,assignedPower:rules.mode==='chaos'?POWER_KEYS[Math.floor(rand(m)*POWER_KEYS.length)]:rules.powered?(POWER_KEYS.includes(c.power)?c.power:POWER_KEYS[Math.floor(rand(m)*POWER_KEYS.length)]):null,bank:[],used:false,freezerShotsLeft:0,thunderRounds:0,shieldRounds:0,phoenix:0,portals:0,timeTurner:0,sleepRounds:0,penalty:0,silence:0,invisibleTurns:0,powersLocked:true,placed:false,eliminated:false,x:0,y:0,angle:0,vx:0,vy:0,omega:0,tip:null});}
+  if(teamMode(m.mode)){m.order=shuffleMode(m.order,m.mode,()=>rand(m));m.turn=m.order[0];}
   room.match=m;setDeadline(room,now);return m;
 }
 function finish(m){
   const alive=m.pens.filter(p=>!p.eliminated);
-  if(alive.length<=1){m.phase='over';m.winner=alive[0]?.player??(m.powered?m.finisher??null:null);m.turn=null;return;}
+  if(lastSide(alive)){m.phase='over';m.winner=alive[0]?.player??(m.powered?m.finisher??null:null);m.turn=null;return;}
   // Same final desk dimensions as the original game, with bounded legal placement repair.
-  if(alive.length<=3&&m.bounds.w===OPEN.w){
-    const ratio=FINAL.w/OPEN.w,poses=alive.filter(p=>!p.invisibleTurns).map(p=>[p,p.x*ratio,p.y*ratio,p.angle]);
+  if(alive.length<=3&&m.bounds.w>FINAL.w){
+    const ratio=FINAL.w/m.bounds.w,poses=alive.filter(p=>!p.invisibleTurns).map(p=>[p,p.x*ratio,p.y*ratio,p.angle]);
     m.bounds={...FINAL};for(const p of alive){if(!p.invisibleTurns)p.placed=false;if(p.weightless){for(const tip of [p.weightless.left,p.weightless.right]){tip.x*=ratio;tip.y*=ratio;}p.weightless.radius*=ratio;}}
     for(const [p,x,y,a] of poses){if(safePose(m,p,x,y,a))place(m,p,x,y,a);else if(!autoPlace(m,p))throw Error('Final desk placement failed');}
   }
@@ -69,7 +71,7 @@ function finish(m){
 function advance(room,now){
   const m=room.match;
   if(m.phase==='placement'){
-    const p=m.pens.find(q=>!q.placed);
+    const p=m.order.map(id=>m.pens.find(q=>q.player===id)).find(q=>!q.placed);
     if(p)m.turn=p.player;else{m.phase='aim';m.turn=m.order[0];if(m.powered)beginPowered(room,now);}
   }else{
     finish(m);
@@ -96,7 +98,7 @@ function simulate(m,p,angle,strength,offset,lateral=0){
   for(const q of m.pens){q.direct=false;q.externalMotion=false;}
   launch(p,{x:p.x+Math.cos(p.angle)*offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*offset+Math.cos(p.angle)*lateral},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
   let ticks=0;const frames=[],frameTicks=[],contacts=[];
-  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,contacts:new Set(),visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
+  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,settings:m.settings,contacts:new Set(),visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
   const frame=()=>m.pens.map(replayPose);
   frames.push(frame());frameTicks.push(ticks);
   while(ticks<2400&&m.pens.some(q=>!q.eliminated&&moving(q))){
@@ -205,17 +207,21 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
     if(room.match||id!==room.hostId||!DIFFICULTIES.includes(cmd.difficulty)||!surfaces.some(s=>s.kind===cmd.desk))return 'Invalid host settings.';
     if(cmd.powered!==undefined&&typeof cmd.powered!=='boolean')return 'Invalid game mode.';
     const priorRules=settings(room);
-    if(cmd.traits!==undefined&&typeof cmd.traits!=='boolean'||cmd.fillCPU!==undefined&&typeof cmd.fillCPU!=='boolean'||cmd.seats!==undefined&&(!Number.isInteger(cmd.seats)||cmd.seats<2||cmd.seats>8||cmd.seats<players(room).length))return 'Invalid room size or rules.';
-    const next={difficulty:cmd.difficulty,desk:cmd.desk,powered:cmd.powered??priorRules.powered,traits:cmd.traits??(cmd.powered!==undefined?cmd.powered:priorRules.traits),seats:cmd.seats??priorRules.seats,fillCPU:cmd.fillCPU??priorRules.fillCPU};
+    if(cmd.traits!==undefined&&typeof cmd.traits!=='boolean'||cmd.fillCPU!==undefined&&typeof cmd.fillCPU!=='boolean'||cmd.seats!==undefined&&(!Number.isInteger(cmd.seats)||cmd.seats<2||cmd.seats>12||cmd.seats<players(room).length))return 'Invalid room size or rules.';
+    const next={mode:cmd.mode??priorRules.mode,difficulty:cmd.difficulty,desk:cmd.desk,powered:cmd.powered??priorRules.powered,traits:cmd.traits??(cmd.powered!==undefined?cmd.powered:priorRules.traits),seats:cmd.seats??priorRules.seats,fillCPU:cmd.fillCPU??priorRules.fillCPU};
+    if(!MODES.includes(next.mode)||!validCount(next.mode,next.seats))return 'Choose a valid seat count for this mode.';
+    if(next.mode==='chaos')next.powered=true;
     const prior=settings(room);room.settings=next;if(Object.keys(next).some(k=>next[k]!==prior[k]))clearReady(room);return null;
   }
   if(cmd.type==='start'){
     if(room.match||id!==room.hostId||players(room).length<2||players(room).length>settings(room).seats||players(room).some(q=>!q.connection||!q.ready))return 'At least two online, ready guests are required. Only the host can start.';
+    const rules=settings(room);if(!validCount(rules.mode,rules.fillCPU?rules.seats:players(room).length))return 'This mode requires more players or CPU fillers.';
     makeMatch(room,seed,now);return null;
   }
   if(cmd.type==='restart'){
     if(room.match?.phase!=='over'||room.match.lab||cmd.matchId!==room.match.id||id!==room.hostId)return 'Only the host can restart a finished normal match.';
     if(players(room).length<2||players(room).some(q=>!q.connection))return 'All returning players must be online.';
+    const rules=settings(room);if(!validCount(rules.mode,rules.fillCPU?rules.seats:players(room).length))return 'Not enough players for this mode. Return to the lobby to adjust settings.';
     makeMatch(room,seed,now);return null;
   }
   if(cmd.type==='rematch'){
@@ -241,7 +247,7 @@ function publicMatch(m,viewer=null,labHost=null){
     }
     return poweredPublic(m,viewer);
   }
-  return {id:m.id,powered:false,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,seq:m.seq,winner:m.winner,last:m.last,fault:m.fault||null,settings:m.settings,due:m.due,pens:m.pens.map(({player,ownerId,name,model,tier,placed,eliminated,x,y,angle})=>({player,ownerId,name,model,tier,placed,eliminated,x,y,angle}))};
+  return {id:m.id,mode:m.mode||'classic',order:m.order,powered:false,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,seq:m.seq,winner:m.winner,last:m.last,fault:m.fault||null,settings:m.settings,due:m.due,pens:m.pens.map(({player,ownerId,name,model,tier,placed,eliminated,x,y,angle})=>({player,ownerId,name,model,tier,placed,eliminated,x,y,angle}))};
 }
 
 
@@ -312,7 +318,7 @@ function clean(m){for(const p of m.pens)delete p.hitBy;delete m.contacts;delete 
 function context(m,fn){
   const old=game.state,prior={...events};bounds(m);m.contacts=new Set();m.visuals=[];m.visualContacts=[];m.visualTick=0;
   game.state=m;
-  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){p.visualEpoch=(p.visualEpoch||0)+1;fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else D.shield.apply({p});fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
+  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){p.visualEpoch=(p.visualEpoch||0)+1;fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else D.shield.apply({p,s:m});fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
   try{return fn();}finally{
     if(m.last){if(m.visuals.length)m.last.fx=m.visuals.slice(0,32);if(m.visualContacts.length)m.last.contacts=m.visualContacts.slice(0,32);}
     clean(m);game.state=old;for(const k of Object.keys(events))delete events[k];Object.assign(events,prior);
@@ -328,15 +334,16 @@ function respawn(m,p,edge=false){
 }
 function eliminate(m,p,cause,source){
   if(!p||p.eliminated)return;
+  if(friendlyElimination(m,p,source,cause)){if(cause==='ringout'||!support(p).stable)respawn(m,p);delete p.hitBy;return;}
   const fatal=cause==='pandora-cataclysm';
   if(!fatal&&(p.borrowedImmune===m.round||(cause==='ringout'&&p.puppetProtected&&!p.externalMotion))){
     if(cause==='ringout'||!support(p).stable)respawn(m,p);return;
   }
   if(m.round===1&&p.player!==m.turn){respawn(m,p);eliminate(m,current(m),'penalty',null);return;}
   if(!fatal&&!p.silence&&p.hostRound===m.round){
-    const q=m.pens.find(q=>q.player===p.host&&visible(q)&&q.borrowedImmune!==m.round);
+    const q=m.pens.find(q=>q.player===p.host&&!allies(p,q)&&visible(q)&&q.borrowedImmune!==m.round);
     if(q){p.host=null;const pos={x:q.x,y:q.y,angle:q.angle};
-      if(q.phoenix&&!q.silence){D.phoenix.apply({p:q});respawn(m,q,true);fx(m,'phoenix',q);}
+      if(q.phoenix&&!q.silence){D.phoenix.apply({p:q,s:m});respawn(m,q,true);fx(m,'phoenix',q);}
       else{q.eliminated=true;settleContracts(m,q.player);credited(p);m.finisher=p.player;}
       place(m,p,pos.x,pos.y,pos.angle);if(!safePose(m,p,p.x,p.y,p.angle))respawn(m,p);fx(m,'telesoul',p,q);return;
     }
@@ -344,8 +351,8 @@ function eliminate(m,p,cause,source){
   if(!fatal&&p.echoRescue&&!p.silence){const echo=p.echoRescue;p.echoRescue=null;
     if((echo!=='dimension'||cause==='ringout'&&dimensionOpen(m,p))&&rand(m)<.2){respawn(m,p);p.deathPenalty=3;p.timeScar=true;fx(m,'timeturner',p);if(p.player===m.turn)m.servingDeathPenalty=false;return;}
   }
-  if(!fatal&&!p.silence&&m.round>=2&&p.timeTurner){D.timeturner.apply({p});respawn(m,p,true);if(p.player===m.turn)m.servingDeathPenalty=false;fx(m,'timeturner',p);return;}
-  if(!fatal&&!p.silence&&m.round>=2&&p.phoenix){D.phoenix.apply({p});respawn(m,p,true);if(p.player===m.turn)m.servingRebirthDebuff=false;fx(m,'phoenix',p);return;}
+  if(!fatal&&!p.silence&&m.round>=2&&p.timeTurner){D.timeturner.apply({p,s:m});respawn(m,p,true);if(p.player===m.turn)m.servingDeathPenalty=false;fx(m,'timeturner',p);return;}
+  if(!fatal&&!p.silence&&m.round>=2&&p.phoenix){D.phoenix.apply({p,s:m});respawn(m,p,true);if(p.player===m.turn)m.servingRebirthDebuff=false;fx(m,'phoenix',p);return;}
   if(m.round>1&&source&&source!==p){credited(source);m.finisher=source.player;}
   p.visualFall={vx:p.vx||0,vy:p.vy||0,omega:p.omega||0,tip:p.tip?{...p.tip}:null};p.eliminated=true;settleContracts(m,p.player);p.vx=p.vy=p.omega=0;p.tip=null;
 }
@@ -394,6 +401,7 @@ function beginPowered(room,now){
   for(let loops=0;loops<64;loops++){
     finish(m);if(m.phase==='over')return;
     if(m.round>=2)for(const q of m.pens.filter(q=>!q.eliminated)){unlockPowers(q);restoreTraits(q,m.round);expireStolen(q,m.round);if(q.borrowedImmune!==m.round)q.borrowedImmune=null;}
+    initializeTeamPassives(m);chaosRound(m,()=>rand(m));
     recordRound(m);const p=current(m);m.phase='aim';
     p.infinity=0;if(p.weightless){p.weightless=null;if(m.pens.some(q=>visible(q)&&moving(q))){const clip=settle(m);m.last={type:'flick',seat:p.player,...clip};finish(m);if(m.phase==='over')return;if(p.eliminated){nextSeat(m);continue;}}}
     if(p.thunderRounds&&--p.thunderRounds===0)p.thunderStrikes={};
@@ -526,7 +534,7 @@ function poweredAutomatic(room,now){
   if(!a){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
   if(p.infinity&&!m.controlledPlayer)return poweredAction(room,{type:'hold'},now)===null;
   if(a.infinity)return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now);return true;});
-  const rivals=m.pens.filter(q=>q!==a&&q.player!==p.player&&visible(q)).sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y));
+  const rivals=m.pens.filter(q=>q!==a&&q.player!==p.player&&!allies(p,q)&&visible(q)).sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y));
   if(!rivals.length){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
   if(m.round>=2&&!m.controlledPlayer){
     for(const [slot,spell] of inventory(m).entries()){
@@ -562,7 +570,7 @@ function poweredAutomatic(room,now){
   // Reuse the original tactical trial solver, but cap online branching; no future RNG or hidden coordinates.
   if(m.settings.difficulty!=='easy'){
     bounds(m);
-    const visiblePens=m.pens.filter(visible).map(q=>({...q,hitBy:undefined,bank:undefined,strings:undefined,hypnosis:undefined,simulationRound:m.round,simulationHiddenSurvivors:m.pens.filter(p=>!p.eliminated&&p.invisibleTurns).length}));
+    const visiblePens=m.pens.filter(visible).map(q=>({...q,hitBy:undefined,bank:undefined,strings:undefined,hypnosis:undefined,simulationRound:m.round,simulationMu:surfaceMu(m.settings.desk),simulationHiddenSurvivors:m.pens.filter(p=>!p.eliminated&&p.invisibleTurns).length}));
     const start=globalThis.performance?.now?.()??0;
     let best=-Infinity;const baseAngle=cmd.angle,baseStrength=cmd.strength;
     for(const [delta,scale] of [[0,1],[.12,.8],[-.12,.75]].slice(0,m.settings.difficulty==='hard'?3:2)){
@@ -580,9 +588,9 @@ function poweredPublic(m,viewer){
   const owner=current(m),actor=activePen(m),mine=!!viewer&&owner?.ownerId===viewer;
   const r=m.reaction;
   const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(viewer&&m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
-  const publicKeys=['traitsDisabled','capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits','flicked','feint','rekindled','glide','pandoraGrip','weakBorrow','finalBoost'];
+  const publicKeys=['team','traitsDisabled','capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits','flicked','feint','rekindled','glide','pandoraGrip','weakBorrow','finalBoost'];
   const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,bankCount:p.bank?.length||0,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?(p[k]?{until:p[k].until}:null):k==='weightless'?!!p[k]:p[k]]))}));
-  return {id:m.id,powered:true,lab:m.lab?{manual:!!m.lab.manual,layout:m.lab.layout}:null,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
+  return {id:m.id,mode:m.mode||'classic',order:m.order,powered:true,lab:m.lab?{manual:!!m.lab.manual,layout:m.lab.layout}:null,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,sourceSeat:spell.sourceSeat,bankIndex:spell.bankIndex,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
 }
 
 // Automatic actions must either commit a new sequence or explicitly stop with a visible fault.
@@ -663,7 +671,7 @@ function labSetup(room,cmd,seed,now){
   const model=cmd.model||host.model||'normal';
   if(!MODELS.includes(model))return 'Invalid pen.';
   // The match seed is server-generated; fixed layouts are reproducible, and a reset gets a fresh match identity.
-  const saved=room.settings;room.settings={...settings(room),powered:true,traits:true,seats:8,fillCPU:true};
+  const saved=room.settings;room.settings={...settings(room),mode:'classic',powered:true,traits:true,seats:8,fillCPU:true};
   const m=makeMatch(room,seed,now);room.settings=saved;
   const h=m.pens.find(p=>p.ownerId===host.id),first=m.pens[0];
   if(h!==first){const fields=['ownerId','name','model','tier','spec','assignedPower'];for(const k of fields)[h[k],first[k]]=[first[k],h[k]];}

@@ -166,12 +166,13 @@ const deskRuns = surfaces.map((d) => {
   return world.pens[0];
 });
 assert.equal(deskRuns.length, 12);
-for (const q of deskRuns) assert.deepEqual(q, deskRuns[0]);
+assert.ok(new Set(deskRuns.map(q=>JSON.stringify([q.x,q.y,q.vx,q.vy,q.omega]))).size>1,'desk friction affects trajectories');
+assert.deepEqual(deskRuns[2],deskRuns[5],'equal-friction desks have identical physics');
 for (const [style] of profiles)
   for (const level in budgets) {
     const test = { ...state('shield'), order: [1, 2, 3], active: 1, me: 1, level, style, spells: [] };
     assert.deepEqual(plan(structuredClone(test)), plan(structuredClone(test)));
   }
 console.log(
-  'Passed 30 definitions, command checks, sweep, support, desk parity and 48 deterministic planner cases.',
+  'Passed 30 definitions, command checks, sweep, support, desk friction and 48 deterministic planner cases.',
 );

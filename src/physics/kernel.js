@@ -1,4 +1,5 @@
 import { intersectsField, powerField } from '../abilities/engine.js';
+import {allies,friendlyElimination,changePassive} from '../game/modes.js';
 import { resistance, flickLimit, permanentCap, traitPower, traitFlag, setTraitFlag } from '../game/traits.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { game, view, MAX_PULL } from '../runtime.js';
@@ -141,7 +142,7 @@ function collide(a, b, world = game.state) {
   }
   if (!world.contacts.has(key)) {
     world.contacts.add(key);
-    if (a.thunderRounds || b.thunderRounds) {
+    if ((a.thunderRounds || b.thunderRounds)&&!allies(a,b)) {
       // Only count the incoming striker, including motion of a spinning tip.
       const approach = (p) => (p.vx - p.omega * (c.y - p.y)) * c.nx + (p.vy + p.omega * (c.x - p.x)) * c.ny;
       const va = approach(a),
@@ -156,7 +157,7 @@ function collide(a, b, world = game.state) {
         } else if (striker.shieldRounds || striker.echoShield) {
           if (world === game.state) events.ward(striker);
           else if (striker.echoShield) striker.echoShield = 0;
-          else striker.shieldRounds--;
+          else changePassive(world,striker,'shieldRounds',-1);
         } else {
           const hits = (guard.thunderStrikes ||= {});
           hits[striker.player] = (hits[striker.player] || 0) + 1;
@@ -190,6 +191,10 @@ function edges(p, world = game.state, dt = 0) {
     return;
   }
   if (!p.eliminated && tipping(p, dt)) {
+    if(friendlyElimination(world,p,p.hitBy,'ringout')){
+      if(world===game.state)events.kill(p,'ringout',p.hitBy);else{const margin=lengthOf(p)/2+10;p.x=clamp(p.x,margin,world.bounds.w-margin);p.y=clamp(p.y,margin,world.bounds.h-margin);p.vx=p.vy=p.omega=0;p.tip=null;}
+      return;
+    }
     if (
       (p.puppetProtected && !p.externalMotion) ||
       (p.borrowedImmune != null && p.borrowedImmune === world.round)
@@ -217,7 +222,7 @@ function edges(p, world = game.state, dt = 0) {
       p.x = wrap(p.x, w, side < 2);
       p.y = wrap(p.y, h, side >= 2);
       p.tip = null;
-      D.dimension.apply({ p });
+      D.dimension.apply({ p, s:world });
       if (world === game.state) events.portal(p);
       return;
     }
@@ -262,7 +267,7 @@ function slowApproach(world, guard, p, dt, field) {
   if (p.shieldRounds || p.echoShield) {
     if (world === game.state) events.ward(p);
     else if (p.echoShield) p.echoShield = 0;
-    else p.shieldRounds--;
+    else changePassive(world,p,'shieldRounds',-1);
     p.infinityBlock = guard.infinityCast;
     return;
   }
@@ -307,7 +312,7 @@ function integrate(world, duration = 0.5) {
       p.floating =
         zones.length > 0 &&
         zones.some((q) => !q.eliminated && q.weightless && intersectsField(q.weightless, p));
-      if (!p.floating) surfaceDrag(p, duration);
+      if (!p.floating) surfaceDrag(p, duration, world);
       if (world === game.state) events.updateInk(p, duration);
     }
 }

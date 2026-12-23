@@ -35,3 +35,7 @@ On 2026-12-23 the owner requested promotion to main. Beta 1.4 commit `68f40fea04
 ## v1.1 promotion
 
 Beta SHA `546354b1824929d3172c2fd1456654bf105f95e3`: model and browser regression passed in run 51291448379. Production uses existing room storage and isolated rate limits, lab disabled, stable cache marker 1.1.0. Previous main SHA `58d81c9e74ab9594c511c83a7534ad2be3dfce66`. This record confirms source promotion prerequisites, not live Cloudflare deployment.
+
+## v1.2.3 release candidate
+
+Beta v1.2.2 passed model and browser regressions (run 51304836510). Follow-up beta commit `e868b39c59e8101197c073df2794e604ad5d226f` adds a regression for the shared power selector. Candidate preserves production configuration, uses stable asset version 1.2.3, and retains previous main `5b8512c6ed9a0fd4b4e5336c61a12bb13996eba5` as a parent for rollback/reference. Do not treat source preparation as live deployment certification.

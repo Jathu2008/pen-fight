@@ -231,3 +231,20 @@ Room hosts choose 2–8 maximum seats, optional CPU filling, independent power a
 ## v1.1 — production promotion
 
 The owner approved promotion of v1.1 Beta (`546354b1824929d3172c2fd1456654bf105f95e3`) after both model and browser regression jobs passed (Actions run 51291448379). Production retains its existing `pentemon` Worker, Durable Object migration and rate-limit IDs, with Testing Lab disabled. Public asset cache is bumped to `stable-1.1.0`. The separate Beta branch remains unchanged. Previous main: `58d81c9e74ab9594c511c83a7534ad2be3dfce66`. Live deployment, real-device multiplayer acceptance and resource benchmarking remain independently unverified.
+
+## v1.2 Beta — Team Battle and Chaos
+
+Both local Single Player and online rooms expose Team Battle (paired turns / randomized turns) and Chaos. Team matches use 4, 6 or 8 pens in fixed pairs; partners act consecutively in paired mode, while randomized mode shuffles initiative each round. Online partners are paired in lobby join order before initiative is shuffled; a solo player's partner is a CPU. Shared active powers and vault cards are consumed from the supplying pen once; remaining passive charges are mirrored and consumed once per team, including Phoenix, Dimension Break, Iron Shield and Time Turner. Friendly physical collisions remain enabled; allied ringouts are protected by legal repositioning, and hostile targeting excludes allies. Last surviving team wins. Chaos uses 6–8 pens, independent random draws with replacement for each survivor, and expires unused powers and stored cards while preserving applied statuses. Existing Round 1 protection and unlock in Round 2 remain in both modes. Both modes share the existing physics and ability engine. The Beta remains separate from production; run mode regressions and device acceptance before promotion.
+
+## v1.2.1 Beta — larger arenas and fixed team initiative
+
+Team Battle supports 4–12 pens (even counts) in online matches and up to 10 in Single Player. Battle Royale Single Player supports 2–10; online Battle Royale remains capped at eight and Chaos at 6–8 in both. Team random initiative is shuffled once per match. Consecutive initiative uses one draw per pair, assigning adjacent slots and internal member order; the solo reveal displays each draw. Starting arena: 1800×1125 mm up to 8, 1920×1200 for 9–10, 2160×1350 for 11–12. Final arena 960×600. Desk base friction ranges 0.20–0.26; applied to local and authoritative integration, CPU planning and prediction. Existing special-effect friction modifiers remain. Settings display friction values. No physics tick-rate change. Actual match performance must be benchmarked before production promotion.
+
+## v1.2.2 Beta — twelve-pen solo Team Battle
+
+Team Battle now allows 4, 6, 8, 10 or 12 pens in both solo and private multiplayer. Ordinary solo Battle Royale remains 2–10, online Battle Royale 2–8, and Chaos 6–8. The selector explains mode-specific limits and exposes additional CPU personality options. Browser coverage starts a twelve-pen solo Team Battle; model fixtures reflect expanded bounds and desk-specific friction. Production remains unchanged.
+
+
+## v1.2.3 — release candidate
+
+Corrects power selector state when moving from solo Chaos into a private room and restores solo settings on exit. Production candidate retains the existing `pentemon` Worker, production rate limits, durable room storage, and disabled Testing Lab. The public asset cache is `stable-1.2.3`. Live device and Cloudflare deployment verification remain separate from source checks.

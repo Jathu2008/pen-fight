@@ -72,7 +72,7 @@ function nextPlacement() {
     intro(p);
     game.state.placementQueue.shift();
   }
-  game.state.remaining = new Set(seats);
+  game.state.remaining = new Set(game.state.order);
   showToast(tag(game.state.turn) + ' starts • Round 1');
   beginTurn();
 }

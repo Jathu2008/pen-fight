@@ -1,6 +1,7 @@
 import { rewind, stealTraits, suppressTraits } from './rounds.js';
 import { hostileDuration } from '../game/traits.js';
 import { nextRandom } from '../game/random.js';
+import {allies,changePassive} from '../game/modes.js';
 import { dimensionOpen, lengthOf } from '../physics/body.js';
 function penalize(p) {
   p.pendingPenalty = Math.max(p.pendingPenalty || 0, 1);
@@ -61,8 +62,8 @@ export const definitions = Object.freeze({
     'Silence before a knockout or strike the exposed barrel',
     'automatic',
     'phoenix',
-    ({ p }) => {
-      p.phoenix--;
+    ({ p,s }) => {
+      changePassive(s,p,'phoenix',-1);
       if (!p.phoenix && p.assignedPower === 'phoenix') p.used = true;
       p.capless = p.reborn = true;
       p.rebirthDebuff = Math.max(p.rebirthDebuff || 0, 2);
@@ -231,8 +232,8 @@ export const definitions = Object.freeze({
     'Silence it, force another fall, or survive until three pens remain',
     'passive',
     'dimension',
-    ({ p }) => {
-      p.portals--;
+    ({ p,s }) => {
+      changePassive(s,p,'portals',-1);
       if (!p.portals && p.assignedPower === 'dimension') p.used = true;
       p.dimensionSkip = true;
       p.vx = p.vy = p.omega = 0;
@@ -260,7 +261,7 @@ export const definitions = Object.freeze({
         if (nextRandom(s) < 0.001) {
           events.push({ type: 'cataclysm' });
           for (const q of s.pens)
-            if (q !== p && !q.eliminated) events.push({ type: 'cataclysmKO', id: q.player });
+            if (q !== p && !q.eliminated && !allies(p,q)) events.push({ type: 'cataclysmKO', id: q.player });
           return;
         }
       }
@@ -381,8 +382,8 @@ export const definitions = Object.freeze({
     'Spend charges with low-value casts',
     'automatic',
     'shield',
-    ({ p }) => {
-      p.shieldRounds--;
+    ({ p,s }) => {
+      changePassive(s,p,'shieldRounds',-1);
       if (!p.shieldRounds && p.assignedPower === 'shield') p.used = true;
     },
     {
@@ -405,8 +406,8 @@ export const definitions = Object.freeze({
     'Push again during recovery',
     'automatic',
     'timeturner',
-    ({ p }) => {
-      p.timeTurner--;
+    ({ p,s }) => {
+      changePassive(s,p,'timeTurner',-1);
       if (!p.timeTurner && p.assignedPower === 'timeturner') p.used = true;
       p.deathPenalty = Math.max(p.deathPenalty || 0, 2);
       p.timeScar = true;
@@ -618,23 +619,23 @@ export const definitions = Object.freeze({
           continue;
         }
         if (!weak && q.portals && dimensionOpen(s, q)) {
-          p.portals = (p.portals || 0) + 1;
-          q.portals--;
+          changePassive(s,p,'portals',1);
+          changePassive(s,q,'portals',-1);
           count++;
           if (q.assignedPower === 'dimension') q.used = true;
           if (!area) continue;
         }
         if (!weak && q.phoenix) {
-          p.phoenix = (p.phoenix || 0) + 1;
-          q.phoenix--;
+          changePassive(s,p,'phoenix',1);
+          changePassive(s,q,'phoenix',-1);
           if (q.assignedPower === 'phoenix') q.used = true;
           count++;
           if (!area) continue;
         }
         if (!weak && q.timeTurner) {
           const n = area ? q.timeTurner : 1;
-          p.timeTurner += n;
-          q.timeTurner -= n;
+          changePassive(s,p,'timeTurner',n);
+          changePassive(s,q,'timeTurner',-n);
           count += n;
           if (q.assignedPower === 'timeturner') q.used = true;
           if (!area) continue;
@@ -690,7 +691,7 @@ export const definitions = Object.freeze({
     'cluster',
     'polarity',
     ({ a, hits, weak }) => {
-      if (!weak) a.magnetic = true;
+      if (!weak) {a.magnetic = true;a.chaosMagneticActive=true;}
       for (const q of hits) {
         field(a, q, 1, weak ? 6 : 14);
         q.hitBy = a;

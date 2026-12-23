@@ -16,7 +16,7 @@ export function unpackReplay(packet){
  if(last.replayEncoding!=='repeat-v1'||!Array.isArray(last.frames)||last.frames.length<2||last.frames.length>49)return null;
  const frames=[];
  for(const f of last.frames){
-  if(!Array.isArray(f)||f.length<1||f.length>8||(frames.length&&f.length!==frames[0].length))return null;
+  if(!Array.isArray(f)||f.length<1||f.length>12||(frames.length&&f.length!==frames[0].length))return null;
   const previous=frames.at(-1),out=[];
   for(let i=0;i<f.length;i++){
    if(f[i]===null&&previous)out.push(previous[i]);

@@ -5,14 +5,16 @@ import { clamp } from './geometry.js';
 import { launchImpulse, launchMultiplier } from './kernel.js';
 import { traitPower } from '../game/traits.js';
 import { neutral } from './terrain.js';
+import {surfaceMu} from '../data/desks.js';
+const baseMu=(p,world)=>Math.max(.20,Math.min(.26,world?.surface?.mu??(world?.settings?.desk?surfaceMu(world.settings.desk):p.simulationMu??neutral.mu)));
 
 // Velocities use mm per 1/60 s, independent of display refresh rate.
 const rollFactor = (p) => 0.24 + (p.spec.roll - 0.24) * 0.5 * traitPower(p, 'legacy');
 const GRAVITY = 9810 / 3600;
-export const frictionCoefficient = (p, ownFlick = false) =>
-  (!ownFlick && p.externalMotion && (p.timeScar || p.rebirthDebuff) ? 0.05 : neutral.mu) +
+export const frictionCoefficient = (p, ownFlick = false, world=null) =>
+  (!ownFlick && p.externalMotion && (p.timeScar || p.rebirthDebuff) ? 0.05 : baseMu(p,world)) +
   (p.pandoraGrip ? 0.2 : 0);
-function surfaceDrag(p, dt) {
+function surfaceDrag(p, dt, world=null) {
   if (!moving(p)) return;
   const s = neutral,
     c = Math.cos(p.angle),
@@ -39,7 +41,7 @@ function surfaceDrag(p, dt) {
       vy = p.vy + p.omega * rx;
     const speed = Math.hypot(vx, vy);
     if (speed < 0.000001) continue;
-    const local = frictionCoefficient(p);
+    const local = frictionCoefficient(p,false,world);
     const mu = local * factor * p.spec.grip * (p.capless ? 0.8 : 1);
     const lateral = -vx * sn + vy * c;
     const rolling = p.capless ? rollFactor(p) : p.spec.roll;
@@ -59,7 +61,7 @@ function surfaceDrag(p, dt) {
   p.omega += dw / total;
   // Static contact arrests small residual movement at the barrel ends.
   const slip = Math.hypot(p.vx, p.vy) + Math.abs(p.omega) * half;
-  const grip = frictionCoefficient(p) * factor * p.spec.grip * (p.capless ? 0.42 : 1);
+  const grip = frictionCoefficient(p,false,world) * factor * p.spec.grip * (p.capless ? 0.42 : 1);
   if (slip < clamp(1.14 * grip * GRAVITY * 0.13, 0.043, 0.16)) p.vx = p.vy = p.omega = 0;
 }
 function predictedPull(p, distance, angle) {
