@@ -73,7 +73,7 @@ def interact(browser,url):
     board.press('Enter')
     assert page.evaluate("game.state.drag.id==='keys'"), 'Keyboard aim did not resume on the active pen'
     board.press('Escape')
-    assert page.evaluate("""()=>{const r=document.querySelector('#material').getBoundingClientRect();return Math.abs(r.height-(view.vertical?view.DESK_W+20:view.DESK_H+20)*view.scale)<1 && Math.abs(r.width-(view.vertical?view.DESK_H+20:view.DESK_W+20)*view.scale)<1}""")
+    assert page.evaluate("""()=>{const m=document.querySelector('#material'),r=m.getBoundingClientRect(),face=m.querySelector('canvas').getBoundingClientRect(),c=document.querySelector('#game-canvas').getBoundingClientRect();return Math.abs(r.height-(view.vertical?view.DESK_W:view.DESK_H)*view.scale)<1 && Math.abs(r.width-(view.vertical?view.DESK_H:view.DESK_W)*view.scale)<1 && Math.abs(r.left-c.left-view.offsetX)<1 && Math.abs(r.top-c.top-view.offsetY)<1 && Math.abs(face.left-r.left)<1 && Math.abs(face.top-r.top)<1 && Math.abs(face.width-r.width)<1 && Math.abs(face.height-r.height)<1}""")
     page.tap('#roster-bar [data-player="2"]')
     assert page.locator('#inspect').is_visible()
     snap('inspect')

@@ -67,3 +67,6 @@ body.reduced *{animation:none!important;transition:none!important}
 :root #material>canvas{border-radius:3px;display:block}
 :root[data-theme=dark] #desk-sample{filter:none}
 @media(max-width:860px){:root body:not(.lobby) .arena-hud #roster-bar>span{min-width:58px;gap:4px;padding:3px 6px}:root body:not(.lobby) .arena-hud #roster-bar .who{font-size:11px}:root body:not(.lobby) .arena-hud #roster-bar .mark svg{width:18px;height:18px}}
+
+/* Material depth: distinct front edge and grounded contact shadow, not a flat colored card. */
+:root #material{box-shadow:0 1px 0 #ffffff20,0 var(--table-depth,7px) 0 var(--table-edge,#444),0 calc(var(--table-depth,7px) + 2px) 0 #14152166,0 calc(var(--table-depth,7px) + 9px) 16px #0005}
