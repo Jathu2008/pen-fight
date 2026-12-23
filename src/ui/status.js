@@ -162,6 +162,8 @@ function paintLabels() {
       len = lengthOf(p) * view.scale * 0.5;
     return { p, x, y, dx: Math.cos(angle) * len, dy: Math.sin(angle) * len };
   });
+  const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
+  points.sort((a,b)=>priority(a.p)-priority(b.p));
   for (const { p, x, y, dx, dy } of points) {
     const all = conditions(p),
       a = view.scale<.48?all.slice(0,1):all,
@@ -202,6 +204,7 @@ function paintLabels() {
       }
       if (best.score < 100) break;
     }
+    if(view.scale<.48&&best.score>=1000&&priority(p)>0)continue;
     shown.push(best);
     const { l, cy } = best;
     if (Math.abs(cy - y) > 23 || Math.abs(l + width / 2 - x) > width / 2 + 16) {

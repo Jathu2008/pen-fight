@@ -38,6 +38,7 @@ function adapt(ms) {
   }
 }
 function resizeCanvas() {
+  const previous=[view.scale,view.offsetX,view.offsetY,view.vertical];
   game.lastStatic = '';
   const { width: w, height: h } = container.getBoundingClientRect();
   const dpr = (view.pixelRatio = resolution(w, h));
@@ -49,9 +50,10 @@ function resizeCanvas() {
   canvas.style.height = h + 'px';
   const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;
   const mobile=matchMedia('(max-width:720px)').matches;
+  const dock=$('power-dock'),dockHeight=dock?.getBoundingClientRect().height||0;
   const top = h < 450 ? 40 : mobile ? 34 : 56,
-    bottom = side ? 8 : mobile ? Math.min(156,h*.35) : Math.min(178, h * 0.36);
-  const available = w - (side ? 212 : 0);
+    bottom = side ? 8 : mobile ? Math.min(Math.max(84,dockHeight+16),h*.43) : Math.min(Math.max(156,dockHeight+18),h*.36);
+  const available = Math.max(40,w - (side ? 212 : 0));
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
@@ -62,7 +64,7 @@ function resizeCanvas() {
   view.offsetX = (available - (view.vertical ? view.DESK_H : view.DESK_W) * view.scale) / 2;
   view.offsetY = top + (h - top - bottom - (view.vertical ? view.DESK_W : view.DESK_H) * view.scale) / 2;
   if (game.state.edit && document.activeElement !== $('angle-value')) syncEdit();
-  cancelDrag();
+  if(previous.some((x,i)=>Math.abs(Number(x)-Number([view.scale,view.offsetX,view.offsetY,view.vertical][i]))>0.001))cancelDrag();
   wake();
 }
 

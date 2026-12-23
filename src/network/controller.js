@@ -8,7 +8,7 @@ import { resizeCanvas } from '../render/viewport.js';
 import { wake, freeze } from '../game/loop.js';
 import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
-import { motionMs, sampleAt, samplePen, liveCasts, newCast } from './timeline.js';
+import { motionMs, sampleAt, samplePen, liveCasts, newCast, visualAction, queueSnapshot } from './timeline.js';
 import { spawnSparks } from '../render/effects.js';
 export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>{}}){
  let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,resultUntil=0,deferred=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false;
@@ -64,7 +64,12 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
  }
  function apply(roomValue,viewer,connected){
   // One bounded pending snapshot: let a short clip finish, but never hide a timed reaction.
-  if(clip&&connected&&roomValue.match?.id===matchId&&roomValue.match.seq>lastSeq&&!roomValue.match.reaction&&roomValue.match.seq===lastSeq+1){deferred={roomValue,viewer,connected};return;}
+  if(connected&&roomValue.match?.id===matchId&&roomValue.match.seq<lastSeq)return;
+  if(clip&&connected&&roomValue.match?.id===matchId){
+    if(roomValue.match.seq===lastSeq&&deferred)return;
+    const next=queueSnapshot(deferred,{roomValue,viewer,connected},matchId,lastSeq);
+    if(next){deferred=next;return;}
+  }
   deferred=null;
   const prev=room?.match,wasOnline=online,first=game.network!==api||roomValue.match?.id!==matchId;
   room=roomValue;self=viewer;online=connected;
@@ -97,10 +102,10 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   const resizeTo=s=>{view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;view.cache=null;game.state=s;resizeCanvas();};
   if(keepEscapeDrag){const p=state.pens.find(q=>q.player===priorDrag.pen.player);if(p&&!p.eliminated)state.drag={...priorDrag,pen:p};else cancelDrag();}
   const last=m.last;
-  if(!first&&m.seq===lastSeq+1){
+  if(!first&&m.seq===lastSeq+1&&visualAction(last,m.seq)){
     const fx=last?.fx||[],timed=fx.filter(f=>f.tick>0),immediate=fx.filter(f=>!f.tick);
     appendFX(state,immediate);
-    if(last?.type==='flick')sfx.playFlick(.7);
+    if(last?.type==='flick')sfx.playFlick(last.force??.7);
     if(last?.type==='place'){const p=state.pens.find(p=>p.player===last.seat);if(p&&p.tier==='mythic'){p.entrance=game.clock;state.introUntil=game.clock+1350;}}
     if(m.phase==='over'&&prev?.phase!=='over'&&state.winner)sfx.playWin();
     if(!view.reduced&&!m.reaction&&last?.frames?.length>1){
@@ -148,10 +153,10 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
  }
  function step(){
    if(clip){
-     const progress=Math.min(1,(game.clock-clip.start)/clip.duration),tick=progress*clip.ticks;
+     const progress=view.reduced?1:Math.min(1,(game.clock-clip.start)/clip.duration),tick=progress*clip.ticks;
      if(clip.frames){const sample=sampleAt(clip.frames,clip.frameTicks,progress);if(sample)for(const p of game.state.pens)if(samplePen(p,sample.a[p.player-1],sample.b[p.player-1],sample.u))sfx.playFall();}
      const ready=[];while(clip.timed.length&&clip.timed[0].tick<=tick)ready.push(clip.timed.shift());if(ready.length)appendFX(game.state,ready);
-     while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a');sfx.playClack(e.speed||3,e.timbre);}
+     let impacts=0;while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(impacts++>=3)continue;if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a');sfx.playClack(e.speed||3,e.timbre);}
      if(progress>=1)finishClip();
    }
    if(resultUntil&&game.clock>=resultUntil){resultUntil=0;showResult();}
@@ -165,7 +170,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
  function reset(){exit();room=null;self=null;pending=false;clip=null;}
  function cancel(){
   if(!canInput()||!['relocate','collab_move','gravity_pick','select_target'].includes(game.state.phase))return;
-  cancelDrag();showSnapshot(project(room,self,game.clock));canvas.focus({preventScroll:true});
+  const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];cancelDrag();showSnapshot(state);canvas.focus({preventScroll:true});
  }
  const api={
   apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction,
@@ -187,6 +192,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
  };
  $('network-leave').onclick=()=>api.leave();$('network-sync').onclick=()=>api.sync();
  const menu=$('network-menu');if(menu)menu.onclick=()=>{const panel=$('network-actions');panel.hidden=!panel.hidden;menu.setAttribute('aria-expanded',String(!panel.hidden));};
+ document.addEventListener?.('pointerdown',e=>{if(!e.target?.closest?.('#network-hud')){const panel=$('network-actions');if(panel)panel.hidden=true;menu?.setAttribute?.('aria-expanded','false');}});
  for(const id of ['network-leave','network-sync','network-lab'])$(id)?.addEventListener?.('click',()=>{const panel=$('network-actions');if(panel)panel.hidden=true;menu?.setAttribute?.('aria-expanded','false');});
  return api;
 }

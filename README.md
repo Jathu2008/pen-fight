@@ -177,3 +177,7 @@ The solo Testing Lab is available only when `PENTEMON_LAB=enabled` **and** the W
 ### Alpha 0.7.1 — presentation repair
 
 Online clips use timestamped server samples, bounded interpolation, original collision sounds/sparks, shield feedback, timed power events, preserved cinematic state and delayed desk changes/victory presentation. The room menu now lives in the header rather than on top of the arena. Shared mobile controls use compact layouts while retaining full rotation, flick sensitivity, inspection and power interaction. No numerical ability definitions changed. Real-device rendering and frame pacing remain acceptance checks.
+
+## Alpha 0.8 — presentation stability
+
+Action receipts carry the authoritative action sequence, motion samples carry teleport epochs, fall velocity is retained independently of gameplay, and CPU scheduling reserves time for late cinematics. Stale snapshots are ignored, an acknowledgement cannot erase a queued clip, and reactions always take priority. Mobile layout reserves measured dock space, trims overlapping labels, keeps full inspection and exposes horizontal vault controls. Render and controller tests do not replace real browser verification. Numerical power/trait definitions are unchanged.

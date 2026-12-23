@@ -28,7 +28,7 @@ function safePose(m,p,x,y,angle){
   const draft={...p,x,y,angle,vx:0,vy:0,omega:0,tip:null};
   return inside(draft)&&m.pens.every(q=>q===p||!q.placed||q.eliminated||q.invisibleTurns||!contact(draft,q,4));
 }
-function place(m,p,x,y,angle){Object.assign(p,{x,y,angle,vx:0,vy:0,omega:0,tip:null,placed:true});}
+function place(m,p,x,y,angle){Object.assign(p,{x,y,angle,vx:0,vy:0,omega:0,tip:null,placed:true,visualEpoch:(p.visualEpoch||0)+1});delete p.visualFall;}
 function autoPlace(m,p){
   // Bounded grid search: no unbounded random retry on crowded desks.
   const cells=[];
@@ -79,11 +79,12 @@ function advance(room,now){
   m.seq++;setDeadline(room,now);
 }
 // Preserve the old four replay columns; append compact visual-only motion samples.
-function visualSample(frames,frameTicks){const step=Math.max(1,Math.ceil((frames.length-1)/47)),keep=(_,i)=>i%step===0||i===frames.length-1;return {frames:frames.filter(keep),frameTicks:frameTicks.filter(keep)};}
+function visualSample(frames,frameTicks){const last=frames.length-1,indices=new Set([0,last]);for(let i=1;i<last&&indices.size<24;i++)if(frames[i].some((p,j)=>p[3]!==frames[i-1][j][3]||p[10]!==frames[i-1][j][10])){indices.add(i-1);indices.add(i);}for(let i=1;i<48&&indices.size<48;i++)indices.add(Math.round(i*last/47));const keep=[...indices].sort((a,b)=>a-b);return {frames:keep.map(i=>frames[i]),frameTicks:keep.map(i=>frameTicks[i])};}
 function replayPose(q){
  if(q.invisibleTurns)return [null,null,null,1];
  const r=n=>Number.isFinite(n)?Math.round(n*1000)/1000:0;
- return [r(q.x),r(q.y),r(q.angle),q.eliminated?1:0,r(q.vx),r(q.vy),r(q.omega),r(q.rollAngle),q.capless?1:0,q.tip?[r(q.tip.x),r(q.tip.y),r(q.tip.nx),r(q.tip.ny),r(q.tip.pitch),r(q.tip.rate)]:null];
+ const motion=q.eliminated&&q.visualFall?q.visualFall:q,tip=motion.tip;
+ return [r(q.x),r(q.y),r(q.angle),q.eliminated?1:0,r(motion.vx),r(motion.vy),r(motion.omega),r(q.rollAngle),q.capless?1:0,tip?[r(tip.x),r(tip.y),r(tip.nx),r(tip.ny),r(tip.pitch),r(tip.rate)]:null,q.visualEpoch||0];
 }
 function simulate(m,p,angle,strength,offset,lateral=0){
   bounds(m);
@@ -97,7 +98,7 @@ function simulate(m,p,angle,strength,offset,lateral=0){
   frames.push(frame());frameTicks.push(ticks);
   while(ticks<2400&&m.pens.some(q=>!q.eliminated&&moving(q))){
     integrate(world);ticks++;
-    if(ticks%8===0){frames.push(frame());frameTicks.push(ticks);}
+    if(ticks%8===0||m.pens.some((q,i)=>!!q.eliminated!==!!frames.at(-1)[i][3]||(!q.invisibleTurns&&(q.visualEpoch||0)!==frames.at(-1)[i][10]))){frames.push(frame());frameTicks.push(ticks);}
   }
   // Hard safety bound. Report rather than silently allowing unlimited physics work.
   const capped=m.pens.some(q=>!q.eliminated&&moving(q));
@@ -111,7 +112,7 @@ function simulate(m,p,angle,strength,offset,lateral=0){
     }
   }
   frames.push(frame());frameTicks.push(ticks);
-  m.last={type:'flick',seat:p.player,capped,ticks,...visualSample(frames,frameTicks),contacts};
+  m.last={type:'flick',seat:p.player,force:strength/100,capped,ticks,...visualSample(frames,frameTicks),contacts};
 }
 function doAction(room,cmd,now){
   const m=room.match,p=m&&current(m);
@@ -149,7 +150,26 @@ function planAutomatic(room,now){
   const strength=Math.max(30,Math.min(100,Math.sqrt(distance/2)*9));
   return doAction(room,{type:'flick',angle,strength,offset:0},now)===null;
 }
-function roomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
+function roomCommand(room,id,cmd,now,seed,options={}){
+  const old=room.match,prior=old?.last,seq=old?.seq;
+  const error=applyRoomCommand(room,id,cmd,now,seed,options);
+  if(!error&&room.match&&(room.match!==old||room.match.seq!==seq))markPresentation(room,prior,now);
+  return error;
+}
+function markPresentation(room,prior,now){
+  const m=room.match;if(!m)return;
+  if(m.last&&m.last!==prior){m.last.actionSeq=m.seq;
+    // Alarms cannot overtake a recorded clip, including late collision-triggered cinematics.
+    if(!m.reaction&&m.phase!=='over'&&Number.isFinite(m.due)&&cpuTurn(room)){
+      const motion=m.last.frames?.length>1?Math.min(3000,Math.max(120,(m.last.ticks||0)*1000/120)):0;
+      const fx=m.last.fx||[];
+      const tail=fx.reduce((max,f)=>Math.max(max,(m.last.ticks?motion*Math.min(1,(f.tick||0)/m.last.ticks):0)+(f.to?0:1820)),0);
+      const intro=m.last.type==='place'&&m.pens.find(p=>p.player===m.last.seat)?.tier==='mythic'?1350:0;
+      m.due=Math.max(m.due,now+Math.max(motion,tail,intro, m.last.type==='relocate'?620:0)+180);
+    }
+  }
+}
+function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
   const member=room.members.find(q=>q.id===id);
   if(!member||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return 'Invalid command.';
   if(typeof cmd.type==='string'&&cmd.type.startsWith('lab-'))return labCommand(room,id,cmd,now,seed,labAllowed);
@@ -263,7 +283,7 @@ function clean(m){for(const p of m.pens)delete p.hitBy;delete m.contacts;delete 
 function context(m,fn){
   const old=game.state,prior={...events};bounds(m);m.contacts=new Set();m.visuals=[];m.visualContacts=[];m.visualTick=0;
   game.state=m;
-  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else D.shield.apply({p});fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
+  Object.assign(events,{observeHit(a,b){b.hitBy=a;},clack(speed,timbre){m.visualClack={speed,timbre};},spawnSparks(x,y,count,color){const tick=m.visualTick||0;if(m.visualContacts.length<32&&tick-(m.visualContacts.at(-1)?.tick??-99)>=5)m.visualContacts.push({tick,x,y,count,color,...m.visualClack});},updateInk(){},portal(p){p.visualEpoch=(p.visualEpoch||0)+1;fx(m,'dimension',p);},bolt(a,b){fx(m,'thunder',a,b);},ward(p){if(p.echoShield)p.echoShield=0;else D.shield.apply({p});fx(m,'block',p,p);fx(m,'shield',p);},kill(p,cause,source){eliminate(m,p,cause,source||p.hitBy);}});
   try{return fn();}finally{
     if(m.last){if(m.visuals.length)m.last.fx=m.visuals.slice(0,32);if(m.visualContacts.length)m.last.contacts=m.visualContacts.slice(0,32);}
     clean(m);game.state=old;for(const k of Object.keys(events))delete events[k];Object.assign(events,prior);
@@ -298,16 +318,16 @@ function eliminate(m,p,cause,source){
   if(!fatal&&!p.silence&&m.round>=2&&p.timeTurner){D.timeturner.apply({p});respawn(m,p,true);if(p.player===m.turn)m.servingDeathPenalty=false;fx(m,'timeturner',p);return;}
   if(!fatal&&!p.silence&&m.round>=2&&p.phoenix){D.phoenix.apply({p});respawn(m,p,true);if(p.player===m.turn)m.servingRebirthDebuff=false;fx(m,'phoenix',p);return;}
   if(m.round>1&&source&&source!==p){credited(source);m.finisher=source.player;}
-  p.eliminated=true;settleContracts(m,p.player);p.vx=p.vy=p.omega=0;p.tip=null;
+  p.visualFall={vx:p.vx||0,vy:p.vy||0,omega:p.omega||0,tip:p.tip?{...p.tip}:null};p.eliminated=true;settleContracts(m,p.player);p.vx=p.vy=p.omega=0;p.tip=null;
 }
 function settle(m){
   const frames=[],frameTicks=[],frame=()=>m.pens.map(replayPose);
   frames.push(frame());frameTicks.push(0);let ticks=0,drift=0;
   while(ticks<2400&&m.pens.some(q=>visible(q)&&moving(q))){
-    m.visualTick=ticks;integrate(m);ticks++;
+    m.visualTick=ticks+1;integrate(m);ticks++;
     const movingPens=m.pens.filter(q=>visible(q)&&moving(q));
     drift=movingPens.length&&movingPens.every(q=>q.floating&&!q.tip)?drift+1:0;
-    if(ticks%8===0){frames.push(frame());frameTicks.push(ticks);}
+    if(ticks%8===0||m.pens.some((q,i)=>!q.invisibleTurns&&(!!q.eliminated!==!!frames.at(-1)[i][3]||(q.visualEpoch||0)!==frames.at(-1)[i][10]))){frames.push(frame());frameTicks.push(ticks);}
     if(drift>=360)break;
   }
   const capped=ticks===2400;
@@ -384,7 +404,7 @@ function released(room,p,cmd,now,redirect=0){
   const pull=MAX_PULL*Math.min(cmd.strength/100,limit(m));
   const lateral=cmd.lateral||0,grab={x:p.x+Math.cos(p.angle)*cmd.offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*cmd.offset+Math.cos(p.angle)*lateral};
   launch(p,grab,Math.cos(a)*pull,Math.sin(a)*pull,0,m.controlledPlayer?m.controlLimit:Infinity);
-  m.canBind=false;m.last={type:'flick',seat:p.player,...settle(m)};
+  m.canBind=false;m.last={type:'flick',seat:p.player,force:pull/MAX_PULL,...settle(m)};
   p.puppetProtected=false;endPowered(room,now);return null;
 }
 function poweredAction(room,cmd,now){
@@ -544,7 +564,7 @@ function repairDeadline(room,now){
 function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
   const m=room.match;
   if(!m||m.phase==='over'||!finite(m.due)||now<m.due)return false;
-  const before=structuredClone(m),start=Date.now();
+  const prior=m.last,before=structuredClone(m),start=Date.now();
   let fallback=forceFallback,reason=forceFallback?'alarm-retry':null;
   if(!fallback){
     try{
@@ -561,6 +581,7 @@ function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
       reason='Fallback failed: '+String(e).slice(0,100);
     }
   }
+  markPresentation(room,prior,now);
   const out=room.match;
   const old=before.diagnostics||{};
   out.diagnostics={actions:(old.actions||0)+1,recoveries:(old.recoveries||0)+Number(fallback),lastReason:fallback?reason:old.lastReason||null,elapsedMs:Math.max(0,Date.now()-start)};
@@ -641,7 +662,7 @@ function labCommand(room,id,cmd,now,seed,allowed){
   if(cmd.type==='lab-end'){room.match=null;clearReady(room);return null;}
   if(cmd.type==='lab-manual'){
     if(typeof cmd.manual!=='boolean'||m.reaction||m.phase==='over')return 'Cannot change CPU control during a reaction or finished match.';
-    m.lab.manual=cmd.manual;m.seq++;setDeadline(room,now);return null;
+    m.lab.manual=cmd.manual;m.last={type:'lab-manual'};m.seq++;setDeadline(room,now);return null;
   }
   if(cmd.type==='lab-step'){
     if(m.phase==='over'||m.reaction||!cpuTurn(room))return 'Only an active CPU can be stepped.';
