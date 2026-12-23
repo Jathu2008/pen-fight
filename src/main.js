@@ -50,6 +50,7 @@ document.addEventListener(
     )
       return;
     sfx.init();
+    sfx.warmPowers([]);
     sfx.play('ui');
   },
   true,
@@ -249,3 +250,21 @@ resizeCanvas();
 initGuide();
 
 initPrivateRooms();
+
+// Only the beta deployment (and opt-in local test) registers the public asset cache.
+if ((location.protocol==='https:'&&location.hostname==='pen-fight.myuranjathu.workers.dev')||
+    (['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('asset-cache-test'))) {
+  const version=document.querySelector('meta[name="pf-build"]')?.content;
+  if(version&&navigator.serviceWorker){
+    const warm=()=>{
+      const worker=navigator.serviceWorker.controller;
+      if(!worker)return;
+      const urls=[...performance.getEntriesByType('resource').map(r=>r.name),...Array.from(document.querySelectorAll('link[href]'),l=>l.href),new URL('./src/ai/worker.js',document.baseURI).href];
+      worker.postMessage({type:'warm-assets',version,urls});
+    };
+    const start=()=>navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(warm).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',warm);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)warm();});
+    if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
+  }
+}

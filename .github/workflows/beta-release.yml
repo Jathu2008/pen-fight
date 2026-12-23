@@ -40,3 +40,4 @@ jobs:
           python tests/interaction.py
           python tests/feedback.py
           python tests/check.py
+          python tests/asset_cache.py

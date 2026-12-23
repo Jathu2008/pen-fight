@@ -134,25 +134,27 @@ export const sfx = {
       const data = instrument(key, rate, result),
         buf = c.createBuffer(1, data.length, rate);
       buf.copyToChannel(data, 0);
-      if (this.cache.size >= 40) this.cache.delete(this.cache.keys().next().value);
+      if (this.cache.size >= 48) this.cache.delete(this.cache.keys().next().value);
       this.cache.set(cacheKey, buf);
     }
     return this.cache.get(cacheKey);
   },
-  // Amortize first use over idle frames while players place their pens.
+  // Common contact sounds first, then powers; amortize synthesis over idle tasks.
   warmPowers(keys) {
-    if (!globalThis.requestIdleCallback || !this.ctx || this.muted || !this.volume) return;
-    const queue = keys.filter((key) => key !== 'roulette' && key !== 'ringstealer' && !this.cache.has(key));
-    const warm = () => {
-      if (!queue.length || this.muted || !this.volume || this.failed) return;
-      try {
-        this.buffer(queue.shift());
-      } catch {
-        return;
-      } // Optional warming must never prevent normal playback.
-      if (queue.length) requestIdleCallback(warm);
+    if (!this.ctx || this.muted || !this.volume || this.failed) return;
+    const common=['flick','plastic','wood','rubber','metal','fall','win','arc','block','reverse','return','ui'];
+    const queue=this.warmQueue??(this.warmQueue=new Set());
+    for(const key of [...common,...keys])if(key!=='roulette'&&key!=='ringstealer'&&!this.cache.has(key))queue.add(key);
+    if(this.warming||!queue.size)return;
+    this.warming=true;
+    const schedule=fn=>globalThis.requestIdleCallback?requestIdleCallback(fn):setTimeout(fn,100);
+    const warm=()=>{
+      if(!queue.size||this.muted||!this.volume||this.failed){this.warming=false;return;}
+      const key=queue.values().next().value;queue.delete(key);
+      try{this.buffer(key);}catch{this.warming=false;return;}
+      if(queue.size)schedule(warm);else this.warming=false;
     };
-    if (queue.length) requestIdleCallback(warm);
+    schedule(warm);
   },
   // Fade out only the guide voice. Match sounds are independent.
   stopPreview() {

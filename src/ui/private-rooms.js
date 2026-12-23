@@ -37,7 +37,10 @@ export function initPrivateRooms(){
   function display(r){
     if(!session||r.code!==session.code||!Array.isArray(r.members)||!r.members.some(m=>m.id===session.id)){reset("Your room session ended.");return;}
     if(room&&r.revision<room.revision)return;
-    room=r;form.hidden=true;lobby.hidden=false;$("rooms-current-code").textContent=r.code;
+    room=r;
+    // The lobby is hidden during a match; avoid rebuilding 8–12 DOM rows per action.
+    if(r.match&&inMatch){onlineMatch.refresh(r,session.id,socket?.readyState===WebSocket.OPEN);return;}
+    form.hidden=true;lobby.hidden=false;$("rooms-current-code").textContent=r.code;
     const players=r.members.filter(m=>!m.spectator),spectators=r.members.filter(m=>m.spectator);
     $("rooms-count").textContent=players.length+" / "+r.capacity+" players · "+spectators.length+" watching";
     $("rooms-summary").textContent=players.filter(m=>m.ready&&m.online).length+" ready · "+(8-players.length)+" CPU seats";

@@ -4,11 +4,12 @@ import { POWER_KEYS,POWER_META } from '../data/powers.js';
 import { PEN_TYPES } from '../data/pens.js';
 import { createRoomPenSelection } from './setup.js';
 import { createNetworkController } from '../network/controller.js';
+import { sfx } from '../audio.js';
 export function initOnlineMatch(send, callbacks){
  const $=id=>document.getElementById('rooms-'+id),selection=createRoomPenSelection(()=>selectionChanged());
  const lab=document.getElementById('network-lab-dialog'),labButton=document.getElementById('network-lab'),byId=id=>document.getElementById('lab-'+id);
  const controller=createNetworkController(send,{...callbacks,onDiagnostics:d=>{
-  byId('diagnostics').textContent='Revision '+d.seq+' · digest '+(d.digest||'—')+' '+(d.digestOK?'OK':'MISMATCH')+' · RTT '+(d.rtt??'—')+' ms · payload '+(d.payloadBytes??'—')+' B · CPU recoveries '+(d.recoveries||0)+' / '+(d.actions||0)+' · action elapsed '+(d.elapsedMs??'—')+' ms'+(d.lastReason?' · '+d.lastReason:'');
+  byId('diagnostics').textContent='Revision '+d.seq+' · digest '+(d.digest||'—')+' '+(d.digestOK?'OK':'MISMATCH')+' · RTT '+(d.rtt??'—')+' ms · flick response '+(d.flickRTT??'—')+' ms · server command '+(d.commandElapsedMs??'—')+' ms · payload '+(d.payloadBytes??'—')+' B · CPU recoveries '+(d.recoveries||0)+' / '+(d.actions||0)+' · action elapsed '+(d.elapsedMs??'—')+' ms'+(d.lastReason?' · '+d.lastReason:'');
  }});
  let room=null,self=null,connected=false,unreadySent=false;
  function selectionChanged(){if(!room||room.match)return;const me=room.members.find(m=>m.id===self);if(me?.ready&&connected&&!unreadySent){unreadySent=send({type:'ready',ready:false});}updateLobbyControls();}
@@ -62,6 +63,7 @@ export function initOnlineMatch(send, callbacks){
   if(!prior||prior.match||prior.settings?.difficulty!==r.settings?.difficulty||prior.settings?.desk!==r.settings?.desk||prior.settings?.powered!==r.settings?.powered){
     $('difficulty').value=r.settings?.difficulty||'medium';$('desk').value=r.settings?.desk||'rain';$('powered').checked=r.settings?.powered!==false;
   }
+  if(!prior||prior.match){sfx.init();sfx.warmPowers(POWER_KEYS);}
   updateLobbyControls();
  }
  return {refresh,renderError(){controller.renderError();},pong(nonce){controller.pong(nonce);},offline(){connected=false;unreadySent=false;controller.offline();$('start').disabled=$('ready').disabled=$('select').disabled=$('settings-save').disabled=true;$('role').disabled=true;},error(message){controller.error(message);},reset(){connected=false;unreadySent=false;selection.restore();controller.reset();labButton.hidden=true;if(lab.open)lab.close();room=null;self=null;}};

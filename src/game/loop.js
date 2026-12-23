@@ -31,7 +31,7 @@ function effects() {
   for (const k of ['particles', 'fxBolts'])
     if (game.state[k].length) game.state[k] = game.state[k].filter((f) => f.life > 0);
 }
-function step() {
+function step(networkFrame=true) {
   game.clock += DT;
   if (game.state.toastUntil && game.clock >= game.state.toastUntil) {
     game.state.messages = [];
@@ -39,7 +39,7 @@ function step() {
     $('power-toast').classList.add('hidden');
   }
   if (++game.state.ticks % 2 === 0) effects();
-  if (game.network) { game.network.step(); return; }
+  if (game.network) { if(networkFrame)game.network.step(); return; }
   if (game.state.dice) diceStep();
   else if (game.state.phase === 'moving') physics();
   else if (game.state.phase === 'melter_escape') lavaStep();
@@ -96,8 +96,10 @@ function loop(t) {
   game.lastFrame = t;
   while (game.accumulator >= DT) {
     game.accumulator -= DT;
-    step();
+    step(false);
   }
+  // Online motion is presentation-only; interpolate once per display frame.
+  if(game.network)game.network.step();
   // Keep the simulation clock precise during CPU delays without redrawing an idle desk.
   const idle =
     !(game.clock < game.state.introUntil) &&
@@ -111,7 +113,7 @@ function loop(t) {
   if (
     game.state.phase !== 'dice_roll' &&
     (!stamp || stamp !== game.lastStatic) &&
-    (!view.economy || t - game.lastPaint >= 31 || !needsFrame())
+    (!view.economy || t - game.lastPaint >= (game.network ? 15.5 : 31) || !needsFrame())
   ) {
     try{render();}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}
     game.lastPaint = t;

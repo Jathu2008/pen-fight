@@ -160,8 +160,10 @@ export class GameRoom extends DurableObject {
       }
       this.send(ws,{type:"lobby",room:{...snapshot(room,a.id,this.labAllowed(a)),syncAck:true}});return;
     }
+    const started=Date.now();
     let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0],{labAllowed:this.labAllowed(a)});}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
     if(error){this.send(ws,{type:"error",message:error});return;}
+    if(room.match?.lab){room.match.diagnostics={...room.match.diagnostics,commandElapsedMs:Math.max(0,Date.now()-started)};}
     room.revision++;await this.save(room);this.broadcast(room);
   }
   webSocketClose(ws,code,reason,wasClean){return this.serial(()=>this.handleClose(ws,code,reason,wasClean));}

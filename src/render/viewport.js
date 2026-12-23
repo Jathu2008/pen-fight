@@ -11,12 +11,13 @@ function setTier(low) {
   film.load = film.fast = film.slow = 0;
 }
 function resolution(w, h) {
+  const adaptiveOnline=!!game.network&&view.quality!=='high';
   return Math.max(
     1,
     Math.min(
       Math.max(window.devicePixelRatio || 1, view.economy ? 1.2 : 1.5),
-      view.economy ? 2 : 3,
-      Math.sqrt((view.economy ? 1900000 : 5600000) / Math.max(1, w * h)),
+      adaptiveOnline?(view.economy?1.5:2.5):(view.economy ? 2 : 3),
+      Math.sqrt((adaptiveOnline?(view.economy?1100000:3200000):(view.economy ? 1900000 : 5600000)) / Math.max(1, w * h)),
     ),
   );
 }
@@ -29,10 +30,10 @@ function adapt(ms) {
   )
     return;
   film.load = film.load ? 0.92 * film.load + 0.08 * ms : ms;
-  film.slow = film.load > 28 ? film.slow + 1 : 0;
+  film.slow = film.load > (game.network?22:28) ? film.slow + 1 : 0;
   film.fast = film.load < 19 ? film.fast + 1 : 0;
   if (game.state.drag.active || game.state.edit) return;
-  if ((!view.economy && film.slow > 22) || (view.economy && !lean && film.fast > 155)) {
+  if ((!view.economy && film.slow > (game.network?12:22)) || (view.economy && !lean && film.fast > 155)) {
     setTier(!view.economy);
     resizeCanvas();
   }
