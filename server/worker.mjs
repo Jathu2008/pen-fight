@@ -1,7 +1,7 @@
 import {roomPacket} from '../src/network/delta.js';
 import {packReplay} from '../src/network/replay-codec.js';
 import { validEnvelope, syncAllowed } from './protocol.mjs';
-import {accountRewardsEnabled,verifiedAccount,chooseSignature,settleRewards,refreshEntitlements} from './progression.mjs';
+import {accountRewardsEnabled,verifiedAccount,chooseSignature,settleRewards,refreshEntitlements,setVerifiedTitle} from './progression.mjs';
 import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
 import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
@@ -32,9 +32,9 @@ export default {
     const url=new URL(request.url);
     if(!url.pathname.startsWith("/api/"))return env.ASSETS.fetch(request);
     if(request.headers.get("Origin")!==url.origin)return fail("FORBIDDEN");
-    if(url.pathname==='/api/progression/signature'&&request.method==='POST'){
+    if((url.pathname==='/api/progression/signature'||url.pathname==='/api/progression/title')&&request.method==='POST'){
       if(!accountRewardsEnabled(env))return json({error:'UNAVAILABLE',message:'Verified progression is not enabled on this Worker.'},503);
-      try{const ip=request.headers.get('CF-Connecting-IP')||'local';if(!(await env.ROOM_ACCESS_LIMIT.limit({key:ip})).success)return fail('RATE_LIMIT');const body=await smallJSON(request);const token=request.headers.get('X-Pentemon-Account');return json(await chooseSignature(env,token,body.power));}catch{return json({error:'SIGNATURE_REJECTED',message:'Sign in again or check your reset tokens and mastery.'},403);}
+      try{const ip=request.headers.get('CF-Connecting-IP')||'local';if(!(await env.ROOM_ACCESS_LIMIT.limit({key:ip})).success)return fail('RATE_LIMIT');const body=await smallJSON(request);const token=request.headers.get('X-Pentemon-Account');return json(url.pathname.endsWith('/title')?{title:await setVerifiedTitle(env,token,body.power)}:await chooseSignature(env,token,body.power));}catch{return json({error:'SIGNATURE_REJECTED',message:'Sign in again or check your reset tokens and mastery requirements.'},403);}
     }
     const create=url.pathname==="/api/rooms" && request.method==="POST";
     const match=url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{6})\/(join|socket|leave)$/);

@@ -638,6 +638,7 @@ function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
   }
   markPresentation(room,prior,now);
   const out=room.match;
+  const autoSeat=before.pens.find(p=>p.player===before.turn);if(before.rewardAccounts?.[autoSeat?.ownerId]&&!before.reaction&&!room.members.some(q=>q.id===autoSeat.ownerId&&q.connection))out.rewardDisqualified=true;
   const old=before.diagnostics||{};
   out.diagnostics={actions:(old.actions||0)+1,recoveries:(old.recoveries||0)+Number(fallback),lastReason:fallback?reason:old.lastReason||null,elapsedMs:Math.max(0,Date.now()-start)};
   return true;

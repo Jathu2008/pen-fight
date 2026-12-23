@@ -129,3 +129,12 @@ body.reduced *{animation:none!important;transition:none!important}
  #progress-content .progress-metric small{overflow-wrap:anywhere}
 }
 @media(max-height:550px) and (min-width:611px){:root #home .game-menu>button,:root #home .game-menu>button#single{min-height:48px;padding-block:7px}}
+
+/* Screen transitions apply to UI content only, not the geometry of the arena. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #home:not([hidden]) .home-layout,
+ body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout{animation:m3-content var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) :is(#account-dialog,#progress-dialog) [role=tabpanel]:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
+ body:not(.reduced) #result-progression:not([hidden]){animation:m3-content var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) :is(#rooms-dialog,#account-dialog,#progress-dialog,#settings) button{transition-timing-function:var(--m3-spatial)}
+}

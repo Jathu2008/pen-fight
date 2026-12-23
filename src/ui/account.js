@@ -243,7 +243,7 @@ async function exportAccount(){
  if(!uid||!profile)return;
  const user=checked(await client.auth.getUser()).user;
  const p=await readRow('player_profiles',uid),row=await readRow('player_saves',uid);await refreshPresets();
- const data={exported_at:new Date().toISOString(),account:{email:user.email,created_at:user.created_at,email_confirmed_at:user.email_confirmed_at,providers:(user.identities||[]).map(i=>i.provider)},profile:p,settings:cleanSettings(row?.settings),named_presets:presets,pending_settings:read(pendingKey(uid))?.settings||null};
+ let progression=null;try{progression=await readRow('player_progression',uid);}catch{}const data={exported_at:new Date().toISOString(),verified_progression:progression,account:{email:user.email,created_at:user.created_at,email_confirmed_at:user.email_confirmed_at,providers:(user.identities||[]).map(i=>i.provider)},profile:p,settings:cleanSettings(row?.settings),named_presets:presets,pending_settings:read(pendingKey(uid))?.settings||null};
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pentemon-account.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Account export prepared.','success');
 }
 function onSettings(event){
