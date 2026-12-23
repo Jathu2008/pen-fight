@@ -331,3 +331,6 @@ Local power mastery title selection and power-themed Mythic KO animation have be
 A unified Material 3 Expressive-inspired interface with tonal color roles, adaptive shape groups, spring-like spatial motion and reduced-motion support. Progression now has accessible tabs and mastery progress indicators. Physics and balance unchanged.
 
 Server-authoritative mastery challenge and achievement transaction added; requires private Worker secret and live end-to-end validation before stable release. Local and verified rewards remain separate.
+
+### v2.3.1 beta
+Responsive menu-card sizing follows the menu's available width, retaining intact titles and stacking cards when needed. Added title-wrap/clipping regression coverage; no gameplay changes.

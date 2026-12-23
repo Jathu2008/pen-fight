@@ -87,16 +87,26 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.0 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.1 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
     page.tap("#rooms-close")
     assert not page.locator("#rooms-dialog").is_visible()
-    for w, h in [(320, 568), (844, 390), (768, 1024), (1280, 800), (390, 844)]:
+    for w, h in [(320, 568), (360, 640), (414, 896), (844, 390), (768, 1024), (1024, 768), (1280, 800), (1440, 900), (390, 844)]:
         page.set_viewport_size({"width": w, "height": h})
         assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)
         assert page.is_visible("#single") and not page.is_visible("header")
+        # A card can fit the viewport while its title is broken or clipped.
+        assert page.evaluate("""()=>{
+            return [...document.querySelectorAll('#home .game-menu>button .menu-copy strong')].every(el=>{
+                const r=document.createRange();r.selectNodeContents(el);
+                const rects=[...r.getClientRects()];const text=r.getBoundingClientRect();
+                const copy=el.closest('.menu-copy').getBoundingClientRect(),card=el.closest('button').getBoundingClientRect();
+                return rects.length===1 && text.left>=copy.left-1 && text.right<=copy.right+1
+                    && text.left>=card.left-1 && text.right<=card.right+1;
+            });
+        }"""), ("menu title wrapped or clipped", w, h)
     page.tap("#progress-open")
     assert page.locator("#progress-dialog").is_visible()
     page.get_by_role("tab",name="Powers",exact=True).tap()
@@ -108,7 +118,7 @@ def menu(browser, url):
     page.tap("#progress-close")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.0 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.1 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
