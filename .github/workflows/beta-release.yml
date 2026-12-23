@@ -56,3 +56,6 @@ jobs:
           python tests/interaction.py
           python tests/feedback.py
           python tests/check.py
+      - name: Measure rendering and texture-cache performance
+        if: success() || failure()
+        run: python tests/performance.py
