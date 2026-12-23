@@ -113,7 +113,7 @@ function loop(t) {
     (!stamp || stamp !== game.lastStatic) &&
     (!view.economy || t - game.lastPaint >= 31 || !needsFrame())
   ) {
-    render();
+    try{render();}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}
     game.lastPaint = t;
     game.lastStatic = stamp;
   }

@@ -16,8 +16,8 @@ export function samplePen(p,a,b,u){
  if(near[0]==null){p.invisibleTurns=1;return;}
  p.invisibleTurns=0;
  const continuous=a[0]!=null&&b[0]!=null&&!a[3]&&!b[3]&&Math.hypot(b[0]-a[0],b[1]-a[1])<400;
- const mix=(i)=>continuous?a[i]+(b[i]-a[i])*u:near[i];
- p.x=mix(0);p.y=mix(1);p.angle=continuous?angleLerp(a[2],b[2],u):near[2];
+ const mix=(i)=>continuous&&Number.isFinite(a[i])&&Number.isFinite(b[i])?a[i]+(b[i]-a[i])*u:near[i];
+ p.x=mix(0);p.y=mix(1);p.angle=continuous?a[2]+(b[2]-a[2])*u:near[2];
  const out=!!near[3],fall=out&&!p.eliminated;
  if(fall){p.fallProgress=0;p.fall={vx:p.vx||0,vy:p.vy||0,spin:p.omega||0};}
  if(!out)p.fallProgress=0;p.eliminated=out;

@@ -188,8 +188,9 @@ function render() {
   drawPowerPreviewsAndFX();
   labels.length = 0;
   for (const pen of game.state.pens) {
-    if (game.state.shift?.p === pen) {
-      const { x, y, angle, start } = game.state.shift;
+    const shift=game.state.shift?.p===pen?game.state.shift:game.state.shifts?.find(a=>a.p===pen);
+    if (shift) {
+      const { x, y, angle, start } = shift;
       const t = view.reduced ? 1 : clamp((game.clock - start) / 620, 0, 1),
         u = t * t * t * (10 + t * (-15 + 6 * t));
       if (!view.reduced) ribbon(pen, { x, y }, u, '#83ffe5');

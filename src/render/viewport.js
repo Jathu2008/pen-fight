@@ -50,7 +50,7 @@ function resizeCanvas() {
   const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;
   const mobile=matchMedia('(max-width:720px)').matches;
   const top = h < 450 ? 40 : mobile ? 34 : 56,
-    bottom = side ? 8 : mobile ? Math.min(144,h*.32) : Math.min(178, h * 0.36);
+    bottom = side ? 8 : mobile ? Math.min(156,h*.35) : Math.min(178, h * 0.36);
   const available = w - (side ? 212 : 0);
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;
