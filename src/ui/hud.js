@@ -226,7 +226,7 @@ function updateHUD() {
     match_over: 'Match complete',
     sleep: tag(game.state.turn) + ' asleep',
     ai_move: tag(game.state.turn) + ' relocating',
-    ai_thinking: tag(game.state.turn) + ' thinking',
+    ai_thinking: game.network && p && !p.remoteCPU ? (p.guestName || tag(game.state.turn)) + ' to move' : tag(game.state.turn) + ' thinking',
     ai_lineup: tag(game.state.turn) + ' lining up',
     melter_escape: 'Escape the lava',
     select_target: 'Choose a target',

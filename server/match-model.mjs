@@ -45,7 +45,7 @@ function settings(room){return room.settings||{difficulty:'medium',desk:'rain'};
 function clearReady(room){for(const m of room.members)m.ready=false;}
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId);}
-function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'?null:now+(cpuTurn(room)?Math.max(850,Math.min(2500,(m.last?.frames?.length||0)*45+200)):90000);}
+function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'?null:now+(cpuTurn(room)?Math.max(850,Math.min(2000,(m.last?.ticks||0)*1000/120)+180,m.last?.type==='power'?2200:0):90000);}
 function makeMatch(room,seed,now){
   const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const choices=room.members.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
@@ -78,6 +78,12 @@ function advance(room,now){
   }
   m.seq++;setDeadline(room,now);
 }
+// Preserve the old four replay columns; append compact visual-only motion samples.
+function replayPose(q){
+ if(q.invisibleTurns)return [null,null,null,1];
+ const r=n=>Number.isFinite(n)?Math.round(n*1000)/1000:0;
+ return [r(q.x),r(q.y),r(q.angle),q.eliminated?1:0,r(q.vx),r(q.vy),r(q.omega),r(q.rollAngle),q.capless?1:0,q.tip?[r(q.tip.x),r(q.tip.y),r(q.tip.nx),r(q.tip.ny),r(q.tip.pitch),r(q.tip.rate)]:null];
+}
 function simulate(m,p,angle,strength,offset,lateral=0){
   bounds(m);
   const before=m.pens.map(q=>({player:q.player,x:q.x,y:q.y,angle:q.angle,eliminated:q.eliminated}));
@@ -86,7 +92,7 @@ function simulate(m,p,angle,strength,offset,lateral=0){
   launch(p,{x:p.x+Math.cos(p.angle)*offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*offset+Math.cos(p.angle)*lateral},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
   const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,contacts:new Set()};
   let ticks=0;const frames=[];
-  const frame=()=>m.pens.map(q=>[Math.round(q.x*10)/10,Math.round(q.y*10)/10,Math.round(q.angle*1000)/1000,q.eliminated?1:0]);
+  const frame=()=>m.pens.map(replayPose);
   frames.push(frame());
   while(ticks<2400&&m.pens.some(q=>!q.eliminated&&moving(q))){
     integrate(world);ticks++;
@@ -283,7 +289,7 @@ function eliminate(m,p,cause,source){
   p.eliminated=true;settleContracts(m,p.player);p.vx=p.vy=p.omega=0;p.tip=null;
 }
 function settle(m){
-  const frames=[],frame=()=>m.pens.map(q=>q.invisibleTurns?[null,null,null,1]:[Math.round(q.x*10)/10,Math.round(q.y*10)/10,Math.round(q.angle*1000)/1000,q.eliminated?1:0]);
+  const frames=[],frame=()=>m.pens.map(replayPose);
   frames.push(frame());let ticks=0,drift=0;
   while(ticks<2400&&m.pens.some(q=>visible(q)&&moving(q))){
     integrate(m);ticks++;

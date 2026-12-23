@@ -30,3 +30,5 @@
 body.online-match #network-hud{display:flex;align-items:center;gap:5px;position:fixed;z-index:12;left:12px;bottom:8px;max-width:calc(100vw - 24px);font-size:.72rem}
 #network-status{padding:5px 8px;border-radius:8px;background:var(--surface);color:var(--text)}
 #network-leave{font-size:.72rem;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+
+body.online-match #roster-bar .who{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

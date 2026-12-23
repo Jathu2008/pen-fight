@@ -41,7 +41,9 @@ for(let i=0;i<8;i++){const p=active();eq(cmd(r,p.ownerId,'relocate',{x:p.x,y:p.y
 eq(m.round,2,'round two');
 const p=active();check(cmd(r,p.ownerId,'flick',{angle:0,strength:101,offset:0})!==null,'invalid strength');
 check(cmd(r,p.ownerId,'flick',{angle:0,strength:50,offset:100})!==null,'invalid offset');
-eq(cmd(r,p.ownerId,'flick',{angle:0,strength:60,offset:20}),null,'human flick');
+check(cmd(r,p.ownerId,'flick',{angle:0,strength:60,offset:20,lateral:999})!==null,'off-body lateral rejected');
+eq(cmd(r,p.ownerId,'flick',{angle:0,strength:60,offset:20,lateral:3}),null,'human lateral flick');
+check(m.last.frames[0][0].length===10,'extended visual replay');
 check(m.last.frames.length<=49&&m.last.ticks>0,'bounded physics replay');
 check(m.pens.every(q=>[q.x,q.y,q.angle].every(Number.isFinite)),'finite physics');
 const snapshot=R.snapshot(r);check(!JSON.stringify(snapshot).includes('"hash"'),'no token hash');check(!JSON.stringify(snapshot).includes('"randomState"'),'no RNG leakage');

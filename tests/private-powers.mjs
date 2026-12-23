@@ -41,6 +41,7 @@ for(const key of POWER_KEYS){
  check(JSON.stringify(r).length<100000,key+' persistable');
 }
 const f=fixture('freezer');eq(cast(f,'freezer'),null,'freezer');eq(f.match.pens[0].freezerShotsLeft,2,'two extra actions');eq(f.match.pens[0].freezeCount,3,'first strength');
+const fxRoom=fixture('polarity');eq(cast(fxRoom,'polarity'),null,'area cast');check(M.publicMatch(fxRoom.match,'u0').last.fx.some(x=>x.field),'caster sees field');check(!M.publicMatch(fxRoom.match,'u1').last.fx.some(x=>x.field),'other guest does not see field');
 const sh=fixture('silencer');sh.match.pens[1].shieldRounds=3;eq(cast(sh,'silencer'),null,'shielded attack');eq(sh.match.pens[1].shieldRounds,2,'shield spent');eq(sh.match.pens[1].silence,0,'shield blocks silence');eq(sh.match.pens[2].silence,2,'unshielded target');
 const st=fixture('headstealer');eq(cast(st,'headstealer'),null,'cap removal');check(st.match.pens[1].capless,'capless');
 const tel=fixture('telesoul');eq(cast(tel,'telesoul'),null,'control');eq(tel.match.controlledPlayer,2,'controlled seat');eq(M.publicMatch(tel.match,'u0').limit,.5,'controlled cap');eq(M.publicMatch(tel.match,'u1').limit,null,'no other owner input');check(M.roomCommand(tel,'u1',{type:'flick',matchId:tel.match.id,seq:tel.match.seq,angle:0,strength:20,offset:0},now,1)!==null,'target cannot act');eq(M.roomCommand(tel,'u0',{type:'bind',matchId:tel.match.id,seq:tel.match.seq},now,1),null,'bind');eq(tel.match.pens[0].host,2,'host bound');

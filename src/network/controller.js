@@ -87,7 +87,7 @@ export function createNetworkController(send,{onLeave,onLobby}){
     if(!changedBounds&&!view.reduced&&last?.frames?.length>1&&!m.reaction){
       const frames=last.frames, duration=Math.min(2000,Math.max(100,(last.ticks||frames.length*16)*1000/120));
       clip={state,frames,start:game.clock,duration};
-      const visual={...state,phase:'moving',pens:state.pens.map(p=>({...p})),controlledPlayer:null,edit:null,drag:{active:false}};
+      const visual={...state,phase:'moving',pens:state.pens.map(p=>({...p,eliminated:!!frames[0][p.player-1]?.[3],fallProgress:frames[0][p.player-1]?.[3]?1:0})),controlledPlayer:null,edit:null,drag:{active:false}};
       showSnapshot(visual,false);lastSeq=m.seq;return;
     }
   }
@@ -102,7 +102,10 @@ export function createNetworkController(send,{onLeave,onLobby}){
       const f=progress*(frames.length-1),i=Math.floor(f),a=frames[i],b=frames[Math.min(i+1,frames.length-1)],u=f-i;
       for(const p of game.state.pens){const x=a[p.player-1],y=b[p.player-1];if(!x||!y||x[0]===null||y[0]===null)continue;
         p.x=x[0]+(y[0]-x[0])*u;p.y=x[1]+(y[1]-x[1])*u;
-        const d=y[2]-x[2];p.angle=x[2]+Math.atan2(Math.sin(d),Math.cos(d))*u;p.eliminated=!!x[3];p.fallProgress=p.eliminated?1:0;
+        const d=y[2]-x[2];p.angle=x[2]+Math.atan2(Math.sin(d),Math.cos(d))*u;
+        const out=!!x[3];if(out&&!p.eliminated){p.fallProgress=0;p.fall={vx:p.vx,vy:p.vy,spin:p.omega};sfx.playFall();}
+        if(!out)p.fallProgress=0;p.eliminated=out;
+        if(x.length>=10){p.vx=x[4];p.vy=x[5];p.omega=x[6];p.rollAngle=x[7];p.capless=!!x[8];const tip=x[9];p.tip=tip?{x:tip[0],y:tip[1],nx:tip[2],ny:tip[3],pitch:tip[4],rate:tip[5]}:null;}
       }
     }
   }

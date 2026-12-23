@@ -1,0 +1,35 @@
+// Exercise the real controller with a deliberately small DOM/renderer port.
+// This test does not simulate the browser renderer or Cloudflare.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {project,hydrate,shotCommand} from '../src/network/presentation.js';
+export function runControllerHarness(source,assert,projection){
+ let checks=0;const ok=(v,msg)=>{assert.ok(v,msg);checks++;},eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++;};
+ const nodes=new Map();function $(id){if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:'',classList:{add(){},remove(){},toggle(){}},focus(){},close(){this.open=false;}});return nodes.get(id);}
+ const game={state:{phase:'dice_roll',drag:{active:false}},clock:0,paused:false,accumulator:0};
+ const view={reduced:true,DESK_W:1440,DESK_H:900},center={x:720,y:450},sent=[],lobby=[],canvas={focus(){}};
+ let localStarts=0,results=0,leaves=0,edits=0;
+ const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
+  startNewMatch(){localStarts++;game.state={phase:'dice_roll',drag:{active:false}};},
+  startEdit(kind,p){edits++;game.state.edit={p,pt:{x:700,y:450},degrees:0};game.state.phase=kind;},
+  cancelDrag(){game.state.drag={active:false};},banner(){},hideBanner(){},updateHUD(){},updateBar(){},showToast(){},resizeCanvas(){},wake(){},freeze(){},showResult(){results++;},resetFilm(){},sfx:{init(){},playPower(){},playFlick(){},playWin(){},playFall(){}},
+  setInterval:()=>1,clearInterval:()=>{}};
+ const create=new Function(...Object.keys(bindings),source.replace(/^import .*?;\n/gm,'').replace('export function','function')+'\nreturn createNetworkController;')(...Object.values(bindings));
+ const api=create(cmd=>{sent.push(cmd);return true;},{onLeave(){leaves++;},onLobby(v){lobby.push(v);}});
+ const p=(id,player)=>({player,ownerId:id,name:id,model:'normal',tier:'standard',placed:true,eliminated:false,x:player*300,y:450,angle:0,assignedPower:'freezer'});
+ let room={code:'ABC234',serverTime:Date.now(),hostId:'a',members:[{id:'a'},{id:'b'}],match:{id:'deadbeef',powered:true,bounds:{w:1440,h:900},round:2,phase:'placement',turn:1,seq:1,settings:{desk:'rain'},due:Date.now()+90000,pens:[{...p('a',1),placed:false},p('b',2)],inventory:[]}};
+ function update(extra={}){room={...room,match:{...room.match,seq:room.match.seq+1,...extra}};api.apply(room,'a',true);}
+ api.apply(room,'a',true);eq(game.network,api,'shared network controller');eq(lobby,[false],'close lobby without closing transport');eq(edits,1,'original placement editor');eq(game.state.pens.length,1,'unplaced excluded');
+ ok(api.canInput(),'own placement');ok(api.action('place',{x:700,y:450,angle:0}),'send placement');eq(sent.at(-1),{type:'place',matchId:'deadbeef',seq:1,x:700,y:450,angle:0},'validated command shape');ok(!api.action('place',{x:800,y:450,angle:0}),'duplicate blocked');eq(game.state.pens.length,1,'not locally applied');
+ update({phase:'aim',turn:2,pens:[p('a',1),p('b',2)]});ok(!api.canAct(),'remote turn');ok(!api.shoot(game.state.pens[1],{x:600,y:450},60,0),'remote flick blocked');
+ update({turn:1,active:2,limit:.5,canBind:true});ok(api.canAct(),'local control of rival');ok(api.shoot(game.state.pens[1],{x:620,y:453},70,0),'controlled flick');eq(sent.at(-1).lateral,3,'lateral offset');eq(sent.at(-1).strength,50,'strength');
+ api.offline();ok(!api.canInput(),'offline blocks commands');api.apply(room,'a',true);ok(api.canInput(),'same revision reconnect restores input');
+ update({phase:'reaction',reaction:{id:9,kind:'puppet',caster:1,victim:2,max:45,shot:{angle:0,strength:50,offset:0},end:Date.now()+10000}});
+ ok(!api.redirect(2,30,true),'wrong caster');ok(!api.redirect(1,46,true),'invalid bend');ok(api.redirect(1,30,true),'authorized bend');eq(sent.at(-1).reactionId,9,'reaction identity');
+ update({reaction:{id:10,kind:'melter',caster:2,targets:[{player:1,x:300,y:450,r:100}],end:Date.now()+3000}});ok(api.selectable(game.state.pens[0]),'own lava target');ok(!api.selectable(game.state.pens[1]),'other target blocked');ok(api.action('escape',{x:100,y:100}),'escape sent');eq(sent.at(-1).reactionId,10,'escape reaction ID');
+ update({phase:'over',reaction:null,turn:null,active:null,winner:1,due:null});eq(results,1,'original result');api.rematch();eq(sent.at(-1),{type:'rematch'},'host rematch');
+ api.apply({...room,match:null},'a',true);eq(localStarts,1,'returns to local home');eq(game.network,null,'local controller restored');api.leave();eq(leaves,1,'leave callback');
+ return checks;
+}
+const source=readFileSync(new URL('../src/network/controller.js',import.meta.url),'utf8');
+console.log('Unified controller:',runControllerHarness(source,assert,{project,hydrate,shotCommand}),'assertions passed');
