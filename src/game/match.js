@@ -33,6 +33,7 @@ function setDesk({ w, h }) {
   center.y = h / 2;
 }
 function startNewMatch(keepPreview = false, practice = false) {
+  if (game.network) return game.network.leave();
   endPlayback(false);
   resetFilm();
   setDesk(OPEN);
@@ -473,6 +474,7 @@ export function returnToDesk(p) {
   finishTurn();
 }
 export function bindSoul() {
+  if (game.network) return game.network.action('bind');
   const s = game.state,
     p = owner(),
     q = active();
@@ -507,6 +509,7 @@ function ready() {
   } else phase('aim');
 }
 function finishTurn() {
+  if (game.network) return game.network.action('hold');
   if (result()) return;
   const p = owner();
   if (p && game.state.controlledPlayer && game.state.controlFollowup) {

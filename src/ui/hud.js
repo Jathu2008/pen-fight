@@ -75,8 +75,8 @@ function updateBar() {
   $('gain').disabled = game.state.drag.active;
   $('move-mode')
     .querySelectorAll('button')
-    .forEach((b) => (b.disabled = game.state.drag.active));
-  if (game.state.edit) syncEdit();
+    .forEach((b) => (b.disabled = game.state.drag.active || !!(game.network && !game.network.canAct())));
+  if (game.state.edit) { syncEdit(); if (game.network && !game.network.canInput()) $('apply-place').disabled = true; }
   const p = owner(),
     spells = p?.isCPU ? [] : options(),
     s = spells[0],
@@ -84,7 +84,7 @@ function updateBar() {
     m = POWER_META[key];
   const panel = $('spell-panel');
   panel.replaceChildren();
-  const aiming = p && !p.isCPU && game.state.phase === 'aim' && !game.state.drag.active;
+  const aiming = p && !p.isCPU && game.state.phase === 'aim' && !game.state.drag.active && (!game.network || game.network.canAct());
   const label = (t) => {
     const n = document.createElement('strong');
     n.textContent = t;
@@ -206,7 +206,7 @@ function updateBar() {
                                     : s
                                       ? ''
                                       : 'Used';
-  $('power-bar').hidden = game.state.phase !== 'aim' || vault || !!p?.isCPU;
+  $('power-bar').hidden = game.state.phase !== 'aim' || vault || !!p?.isCPU || !!(game.network && !game.network.canAct());
   if (game.state.controlledPlayer && !s) powerButton.hidden = true;
   else powerButton.hidden = false;
 }
@@ -282,7 +282,7 @@ function updateHUD() {
       if (rect.right > parent.right || rect.left < parent.left) bar.scrollLeft += rect.left - parent.left;
     }
   }
-  const style = game.state.practice ? null : minds.get(game.state.turn);
+  const style = game.state.practice || game.network ? null : minds.get(game.state.turn);
   $('hint-bar').textContent = [
     game.state.practice ? 'You control every pen' : game.state.surface.name,
     p?.spec.name,

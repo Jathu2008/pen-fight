@@ -34,6 +34,7 @@ function physics() {
   }
 }
 function shoot(p, grab, dx, dy) {
+  if (game.network) return game.network.shoot(p, grab, dx, dy);
   const pull = Math.hypot(dx, dy);
   if (
     !p ||
@@ -72,6 +73,7 @@ function cpuBend(s) {
   return chooseBend(snapshot(caster), { kind: 'shot', grab: { ...grab }, dx, dy }, p.player, max, s.limit);
 }
 export function redirect(seat, angle, commit = false) {
+  if (game.network) return game.network.redirect(seat, angle, commit);
   const s = game.state,
     r = s.redirect;
   if (

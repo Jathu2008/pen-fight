@@ -49,10 +49,10 @@ function ward(q) {
 }
 
 function options() {
-  return inventory(game.state);
+  return game.network ? game.network.options() : inventory(game.state);
 }
 function candidates(s) {
-  return eligible(game.state, s.key, !!s.weak);
+  return game.network ? game.network.candidates(s) : eligible(game.state, s.key, !!s.weak);
 }
 function resolveCast(spell, targets = [], moves = []) {
   const s = game.state,
@@ -66,6 +66,7 @@ function resolveCast(spell, targets = [], moves = []) {
       : list.findIndex((o) => o.key === key && !!o.weak === !!spell.weak);
   const area = !!spell.area || d.target === 'area';
   const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
+  if (game.network) return game.network.action('cast', { slot: spell.slot ?? slot, area, ids, moves });
   const origin = { ...a };
   startClip();
   const outcome = transition(s, { revision: s.revision, slot, area, ids, moves }, s.turn);
@@ -124,6 +125,7 @@ function bolt(a, b) {
   game.state.fxBolts.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 1 });
 }
 function usePower(s = options()[0], area = false) {
+  if (game.network && !game.network.canAct()) return;
   const p = owner();
   if (
     !s ||
@@ -202,6 +204,7 @@ function pickTarget(q) {
   resolveCast(s, [...picks, q]);
 }
 function cancelAction() {
+  if (game.network) return game.network.cancel();
   if (game.state.phase === 'relocate') {
     game.state.edit = null;
     phase('aim');

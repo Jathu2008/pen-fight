@@ -18,7 +18,7 @@ function toDesk(e) {
   return view.vertical ? { x: y, y: view.DESK_H - x } : { x, y };
 }
 function selectable(p) {
-  if (!p || !visible(p)) return false;
+  if (!p || !visible(p) || (game.network && !game.network.selectable(p))) return false;
   switch (game.state.phase) {
     case 'aim':
       return p === active() && !p.infinity && !owner()?.isCPU;
@@ -102,7 +102,7 @@ function touchCue(d) {
   cue.textContent = d.cancel ? 'Release to cancel' : 'Pull back into the ring to cancel';
 }
 function begin(pt, id, pointerType) {
-  if (game.paused || game.state.drag.active) return;
+  if (game.paused || game.state.drag.active || (game.network && !game.network.canInput())) return;
   sfx.init();
   wake();
   if (game.state.edit) {
@@ -185,6 +185,10 @@ function finishDrag() {
   if (dist(d.point, d.origin) < 3) return;
   if (game.state.phase === 'collab_move' && game.state.pendingPower.weak && dist(d.point, d.origin) > 70)
     return showToast('70 mm maximum');
+  if (game.network && game.state.phase === 'melter_escape') {
+    if (!legal({ ...d.pen, ...d.point })) return showToast('Blocked • Choose a clear spot');
+    return game.network.action('escape', d.point);
+  }
   if (!placeAt(d.pen, d.point)) return showToast('Blocked • Choose a clear spot');
   clack(4);
   if (game.state.phase === 'collab_move') {

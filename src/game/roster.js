@@ -14,6 +14,7 @@ function shuffle() {
 }
 function tag(id) {
   const rank = game.state.order.indexOf(id) + 1;
+  if (game.network) return game.network.tag(id, rank);
   if (game.state.practice) return rank ? 'P' + rank : '—';
   return rank ? (id > config.humanCount ? 'CPU' : 'P') + rank : '—';
 }

@@ -86,6 +86,7 @@ function cpuPlace(p) {
   game.state.contacts.clear();
 }
 function startEdit(kind, p) {
+  if (game.network && !game.network.canEdit(kind, p)) return;
   if (
     kind === 'relocate' &&
     (p.deathPenalty || p.rebirthDebuff || p.penalty || p.badLuck || p.anchored || game.state.controlledPlayer)
@@ -151,6 +152,7 @@ function commitEdit() {
   const { p } = game.state.edit,
     { x, y, angle } = draftPen(),
     mode = game.state.phase;
+  if (game.network) return game.network.action(mode === 'placement' ? 'place' : mode === 'returning' ? 'return' : 'relocate', { x, y, angle });
   if (mode === 'relocate') relocate(p, { x, y, angle });
   else Object.assign(p, { x, y, angle, invisibleTurns: 0, vx: 0, vy: 0, omega: 0 });
   game.state.edit = null;

@@ -97,7 +97,7 @@ $('flick-mode').onclick = () => {
 };
 $('bind-soul').onclick = bindSoul;
 $('move-pen').onclick = () => {
-  if (!game.paused && game.state.phase === 'aim' && !game.state.controlledPlayer && !game.state.drag.active)
+  if (!game.paused && (!game.network || game.network.canAct()) && game.state.phase === 'aim' && !game.state.controlledPlayer && !game.state.drag.active)
     startEdit('relocate', active());
 };
 canvas.addEventListener('pointerdown', (e) => {

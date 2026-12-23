@@ -69,6 +69,7 @@ export function initPractice() {
   };
   $('practice-exit').onclick = () => startNewMatch();
   $('btn-play-again').onclick = () => {
+    if (game.network) return game.network.rematch();
     if (game.state.practice) return practice(choice.value);
     startNewMatch();
     $('single').click();

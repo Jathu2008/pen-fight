@@ -240,8 +240,8 @@ function paintLabels() {
 }
 function rosterChip(el, p) {
   const e = conditions(p),
-    meta = POWER_META[p.assignedPower],
-    style = game.state.practice ? null : minds.get(p.player);
+    meta = POWER_META[p.assignedPower] || { name: 'No power', desc: 'Physics-only match.' },
+    style = game.state.practice || game.network ? null : minds.get(p.player);
   const badges = e.length ? e : [{ key: p.eliminated ? 'out' : p.used ? 'used' : p.assignedPower }];
   const icon = badges.map((v) => iconHTML(v.key, v.n)).join('');
   const html =
@@ -258,6 +258,7 @@ function rosterChip(el, p) {
   }
   const text = [
     tag(p.player),
+    p.guestName,
     style?.name,
     p.spec.name,
     meta.name + (p.used ? ' (used)' : ''),
@@ -285,7 +286,7 @@ function rosterChip(el, p) {
         tag(p.player) + ' · ' + p.spec.name + ' · ' + (p.tier || 'standard');
       const details = [
         [
-          style?.name || 'Human',
+          style?.name || (p.remoteCPU ? 'CPU' : p.guestName || 'Human'),
           massOf(p).toFixed(1) +
             ' g · ' +
             lengthOf(p) +

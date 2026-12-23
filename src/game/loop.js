@@ -39,6 +39,7 @@ function step() {
     $('power-toast').classList.add('hidden');
   }
   if (++game.state.ticks % 2 === 0) effects();
+  if (game.network) { game.network.step(); return; }
   if (game.state.dice) diceStep();
   else if (game.state.phase === 'moving') physics();
   else if (game.state.phase === 'melter_escape') lavaStep();
@@ -66,6 +67,7 @@ function step() {
 }
 function needsFrame() {
   return (
+    game.network?.needsFrame() ||
     game.clock < game.state.introUntil ||
     game.state.dice ||
     game.state.due !== null ||
