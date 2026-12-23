@@ -44,8 +44,8 @@ function selection(member){return {model:member.model||'normal',tier:member.tier
 function settings(room){return room.settings||{difficulty:'medium',desk:'rain'};}
 function clearReady(room){for(const m of room.members)m.ready=false;}
 function current(m){return m.pens.find(p=>p.player===m.turn);}
-function cpuTurn(room){const p=current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId);}
-function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'?null:now+(cpuTurn(room)?Math.max(850,Math.min(2000,(m.last?.ticks||0)*1000/120)+180,m.last?.type==='power'?2200:0):90000);}
+function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
+function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||(m.lab?.manual&&cpuTurn(room))?null:now+(cpuTurn(room)?Math.max(850,Math.min(2000,(m.last?.ticks||0)*1000/120)+180,m.last?.type==='power'?2200:0):90000);}
 function makeMatch(room,seed,now){
   const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const choices=room.members.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
@@ -128,13 +128,14 @@ function doAction(room,cmd,now){
   }else return 'Unsupported action.';
   advance(room,now);return null;
 }
-function automatic(room,now){
-  const m=room.match,p=current(m);if(!p||m.phase==='over'||now<m.due)return false;
+function planAutomatic(room,now){
+  const m=room.match,p=current(m);if(!p||m.phase==='over'||!finite(m.due)||now<m.due)return false;
   if(m.powered&&m.phase!=='placement')return poweredAutomatic(room,now);
   if(m.phase==='placement'||m.round===1){
     if(!autoPlace(m,p))throw Error('Automatic placement failed');m.last={type:m.phase==='placement'?'place':'relocate',seat:p.player};advance(room,now);return true;
   }
   const rivals=m.pens.filter(q=>q!==p&&!q.eliminated).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+  if(!rivals.length){finish(m);m.seq++;setDeadline(room,now);return true;}
   const target=rivals[0],distance=Math.hypot(target.x-p.x,target.y-p.y);
   // If the closest target is outside practical striking distance, approach from the centre-facing side.
   if(distance>240){
@@ -149,9 +150,11 @@ function automatic(room,now){
   const strength=Math.max(30,Math.min(100,Math.sqrt(distance/2)*9));
   return doAction(room,{type:'flick',angle,strength,offset:0},now)===null;
 }
-function roomCommand(room,id,cmd,now,seed){
+function roomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
   const member=room.members.find(q=>q.id===id);
   if(!member||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return 'Invalid command.';
+  if(typeof cmd.type==='string'&&cmd.type.startsWith('lab-'))return labCommand(room,id,cmd,now,seed,labAllowed);
+  if(room.match?.lab&&!labAllowed)return 'Testing mode unavailable.';
   if(cmd.type==='select'){
     if(room.match||typeof cmd.model!=='string'||!Object.hasOwn(PEN_TYPES,cmd.model)||!TIERS.includes(cmd.tier))return 'Invalid selection.';
     if(cmd.power!==undefined&&cmd.power!=='random'&&!POWER_KEYS.includes(cmd.power))return 'Invalid power.';
@@ -174,13 +177,23 @@ function roomCommand(room,id,cmd,now,seed){
   }
   const m=room.match,p=m&&current(m);
   if(m?.powered&&m.reaction)return reactionCommand(room,id,cmd,now);
-  if(!m||!p||p.ownerId!==id||cmd.matchId!==m.id||cmd.seq!==m.seq||now>=m.due)return 'Not your turn, or this action is stale.';
+  if(!m||!p||(p.ownerId!==id&&!(labAllowed&&m.lab?.manual&&id===room.hostId&&!p.ownerId))||cmd.matchId!==m.id||cmd.seq!==m.seq||(m.due!==null&&now>=m.due))return 'Not your turn, or this action is stale.';
   return doAction(room,cmd,now);
 }
-function publicMatch(m,viewer=null){
+function publicMatch(m,viewer=null,labHost=null){
   if(!m)return null;
-  if(m.powered)return poweredPublic(m,viewer);
-  return {id:m.id,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,seq:m.seq,winner:m.winner,last:m.last,settings:m.settings,due:m.due,pens:m.pens.map(({player,ownerId,name,model,tier,placed,eliminated,x,y,angle})=>({player,ownerId,name,model,tier,placed,eliminated,x,y,angle}))};
+  if(m.powered){
+    // Only the authenticated solo lab host can drive a CPU seat through normal arena controls.
+    if(m.lab?.manual&&viewer&&viewer===labHost&&!m.reaction){
+      const p=current(m);
+      if(p&&!p.ownerId){
+        const projected={...m,pens:m.pens.map(q=>q===p?{...q,ownerId:viewer}:q)};
+        const out=poweredPublic(projected,viewer);out.lab.controlSeat=p.player;return out;
+      }
+    }
+    return poweredPublic(m,viewer);
+  }
+  return {id:m.id,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,seq:m.seq,winner:m.winner,last:m.last,fault:m.fault||null,settings:m.settings,due:m.due,pens:m.pens.map(({player,ownerId,name,model,tier,placed,eliminated,x,y,angle})=>({player,ownerId,name,model,tier,placed,eliminated,x,y,angle}))};
 }
 
 
@@ -460,7 +473,8 @@ function poweredAutomatic(room,now){
     return context(m,()=>{respawn(m,p);p.invisibleTurns=0;p.spirit=true;p.freezerShotsLeft=0;m.last={type:'return',seat:p.player};fx(m,'return',p);endPowered(room,now,true);return true;});
   }
   if(!a){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
-  if(p.infinity)return poweredAction(room,{type:'hold'},now)===null;
+  if(p.infinity&&!m.controlledPlayer)return poweredAction(room,{type:'hold'},now)===null;
+  if(a.infinity)return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now);return true;});
   const rivals=m.pens.filter(q=>q!==a&&q.player!==p.player&&visible(q)).sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y));
   if(!rivals.length){return context(m,()=>{m.last={type:'hold',seat:p.player};endPowered(room,now,true);return true;});}
   if(m.round>=2&&!m.controlledPlayer){
@@ -503,8 +517,8 @@ function poweredAutomatic(room,now){
     for(const [delta,scale] of [[0,1],[.12,.8],[-.12,.75]].slice(0,m.settings.difficulty==='hard'?3:2)){
       if(best!==-Infinity&&globalThis.performance&&performance.now()-start>8)break;
       const angle=cmd.angle+delta,strength=cmd.strength*scale,pull=MAX_PULL*Math.min(strength/100,limit(m));
-      const result=trial(visiblePens,a.player,{kind:'shot',grab:{x:a.x,y:a.y},dx:Math.cos(angle)*pull,dy:Math.sin(angle)*pull},m.controlLimit??Infinity);
-      const self=result.find(q=>q.player===a.player);
+      let result;try{result=trial(visiblePens,a.player,{kind:'shot',grab:{x:a.x,y:a.y},dx:Math.cos(angle)*pull,dy:Math.sin(angle)*pull},m.controlLimit??Infinity);}catch{break;}
+      const self=result.find(q=>q.player===a.player);if(!self||!finite(self.x)||!finite(self.y))continue;
       const score=result.reduce((sum,q)=>sum+(q.player!==a.player&&q.eliminated?200:0),0)-(self.eliminated?500:0)+Math.min(150,self.x,self.y,m.bounds.w-self.x,m.bounds.h-self.y)*.25;
       if(score>best){best=score;cmd={type:'flick',angle,strength,offset:0};}
     }
@@ -517,6 +531,143 @@ function poweredPublic(m,viewer){
   const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
   const publicKeys=['capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits','flicked','feint','rekindled','glide','pandoraGrip','weakBorrow','finalBoost'];
   const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,bankCount:p.bank?.length||0,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?(p[k]?{until:p[k].until}:null):k==='weightless'?!!p[k]:p[k]]))}));
-  return {id:m.id,powered:true,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
+  return {id:m.id,powered:true,lab:m.lab?{manual:!!m.lab.manual,layout:m.lab.layout}:null,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
 }
+
+// Automatic actions must either commit a new sequence or explicitly stop with a visible fault.
+// A rejected candidate is rolled back before the fallback, including RNG and status mutations.
+function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
+  const m=room.match;
+  if(!m||m.phase==='over'||!finite(m.due)||now<m.due)return false;
+  const before=structuredClone(m),start=Date.now();
+  let fallback=forceFallback,reason=forceFallback?'alarm-retry':null;
+  if(!fallback){
+    try{
+      if(!planner(room,now)||room.match.seq<=before.seq)throw Error('No advancing CPU action');
+    }catch(e){fallback=true;reason=String(e).slice(0,120);}
+  }
+  if(fallback){
+    room.match=structuredClone(before);
+    try{
+      if(!fallbackAutomatic(room,now)||room.match.seq<=before.seq)throw Error('Fallback made no progress');
+    }catch(e){
+      room.match=structuredClone(before);
+      Object.assign(room.match,{phase:'over',turn:null,winner:null,reaction:null,due:null,fault:'CPU recovery failed. Return to the room to start again.',seq:before.seq+1,last:{type:'fault'}});
+      reason='Fallback failed: '+String(e).slice(0,100);
+    }
+  }
+  const out=room.match;
+  const old=before.diagnostics||{};
+  out.diagnostics={actions:(old.actions||0)+1,recoveries:(old.recoveries||0)+Number(fallback),lastReason:fallback?reason:old.lastReason||null,elapsedMs:Math.max(0,Date.now()-start)};
+  return true;
+}
+function fallbackAutomatic(room,now){
+  const m=room.match,p=current(m);
+  if(m.reaction){
+    // Reactions retain their original authoritative expiry; no premature elimination.
+    if(m.reaction.kind==='melter'&&now<m.reaction.end){
+      m.reaction.cpuDone=true;m.due=m.reaction.end;m.seq++;m.last={type:'reaction'};return true;
+    }
+    return poweredAutomatic(room,now);
+  }
+  if(!p){finish(m);if(m.phase!=='over')throw Error('Missing active seat');m.seq++;setDeadline(room,now);return true;}
+  if(m.phase==='placement'){
+    if(!autoPlace(m,p))throw Error('No legal placement');m.last={type:'place',seat:p.player};advance(room,now);return true;
+  }
+  if(m.powered){
+    if(m.phase==='returning')return poweredAutomatic(room,now);
+    const a=activePen(m);
+    // A simple bounded shot, without the tactical search. Do not break power restrictions.
+    if(a&&!a.infinity&&!p.eliminated&&m.phase==='aim'){
+      const target=m.pens.find(q=>q!==a&&visible(q)&&q.player!==p.player);
+      if(target){
+        const angle=Math.atan2(target.y-a.y,target.x-a.x);
+        if(poweredAction(room,{type:'flick',angle,strength:Math.max(10,Math.min(45,limit(m)*100)),offset:0},now)===null)return true;
+      }
+    }
+    return context(m,()=>{m.last={type:'hold',seat:p.player,recovered:true};endPowered(room,now,true);return true;});
+  }
+  if(!p.eliminated&&autoPlace(m,p)){m.last={type:'relocate',seat:p.player,recovered:true};advance(room,now);return true;}
+  m.last={type:'hold',seat:p.player,recovered:true};advance(room,now);return true;
+}
+const LAB_LAYOUTS=['spread','cluster','edge','duel'];
+function labSetup(room,cmd,seed,now){
+  const layout=cmd.layout||'cluster';
+  if(!LAB_LAYOUTS.includes(layout))return 'Unknown test layout.';
+  const host=room.members[0],power=cmd.power||host.power||'freezer';
+  if(power!=='random'&&!POWER_KEYS.includes(power))return 'Invalid power.';
+  const targetPower=cmd.targetPower||'freezer';
+  if(!POWER_KEYS.includes(targetPower))return 'Invalid opponent power.';
+  const model=cmd.model||host.model||'normal';
+  if(!MODELS.includes(model))return 'Invalid pen.';
+  // The match seed is server-generated; fixed layouts are reproducible, and a reset gets a fresh match identity.
+  const saved=room.settings;room.settings={...settings(room),powered:true};
+  const m=makeMatch(room,seed,now);room.settings=saved;
+  const h=m.pens.find(p=>p.ownerId===host.id),first=m.pens[0];
+  if(h!==first){const fields=['ownerId','name','model','tier','spec','assignedPower'];for(const k of fields)[h[k],first[k]]=[first[k],h[k]];}
+  m.lab={manual:cmd.manual!==false,layout};
+  m.round=2;m.phase='aim';m.turn=1;m.last={type:'lab-reset'};
+  for(const p of m.pens){
+    const i=p.player-1;
+    p.assignedPower=i===0?(power==='random'?'freezer':power):targetPower;
+    if(i===0){p.model=model;p.spec=PEN_TYPES[model];}
+    const pos=layout==='cluster'?[420+(i%4)*165,315+Math.floor(i/4)*205]:
+      layout==='edge'?[i===0?120:i===1?22:470+((i-2)%3)*240,i<2?450:200+Math.floor((i-2)/3)*440]:
+      layout==='duel'?[i===0?500:i===1?690:300+i*100,450]:
+      [220+(i%4)*320,220+Math.floor(i/4)*450];
+    place(m,p,pos[0],pos[1],Math.PI/2);
+    p.eliminated=layout==='duel'&&i>1;
+    unlockPowers(p);
+  }
+  if(layout==='duel'){m.bounds={...FINAL};place(m,m.pens[0],300,250,Math.PI/2);place(m,m.pens[1],480,250,Math.PI/2);}
+  // Fixed layouts must remain legal even if future chassis dimensions change.
+  if(m.pens.some(p=>!p.eliminated&&!safePose(m,p,p.x,p.y,p.angle)))throw Error('Invalid lab layout');
+  recordRound(m);m.seq++;setDeadline(room,now);return null;
+}
+function labCommand(room,id,cmd,now,seed,allowed){
+  if(!allowed||id!==room.hostId||room.members.length!==1||!room.members[0].connection)return 'Testing Lab requires a solo host on the development Worker.';
+  const m=room.match;
+  if(cmd.type==='lab-start'){
+    if(m)return 'Leave the current match before starting the lab.';
+    return labSetup(room,cmd,seed,now);
+  }
+  if(!m?.lab||cmd.matchId!==m.id||cmd.seq!==m.seq)return 'Testing command is stale or outside the lab.';
+  if(cmd.type==='lab-reset')return labSetup(room,cmd,seed,now);
+  if(cmd.type==='lab-manual'){
+    if(typeof cmd.manual!=='boolean'||m.reaction||m.phase==='over')return 'Cannot change CPU control during a reaction or finished match.';
+    m.lab.manual=cmd.manual;m.seq++;setDeadline(room,now);return null;
+  }
+  if(cmd.type==='lab-step'){
+    if(m.phase==='over'||m.reaction||!cpuTurn(room))return 'Only an active CPU can be stepped.';
+    m.due=now;automatic(room,now);return null;
+  }
+  if(cmd.type==='lab-turn'){
+    const q=m.pens.find(p=>p.player===cmd.seat&&visible(p));
+    if(m.phase!=='aim'||m.reaction||!q)return 'Choose a visible living pen during aim.';
+    m.controlledPlayer=null;m.controlFollowup=m.canBind=false;m.controlLimit=null;m.turn=q.player;
+    m.lab.manual=true;m.last={type:'lab-turn',seat:q.player};m.seq++;setDeadline(room,now);return null;
+  }
+  if(cmd.type==='lab-edit'){
+    const q=m.pens.find(p=>p.player===cmd.seat&&!p.eliminated&&!p.invisibleTurns);
+    if(m.phase!=='aim'||m.reaction||!q||!MODELS.includes(cmd.model)||!POWER_KEYS.includes(cmd.power)||![cmd.x,cmd.y,cmd.angle].every(finite)||Math.abs(cmd.angle)>TAU*2)return 'Invalid test pen edit.';
+    const fresh={player:q.player,ownerId:q.ownerId,name:q.name,model:cmd.model,tier:q.tier,spec:PEN_TYPES[cmd.model],assignedPower:cmd.power,bank:[],used:false,freezerShotsLeft:0,thunderRounds:0,shieldRounds:0,phoenix:0,portals:0,timeTurner:0,sleepRounds:0,penalty:0,silence:0,invisibleTurns:0,powersLocked:true,placed:true,eliminated:false,x:cmd.x,y:cmd.y,angle:cmd.angle,vx:0,vy:0,omega:0,tip:null};
+    // Check against the old object identity while using the new pen geometry.
+    const idx=m.pens.indexOf(q);m.pens[idx]=fresh;
+    if(!safePose(m,fresh,fresh.x,fresh.y,fresh.angle)){m.pens[idx]=q;return 'Test position overlaps another pen or the desk edge.';}
+    unlockPowers(fresh);m.last={type:'lab-edit',seat:q.player};m.seq++;setDeadline(room,now);return null;
+  }
+  if(cmd.type==='lab-cataclysm'){
+    const p=current(m);
+    if(m.phase!=='aim'||m.reaction||p?.assignedPower!=='pandora'||p.used)return 'Select an unused Pandora Box pen first.';
+    // Deterministically choose a state for the original 0.1% RNG branch, then use the ordinary cast.
+    let state=0;while(state<100000&&((Math.imul(state,1664525)+1013904223)>>>0)/4294967296>=.001)state++;
+    if(state===100000)return 'Cannot prepare rare-event test.';
+    m.randomState=state;
+    const slot=inventory(m).findIndex(s=>s.key==='pandora'&&!s.weak);
+    if(slot<0)return 'Pandora Box is unavailable.';
+    return doAction(room,{type:'cast',slot,area:false,ids:[],moves:[]},now);
+  }
+  return 'Unknown testing command.';
+}
+
 export {selection,settings,roomCommand,automatic,publicMatch,cpuTurn,safePose,makeMatch,doAction};

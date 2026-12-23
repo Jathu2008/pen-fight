@@ -38,7 +38,11 @@ export default {
       const ip=request.headers.get("CF-Connecting-IP")||"local";
       const limiter=route==="create"?env.ROOM_CREATE_LIMIT:env.ROOM_ACCESS_LIMIT;
       if(!(await limiter.limit({key:ip})).success)return fail("RATE_LIMIT");
-      if(route==="socket")return roomStub(env,match[1]).fetch(new Request("https://room.internal/socket",request));
+      if(route==="socket"){
+        const headers=new Headers(request.headers);
+        headers.set("X-Pentemon-Lab",env.PENTEMON_LAB==="enabled"&&url.origin==="https://pen-fight.myuranjathu.workers.dev"?"yes":"no");
+        return roomStub(env,match[1]).fetch(new Request("https://room.internal/socket",{method:"GET",headers}));
+      }
       if(route==="leave") {
         const token=request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
         if(!token)return fail("UNAUTHORIZED");
@@ -57,7 +61,7 @@ export default {
 };
 
 export class GameRoom extends DurableObject {
-  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();}
+  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();this.labEnabled=env.PENTEMON_LAB==='enabled';}
   serial(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
   read(){return this.kv.get("room")||null;}
   async clear(){
@@ -68,8 +72,10 @@ export class GameRoom extends DurableObject {
   async save(room){
     if(!room||!room.members.length){await this.clear();return;}
     this.kv.put("room",room);
-    await this.storage.setAlarm(nextAlarm(room));
+    await this.schedule(room);
   }
+  async schedule(room){await this.storage.setAlarm(Math.max(Date.now()+100,nextAlarm(room)));}
+  labAllowed(a){return this.labEnabled&&a?.lab===true;}
   async load(){
     const old=this.read();if(!old)return null;
     const before=old.revision,room=prune(old,Date.now());
@@ -82,7 +88,7 @@ export class GameRoom extends DurableObject {
     
     for(const ws of this.state.getWebSockets()){
       const a=ws.deserializeAttachment();
-      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.send(ws,{type:"lobby",room:snapshot(room,a.id)});
+      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.send(ws,{type:"lobby",room:snapshot(room,a.id,this.labAllowed(a))});
     }
   }
   closeGuest(id,reason){
@@ -124,8 +130,8 @@ export class GameRoom extends DurableObject {
       this.kv.put("room",room);
       this.closeGuest(id,"Session replaced");
       this.state.acceptWebSocket(server,[id]);
-      server.serializeAttachment({id,connection,window:Date.now(),count:0});
-      await this.storage.setAlarm(nextAlarm(room));
+      server.serializeAttachment({id,connection,window:Date.now(),count:0,lab:this.labEnabled&&request.headers.get("X-Pentemon-Lab")==="yes"});
+      await this.schedule(room);
       this.broadcast(room);
       return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":PROTOCOL}});
     }
@@ -140,8 +146,13 @@ export class GameRoom extends DurableObject {
     const room=await this.load();
     if(!room||!room.members.some(m=>m.id===a.id&&m.connection===a.connection)){try{ws.close(4001,"Session expired");}catch{}return;}
     let cmd;try{cmd=JSON.parse(message);}catch{this.send(ws,{type:"error",message:"Invalid command."});return;}
-    if(cmd?.type==="ping"){this.send(ws,{type:"pong"});return;}
-    let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0]);}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
+    if(cmd?.type==="ping"){this.send(ws,{type:"pong",nonce:typeof cmd.nonce==="number"?cmd.nonce:null,serverTime:Date.now()});return;}
+    if(cmd?.type==="sync"){
+      if(room.match&&Number.isFinite(room.match.due)&&Date.now()>=room.match.due)await this.advanceDue(room);
+      else await this.schedule(room);
+      this.send(ws,{type:"lobby",room:{...snapshot(room,a.id,this.labAllowed(a)),syncAck:true}});return;
+    }
+    let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0],{labAllowed:this.labAllowed(a)});}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
     if(error){this.send(ws,{type:"error",message:error});return;}
     room.revision++;await this.save(room);this.broadcast(room);
   }
@@ -153,13 +164,16 @@ export class GameRoom extends DurableObject {
     try{ws.close(code===1005||code===1006?1000:code,reason);}catch{}
   }
   async webSocketError(ws){await this.webSocketClose(ws,1011,"Socket error",false);}
-  alarm(){return this.serial(()=>this.handleAlarm());}
-  async handleAlarm(){
+  async advanceDue(room,forceFallback=false){
+    const m=room.match,now=Date.now();
+    if(m?.lab&&!this.labEnabled){Object.assign(m,{phase:"over",winner:null,turn:null,reaction:null,due:null,fault:"Testing Lab is disabled.",seq:m.seq+1});room.revision++;await this.save(room);this.broadcast(room);return;}
+    if(m&&automatic(room,now,{forceFallback})){room.revision++;await this.save(room);this.broadcast(room);}
+    else await this.schedule(room);
+  }
+  alarm(info){return this.serial(()=>this.handleAlarm(info));}
+  async handleAlarm(info){
     const room=await this.load();
-    if(room){
-      try{if(room.match&&automatic(room,Date.now())){room.revision++;await this.save(room);this.broadcast(room);}else await this.storage.setAlarm(nextAlarm(room));}
-      catch(e){console.error("Room automatic action failed",String(e));const saved=this.read();if(saved?.match){saved.match.phase="over";saved.match.winner=null;saved.match.turn=null;saved.match.reaction=null;saved.match.due=null;saved.match.fault="Automatic action failed; return to lobby.";saved.match.seq++;saved.revision++;await this.save(saved);this.broadcast(saved);}else await this.clear();}
-    }
+    if(room)await this.advanceDue(room,!!info?.isRetry||Number(info?.retryCount)>0);
     else if(!this.read())await this.clear();
   }
 }

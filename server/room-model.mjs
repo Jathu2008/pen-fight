@@ -46,7 +46,7 @@ function attachGuest(room,hash,connection) {
 function detachGuest(room,id,connection,now) {
   const m=room?.members.find(m=>m.id===id && m.connection===connection);
   if(!m)return false;
-  m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);return true;
+  m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);if(room.match&&!room.match.reaction&&!room.match.lab?.manual&&room.match.pens.find(p=>p.player===room.match.turn)?.ownerId===id&&Number.isFinite(room.match.due))room.match.due=Math.min(room.match.due,now+2500);return true;
 }
 
 function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m.turn);if(!m?.reaction&&p?.ownerId&&!room.members.some(q=>q.id===p.ownerId)&&m.due!==null)m.due=Math.min(m.due,now+850);}
@@ -57,12 +57,15 @@ function removeGuest(room,hash,now=Date.now()) {
   room.members=room.members.filter(x=>x.id!==m.id);touch(room);expediteCPU(room,now);return m.id;
 }
 
-function snapshot(room,viewer=null) {
-  return {serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match:publicMatch(room.match,viewer),members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
+function snapshot(room,viewer=null,labAllowed=false) {
+  const match=publicMatch(room.match,viewer,labAllowed?room.hostId:null);
+  const board=match?JSON.stringify([match.id,match.seq,match.phase,match.turn,match.pens.map(p=>[p.player,p.x,p.y,p.angle,!!p.eliminated])]):'';
+  let hash=2166136261;for(let i=0;i<board.length;i++)hash=Math.imul(hash^board.charCodeAt(i),16777619);
+  return {labAvailable:!!labAllowed,boardDigest:match?(hash>>>0).toString(16).padStart(8,'0'):null,diagnostics:match&&labAllowed?{...room.match.diagnostics,payloadBytes:new TextEncoder().encode(JSON.stringify(match)).length}:null,serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:MAX_MEMBERS,settings:settings(room),match,members:room.members.map(m=>({id:m.id,name:m.name,online:m.connection!==null,...selection(m)}))};
 }
 
 function nextAlarm(room) {
-  return Math.min(room.expiresAt,room.match?.due??Infinity,...room.members.filter(m=>m.connection===null).map(m=>m.until));
+  return Math.min(room.expiresAt,Number.isFinite(room.match?.due)?room.match.due:Infinity,...room.members.filter(m=>m.connection===null).map(m=>m.until));
 }
 
 function allowMessage(attachment,now) {

@@ -43,5 +43,8 @@
       }
     }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  "vars": {
+    "PENTEMON_LAB": "enabled"
+  }
 }
