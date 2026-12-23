@@ -158,6 +158,9 @@ def menu(browser, url):
     page.tap("#btn-close-setup")
     assert page.evaluate("!game.paused")
     page.tap("#practice-exit")
+    page.tap("#practice")
+    assert page.evaluate("game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty===\'hard\'")
+    page.tap("#practice-exit")
     page.tap("#single")
     assert page.locator("#difficulty option").all_text_contents() == ["Easy","Medium","Hard"]
     assert page.input_value("#difficulty") == "expert"

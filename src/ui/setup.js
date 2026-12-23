@@ -38,7 +38,7 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
 }
 function describe(key = config.humanPowers[1]) {
   $('power-note').textContent =
-    POWER_META[key]?.desc || 'Draw one of the available powers at the start.';
+    (POWER_META[key]?.desc || 'Choose a signature power before your first regular match.')+(signaturePower()&&!unrestrictedPowers()?' · Change signature in Progression.':'');
 }
 export function singlePlayer() {
   if (game.paused || game.state.dice) return;
@@ -46,7 +46,8 @@ export function singlePlayer() {
   $('overlay-dice').classList.remove('hidden');
   $('overlay-dice').scrollTop = 0;
   $('select-p1-pen').value = config.p1Pen;
-  $('power-1').value = config.humanPowers[1] || 'random';
+  $('power-1').value = signaturePower()&&!unrestrictedPowers()?signaturePower():config.humanPowers[1] || 'random';
+  config.humanPowers[1]=$('power-1').value;
   $('difficulty').value = config.aiDifficulty;
   showDeskInfo();
   previewPen();
@@ -58,7 +59,7 @@ function start() {
   if (game.paused || game.state.dice) return;
   // Commit the choices before dealing. Keep the previewed surface.
   config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
-  if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){ $('power-note').textContent='Choose your signature power before starting.';return;}if(!confirm('Set '+POWER_META[chosen].name+' as your signature power? You receive two local reset tokens.')||!selectLocalSignature(chosen))return;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}
+  if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){ $('power-note').textContent='Choose your signature power before starting.';return;}if(!selectLocalSignature(chosen))return;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}
   if(!localSkinUnlocked(config.p1Pen,config.looks[1]?.tier||'standard')){config.looks[1]={tier:'standard'};previewPen();}
   startNewMatch(true);
   $('home').hidden = true;

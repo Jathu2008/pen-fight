@@ -6,8 +6,8 @@ import {finishMastery} from '../game/mastery-events.js';
 import {count,playerLevel,playerTitle,levelXP,penLevel,skinUnlocked,matchXP,resultRows} from '../game/progression-rules.js';
 const KEY='pf.progress.v22.local.';
 const finalized=new WeakSet(),scopes=new WeakMap();
-let scope='guest';
-export function setProgressScope(id){scope=typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)?id:'guest';paintSummary();}
+let scope='guest',accountClient=null;
+export function setProgressScope(id,client=null){accountClient=client;scope=typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)?id:'guest';paintSummary();}
 export function startProgress(state){scopes.set(state,scope);}
 function blank(){return {xp:0,matches:0,wins:0,seconds:0,thirds:0,eliminations:0,rankSum:0,ranked:0,streak:0,bestStreak:0,lastWinDay:'',pens:{},powers:{},modes:{},signature:null,tokens:2,achievements:{}};}
 function load(owner=scope){let raw;try{raw=JSON.parse(localStorage.getItem(KEY+owner)||'null');}catch{}const p=blank();if(!raw||typeof raw!=='object')return p;
@@ -58,6 +58,7 @@ function awardMilestones(p,state,row,winner){
  u('perfect-partnership',win&&mate&&!mate.eliminated&&!me.eliminated);u('one-pen-army',win&&mate&&mate.eliminated&&!me.eliminated);u('team-dominance',win&&mate&&state.pens.length===12);u('agent-chaos',(p.modes.chaos?.wins||0)>=25);u('chaos-sovereign',(p.modes.chaos?.wins||0)>=100,true);
  u('rising-star',level>=20);u('elite-ascension',level>=50);u('grandmaster',level>=75,true);u('living-legend',level>=90,true);u('sovereign',level>=100,true);
 }
+async function paintVerified(el){const c=accountClient,owner=scope;if(!c)return;const section=document.createElement('section');section.className='account-preset-box';const heading=document.createElement('h3');heading.textContent='Verified online progression';section.append(heading);const note=document.createElement('p');note.textContent='Loading account progression…';section.append(note);el.prepend(section);try{const {data,error}=await c.from('player_progression').select('*').eq('user_id',owner).maybeSingle();if(error)throw error;if(c!==accountClient||scope!==owner)return;note.textContent='Server-controlled only. Local XP and tokens never transfer.';line(section,'Signature',data?.signature?POWER_META[data.signature]?.name:'Not selected');line(section,'Verified reset tokens',String(data?.tokens??2));line(section,'Verified player XP',String(data?.xp??0));line(section,'Verified mastered powers',String(Object.values(data?.powers||{}).filter(x=>x>=5000).length));const select=document.createElement('select');select.setAttribute('aria-label','Verified signature power');for(const k of POWER_KEYS)select.add(new Option(POWER_META[k].name,k));select.value=data?.signature||'freezer';section.append(select);const btn=document.createElement('button');btn.textContent='Set verified signature';btn.type='button';btn.onclick=async()=>{if(c!==accountClient||scope!==owner||!confirm('Set or change the verified signature? An unfinished signature may cost one verified token.'))return;btn.disabled=true;try{const session=(await c.auth.getSession()).data?.session;if(!session)throw Error('Sign in again.');const res=await fetch('/api/progression/signature',{method:'POST',headers:{'Content-Type':'application/json','X-Pentemon-Account':session.access_token},body:JSON.stringify({power:select.value})});const result=await res.json();if(!res.ok)throw Error(result.message||'Could not change signature.');paint();}catch(e){note.textContent=e.message;}finally{btn.disabled=false;}};section.append(btn);}catch{note.textContent='Verified progression unavailable. Local progression is separate.';}}
 function paint(){
  const p=load(),level=playerLevel(p.xp),el=$('progress-content');el.replaceChildren();
  const title=document.createElement('h2');title.textContent='Level '+level+' · '+playerTitle(level);el.append(title);
@@ -68,7 +69,7 @@ function paint(){
  const penTitle=document.createElement('h3');penTitle.textContent='Pen mastery';el.append(penTitle);
  for(const [key,spec] of Object.entries(PEN_TYPES)){const pen=p.pens[key]||{xp:0};line(el,spec.name,'Lv '+penLevel(pen.xp)+' · '+pen.xp+'/10,000 XP'+(pen.xp>=10000?' · Mythic':pen.xp>=5000?' · Epic':''));}
  const powerTitle=document.createElement('h3');powerTitle.textContent='Power mastery';el.append(powerTitle);
- for(const key of POWER_KEYS){const xp=p.powers[key]?.xp||0,c=POWER_CHALLENGES[key];line(el,POWER_META[key].name,'Lv '+powerLevel(xp)+' · '+xp+'/5,000 XP · '+powerEmblem(xp));line(el,c.title,(p.achievements['power-'+key]?'Unlocked':'Locked')+' · '+c.achievement);line(el,'Special +'+c.bonus+' XP',c.condition);}line(el,'Achievements unlocked',String(Object.keys(p.achievements).length));
+ for(const key of POWER_KEYS){const xp=p.powers[key]?.xp||0,c=POWER_CHALLENGES[key];line(el,POWER_META[key].name,'Lv '+powerLevel(xp)+' · '+xp+'/5,000 XP · '+powerEmblem(xp));line(el,c.title,(p.achievements['power-'+key]?'Unlocked':'Locked')+' · '+c.achievement);line(el,'Special +'+c.bonus+' XP',c.condition);}line(el,'Achievements unlocked',String(Object.keys(p.achievements).length));if(accountClient)paintVerified(el);
 }
 export function initProgression(){const open=$('progress-open'),dialog=$('progress-dialog');if(!open||!dialog)return;open.onclick=()=>{paint();dialog.showModal();};$('progress-close').onclick=()=>dialog.close();paintSummary();}
 

@@ -1,6 +1,7 @@
 import {roomPacket} from '../src/network/delta.js';
 import {packReplay} from '../src/network/replay-codec.js';
 import { validEnvelope, syncAllowed } from './protocol.mjs';
+import {accountRewardsEnabled,verifiedAccount,chooseSignature,settleRewards} from './progression.mjs';
 import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
 import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
@@ -31,6 +32,10 @@ export default {
     const url=new URL(request.url);
     if(!url.pathname.startsWith("/api/"))return env.ASSETS.fetch(request);
     if(request.headers.get("Origin")!==url.origin)return fail("FORBIDDEN");
+    if(url.pathname==='/api/progression/signature'&&request.method==='POST'){
+      if(!accountRewardsEnabled(env))return json({error:'UNAVAILABLE',message:'Verified progression is not enabled on this Worker.'},503);
+      try{const ip=request.headers.get('CF-Connecting-IP')||'local';if(!(await env.ROOM_ACCESS_LIMIT.limit({key:ip})).success)return fail('RATE_LIMIT');const body=await smallJSON(request);const token=request.headers.get('X-Pentemon-Account');return json(await chooseSignature(env,token,body.power));}catch{return json({error:'SIGNATURE_REJECTED',message:'Sign in again or check your reset tokens and mastery.'},403);}
+    }
     const create=url.pathname==="/api/rooms" && request.method==="POST";
     const match=url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{6})\/(join|socket|leave)$/);
     if(!create && !match)return fail("NOT_FOUND");
@@ -53,9 +58,10 @@ export default {
       }
       let data;try{data=await smallJSON(request);}catch{return fail("BAD_REQUEST");}
       const name=normalizeName(data.name);if(!name)return fail("INVALID_NAME");
+      let account=null;const access=request.headers.get('X-Pentemon-Account');if(access&&accountRewardsEnabled(env)){try{account=await verifiedAccount(access);}catch{return json({error:'ACCOUNT_SETUP',message:'Choose a verified signature power in Progression, then rejoin.'},403);}}
       for(let attempt=0;attempt<(create?4:1);attempt++){
         const code=create?makeCode(crypto.getRandomValues(new Uint8Array(6))):normalizeCode(match[1]);
-        const response=await roomStub(env,code).fetch(new Request("https://room.internal/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name,spectator:!create&&data.spectator===true})}));
+        const response=await roomStub(env,code).fetch(new Request("https://room.internal/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name,spectator:!create&&data.spectator===true,account})}));
         if(!create||response.status!==409)return response;
       }
       return fail("UNAVAILABLE");
@@ -64,7 +70,7 @@ export default {
 };
 
 export class GameRoom extends DurableObject {
-  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();this.baselines=new WeakMap();this.labEnabled=env.PENTEMON_LAB==='enabled';}
+  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();this.baselines=new WeakMap();this.labEnabled=env.PENTEMON_LAB==='enabled';this.rewardEnv=env;}
   serial(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
   read(){return this.kv.get("room")||null;}
   async clear(){
@@ -75,6 +81,7 @@ export class GameRoom extends DurableObject {
   async save(room){
     if(!room||!room.members.length){await this.clear();return;}
     this.kv.put("room",room);
+    if(room.match?.phase==='over'&&room.match.rewardId&&!room.match.rewardClosed){await settleRewards(this.rewardEnv,room,Date.now());this.kv.put("room",room);}
     await this.schedule(room);
   }
   async schedule(room){await this.storage.setAlarm(Math.max(Date.now()+100,nextAlarm(room)));}
@@ -109,14 +116,14 @@ export class GameRoom extends DurableObject {
     const path=new URL(request.url).pathname;
     // Parse and hash before reading the mutable room; no external I/O between read and mutation.
     if(path==="/create"||path==="/join"){
-      const {name,code,spectator}=await request.json();
+      const {name,code,spectator,account}=await request.json();
       if(!normalizeName(name)||!normalizeCode(code))return fail("BAD_REQUEST");
       const token=randomHex(32),id=randomHex(16),hash=await hashToken(token);
       let room=await this.load();
       if(path==="/create"&&room)return fail("CONFLICT");
       if(path==="/join"&&!room)return fail("NOT_FOUND");
       if(!room)room=makeRoom(code,Date.now());
-      const error=addGuest(room,{id,hash,name,spectator:path==='/join'&&spectator===true},Date.now());if(error)return fail(error);
+      const error=addGuest(room,{id,hash,name,spectator:path==='/join'&&spectator===true,account},Date.now());if(error)return fail(error);
       await this.save(room);this.broadcast(room);
       return json({code:room.code,id,token,room:snapshot(room,id)},201);
     }

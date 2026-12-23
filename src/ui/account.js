@@ -178,7 +178,7 @@ async function openSession(){
  let row=await readRow('player_saves',user.id);
  if(!row)row=await insertOrRead('player_saves',user.id,{settings:cleanSettings(guest)});
  if(ticket!==generation)return;
- uid=user.id;profile=p;setProgressScope(user.id);cloud=cleanSettings(row.settings);dirty=false;syncStamp=row.updated_at||null;conflict=null;$('account-conflict').hidden=true;
+ uid=user.id;profile=p;setProgressScope(user.id,c);cloud=cleanSettings(row.settings);dirty=false;syncStamp=row.updated_at||null;conflict=null;$('account-conflict').hidden=true;
  const pending=read(pendingKey(uid));
  if(pending?.settings){if(pending.base===syncStamp){cloud=cleanSettings(pending.settings);dirty=true;}else{conflict={local:cleanSettings(pending.settings),remote:cloud,stamp:syncStamp};$('account-conflict').hidden=false;}}
  syncState(conflict?'Cloud changes detected':dirty?'Waiting to sync':'Last synced: '+stampText(syncStamp));
@@ -316,3 +316,5 @@ export function initAccount(){
  const hash=new URLSearchParams(location.hash.slice(1)),hasError=callback.has('error')||hash.has('error'),hasCallback=callback.has('code')||hasError;
  if(read(SESSION)||hasCallback)task(async()=>{if(hasCallback)$('account-dialog').showModal();status('Checking your session…');if(hasError){history.replaceState(null,'',location.pathname);throw Error('The sign-in or email link could not be completed. Request a fresh link if needed.');}await openSession();});
 }
+
+export async function roomAccountToken(){if(!uid||!client)return null;const session=checked(await client.auth.getSession()).session;return session?.access_token||null;}

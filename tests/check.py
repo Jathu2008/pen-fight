@@ -40,6 +40,7 @@ def check(browser, url):
     assert page.locator("#venue option").count() == 12
     page.select_option("#venue", "rain")
     assert page.inner_text("#venue option:checked") == "Window-side glass desk"
+    page.select_option("#power-1","freezer")
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#cw")

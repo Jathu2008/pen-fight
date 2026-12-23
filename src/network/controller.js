@@ -59,7 +59,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   }
   if(state.phase==='match_over'){
     const mine=room.match.pens.find(p=>p.ownerId===self),row=room.match.results?.find(r=>r.player===mine?.player);
-    if(row)showMatchStats(row,0,'Server result · Account XP not enabled',0);else clearMatchStats();
+    if(row){const reward=room.match.reward;showMatchStats(row,reward?.status==='awarded'?reward.xp:0,reward?.status==='awarded'?'Verified account reward':reward?.status==='limited'?'Reward limit reached':reward?.status==='duplicate'?'Already credited':'Server result · No verified reward',reward?.status==='awarded'?reward.pen_xp:0);}else clearMatchStats();
     $('overlay-result').classList.toggle('victory',!!state.winner);
     $('overlay-result').classList.toggle('reveal',!view.reduced);
     $('result-badge').textContent=state.winner?'Match victory':'Match drawn';
