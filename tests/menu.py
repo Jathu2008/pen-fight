@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.1 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.2 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -133,7 +133,7 @@ def menu(browser, url):
     assert "not recognized" in page.locator("#cheat-status").inner_text()
     assert page.locator("#cheat-close svg").bounding_box()["width"]>=22
     page.tap("#cheat-close")
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.1 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.2 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -195,6 +195,33 @@ def menu(browser, url):
     page.tap("#practice")
     assert page.evaluate("""async()=>{const {config}=await import('./src/runtime.js');return game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty==='hard';}""")
     page.tap("#practice-exit")
+    before=page.evaluate("Object.entries(localStorage).filter(([k])=>k.startsWith('pf.progress.'))")
+    page.tap("#open-config")
+    page.tap("#open-cheat-codes")
+    for code in ["fourplay","mirror","clones","hotseat","bossmode","mythic","nightshift"]:
+        page.locator("#cheat-code").fill(code)
+        page.locator("#cheat-form button[type=submit]").click()
+        assert "Applied" in page.locator("#cheat-status").inner_text()
+    page.tap("#cheat-close")
+    page.tap("#btn-close-setup")
+    page.tap("#practice")
+    assert page.evaluate("""()=>{
+        const s=game.state;
+        return s.practice&&s.experiment&&!s.progressTracking&&s.pens.length===4
+          &&s.pens.every(p=>!p.isCPU&&p.tier==='mythic')
+          &&new Set(s.models).size===1&&new Set(Object.values(s.hand)).size===1
+          &&s.surface.kind==='night'&&s.sandboxCodes.length===7;
+    }""")
+    page.tap("#practice-reset")
+    assert page.evaluate("game.state.pens.length===4 && game.state.practice")
+    assert page.evaluate("Object.entries(localStorage).filter(([k])=>k.startsWith('pf.progress.'))")==before
+    page.tap("#practice-exit")
+    page.tap("#open-config")
+    page.tap("#open-cheat-codes")
+    page.tap("#cheat-reset")
+    assert "Default experimentation" in page.locator("#cheat-active").inner_text()
+    page.tap("#cheat-close")
+    page.tap("#btn-close-setup")
     page.tap("#single")
     assert page.locator("#difficulty option").all_text_contents() == ["Easy","Medium","Hard"]
     assert page.input_value("#difficulty") == "expert"

@@ -1,3 +1,4 @@
+import {CHEAT_CODES,applyCheat,activeCheats} from '../game/cheats.js';
 import { $, config, game, lean, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
@@ -150,7 +151,15 @@ function initSettings() {
     e.preventDefault();
     closeSettings();
   };
-  const cheat=$('cheat-dialog');$('open-cheat-codes').onclick=()=>{if(game.network||game.state.phase!=='dice_roll'){return;} $('cheat-code').value='';$('cheat-status').textContent='No cheat codes are available yet.';cheat.showModal();};$('cheat-close').onclick=()=>cheat.close();$('cheat-form').onsubmit=e=>{e.preventDefault();$('cheat-status').textContent='Code not recognized. No cheats are enabled in this build.';};cheat.addEventListener('keydown',e=>e.stopPropagation());
+  const cheat=$('cheat-dialog');
+  const allowed=()=>!game.network&&game.state?.phase==='dice_roll';
+  function updateCheatLabel(){const codes=activeCheats();$('cheat-active').textContent=codes.length?'Active: '+codes.join(' · '):'Default experimentation';const label=$('practice').querySelector('.menu-copy small');if(label)label.textContent=codes.length?'Sandbox modifiers active · No XP':'10 pens · Easy CPU · No XP';}
+  function applyCode(value){if(!allowed())return;const result=applyCheat(value);$('cheat-status').textContent=result?(result.code==='RESET'?'All modifiers cleared.':result.description+' · Applied for Experimentation.'):'Code not recognized. Check the spelling.';if(result)$('cheat-code').value='';updateCheatLabel();}
+  const catalog=$('cheat-catalog');for(const entry of CHEAT_CODES){const b=document.createElement('button');b.type='button';const name=document.createElement('strong'),description=document.createElement('small');name.textContent=entry.code;description.textContent=entry.description;b.append(name,description);b.onclick=()=>applyCode(entry.code);catalog.append(b);}
+  $('open-cheat-codes').onclick=()=>{if(!allowed())return;$('cheat-code').value='';$('cheat-status').textContent='Choose a code, then open Experimentation.';updateCheatLabel();cheat.showModal();};
+  $('cheat-close').onclick=()=>cheat.close();$('cheat-reset').onclick=()=>applyCode('RESET');
+  $('cheat-form').onsubmit=e=>{e.preventDefault();applyCode($('cheat-code').value);};
+  cheat.addEventListener('keydown',e=>e.stopPropagation());
   $('exit-game').onclick = () => {
     closeSettings();
     if(game.network){game.network.leave();return;}

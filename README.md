@@ -349,3 +349,6 @@ The account profile exposes a private Owner admin dashboard only after authentic
 
 ### v2.4.1 beta
 Fix compressed selection rows: non-shrinking, content-sized choice cards, readable multiline descriptions, consistent selected indicators, and independently scrolling results. Regression checks cover all powers at four viewport sizes, including the final scroll item. No changes to gameplay, account privileges or progression.
+
+### v2.4.2 beta — Experimentation codes
+Settings > Cheat codes accepts a session-only allowlist: FOURPLAY, SIXPACK, FULLHOUSE, MIRROR, CLONES, HOTSEAT, BOSSMODE, MYTHIC, NIGHTSHIFT, RESET. Codes apply exclusively to Experimentation; normal matches, tutorial drills, online matches, and cloud progression do not consume the modifier state. No database, credential, physics or balance changes. The MYTHIC modifier previews skins without granting entitlements. Reload or RESET restores defaults.

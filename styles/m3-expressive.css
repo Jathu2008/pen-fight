@@ -326,3 +326,13 @@ html,body{overscroll-behavior:none}
 #admin-dialog :is(#admin-status,#admin-action-hint){font:500 12px/1.4 system-ui;color:var(--secondary);margin:0}
 #admin-dialog #admin-audit article{background:var(--m3-low);border-radius:14px;padding:10px;overflow-wrap:anywhere}
 #admin-dialog #admin-audit :is(h3,p){margin:3px 0}
+
+:root #cheat-dialog{overflow-y:auto;overscroll-behavior:contain}
+#cheat-dialog .cheat-active{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);padding:10px 12px;border-radius:14px;font:700 12px/1.4 system-ui;overflow-wrap:anywhere;margin:0}
+#cheat-dialog #cheat-reset{border:0;background:var(--m3-low);color:var(--text);border-radius:100px;min-height:44px;font-weight:700}
+#cheat-dialog .cheat-reference{background:var(--m3-low);border-radius:16px;padding:12px}
+#cheat-dialog .cheat-reference summary{cursor:pointer;font-weight:700}
+#cheat-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+#cheat-catalog button{display:grid;gap:4px;min-height:60px;height:auto;text-align:left;padding:10px;background:var(--surface);color:var(--text);border:0;border-radius:14px;white-space:normal}
+#cheat-catalog strong{font:750 12px/1.3 system-ui;color:var(--action)}#cheat-catalog small{font:400 11px/1.4 system-ui}
+@media(max-width:360px){#cheat-catalog{grid-template-columns:1fr}}

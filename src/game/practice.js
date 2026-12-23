@@ -2,7 +2,9 @@
 // The selected pen can reach two targets. A third sits near the short edge.
 import { $, canvas, config, game } from '../runtime.js';
 import { POWER_KEYS } from '../data/powers.js';
-import {arenaFor} from '../data/desks.js';
+import {arenaFor,surfaces} from '../data/desks.js';
+import {makeSurface} from '../physics/terrain.js';
+import {cheatSettings,activeCheats,experimentPlan} from './cheats.js';
 import {center,view} from '../runtime.js';
 import { beginTurn, finishTurn, startNewMatch } from './match.js';
 import { recordRound } from '../abilities/rounds.js';
@@ -60,11 +62,19 @@ export function practice(key) {
   canvas.focus({ preventScroll: true });
 }
 export function experiment(key){
- if(game.paused||film.playing||!POWER_KEYS.includes(key))return;
- const old=game.state?.experimentPriorDifficulty||config.aiDifficulty;startNewMatch(false,true);config.aiDifficulty="hard";sfx.init();const s=game.state;s.experiment=true;s.experimentPriorDifficulty=old;s.bounds={...arenaFor(10)};view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;
- s.order=Array.from({length:10},(_,i)=>i+1);s.models=[config.p1Pen,...types.filter(k=>k!==config.p1Pen).slice(0,9)];s.hand=Object.fromEntries(s.order.map((id,i)=>[id,i===0?key:POWER_KEYS.filter(k=>k!==key)[(i-1)%29]]));s.turn=1;s.remaining=new Set(s.order);
- s.pens=s.order.map((id,i)=>{const p=createPen(id,center.x+(i%5-2)*250,center.y+(i<5?-180:180),Math.PI/2);p.isCPU=id!==1;return p;});
- recordRound(s);s.round=2;$('practice-power').value=key;resizeCanvas();beginTurn();showToast('Experimentation · 10 pens · Easy CPU · No XP');canvas.focus({preventScroll:true});
+ if(game.network||game.paused||film.playing||!POWER_KEYS.includes(key))return;
+ const plan=experimentPlan(key,config.p1Pen,types,POWER_KEYS,cheatSettings());
+ const old=game.state?.experimentPriorDifficulty||config.aiDifficulty;
+ startNewMatch(false,true);config.aiDifficulty=plan.difficulty;sfx.init();
+ const s=game.state;s.experiment=true;s.sandboxCodes=activeCheats();s.experimentPriorDifficulty=old;
+ s.bounds={...arenaFor(plan.ids.length)};view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;
+ if(plan.surface)s.surface=makeSurface(surfaces.find(d=>d.kind===plan.surface));
+ s.order=plan.ids;s.models=plan.models;s.hand=plan.hand;s.turn=1;s.remaining=new Set(s.order);
+ const cols=plan.ids.length/2;
+ s.pens=s.order.map((id,i)=>{const p=createPen(id,center.x+(i%cols-(cols-1)/2)*250,center.y+(i<cols?-180:180),Math.PI/2);p.isCPU=!plan.manual&&id!==1;if(plan.tier)p.tier=plan.tier;return p;});
+ recordRound(s);s.round=2;$('practice-power').value=key;resizeCanvas();beginTurn();
+ showToast('Experimentation · '+s.pens.length+' pens · '+(plan.manual?'Hotseat':plan.difficulty==='expert'?'Hard CPU':'Easy CPU')+' · No XP');
+ canvas.focus({preventScroll:true});
 }
 export function initPractice() {
   const choice = $('practice-power');
