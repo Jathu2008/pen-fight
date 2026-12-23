@@ -187,9 +187,9 @@ function paintLabels() {
         const l = clamp(
           x + i * (width / 2 + gap - 5) - width / 2,
           4 - view.offsetX,
-          w + view.offsetX - width - 4,
+          Math.max(4-view.offsetX,(view.sceneWidth||w)-view.offsetX-width-4),
         );
-        const cy = clamp(y + j * gap, 1, h - 1);
+        const cy = clamp(y + j * gap, 10, Math.max(10,h - 10));
         let score = gap + (i ? bias * 2 : 0) + (j > 0 ? 1 : 0);
         for (const b of shown)
           if (l < b.end + 2 && l + width > b.l - 2 && Math.abs(cy - b.cy) < 20) score += 1000;
@@ -218,7 +218,7 @@ function paintLabels() {
     }
     view.ctx.save();
     view.ctx.translate(l, cy);
-    view.ctx.fillStyle = '#303749f5';
+    view.ctx.fillStyle = '#303749';
     roundRect(view.ctx, 0, -9, width, 18, 6);
     view.ctx.fill();
     view.ctx.beginPath();

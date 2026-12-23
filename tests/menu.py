@@ -49,7 +49,8 @@ def menu_card_contrast(browser, url):
             def assert_colors():
                 assert card.evaluate("""el=>{
                     const style=getComputedStyle(el);
-                    const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);
+                    const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+                    const rgb=s=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=s;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);};
                     const lum=s=>rgb(s).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
                         .reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
                     const a=lum(style.color),b=lum(style.backgroundColor);
@@ -86,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.1 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.2 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -98,7 +99,7 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.1 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.2 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -176,10 +177,13 @@ def menu(browser, url):
     assert page.locator(".turn-island").is_visible()
     assert page.locator(".initiative-strip").is_visible()
     assert page.locator("#power-dock").evaluate("el=>el.tagName==='ASIDE'")
-    for width,height in [(1280,800),(844,390),(390,844)]:
+    for width,height in [(1280,800),(844,390),(390,844),(412,915),(430,932),(393,760)]:
         page.set_viewport_size({"width":width,"height":height})
         page.wait_for_function("""()=>{const a=document.querySelector('#arena-container').getBoundingClientRect(),d=document.querySelector('#power-dock').getBoundingClientRect();return d.width>0&&d.right<=a.right+1&&d.left>=a.left-1&&d.bottom<=a.bottom+1&&d.top>=a.top-1}""")
         assert page.evaluate("document.querySelector('header').scrollWidth<=innerWidth+1")
+        assert page.locator('#roster-bar').evaluate("el=>getComputedStyle(el).scrollbarWidth==='none'")
+        if height>width:
+            page.wait_for_function("""async()=>{const {view}=await import('/src/runtime.js');const a=document.querySelector('#arena-container').getBoundingClientRect();return view.vertical && view.DESK_W*view.scale>a.height*.58 && view.DESK_H*view.scale<=a.width;}""")
     page.set_viewport_size({"width":390,"height":844})
     assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>el.title.includes('locked until round 2'))")
     page.tap("#btn-setup")

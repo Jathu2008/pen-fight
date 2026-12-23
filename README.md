@@ -254,3 +254,8 @@ The match DOM is reorganized into a turn island, initiative timeline, utility ca
 ## v1.5.0 Beta — Opaque Expressive setup
 
 Removed glass materials and transparency preference. Rebuilt setup into mode tiles, valid-count stepper and shortcuts, pen carousel, edition segments, expanded desk preview, CPU difficulty tiles, and a dedicated start tray. Shared room pen selection remains functional. Stable arena reservation avoids moving touch targets when the action dock changes. Existing physics and multiplayer protocol unchanged.
+
+
+## v1.5.2 Beta — portrait arena fit
+
+Compact mobile HUD and dock, stable smaller action-space reservation, portrait-first desk orientation, hidden but functional roster scrolling, auto-scroll only on turn changes, and canvas label clamping. Regression checks cover portrait and landscape sizes, and menu contrast checks normalize CSS Color 4 computed colors through canvas.

@@ -216,8 +216,9 @@ function updateHUD() {
     id = p?.player;
   const phase = game.state.phase;
   const dock=$('power-dock');
-  dock.dataset.mode=game.state.edit?'edit':phase==='redirect'?'redirect':phase==='aim'?'aim':'waiting';
-  const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):phase==='redirect'?'Redirect shot':phase==='aim'?'Choose your move':'Match in progress';
+  const canAct=!game.network||game.network.canAct();
+  dock.dataset.mode=game.state.edit?'edit':phase==='redirect'&&game.state.redirect?'redirect':phase==='aim'&&!p?.isCPU&&canAct?'aim':'waiting';
+  const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):dock.dataset.mode==='redirect'?'Redirect shot':dock.dataset.mode==='aim'?'Choose your move':'';
   if($('dock-title').textContent!==heading)$('dock-title').textContent=heading;
   const context=p?.spec?.name||'';
   if($('dock-context').textContent!==context)$('dock-context').textContent=context;
@@ -273,6 +274,9 @@ function updateHUD() {
   const bar = $('roster-bar');
   for (const child of [...bar.children])
     if (!game.state.pens.some((q) => q.player === +child.dataset.player)) child.remove();
+  const followKey=phase==='placement'?'':String(id??'');
+  const follow=bar.dataset.follow!==followKey;
+  bar.dataset.follow=followKey;
   for (const q of game.state.pens) {
     let pill = bar.querySelector('[data-player="' + q.player + '"]');
     if (!pill) {
@@ -287,10 +291,11 @@ function updateHUD() {
       'aria-current',
       String(phase !== 'placement' && phase !== 'match_over' && q.player === id),
     );
-    if (q.player === id && phase !== 'placement') {
+    if (follow && q.player === id && phase !== 'placement') {
       const rect = pill.getBoundingClientRect(),
         parent = bar.getBoundingClientRect();
-      if (rect.right > parent.right || rect.left < parent.left) bar.scrollLeft += rect.left - parent.left;
+      if (rect.right > parent.right) bar.scrollLeft += rect.right - parent.right + 5;
+      else if (rect.left < parent.left) bar.scrollLeft += rect.left - parent.left - 5;
     }
   }
   const style = game.state.practice || game.network ? null : minds.get(game.state.turn);

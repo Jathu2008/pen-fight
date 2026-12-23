@@ -54,8 +54,11 @@ function resizeCanvas() {
   canvas.style.height = h + 'px';
   const side = matchMedia('(min-width:1000px), (max-height:520px) and (min-width:560px)').matches;
   // Keep the desk stationary across phase transitions and target selection.
-  const top=h<360?27:42;
-  const bottom=side?10:Math.min(280,Math.max(110,h*.43));
+  // Reserve one compact action tray, not nearly half of the viewport.
+  const portrait=w<h&&!side;
+  const top=h<360?26:36;
+  const bottom=side?10:portrait?Math.min(184,Math.max(96,h*.29)):Math.min(190,Math.max(96,h*.30));
+  container.style.setProperty('--arena-control-space',Math.max(64,bottom-14)+'px');
   const compact=matchMedia('(max-height:520px) and (min-width:560px)').matches;
   const rail=compact?Math.min(260,Math.max(208,w*.29)):Math.min(320,Math.max(244,w*.23));
   const reserved=side?Math.min(w*.42,rail+26):0;
@@ -63,9 +66,12 @@ function resizeCanvas() {
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
-  const wide = Math.min((available - 20) / view.DESK_W, (h - top - bottom) / view.DESK_H);
-  const tall = Math.min((available - 20) / view.DESK_H, (h - top - bottom) / view.DESK_W);
-  view.vertical = tall > wide * 1.05;
+  const inset=portrait?12:20;
+  const usableW=Math.max(1,available-inset),usableH=Math.max(1,h-top-bottom);
+  const wide = Math.min(usableW / view.DESK_W, usableH / view.DESK_H);
+  const tall = Math.min(usableW / view.DESK_H, usableH / view.DESK_W);
+  // Portrait favors a vertical desk whenever it provides at least comparable scale.
+  view.vertical = portrait ? tall>=wide*.98 : tall>wide*1.05;
   view.scale = Math.max(0.001, view.vertical ? tall : wide) * (game.state.compact ? 0.91 : 1);
   view.offsetX = (available - (view.vertical ? view.DESK_H : view.DESK_W) * view.scale) / 2;
   view.offsetY = top + (h - top - bottom - (view.vertical ? view.DESK_W : view.DESK_H) * view.scale) / 2;

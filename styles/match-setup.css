@@ -110,3 +110,42 @@
 #home .game-menu>button>.menu-copy{margin-left:0;translate:none!important}
 @media(prefers-reduced-motion:reduce){#home .game-menu>button{transition:none!important;transform:none!important;scale:1!important}}
 body.reduced #home .game-menu>button{transition:none!important;transform:none!important;scale:1!important}
+
+/* v1.5.2 — compact portrait cockpit. Keep overflow scrollable, without chrome. */
+:root body:not(.lobby) .arena-hud #roster-bar,
+:root body:not(.lobby) #power-dock{
+ scrollbar-width:none; -ms-overflow-style:none;
+}
+:root body:not(.lobby) .arena-hud #roster-bar{overflow-x:auto;overflow-y:hidden;scroll-snap-type:none}
+:root body:not(.lobby) .arena-hud #roster-bar::-webkit-scrollbar,
+:root body:not(.lobby) #power-dock::-webkit-scrollbar{display:none;width:0;height:0}
+:root body:not(.lobby) #power-dock[data-mode=waiting]:not(:has(#strings-control:not([hidden]),#edit-box:not([hidden]),#move-mode:not([hidden]),#power-bar:not([hidden]),#spell-panel:not(:empty))){padding:6px 12px;gap:0;min-height:0;border-radius:16px;width:max-content;max-width:calc(100% - 20px);pointer-events:none}
+:root body:not(.lobby) #power-dock[data-mode=waiting] .dock-heading{display:none}
+:root body:not(.lobby) #power-dock[data-mode=waiting] #hint-bar{font-size:11px;text-align:center;line-height:1.3;margin:0}
+@media(max-width:860px){
+ :root body:not(.lobby) header.arena-hud{padding:4px 6px;gap:4px}
+ .arena-hud .match-top{gap:4px}
+ .turn-island{min-height:42px;padding:4px 9px;gap:8px;border:0}
+ .match-utilities{padding:1px;border:0}
+ :root body:not(.lobby) .arena-hud .match-utilities button{min-width:40px;min-height:40px}
+ .initiative-strip{padding:2px 3px;border:0;border-radius:16px}
+ :root body:not(.lobby) .arena-hud #roster-bar{gap:4px;padding:1px 2px 2px}
+ :root body:not(.lobby) .arena-hud #roster-bar>span{min-height:36px;min-width:57px;flex-basis:57px;padding:3px 5px;gap:1px}
+ .arena-hud #roster-bar .mark svg{width:13px;height:13px}
+}
+@media(max-width:999px) and (min-height:521px), (max-width:559px){
+ :root body:not(.lobby) #power-dock{max-height:var(--arena-control-space,170px);padding:6px 8px;gap:4px;border-radius:20px;bottom:max(6px,env(safe-area-inset-bottom))}
+ :root body:not(.lobby) #power-dock .dock-eyebrow{display:none}
+ :root body:not(.lobby) #power-dock .dock-heading{padding:0 2px}
+ :root body:not(.lobby) #power-dock #dock-title{font-size:14px}
+ :root body:not(.lobby) #power-dock #move-mode{gap:2px}
+ :root body:not(.lobby) #power-dock .move-actions{padding:2px}
+ :root body:not(.lobby) #power-dock #move-mode .move-actions button{min-height:40px}
+ :root body:not(.lobby) #power-dock .gain{padding:0 3px}
+ :root body:not(.lobby) #power-dock #gain{height:23px}
+ :root body:not(.lobby) #power-dock #power-bar{padding:3px 5px;gap:2px}
+ :root body:not(.lobby) #power-dock #active-power-btn{min-height:42px}
+ :root body:not(.lobby) #power-dock[data-mode=aim] #hint-bar{display:none}
+ :root body:not(.lobby) #power-dock[data-mode=waiting]{bottom:6px}
+ :root body:not(.lobby) #power-dock #spell-panel.vault{max-height:49px;flex-wrap:nowrap;overflow-x:auto}
+}
