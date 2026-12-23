@@ -294,3 +294,8 @@ Reduced high-contrast grain and material patterns, raised midtones on dark surfa
 ## v1.6.4 Beta — stabilization
 
 Updated browser regression expectations for the smaller eight-player arena. Fixed placement model readout, CPU/absent-owner action visibility, roster overflow measurement after all chips are ordered, and stale inspection data when an ability or pen object changes during a match. Inspection timers now clean up on dialog close. Texture generation handles one-pixel previews without division by zero. Existing arena sizes, power rules, visuals and multiplayer protocol remain unchanged. This release is a targeted stability pass, not a comprehensive performance audit.
+
+
+## v1.7.0 Beta — performance pass
+
+Bounded LRU table cache (up to four entries, 8 MiB nominal cached RGBA pixel storage), reuse of material DOM element across quality changes and rematches, conservative label collision broad-phase rejection, reused label direction constants, bounded label-width cache and LRU sprite/shadow caches with color-sensitive sprite keys. Reset dormant frame timing to avoid stale fractional ticks. Fixed the obsolete Rainy afternoon assertion. Added deterministic cache identity/budget regression and a reproducible 4x-throttled Chromium performance script (`python tests/performance.py`) reporting cold/warm texture preparation, 4/8/12-player draw-call median and p95, cache usage and JS heap. These are CPU-side measurements, not physical-device frame rates or battery data. Fixed 120 Hz physics and AI decision algorithms unchanged.

@@ -160,6 +160,7 @@ function badgeMarkup(v) {
 // Score several positions around each barrel in screen pixels, keeping
 // chips clear of other labels and avoiding pen shafts on crowded boards.
 const labels = [];
+const labelDirections=[[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]];
 function paintLabels() {
   const w = (view.vertical ? view.DESK_H : view.DESK_W) * view.scale,
     h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale;
@@ -177,7 +178,8 @@ function paintLabels() {
       y = (view.vertical ? p.x : p.y) * view.scale;
     const angle = p.angle + (view.vertical ? Math.PI / 2 : 0),
       len = lengthOf(p) * view.scale * 0.5;
-    return { p, x, y, dx: Math.cos(angle) * len, dy: Math.sin(angle) * len };
+    const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len;
+    return {p,x,y,dx,dy,left:x-Math.abs(dx),right:x+Math.abs(dx),top:y-Math.abs(dy),bottom:y+Math.abs(dy)};
   });
   const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
@@ -185,21 +187,12 @@ function paintLabels() {
     const all = powerBadges(p),
       a = view.scale<.48?all.slice(0,1):all.slice(0,3),
       label = view.scale<.48&&game.network?(p.ownerId&&!p.isCPU?'You':'P'+p.player):tag(p.player);
-    if (!labelWidths.has(label)) labelWidths.set(label, view.ctx.measureText(label).width);
+    if (!labelWidths.has(label)) {if(labelWidths.size>=128)labelWidths.delete(labelWidths.keys().next().value);labelWidths.set(label,view.ctx.measureText(label).width);}
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
     const bias = Math.abs(dy) > Math.abs(dx) ? -1 : 1;
     let best;
     for (const gap of [17, 39, 61, 83]) {
-      for (const [i, j] of [
-        [0, -1],
-        [0, 1],
-        [1, 0],
-        [-1, 0],
-        [1, -1],
-        [-1, -1],
-        [1, 1],
-        [-1, 1],
-      ]) {
+      for (const [i, j] of labelDirections) {
         const l = clamp(
           x + i * (width / 2 + gap - 5) - width / 2,
           4 - view.offsetX,
@@ -209,7 +202,9 @@ function paintLabels() {
         let score = gap + (i ? bias * 2 : 0) + (j > 0 ? 1 : 0);
         for (const b of shown)
           if (l < b.end + 2 && l + width > b.l - 2 && Math.abs(cy - b.cy) < 20) score += 1000;
-        for (const b of points)
+        for (const b of points) {
+          // Exact conservative rejection of impossible contacts before sampling.
+          if(b.right<=l-4||b.left>=l+width+4||b.bottom<=cy-13||b.top>=cy+13)continue;
           for (let k = -4; k <= 4; k++) {
             const sx = b.x + (b.dx * k) / 4;
             if (sx > l - 4 && sx < l + width + 4 && Math.abs(cy - b.y - (b.dy * k) / 4) < 13) {
@@ -217,6 +212,7 @@ function paintLabels() {
               break;
             }
           }
+        }
         if (!best || score < best.score) best = { l, cy, score, end: l + width };
       }
       if (best.score < 100) break;

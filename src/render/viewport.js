@@ -5,6 +5,7 @@ import { film } from '../game/replay.js';
 import { cancelDrag } from '../ui/input.js';
 
 function setTier(low) {
+  if(view.economy===low&&view.cache)return;
   view.economy = low;
   globalThis.document?.body?.classList.toggle('economy-ui', !!low);
   view.deskRatio = low ? 1 : 2;

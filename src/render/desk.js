@@ -184,25 +184,36 @@ function drawDesk(){
  c.strokeStyle='#fff7';c.lineWidth=4;c.strokeRect(3,3,w-6,h-6);
  c.strokeStyle='#2229';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.restore();
 }
+// Retain only a small working set of baked surfaces (at most 8 MiB of RGBA pixels).
+const deskLayers=new Map();let deskBytes=0;
+const deskBudget=8*1024*1024;
+function deskCacheStats(){return {entries:deskLayers.size,bytes:deskBytes,budget:deskBudget};}
 function prepareDesk(){
  const s=game.state.surface,w=view.DESK_W,h=view.DESK_H;
  const key=[s.kind,s.seed,view.economy,w,h].join(':');
  if(view.cache&&view.cacheRound===key)return;
+ const hit=deskLayers.get(key);
+ if(hit){deskLayers.delete(key);deskLayers.set(key,hit);view.cache=hit;view.cacheRound=key;return;}
  const width=view.economy?800:1440;
  // Generate directly into the retained layer; avoid a second full-size canvas.
  const layer=texture(s,width,Math.max(1,Math.round(width*h/w)));
  const c=layer.getContext('2d'),sx=layer.width/w,sy=layer.height/h;
  c.save();c.scale(sx,sy);c.strokeStyle='#fff4';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.strokeStyle='#2229';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.restore();
+ const bytes=layer.width*layer.height*4;
+ while(deskLayers.size&&(deskBytes+bytes>deskBudget||deskLayers.size>=4)){
+  const oldest=deskLayers.keys().next().value,evicted=deskLayers.get(oldest);
+  deskLayers.delete(oldest);deskBytes-=evicted.width*evicted.height*4;
+ }
+ if(bytes<=deskBudget){deskLayers.set(key,layer);deskBytes+=bytes;}
  view.cache=layer;view.cacheRound=key;
 }
+let materialLayer;
 function paintDesk(){
  prepareDesk();
  const face=view.cache;
- let layer=document.getElementById('material');
- if(!layer||layer.firstChild!==face){
-  layer?.remove();layer=document.createElement('div');layer.id='material';layer.setAttribute('aria-hidden','true');
-  layer.append(face);canvas.before(layer);
- }
+ let layer=materialLayer;
+ if(!layer?.isConnected){layer=materialLayer=document.getElementById('material')||document.createElement('div');layer.id='material';layer.setAttribute('aria-hidden','true');if(!layer.isConnected)canvas.before(layer);}
+ if(layer.firstChild!==face){layer.replaceChildren(face);layer.positionKey=null;}
  const {vertical,offsetX,offsetY,scale,DESK_W:w,DESK_H:h}=view;
  const key=[vertical,offsetX,offsetY,scale,w,h,view.cacheRound].join('/');
  if(layer.positionKey===key)return;layer.positionKey=key;
@@ -212,4 +223,4 @@ function paintDesk(){
  layer.style.cssText='width:'+dw+'px;height:'+dh+'px;transform:translate('+offsetX+'px,'+offsetY+'px);--table-edge:'+m.edge+';--table-depth:'+Math.max(5,Math.min(13,dw*.022))+'px';
  face.style.cssText='position:absolute;left:0;top:0;width:'+w*scale+'px;height:'+h*scale+'px;max-width:none;max-height:none;transform-origin:0 0;transform:'+(vertical?'translateX('+h*scale+'px) rotate(90deg)':'none');
 }
-export {paintDesk,prepareDesk,drawDesk,texture};
+export {paintDesk,prepareDesk,drawDesk,texture,deskCacheStats};

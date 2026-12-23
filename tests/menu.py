@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.6.4 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.7.0 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -99,7 +99,7 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.6.4 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.7.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -189,6 +189,7 @@ def menu(browser, url):
     assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>el.title.includes('locked until round 2'))")
     assert page.locator('#roster-bar .mark').count()==0
     assert page.locator('#roster-bar .badges').count()==0
+    assert page.evaluate("""async()=>{const {prepareDesk,deskCacheStats}=await import('./src/render/desk.js');const {view,game}=await import('./src/runtime.js');const old=view.economy;try{prepareDesk();const first=view.cache;view.economy=!old;prepareDesk();const second=view.cache;view.economy=old;prepareDesk();const stats=deskCacheStats();return first!==second&&view.cache===first&&stats.entries<=4&&stats.bytes<=stats.budget;}finally{view.economy=old;prepareDesk();}}""")
     assert page.evaluate("""async()=>{const {texture}=await import('./src/render/desk.js');const {surfaces}=await import('./src/data/desks.js');const c=texture({...surfaces[0],seed:7},1,1);return c.getContext('2d').getImageData(0,0,1,1).data[3]===255;}""")
     assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>getComputedStyle(el).flexDirection==='row')")
     assert page.evaluate("""async()=>{const {texture}=await import('./src/render/desk.js');const {surfaces}=await import('./src/data/desks.js');const images=surfaces.map(s=>texture({...s,seed:42},160,100).toDataURL());return new Set(images).size===surfaces.length&&texture({...surfaces[0],seed:42},160,100).toDataURL()===images[0];}""")

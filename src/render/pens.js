@@ -257,6 +257,7 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
       if(shadows.size>=48)shadows.delete(shadows.keys().next().value);
       shadows.set(id, layer);
     }
+    shadows.delete(id);shadows.set(id,layer);
     const lamp = pen && game.state.surface.kind === 'night';
     const dx = lamp ? (pen.x / view.DESK_W - 0.29) * offset * 2.5 : 0.62 * offset;
     const dy = lamp ? (pen.y / view.DESK_H - 0.22) * offset * 2.5 : offset;
@@ -266,7 +267,7 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
 
 function drawBarrel(p, L, W) {
   const ratio = Math.min(6, Math.max(view.economy ? 2 : 3, Math.ceil(view.pixelRatio * view.scale)));
-  const key = [p.spec.id,p.tier,p.player,L,ratio].join('-');
+  const key = [p.spec.id,p.tier,p.player,L,ratio,p.colorPrimary,p.colorAccent].join('-');
   let layer = sprites.get(key);
   if (!layer) {
     layer = document.createElement('canvas');
@@ -279,6 +280,8 @@ function drawBarrel(p, L, W) {
     if (sprites.size >= 36) sprites.delete(sprites.keys().next().value);
     sprites.set(key, layer);
   }
+  // Recently used sprites survive changes of quality and rematches.
+  sprites.delete(key);sprites.set(key,layer);
   view.ctx.drawImage(layer, -80, -16, 160, 32);
   if (p.capless) coat(view.ctx, p, L, W);
 }
