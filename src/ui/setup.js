@@ -1,13 +1,11 @@
 import { $, config, game, lean, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
-import { profiles } from '../data/personalities.js';
-import { colorNames } from '../data/players.js';
 import { POWER_KEYS, POWER_META } from '../data/powers.js';
 import { freeze, wake } from '../game/loop.js';
 import { startNewMatch, roll } from '../game/match.js';
 import { film } from '../game/replay.js';
-import { createPen, seats } from '../game/roster.js';
+import { createPen } from '../game/roster.js';
 import {validCount} from '../game/modes.js';
 import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
@@ -169,7 +167,7 @@ function syncSetupCards(){
 }
 function initSetup() {
   initSettings();
-  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';for(const label of $('personalities').children)label.hidden=Number(label.dataset.seat)>Number(select.value);syncSetupCards();};
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';syncSetupCards();};
   $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
   for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>choose($('solo-mode'),b.dataset.mode==='team-paired'&&$('solo-mode').value.startsWith('team-')?$('solo-mode').value:b.dataset.mode);
   for(const b of document.querySelectorAll('[data-team-order]'))b.onclick=()=>choose($('solo-mode'),b.dataset.teamOrder);
@@ -200,16 +198,6 @@ function initSetup() {
   };
   $('difficulty').onchange = (e) => {config.aiDifficulty=e.target.value;syncSetupCards();};
   for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>choose($('difficulty'),b.dataset.difficulty);
-  for (const id of seats.slice(1)) {
-    const label = document.createElement('label'),
-      sel = document.createElement('select');
-    label.textContent = colorNames[id];label.dataset.seat=String(id);label.hidden=id>Number($('solo-seats').value);
-    sel.add(option('', 'Auto'));
-    for (const [name] of profiles) sel.add(option(name, name));
-    sel.onchange = () => (config.styles[id] = sel.value);
-    label.append(sel);
-    $('personalities').append(label);
-  }
   $('single').onclick = singlePlayer;
   $('back-home').onclick = $('btn-open-setup-from-result').onclick = () => startNewMatch();
   $('btn-roll-dice').onclick = start;

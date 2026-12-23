@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.2 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.3 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -99,7 +99,7 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.2 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.3 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -163,7 +163,8 @@ def menu(browser, url):
     assert page.input_value("#difficulty") == "expert"
     assert page.input_value("#select-p1-pen") == "speed"
     assert page.input_value("#power-1") == "freezer"
-    assert page.locator("#personalities select").count() == 11
+    assert page.locator("#persona,#personalities").count() == 0
+    assert page.evaluate("""async()=>{const {resetMinds,minds}=await import("./src/ai/strategy.js");const {config}=await import("./src/runtime.js");const original=Math.random;try{Math.random=()=>0;config.styles[2]="Guardian";resetMinds();return minds.size===11&&[...minds.values()].every(m=>m.name==="Aggressor");}finally{Math.random=original;delete config.styles[2];resetMinds();}}""")
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")

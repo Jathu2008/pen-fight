@@ -63,8 +63,6 @@
 :root #overlay-dice #venue{border:0!important;background:var(--surface)!important;min-height:48px;font-weight:700;font-size:15px}
 #desk-friction{color:var(--secondary)!important;font-size:13px}
 :root #overlay-dice #ai-diff-section{display:grid;gap:8px;background:var(--surface)!important;margin-top:5px}
-:root #overlay-dice #persona{background:var(--m3-low)!important;border-radius:20px;border:0;padding:0 12px}
-:root #overlay-dice #persona summary{min-height:48px;padding:14px 0;color:var(--text)!important}
 .start-tray{grid-area:start;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:13px 16px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:25px;min-width:0}
 .start-tray>div{display:grid;gap:4px;min-width:0}
 :root #overlay-dice .start-tray small{font-size:12px;color:var(--m3-on-primary-container)!important}
@@ -149,3 +147,5 @@ body.reduced #home .game-menu>button{transition:none!important;transform:none!im
  :root body:not(.lobby) #power-dock[data-mode=waiting]{bottom:6px}
  :root body:not(.lobby) #power-dock #spell-panel.vault{max-height:49px;flex-wrap:nowrap;overflow-x:auto}
 }
+
+#solo-grid .arena-card{align-self:start}
