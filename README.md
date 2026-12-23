@@ -326,3 +326,6 @@ Local signature mastery preview, reset tokens, milestone achievements and ten-pe
 Verified progression backend is opt-in through a private Cloudflare Worker secret (see docs/progression.md). No client-side privileged credentials.
 
 Local power mastery title selection and power-themed Mythic KO animation have been added; verified versions remain release gates.
+
+## v2.3.0 beta — Expressive
+A unified Material 3 Expressive-inspired interface with tonal color roles, adaptive shape groups, spring-like spatial motion and reduced-motion support. Progression now has accessible tabs and mastery progress indicators. Physics and balance unchanged.
