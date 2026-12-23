@@ -46,17 +46,17 @@ export function placementFor(p) {
   }
   return best;
 }
-export function dealPowers() {
+export function dealPowers(count=8) {
   const deck = POWER_KEYS.slice(),
     hand = {};
   function give(id, key) {
     hand[id] = deck.splice(deck.indexOf(key), 1)[0];
   }
-  for (const id of seats.slice(0, config.humanCount)) {
+  for (const id of seats.slice(0, Math.min(count,config.humanCount))) {
     const choice = config.humanPowers[id];
     if (deck.includes(choice)) give(id, choice);
   }
-  for (const id of shuffle()) {
+  for (const id of shuffle(count)) {
     if (hand[id]) continue;
     const fav = favorites[minds.get(id)?.name]?.filter((key) => deck.includes(key));
     give(id, pick(fav?.length && Math.random() < 0.4 ? fav : deck));
@@ -105,6 +105,7 @@ export function snapshot(observer = game.state.turn) {
     round: s.round,
     revision: s.revision,
     bounds: s.bounds,
+    surfaceMu:s.surface?.mu??.23,
     compact: s.compact,
     level: config.aiDifficulty,
     lean: view.economy,

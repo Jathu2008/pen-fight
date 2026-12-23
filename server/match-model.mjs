@@ -12,7 +12,7 @@ import { support } from '../src/physics/support.js';
 import { events, edges } from '../src/physics/kernel.js';
 import { game } from '../src/runtime.js';
 import { PEN_TYPES } from '../src/data/pens.js';
-import { OPEN, FINAL, surfaces } from '../src/data/desks.js';
+import { OPEN, FINAL, surfaces, arenaFor, surfaceMu } from '../src/data/desks.js';
 import { view, MAX_PULL } from '../src/runtime.js';
 import { contact, inside } from '../src/physics/geometry.js';
 import { moving } from '../src/physics/body.js';
@@ -42,14 +42,14 @@ function autoPlace(m,p){
   return false;
 }
 function selection(member){return {model:member.model||'normal',tier:member.tier||'standard',ready:!!member.ready,power:member.power||'random'};}
-function settings(room){const s=room.settings||{};return {mode:modeOf(s.mode),difficulty:DIFFICULTIES.includes(s.difficulty)?s.difficulty:'medium',desk:surfaces.some(d=>d.kind===s.desk)?s.desk:'rain',powered:s.powered!==false,traits:typeof s.traits==='boolean'?s.traits:s.powered!==false,seats:Number.isInteger(s.seats)&&s.seats>=2&&s.seats<=8?s.seats:8,fillCPU:s.fillCPU!==false};}
+function settings(room){const s=room.settings||{};return {mode:modeOf(s.mode),difficulty:DIFFICULTIES.includes(s.difficulty)?s.difficulty:'medium',desk:surfaces.some(d=>d.kind===s.desk)?s.desk:'rain',powered:s.powered!==false,traits:typeof s.traits==='boolean'?s.traits:s.powered!==false,seats:validCount(modeOf(s.mode),s.seats)?s.seats:8,fillCPU:s.fillCPU!==false};}
 function clearReady(room){for(const m of room.members){m.ready=false;m.rematch=false;}}
 const players=room=>room.members.filter(m=>!m.spectator);
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
 function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual||!cpuTurn(room)?null:now+Math.max(500,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0);}
 function makeMatch(room,seed,now){
-  const rules=settings(room);const m={mode:rules.mode,powered:rules.powered||rules.traits||teamMode(rules.mode)||rules.mode==='chaos',revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
+  const rules=settings(room);const m={mode:rules.mode,powered:rules.powered||rules.traits||teamMode(rules.mode)||rules.mode==='chaos',revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:arenaFor(rules.fillCPU?rules.seats:players(room).length),round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const participants=players(room);clearReady(room);
   const choices=participants.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
   while(rules.fillCPU&&choices.length<rules.seats)choices.push({ownerId:null,name:'CPU '+(choices.length-participants.length+1),model:MODELS[Math.floor(rand(m)*MODELS.length)],tier:'standard',power:'random'});
@@ -62,8 +62,8 @@ function finish(m){
   const alive=m.pens.filter(p=>!p.eliminated);
   if(lastSide(alive)){m.phase='over';m.winner=alive[0]?.player??(m.powered?m.finisher??null:null);m.turn=null;return;}
   // Same final desk dimensions as the original game, with bounded legal placement repair.
-  if(alive.length<=3&&m.bounds.w===OPEN.w){
-    const ratio=FINAL.w/OPEN.w,poses=alive.filter(p=>!p.invisibleTurns).map(p=>[p,p.x*ratio,p.y*ratio,p.angle]);
+  if(alive.length<=3&&m.bounds.w>FINAL.w){
+    const ratio=FINAL.w/m.bounds.w,poses=alive.filter(p=>!p.invisibleTurns).map(p=>[p,p.x*ratio,p.y*ratio,p.angle]);
     m.bounds={...FINAL};for(const p of alive){if(!p.invisibleTurns)p.placed=false;if(p.weightless){for(const tip of [p.weightless.left,p.weightless.right]){tip.x*=ratio;tip.y*=ratio;}p.weightless.radius*=ratio;}}
     for(const [p,x,y,a] of poses){if(safePose(m,p,x,y,a))place(m,p,x,y,a);else if(!autoPlace(m,p))throw Error('Final desk placement failed');}
   }
@@ -98,7 +98,7 @@ function simulate(m,p,angle,strength,offset,lateral=0){
   for(const q of m.pens){q.direct=false;q.externalMotion=false;}
   launch(p,{x:p.x+Math.cos(p.angle)*offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*offset+Math.cos(p.angle)*lateral},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
   let ticks=0;const frames=[],frameTicks=[],contacts=[];
-  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,contacts:new Set(),visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
+  const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,settings:m.settings,contacts:new Set(),visualContact(x,y,speed,timbre){if(contacts.length<32&&ticks-(contacts.at(-1)?.tick??-99)>=5)contacts.push({tick:ticks,x,y,speed,timbre});}};
   const frame=()=>m.pens.map(replayPose);
   frames.push(frame());frameTicks.push(ticks);
   while(ticks<2400&&m.pens.some(q=>!q.eliminated&&moving(q))){
@@ -207,7 +207,7 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
     if(room.match||id!==room.hostId||!DIFFICULTIES.includes(cmd.difficulty)||!surfaces.some(s=>s.kind===cmd.desk))return 'Invalid host settings.';
     if(cmd.powered!==undefined&&typeof cmd.powered!=='boolean')return 'Invalid game mode.';
     const priorRules=settings(room);
-    if(cmd.traits!==undefined&&typeof cmd.traits!=='boolean'||cmd.fillCPU!==undefined&&typeof cmd.fillCPU!=='boolean'||cmd.seats!==undefined&&(!Number.isInteger(cmd.seats)||cmd.seats<2||cmd.seats>8||cmd.seats<players(room).length))return 'Invalid room size or rules.';
+    if(cmd.traits!==undefined&&typeof cmd.traits!=='boolean'||cmd.fillCPU!==undefined&&typeof cmd.fillCPU!=='boolean'||cmd.seats!==undefined&&(!Number.isInteger(cmd.seats)||cmd.seats<2||cmd.seats>12||cmd.seats<players(room).length))return 'Invalid room size or rules.';
     const next={mode:cmd.mode??priorRules.mode,difficulty:cmd.difficulty,desk:cmd.desk,powered:cmd.powered??priorRules.powered,traits:cmd.traits??(cmd.powered!==undefined?cmd.powered:priorRules.traits),seats:cmd.seats??priorRules.seats,fillCPU:cmd.fillCPU??priorRules.fillCPU};
     if(!MODES.includes(next.mode)||!validCount(next.mode,next.seats))return 'Choose a valid seat count for this mode.';
     if(next.mode==='chaos')next.powered=true;
@@ -394,7 +394,7 @@ function resetTurn(m,p){
 }
 function nextSeat(m){
   const old=m.order.indexOf(m.turn);
-  for(let i=1;i<=m.order.length;i++){const idx=(old+i)%m.order.length,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old){m.round++;for(const q of m.pens)q.host=null;if(m.mode==='team-random'){m.order=shuffleMode(m.order,m.mode,()=>rand(m));m.turn=m.order.find(id=>!m.pens.find(q=>q.player===id).eliminated);return;}}m.turn=p.player;return;}}
+  for(let i=1;i<=m.order.length;i++){const idx=(old+i)%m.order.length,p=m.pens.find(q=>q.player===m.order[idx]);if(!p.eliminated){if(idx<=old){m.round++;for(const q of m.pens)q.host=null;}m.turn=p.player;return;}}
 }
 function beginPowered(room,now){
   const m=room.match;
@@ -570,7 +570,7 @@ function poweredAutomatic(room,now){
   // Reuse the original tactical trial solver, but cap online branching; no future RNG or hidden coordinates.
   if(m.settings.difficulty!=='easy'){
     bounds(m);
-    const visiblePens=m.pens.filter(visible).map(q=>({...q,hitBy:undefined,bank:undefined,strings:undefined,hypnosis:undefined,simulationRound:m.round,simulationHiddenSurvivors:m.pens.filter(p=>!p.eliminated&&p.invisibleTurns).length}));
+    const visiblePens=m.pens.filter(visible).map(q=>({...q,hitBy:undefined,bank:undefined,strings:undefined,hypnosis:undefined,simulationRound:m.round,simulationMu:surfaceMu(m.settings.desk),simulationHiddenSurvivors:m.pens.filter(p=>!p.eliminated&&p.invisibleTurns).length}));
     const start=globalThis.performance?.now?.()??0;
     let best=-Infinity;const baseAngle=cmd.angle,baseStrength=cmd.strength;
     for(const [delta,scale] of [[0,1],[.12,.8],[-.12,.75]].slice(0,m.settings.difficulty==='hard'?3:2)){

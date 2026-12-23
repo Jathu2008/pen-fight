@@ -329,7 +329,7 @@ function displayOrder(ids) {
     cell.style.setProperty('--ink', PLAYER_COLORS[id].accent);
     cell.textContent = tag(id);
     const small = document.createElement('small');
-    small.textContent = colorNames[id];
+    small.textContent = game.state.mode?.startsWith('team-')?'Team '+Math.ceil(id/2)+' · '+colorNames[id]:colorNames[id];
     cell.append(small);
     row.append(cell);
   });

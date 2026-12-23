@@ -21,6 +21,7 @@ function showDeskInfo() {
     );
   const s = game.state.surface;
   $('venue').value = s.kind;
+  if($('desk-friction'))$('desk-friction').textContent=s.grip+' · μ '+s.mu.toFixed(3).replace(/0$/,'');
   $('btn-roll-dice').textContent = 'Start match →';
   const preview = $('desk-sample').getContext('2d');
   if (!view.economy) prepareDesk();

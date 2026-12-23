@@ -680,3 +680,6 @@ body:not(.lobby) #home {
     padding-block: 8px;
   }
 }
+
+/* Up to ten solo participants; wrap the revealed team draw slots. */
+#dice-face:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(68px,100%),1fr));gap:6px;width:100%;max-width:100%}#overlay-dice #shuffle #dice-face div{min-width:0;overflow-wrap:anywhere}

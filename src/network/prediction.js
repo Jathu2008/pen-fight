@@ -23,7 +23,7 @@ export function predictFlick(m,seat,cmd){
    if(!inside(p)||bodies.some(q=>q!==p&&contact(p,q,4))||Math.hypot(p.x-original.x,p.y-original.y)>48){safe=false;break;}
   }
   if(!safe||![p.x,p.y,p.angle].every(Number.isFinite))break;
-  surfaceDrag(p,.5);frames.push([p.x,p.y,p.angle]);
+  surfaceDrag(p,.5,m);frames.push([p.x,p.y,p.angle]);
  }
  return frames;
 }

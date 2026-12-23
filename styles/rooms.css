@@ -60,3 +60,6 @@ body.online-match #network-hud{position:relative;inset:auto;z-index:15;flex:0 0 
 
 /* Team identity remains readable without relying on pen colour alone. */
 #roster-bar [data-team]{border-bottom:3px solid var(--team-accent,#888)}#roster-bar [data-team="1"]{--team-accent:#579ce0}#roster-bar [data-team="2"]{--team-accent:#e18a70}#roster-bar [data-team="3"]{--team-accent:#63ad8f}#roster-bar [data-team="4"]{--team-accent:#b28add}#solo-mode-note{font-size:12px;margin:2px 0 6px}#solo-mode,#rooms-mode{max-width:100%;min-width:0}
+
+#roster-bar [data-team="5"]{--team-accent:#cfb76a}#roster-bar [data-team="6"]{--team-accent:#56b7bd}
+#rooms-pen-selection label[for="solo-mode"],#rooms-pen-selection label[for="solo-seats"],#rooms-pen-selection #solo-mode,#rooms-pen-selection #solo-seats,#rooms-pen-selection #solo-mode-note{display:none!important}

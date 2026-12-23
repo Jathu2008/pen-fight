@@ -24,7 +24,7 @@ export function initOnlineMatch(send, callbacks){
  }
  function modeControls(){const mode=$('mode').value,participants=room?.members.filter(q=>!q.spectator).length||0,select=$('seats');for(const o of select.options)o.disabled=Number(o.value)<participants||!validCount(mode,Number(o.value));if(select.selectedOptions[0]?.disabled){const valid=[...select.options].find(o=>!o.disabled);if(valid)select.value=valid.value;}if(mode==='chaos')$('powered').checked=true;$('powered').disabled=mode==='chaos';updateLobbyControls();}
  for(const id of ['mode','difficulty','desk','powered','traits','seats','fill-cpu'])$(id).addEventListener('change',modeControls);
- for(const d of surfaces)$('desk').add(new Option(d.name,d.kind));
+ for(const d of surfaces)$('desk').add(new Option(d.name+' · μ '+d.mu.toFixed(3).replace(/0$/,''),d.kind));
  for(const key of POWER_KEYS){for(const id of ['power','target-power','edit-power'])byId(id).add(new Option(POWER_META[key].name,key));}
  for(const [key,spec] of Object.entries(PEN_TYPES)){byId('model').add(new Option(spec.name,key));byId('edit-model').add(new Option(spec.name,key));}
  for(let i=1;i<=8;i++)byId('seat').add(new Option('Pen '+i,String(i)));

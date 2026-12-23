@@ -201,6 +201,7 @@ export function plan(s) {
   s.pens = s.pens.map((q) => ({
     ...q,
     simulationRound: s.round,
+    simulationMu:s.surfaceMu??.23,
     simulationHiddenSurvivors: s.hiddenSurvivors || 0,
   }));
   for (const q of s.pens) {
@@ -409,6 +410,7 @@ export function gravityTarget(s, p, weak = false) {
     const pens = s.pens.map((q) => ({
       ...q,
       simulationRound: s.round,
+    simulationMu:s.surfaceMu??.23,
       simulationHiddenSurvivors: s.hiddenSurvivors || 0,
       ...(q.ownField ? { weightless: structuredClone(q.ownField) } : {}),
     }));
@@ -445,6 +447,7 @@ export function chooseBend(s, move, victim, max, limit = 1) {
     const pens = s.pens.map((q) => ({
       ...q,
       simulationRound: s.round,
+    simulationMu:s.surfaceMu??.23,
       simulationHiddenSurvivors: s.hiddenSurvivors || 0,
       ...(q.ownField ? { weightless: q.ownField } : {}),
       ...(q.player === victim ? { puppetProtected: a !== 0 } : {}),

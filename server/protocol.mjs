@@ -10,8 +10,8 @@ export function validEnvelope(cmd){
  for(const key of ['x','y','angle','strength','offset','lateral','degrees'])if(cmd[key]!==undefined&&!finite(cmd[key]))return false;
  if(['transfer-host','kick'].includes(cmd.type)&&(typeof cmd.target!=='string'||!/^[a-f0-9]{32}$/.test(cmd.target)))return false;
  if(cmd.type==='cast'){
-   if(!integer(cmd.slot)||cmd.slot>31||typeof cmd.area!=='boolean'||!Array.isArray(cmd.ids)||cmd.ids.length>2||cmd.ids.some(id=>!integer(id)||id<1||id>8)||new Set(cmd.ids).size!==cmd.ids.length||!Array.isArray(cmd.moves)||cmd.moves.length>2)return false;
-   if(cmd.moves.some(x=>!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['id','x','y'].includes(k))||!finite(x.x)||!finite(x.y)||(x.id!==undefined&&(!integer(x.id)||x.id<1||x.id>8))))return false;
+   if(!integer(cmd.slot)||cmd.slot>31||typeof cmd.area!=='boolean'||!Array.isArray(cmd.ids)||cmd.ids.length>2||cmd.ids.some(id=>!integer(id)||id<1||id>12)||new Set(cmd.ids).size!==cmd.ids.length||!Array.isArray(cmd.moves)||cmd.moves.length>2)return false;
+   if(cmd.moves.some(x=>!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['id','x','y'].includes(k))||!finite(x.x)||!finite(x.y)||(x.id!==undefined&&(!integer(x.id)||x.id<1||x.id>12))))return false;
  }
  return true;
 }

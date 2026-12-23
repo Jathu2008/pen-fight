@@ -11,6 +11,7 @@ function randomStream(seed) {
 // One neutral material until individual surface physics are designed.
 const neutral = Object.freeze({ mu: 0.23, grain: 0, grip: 'Standard', features: Object.freeze([]) });
 function makeSurface(profile = pick(surfaces), seed = Math.floor(Math.random() * 4294967296)) {
-  return { ...profile, ...neutral, seed, note: 'Standard physics across all desks.' };
+  const mu=Math.max(.20,Math.min(.26,profile.mu??neutral.mu));
+  return { ...neutral,...profile,mu,seed,grip:mu<.22?'Smooth':mu>.24?'Grippy':'Balanced',note:'Surface friction μ = '+mu.toFixed(3).replace(/0$/,'') };
 }
 export { makeSurface, randomStream, neutral };

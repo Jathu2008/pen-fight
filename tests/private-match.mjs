@@ -78,7 +78,7 @@ eq(knockout.match.winner,1,'round-two winner');
 const shrink=edgeFixture(2);
 for(let i=2;i<4;i++){Object.assign(shrink.match.pens[i],{eliminated:false,x:600+i*130,y:200,angle:0});}
 eq(M.doAction(shrink,{type:'flick',angle:Math.PI,strength:50,offset:0},t),null,'shrink collision');
-eq(shrink.match.bounds,{w:800,h:500},'final desk dimensions');
+eq(shrink.match.bounds,{w:960,h:600},'final desk dimensions');
 const alive=shrink.match.pens.filter(p=>!p.eliminated);
 check(alive.every(p=>M.safePose(shrink.match,p,p.x,p.y,p.angle)),'legal final desk positions');
 for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++)check(!contact(alive[i],alive[j],4),'no overlap after contraction');

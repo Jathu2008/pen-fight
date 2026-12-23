@@ -10,7 +10,7 @@ import { remember } from '../ai/memory.js';
 import { $, canvas, center, game, pick, view } from '../runtime.js';
 import { dealPowers, minds, resetMinds } from '../ai/strategy.js';
 import { sfx } from '../audio.js';
-import { FINAL, OPEN, surfaces } from '../data/desks.js';
+import { FINAL, OPEN, surfaces, arenaFor } from '../data/desks.js';
 import { wake } from './loop.js';
 import { cpuPlace, findSpot, respawn, startEdit, startPlacement } from './placement.js';
 import { castFX } from './powers.js';
@@ -39,7 +39,8 @@ function startNewMatch(keepPreview = false, practice = false) {
   if (game.network) return game.network.leave();
   endPlayback(false);
   resetFilm();
-  setDesk(OPEN);
+  const mode=practice?'classic':modeOf(config.mode),count=practice?8:validCount(mode,config.seatCount,true)?config.seatCount:8;
+  const opening=arenaFor(count);setDesk(opening);
   const surface =
     keepPreview === true && game.state.phase === 'dice_roll' && !game.state.dice
       ? game.state.surface
@@ -50,11 +51,10 @@ function startNewMatch(keepPreview = false, practice = false) {
   game.lastFrame = null;
   game.keyboard = null;
   game.hover = false;
-  const mode=practice?'classic':modeOf(config.mode),count=practice?8:validCount(mode,config.seatCount)?config.seatCount:8;
   game.state = {
     practice,mode,
     randomState: Math.floor(Math.random() * 4294967296),
-    bounds: { ...OPEN },
+    bounds: { ...opening },
     revision: 0,
     hand: dealPowers(),
     picks: [],
@@ -308,7 +308,7 @@ function kill(p, cause, source = p.hitBy) {
 }
 // Change the playing area only after a complete shot or power resolves.
 function finalDesk(left) {
-  const ratio = FINAL.w / OPEN.w;
+  const ratio = FINAL.w / game.state.bounds.w;
   // Keep transient hit effects anchored when a knockout changes the desk.
   for (const fx of game.state.casts) {
     if (fx.field) {
@@ -571,7 +571,7 @@ function finishTurn() {
     s.round++;
     s.remaining = new Set(survivors().map((q) => q.player));
     if (s.round === 2) showToast('Round 2 • Powers and traits unlocked');
-    s.initiative = s.mode==='team-random'?shuffleMode(s.order,s.mode,()=>nextRandom(s)):[...s.order];
+    s.initiative = [...s.order];
     for (const q of survivors()) {
       q.host = null;
     }
@@ -602,23 +602,24 @@ function roll() {
   $('shuffle').hidden = false;
   $('btn-roll-dice').disabled = true;
   $('btn-roll-dice').textContent = 'Shuffling…';
-  game.state.order = teamMode(game.state.mode)?shuffleMode(game.state.order,game.state.mode):shuffleMode(game.state.order,game.state.mode);
-  game.state.dice = { winner: game.state.order[0], ticks: view.reduced ? 11 : 0, next: game.clock };
+  game.state.order = shuffleMode(game.state.order,game.state.mode,()=>nextRandom(game.state));
+  const paired=state.mode==='team-paired';game.state.dice = { winner: state.order[0], paired, total:paired?state.order.length/2:12,ticks:view.reduced?(paired?state.order.length/2-1:11):0,next:game.clock };
   wake();
 }
 function diceStep() {
   const d = game.state.dice;
   if (game.clock < d.next) return;
-  if (d.ticks === 12) return startPlacement(d.winner);
+  if (d.ticks === d.total) return startPlacement(d.winner);
   d.ticks++;
-  const done = d.ticks === 12;
-  displayOrder(done ? game.state.order : shuffleMode(game.state.order,game.state.mode));
+  const done = d.ticks === d.total;
+  displayOrder(d.paired?game.state.order.slice(0,d.ticks*2):done?game.state.order:shuffleMode(game.state.order,game.state.mode));
+  if(d.paired&&!done)$('dice-result-text').textContent='Team draw '+d.ticks+' / '+d.total+' · Slots '+(d.ticks*2-1)+'–'+d.ticks*2;
   if (done) {
     $('btn-roll-dice').textContent = 'Placing pens…';
-    $('dice-result-text').textContent = tag(d.winner) + ' leads • ' + humanSlots();
+    $('dice-result-text').textContent = (d.paired?'Team draw '+d.total+' / '+d.total+' complete · ':'')+tag(d.winner) + ' leads • ' + humanSlots();
     sfx.playPower();
   } else clack(3);
-  d.next = game.clock + (done ? 1650 : 70);
+  d.next = game.clock + (done ? 1650 : d.paired?500:70);
 }
 
 export {

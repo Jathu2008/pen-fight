@@ -10,7 +10,7 @@ const t=1000000;
 for(const mode of MODES){
  const r=R.makeRoom('ABCDE2',t);
  for(let n=0;n<2;n++){assert.equal(R.addGuest(r,{id:'u'+n,hash:'h'+n,name:'Guest '+n},t),null);R.attachGuest(r,'h'+n,'c'+n,t);}
- const seats=mode==='classic'?2:mode==='chaos'?7:6;
+ const seats=mode==='classic'?2:mode==='chaos'?7:12;
  assert.equal(M.roomCommand(r,'u0',{type:'settings',mode,seats,fillCPU:true,powered:true,traits:true,desk:'rain',difficulty:'easy'},t,19),null);
  for(let n=0;n<2;n++)assert.equal(M.roomCommand(r,'u'+n,{type:'ready',ready:true},t,19),null);
  assert.equal(M.roomCommand(r,'u0',{type:'start'},t,19),null);
@@ -23,13 +23,13 @@ for(const mode of MODES){
  }
  for(const g of r.members)R.detachGuest(r,g.id,g.connection,t);M.repairDeadline(r,t);
  for(let i=0;i<seats;i++)assert.ok(M.automatic(r,m.due),'automatic placement');
- assert.equal(m.phase,'aim');
+ assert.equal(m.phase,'aim');const openingOrder=[...m.order];
  for(let i=0;i<seats;i++){const p=m.pens.find(q=>q.player===m.turn);assert.equal(M.doAction(r,{type:'relocate',x:p.x,y:p.y,angle:p.angle},t+i),null);}
- assert.equal(m.round,2);if(mode==='chaos')assert.equal(m.chaosDealt,2);
+ assert.equal(m.round,2);assert.deepEqual(m.order,openingOrder,'fixed initiative');if(mode==='chaos')assert.equal(m.chaosDealt,2);
  if(mode.startsWith('team-'))assert.equal(m.teamPassivesReady,true);
 }
 assert.ok(!validCount('team-paired',2)&&!validCount('team-random',7)&&!validCount('chaos',5));
-assert.deepEqual(shuffleMode([1,2,3,4,5,6],'team-paired',()=>0).map(n=>Math.ceil(n/2)),[2,2,3,3,1,1]);
+assert.deepEqual(shuffleMode([1,2,3,4,5,6],'team-paired',()=>0).map(n=>Math.ceil(n/2)),[1,1,2,2,3,3]);
 const pen=(player,team,assignedPower)=>({player,team,assignedPower,bank:[],spec:PEN_TYPES.normal,x:300+player*150,y:450,angle:0,used:false,placed:true,eliminated:false,freezerShotsLeft:0,shieldRounds:0,phoenix:0,timeTurner:0,portals:0});
 const a=pen(1,1,'freezer'),b=pen(2,1,'shield'),c=pen(3,2,'freezer'),d=pen(4,2,'phoenix');
 b.shieldRounds=3;d.phoenix=1;

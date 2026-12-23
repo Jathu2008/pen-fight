@@ -148,7 +148,7 @@ function initSettings() {
 }
 function initSetup() {
   initSettings();
-  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=mode==='chaos'?[6,7,8]:mode.startsWith('team-')?[4,6,8]:[8];for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'Pairs share powers; your partner is a CPU.':'Last pen standing.';};
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=mode==='chaos'?[6,7,8]:mode.startsWith('team-')?[4,6,8,10]:[2,3,4,5,6,7,8,9,10];for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'Pairs share powers; your partner is a CPU.':'Last pen standing.';};
   $('solo-mode').onchange=updateMode;updateMode();
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
@@ -174,7 +174,7 @@ function initSetup() {
     describe();
   };
   $('difficulty').onchange = (e) => (config.aiDifficulty = e.target.value);
-  for (const id of seats.slice(1)) {
+  for (const id of seats.slice(1,10)) {
     const label = document.createElement('label'),
       sel = document.createElement('select');
     label.textContent = colorNames[id];

@@ -120,13 +120,13 @@ def menu(browser, url):
     assert page.input_value("#difficulty") == "expert"
     assert page.input_value("#select-p1-pen") == "speed"
     assert page.input_value("#power-1") == "freezer"
-    assert page.locator("#personalities select").count() == 7
+    assert page.locator("#personalities select").count() == 9
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")
     assert page.evaluate("""()=>{
         const s=game.state;
-        return !s.practice && s.bounds.w===1440 && s.bounds.h===900 && s.pens.length===8 &&
+        return !s.practice && s.bounds.w===1800 && s.bounds.h===1125 && s.pens.length===8 &&
         s.pens.filter(p=>p.isCPU).length===7 && new Set(Object.values(s.hand)).size===8 &&
         s.hand[1]==='freezer' && s.models[0]==='speed';
     }""")
@@ -135,6 +135,13 @@ def menu(browser, url):
     page.tap("#btn-setup")
     page.tap("#exit-game")
     assert page.is_visible("#home") and not page.is_visible("#practice-tools")
+    page.tap("#single")
+    page.select_option("#solo-mode", "team-paired")
+    page.select_option("#solo-seats", "10")
+    page.tap("#btn-roll-dice")
+    page.wait_for_selector("#apply-place", state="visible")
+    page.tap("#apply-place")
+    assert page.evaluate("""()=>{const s=game.state;return s.pens.length===10 && s.bounds.w===1920 && s.order.every((id,i)=>i%2||Math.ceil(id/2)===Math.ceil(s.order[i+1]/2));}""")
     assert not issues, issues
     print("Passed responsive menu, preferences, 7 lessons, 30 drills, shield, reset, pass and 8-player setup.")
     page.close()

@@ -126,7 +126,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
     if(!view.reduced&&!m.reaction&&last?.frames?.length>1){
       const frames=last.frames,duration=motionMs(last.ticks||frames.length*8);
       // Keep the old desk until the recorded motion finishes; shrinking is a separate visual transition.
-      const visual={...state,bounds:{...prev.bounds},compact:prev.bounds.w!==1440,phase:'moving',pens:state.pens.map(p=>({...p,fallProgress:1,eliminated:!!frames[0][p.player-1]?.[3]})),controlledPlayer:null,edit:null,drag:{active:false}};
+      const visual={...state,bounds:{...prev.bounds},compact:prev.bounds.w<=960,phase:'moving',pens:state.pens.map(p=>({...p,fallProgress:1,eliminated:!!frames[0][p.player-1]?.[3]})),controlledPlayer:null,edit:null,drag:{active:false}};
       for(const p of visual.pens){const old=prev.pens.find(q=>q.player===p.player);if(old&&p.freezeCount!==old.freezeCount&&last.type==='flick')p.freezeCount=old.freezeCount||0;samplePen(p,frames[0][p.player-1],frames[0][p.player-1],0);if(p.eliminated&&old&&!old.eliminated&&!p.invisibleTurns){p.fallProgress=0;p.fall={vx:p.vx||0,vy:p.vy||0,spin:p.omega||0};sfx.playFall();}}
       if(localReceipt&&predicted){
         const seat=last.seat,initial=visual.pens.find(p=>p.player===seat&&!p.eliminated&&!p.invisibleTurns);

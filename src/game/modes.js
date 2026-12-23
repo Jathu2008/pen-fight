@@ -6,13 +6,16 @@ export const modeOf=v=>MODES.includes(v)?v:'classic';
 export const teamMode=v=>v==='team-paired'||v==='team-random';
 export const allies=(a,b)=>!!a&&!!b&&a.player!==b.player&&a.team!=null&&a.team===b.team;
 export const teamFor=(mode,id)=>teamMode(mode)?Math.ceil(id/2):null;
-export const validCount=(mode,n)=>Number.isInteger(n)&&(teamMode(mode)?[4,6,8].includes(n):mode==='chaos'?[6,7,8].includes(n):n>=2&&n<=8);
+export const validCount=(mode,n,solo=false)=>Number.isInteger(n)&&(teamMode(mode)?n>=4&&n<=(solo?10:12)&&n%2===0:mode==='chaos'?[6,7,8].includes(n):n>=2&&n<=(solo?10:8));
 export const modeLabel=mode=>({'classic':'Battle Royale','team-paired':'Team Battle · Paired turns','team-random':'Team Battle · Random turns','chaos':'Chaos'})[modeOf(mode)];
 export function shuffleMode(ids,mode,random=Math.random){
  const shuffle=list=>{list=[...list];for(let i=list.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}return list;};
  if(mode!=='team-paired')return shuffle(ids);
  const groups=new Map();for(const id of ids){const team=teamFor(mode,id);if(!groups.has(team))groups.set(team,[]);groups.get(team).push(id);}
- return shuffle([...groups.values()]).flatMap(shuffle);
+ const bag=[...groups.values()],result=[];
+ // Exactly one draw per team, selecting both the adjacent slot and its internal order.
+ while(bag.length){const draw=Math.floor(random()*bag.length*2),pair=bag.splice(Math.floor(draw/2),1)[0];result.push(...(draw%2?[...pair].reverse():pair));}
+ return result;
 }
 export function lastSide(pens){const live=pens.filter(p=>!p.eliminated);return live.length<=1||live[0].team!=null&&live.every(p=>p.team===live[0].team);}
 export function friendlyElimination(world,p,source,cause){

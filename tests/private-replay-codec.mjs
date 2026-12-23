@@ -17,3 +17,5 @@ assert.equal(unpackReplay({type:'lobby',room:{match:{last:{replayEncoding:'repea
 assert.equal(unpackReplay({type:'lobby',room:{match:{last:{replayEncoding:'unknown',frames}}}}),null);
 assert.deepEqual(packReplay({type:'pong',nonce:1}),{type:'pong',nonce:1});
 console.log('Lossless replay compression, invisible poses, delta and malformed-frame recovery passed.');
+
+const twelve={type:'lobby',room:{match:{last:{frames:Array.from({length:4},()=>Array.from({length:12},()=>pose))}}}};assert.deepEqual(unpackReplay(packReplay(twelve)),twelve);console.log('Twelve-pen replay round trip passed.');
