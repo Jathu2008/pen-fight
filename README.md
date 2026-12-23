@@ -235,3 +235,7 @@ Both local Single Player and online rooms expose Team Battle (paired turns / ran
 ## v1.2.1 Beta — larger arenas and fixed team initiative
 
 Team Battle supports 4–12 pens (even counts) in online matches and up to 10 in Single Player. Battle Royale Single Player supports 2–10; online Battle Royale remains capped at eight and Chaos at 6–8 in both. Team random initiative is shuffled once per match. Consecutive initiative uses one draw per pair, assigning adjacent slots and internal member order; the solo reveal displays each draw. Starting arena: 1800×1125 mm up to 8, 1920×1200 for 9–10, 2160×1350 for 11–12. Final arena 960×600. Desk base friction ranges 0.20–0.26; applied to local and authoritative integration, CPU planning and prediction. Existing special-effect friction modifiers remain. Settings display friction values. No physics tick-rate change. Actual match performance must be benchmarked before production promotion.
+
+## v1.2.2 Beta — twelve-pen solo Team Battle
+
+Team Battle now allows 4, 6, 8, 10 or 12 pens in both solo and private multiplayer. Ordinary solo Battle Royale remains 2–10, online Battle Royale 2–8, and Chaos 6–8. The selector explains mode-specific limits and exposes additional CPU personality options. Browser coverage starts a twelve-pen solo Team Battle; model fixtures reflect expanded bounds and desk-specific friction. Production remains unchanged.

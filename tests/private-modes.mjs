@@ -48,4 +48,4 @@ assert.equal(chaosRound(chaos,random),false);chaos.round++;assert.equal(chaosRou
 console.log('Mode configuration, pair membership, round transitions, shared power consumption, friendly protection and Chaos replacement passed.');
 
 for(const n of [4,6,8,10,12]){let draws=0;const order=shuffleMode(Array.from({length:n},(_,i)=>i+1),'team-paired',()=>{draws++;return .73;});assert.equal(draws,n/2);assert.equal(new Set(order).size,n);for(let i=0;i<n;i+=2)assert.equal(teamFor('team-paired',order[i]),teamFor('team-paired',order[i+1]));}
-assert.equal(validCount('team-paired',12,true),false);assert.equal(validCount('team-paired',12),true);assert.equal(validCount('classic',10,true),true);assert.equal(validCount('classic',10),false);assert.equal(validCount('chaos',9),false);
+assert.equal(validCount('team-paired',12,true),true);assert.equal(validCount('team-paired',12),true);assert.equal(validCount('classic',10,true),true);assert.equal(validCount('classic',10),false);assert.equal(validCount('chaos',9),false);

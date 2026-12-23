@@ -6,7 +6,7 @@ export const modeOf=v=>MODES.includes(v)?v:'classic';
 export const teamMode=v=>v==='team-paired'||v==='team-random';
 export const allies=(a,b)=>!!a&&!!b&&a.player!==b.player&&a.team!=null&&a.team===b.team;
 export const teamFor=(mode,id)=>teamMode(mode)?Math.ceil(id/2):null;
-export const validCount=(mode,n,solo=false)=>Number.isInteger(n)&&(teamMode(mode)?n>=4&&n<=(solo?10:12)&&n%2===0:mode==='chaos'?[6,7,8].includes(n):n>=2&&n<=(solo?10:8));
+export const validCount=(mode,n,solo=false)=>Number.isInteger(n)&&(teamMode(mode)?n>=4&&n<=12&&n%2===0:mode==='chaos'?[6,7,8].includes(n):n>=2&&n<=(solo?10:8));
 export const modeLabel=mode=>({'classic':'Battle Royale','team-paired':'Team Battle · Paired turns','team-random':'Team Battle · Random turns','chaos':'Chaos'})[modeOf(mode)];
 export function shuffleMode(ids,mode,random=Math.random){
  const shuffle=list=>{list=[...list];for(let i=list.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}return list;};

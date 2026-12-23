@@ -68,7 +68,7 @@ assert.ok(!POWER_KEYS.includes('gates') && !D.gates);
   const pose = [p.x, p.y, p.angle];
   cast();
   assert.deepEqual([p.x, p.y, p.angle], pose);
-  assert.equal(q.x, 750);
+  assert.equal(q.x, 750 * s.bounds.w / s.previousRound.w);
   assert.equal(q.angle, 1);
   assert.equal(g.x, 1100);
   assert.equal(g.shieldRounds, 2);

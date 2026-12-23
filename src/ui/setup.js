@@ -8,6 +8,7 @@ import { freeze, wake } from '../game/loop.js';
 import { startNewMatch, roll } from '../game/match.js';
 import { film } from '../game/replay.js';
 import { createPen, seats } from '../game/roster.js';
+import {validCount} from '../game/modes.js';
 import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
@@ -148,8 +149,8 @@ function initSettings() {
 }
 function initSetup() {
   initSettings();
-  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=mode==='chaos'?[6,7,8]:mode.startsWith('team-')?[4,6,8,10]:[2,3,4,5,6,7,8,9,10];for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'Pairs share powers; your partner is a CPU.':'Last pen standing.';};
-  $('solo-mode').onchange=updateMode;updateMode();
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';for(const label of $('personalities').children)label.hidden=Number(label.dataset.seat)>Number(select.value);};
+  $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
   pen.onchange = () => {
@@ -174,10 +175,10 @@ function initSetup() {
     describe();
   };
   $('difficulty').onchange = (e) => (config.aiDifficulty = e.target.value);
-  for (const id of seats.slice(1,10)) {
+  for (const id of seats.slice(1)) {
     const label = document.createElement('label'),
       sel = document.createElement('select');
-    label.textContent = colorNames[id];
+    label.textContent = colorNames[id];label.dataset.seat=String(id);label.hidden=id>Number($('solo-seats').value);
     sel.add(option('', 'Auto'));
     for (const [name] of profiles) sel.add(option(name, name));
     sel.onchange = () => (config.styles[id] = sel.value);
