@@ -141,9 +141,26 @@ function conditions(p) {
   if (p.bankCount ?? p.bank.length) add('ringstealer', p.bankCount ?? p.bank.length, 'Stored powers');
   return a;
 }
+// One display policy for the roster and canvas. The assigned ability is always
+// first after unlocking, even if a different status effect or spent flag is present.
+function powerBadges(p, state = game.state) {
+  if (p.eliminated) return [{key:'out'}];
+  if (state.round < 2) return [];
+  const effects = conditions(p);
+  if (state.powersEnabled === false || state.powered === false || !POWER_META[p.assignedPower]) return effects;
+  const key = p.assignedPower;
+  const matching = effects.find(v=>v.key===key && v.n) || effects.find(v=>v.key===key);
+  const assigned = {key, n:matching?.n || '', spent:!!p.used, label:POWER_META[key].name + (p.used?' · Spent':'')};
+  return [assigned,...effects.filter(v=>v.key!==key)];
+}
+function badgeMarkup(v) {
+  const markup=iconHTML(v.key,v.n);
+  return v.spent?markup.replace('class="mark"','class="mark power-spent"'):markup;
+}
 // Score several positions around each barrel in screen pixels, keeping
 // chips clear of other labels and avoiding pen shafts on crowded boards.
 const labels = [];
+const labelDirections=[[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]];
 function paintLabels() {
   const w = (view.vertical ? view.DESK_H : view.DESK_W) * view.scale,
     h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale;
@@ -161,39 +178,33 @@ function paintLabels() {
       y = (view.vertical ? p.x : p.y) * view.scale;
     const angle = p.angle + (view.vertical ? Math.PI / 2 : 0),
       len = lengthOf(p) * view.scale * 0.5;
-    return { p, x, y, dx: Math.cos(angle) * len, dy: Math.sin(angle) * len };
+    const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len;
+    return {p,x,y,dx,dy,left:x-Math.abs(dx),right:x+Math.abs(dx),top:y-Math.abs(dy),bottom:y+Math.abs(dy)};
   });
   const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
   for (const { p, x, y, dx, dy } of points) {
-    const all = conditions(p),
-      a = view.scale<.48?all.slice(0,1):all,
+    const all = powerBadges(p),
+      a = view.scale<.48?all.slice(0,1):all.slice(0,3),
       label = view.scale<.48&&game.network?(p.ownerId&&!p.isCPU?'You':'P'+p.player):tag(p.player);
-    if (!labelWidths.has(label)) labelWidths.set(label, view.ctx.measureText(label).width);
+    if (!labelWidths.has(label)) {if(labelWidths.size>=128)labelWidths.delete(labelWidths.keys().next().value);labelWidths.set(label,view.ctx.measureText(label).width);}
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
     const bias = Math.abs(dy) > Math.abs(dx) ? -1 : 1;
     let best;
     for (const gap of [17, 39, 61, 83]) {
-      for (const [i, j] of [
-        [0, -1],
-        [0, 1],
-        [1, 0],
-        [-1, 0],
-        [1, -1],
-        [-1, -1],
-        [1, 1],
-        [-1, 1],
-      ]) {
+      for (const [i, j] of labelDirections) {
         const l = clamp(
           x + i * (width / 2 + gap - 5) - width / 2,
           4 - view.offsetX,
-          w + view.offsetX - width - 4,
+          Math.max(4-view.offsetX,(view.sceneWidth||w)-view.offsetX-width-4),
         );
-        const cy = clamp(y + j * gap, 1, h - 1);
+        const cy = clamp(y + j * gap, 10, Math.max(10,h - 10));
         let score = gap + (i ? bias * 2 : 0) + (j > 0 ? 1 : 0);
         for (const b of shown)
           if (l < b.end + 2 && l + width > b.l - 2 && Math.abs(cy - b.cy) < 20) score += 1000;
-        for (const b of points)
+        for (const b of points) {
+          // Exact conservative rejection of impossible contacts before sampling.
+          if(b.right<=l-4||b.left>=l+width+4||b.bottom<=cy-13||b.top>=cy+13)continue;
           for (let k = -4; k <= 4; k++) {
             const sx = b.x + (b.dx * k) / 4;
             if (sx > l - 4 && sx < l + width + 4 && Math.abs(cy - b.y - (b.dy * k) / 4) < 13) {
@@ -201,6 +212,7 @@ function paintLabels() {
               break;
             }
           }
+        }
         if (!best || score < best.score) best = { l, cy, score, end: l + width };
       }
       if (best.score < 100) break;
@@ -218,7 +230,7 @@ function paintLabels() {
     }
     view.ctx.save();
     view.ctx.translate(l, cy);
-    view.ctx.fillStyle = '#303749f5';
+    view.ctx.fillStyle = '#303749';
     roundRect(view.ctx, 0, -9, width, 18, 6);
     view.ctx.fill();
     view.ctx.beginPath();
@@ -232,11 +244,16 @@ function paintLabels() {
     view.ctx.textAlign = 'left';
     view.ctx.fillText(label, 13, 0.5);
     let cursor = 16 + labelWidths.get(label);
-    for (const { key, n } of a) {
+    for (const { key, n, spent } of a) {
       symbol(key, cursor + 7, 0, 14);
+      if (spent) {
+        view.ctx.beginPath();view.ctx.moveTo(cursor+1,6);view.ctx.lineTo(cursor+13,-6);
+        view.ctx.strokeStyle='#303749';view.ctx.lineWidth=3;view.ctx.stroke();
+        view.ctx.strokeStyle='#ffffff';view.ctx.lineWidth=1.25;view.ctx.stroke();
+      }
       cursor += 16;
       if (n) {
-        view.ctx.fillStyle = glyphs[key][0];
+        view.ctx.fillStyle = (glyphs[key] || glyphs.random)[0];
         view.ctx.fillText(n, cursor - 1, 0.5);
         cursor += 8;
       }
@@ -249,16 +266,14 @@ function rosterChip(el, p) {
   const e = conditions(p),
     meta = POWER_META[p.assignedPower] || { name: 'No power', desc: 'Physics-only match.' },
     style = game.state.practice || game.network ? null : minds.get(p.player);
-  const badges = e.length ? e : [{ key: p.eliminated ? 'out' : p.used ? 'used' : p.assignedPower }];
-  const icon = badges.map((v) => iconHTML(v.key, v.n)).join('');
+  const badges = powerBadges(p);
+  const icon = badges.map(badgeMarkup).join('');
   const html =
     '<b class="who"><i style="background:' +
     p.colorPrimary +
     '"></i>' +
     tag(p.player) +
-    '</b><b class="badges">' +
-    icon +
-    '</b>';
+    '</b>' + (icon ? '<b class="badges">' + icon + '</b>' : '');
   if (p.team!=null)el.dataset.team=String(p.team);else delete el.dataset.team;
   if (el._markup !== html) {
     el.innerHTML = html;
@@ -289,12 +304,16 @@ function rosterChip(el, p) {
   el.onclick = () => {
     const dialog = document.getElementById('inspect');
     if (dialog.open) return;
-    const state = game.state;
+    const state = game.state, player = p.player;
     const refresh = () => {
       if (game.state !== state || state.phase === 'match_over') {
         dialog.close();
         return;
       }
+      const p=state.pens.find(q=>q.player===player);
+      if(!p){dialog.close();return;}
+      const meta=POWER_META[p.assignedPower]||{name:'No power',desc:'Physics-only match.'};
+      const style=state.practice||game.network?null:minds.get(player);
       const rows = document.getElementById('readout');
       document.getElementById('inspect-title').textContent =
         tag(p.player) + ' · ' + p.spec.name + ' · ' + (p.tier || 'standard');
@@ -322,7 +341,7 @@ function rosterChip(el, p) {
                   ? ' turns'
                   : ['sleeper', 'invisible'].includes(key)
                     ? ' turns'
-                    : key === 'melter'
+                    : key === 'melter' && label === 'Lava' && Number.isFinite(state.melter?.end)
                       ? ' · ' + Math.max(0, (state.melter.end - game.clock) / 1000).toFixed(1) + ' s'
                       : ''),
             )
@@ -346,7 +365,7 @@ function rosterChip(el, p) {
     };
     dialog.showModal();
     const timer = setInterval(refresh, 150);
-    dialog.onclose = () => clearInterval(timer);
+    dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
     refresh();
   };
   el.onkeydown = (ev) => {
@@ -359,4 +378,4 @@ function rosterChip(el, p) {
 // Screen-scaled symbols and short trails keep effects legible on small desks.
 // No effect reads hit distances or consumes the gameplay random stream.
 
-export { glyphs, iconHTML, labels, paintLabels, rosterChip, symbol };
+export { glyphs, iconHTML, labels, paintLabels, powerBadges, rosterChip, symbol };

@@ -39,3 +39,7 @@ Beta SHA `546354b1824929d3172c2fd1456654bf105f95e3`: model and browser regressio
 ## v1.2.3 release candidate
 
 Beta v1.2.2 passed model and browser regressions (run 51304836510). Follow-up beta commit `e868b39c59e8101197c073df2794e604ad5d226f` adds a regression for the shared power selector. Candidate preserves production configuration, uses stable asset version 1.2.3, and retains previous main `5b8512c6ed9a0fd4b4e5336c61a12bb13996eba5` as a parent for rollback/reference. Do not treat source preparation as live deployment certification.
+
+## v2.0.0 production promotion — 2026-12-23
+
+Owner requested promotion after reporting completion of Supabase URL configuration and marking the pre-release checklist complete. Beta `03a03543602e910614f11990f41570f72b63da65` passed both regression jobs (run 51343837384). Production keeps the existing Worker `pentemon`, isolated rate-limit IDs, GameRoom binding and migration history, and disabled lab. Stable cache marker is `stable-2.0.0`. The shared Supabase deletion function version 2 permits both exact origins with JWT verification retained. Previous main `25581c93601272f914a121b29a11a86cef37eb23` remains a merge parent; beta remains unchanged. Real OAuth and live Cloudflare deployment have not been independently certified by this source promotion. Rollback: deploy the previous known-good production version, without deleting database or Durable Object data.

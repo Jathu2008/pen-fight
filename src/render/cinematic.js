@@ -36,17 +36,7 @@ export const scenes = Object.freeze({
 });
 export { sceneMs };
 
-// Dry-brush mattes expose the action, then peel away diagonally.
-function matte(c, b, y, sign, rim, lean) {
-  at(c, 0, 0, 0, sign, sign);
-  poly(c, [-b, y + 10, -b, y - 3, 55, y + 1, -30, y - 3, b, y - 8, b, y + 10], ink);
-  nib(c, -b, y - 5, b * 0.53, y - 1, 1.8, rim);
-  for (let i = 0; i < (lean ? 3 : 11); i++) {
-    const x = -b + noise(i) * b * 1.4;
-    nib(c, x, y - noise(i + 7) * 10, x + b * 0.56, y - 2, noise(i + 98) * 3, ink);
-  }
-  c.restore();
-}
+// Shared opaque cinematic card with animated layers and a rounded silhouette.
 export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, weak = false) {
   const draw = scenes[key];
   if (!draw || ms <= 0 || ms >= sceneMs || w <= 0 || h <= 0) return;
@@ -56,25 +46,29 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
     leave = smooth((t - 0.695) / 0.305),
     open = enter * (1 - leave);
   const z = Math.min(w / 362, h / 252),
-    b = w / (2 * z) + 1,
-    height = Math.min(153, h / (2 * z) - 1);
-  const y = height * open;
+    b = Math.max(1,w / (2 * z) - 10),
+    height = Math.max(1,Math.min(144, h / (2 * z) - 10));
+  const y = Math.max(0.1,height * open);
   // A short held drawing on impact, while the camera and reveal keep moving.
   const u = t < beat ? t : beat + Math.max(0, t - beat - 0.038) * ((1 - beat) / (1 - beat - 0.038));
   const impact = key === 'ringstealer' && result === 0 ? 0 : unit(1 - Math.abs(t - beat) / 0.058);
-  const push = 0.87 + 0.15 * enter + 0.067 * impact + 0.05 * leave;
+  const push = 0.91 + 0.10 * enter + 0.04 * impact + 0.025 * leave;
   at(c, w / 2, h / 2, 0, z);
-  c.globalAlpha *= Math.min(1, open * 3) * (backdrop ? 0.85 : 1);
+  c.globalAlpha *= Math.min(1, open * 4) * (backdrop ? 0.7 : 1);
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.beginPath();
-  c.rect(-b, -y, b * 2, 2 * y);
+  c.roundRect(-b,-y,b*2,2*y,Math.min(22,y,b));
   c.clip();
   c.fillStyle = grad(c, -height, height, sky, horizon, sky);
   c.fillRect(-b, -height, b * 2, height * 2);
+  // Slowly moving tonal shapes behind the individual power artwork.
+  c.save();c.globalAlpha*=.18;c.fillStyle=rim;
+  for(let i=0;i<(lean?2:4);i++){const x=(i%2?1:-1)*(b*.64+12*Math.sin(t*2+i)), yy=(i-1.5)*58;c.beginPath();c.roundRect(x-48,yy-48,96,96,30);c.fill();}
+  c.restore();
   if (impact > 0) {
     c.save();
-    c.globalAlpha *= impact * 0.46;
+    c.globalAlpha *= impact * 0.16;
     c.fillStyle = rim;
     c.fillRect(-b, -y, b * 2, y * 2);
     c.restore();
@@ -89,14 +83,14 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
   shade.addColorStop(1, ink + 'ba');
   c.fillStyle = shade;
   c.fillRect(-b, -y, b * 2, y * 2);
-  for (const s of [-1, 1]) matte(c, b, y, s, rim, lean);
+  c.beginPath();c.roundRect(-b+1,-y+1,Math.max(0,b*2-2),Math.max(0,y*2-2),Math.min(20,Math.max(0,y-1)));c.strokeStyle=rim;c.lineWidth=2;c.stroke();
   if (!backdrop && t > 0.31) {
     const show = ease((t - 0.31) * 6);
-    at(c, -Math.min(b - 17, 235) - 36 * (1 - show), height - 26, -0.035);
+    at(c, 0, Math.min(y-19,height-24)+9*(1-show));
     c.globalAlpha *= show;
-    c.font = 'italic 900 19px Montserrat,system-ui,sans-serif';
+    c.font = '750 16px Montserrat,system-ui,sans-serif';
     c.textBaseline = 'middle';
-    c.textAlign = 'left';
+    c.textAlign = 'center';
     const title =
         key === 'roulette' && typeof result === 'boolean' && t >= 0.58
           ? result
@@ -105,11 +99,10 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
               : 'LUCKY BREAK'
             : 'SHORT STRAW-ED'
           : POWER_META[key].name.toUpperCase(),
-      width = c.measureText(title).width;
-    poly(c, [-76, -13, width + 21, -15, width + 3, -9, width + 29, -10, width + 2, 12, -78, 17], ink);
-    nib(c, -14, 15, width + 36, 10, 2, rim);
-    c.fillStyle = milk;
-    c.fillText(title, 0, 0);
+      width = Math.min(b*2-12,c.measureText(title).width+26);
+    c.fillStyle='#252940';c.beginPath();c.roundRect(-width/2,-15,width,30,15);c.fill();
+    c.strokeStyle=rim;c.lineWidth=1.2;c.stroke();c.fillStyle='#f8f6ff';
+    c.fillText(title, 0, 0, Math.max(1,width-18));
     c.restore();
   }
   c.restore();

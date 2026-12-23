@@ -23,6 +23,7 @@ import { initSetup, option } from './ui/setup.js';
 
 import { initControls } from './ui/controls.js';
 import { initPreferences } from './ui/preferences.js';
+import { initAccount } from './ui/account.js';
 initSetup();
 initControls();
 initPreferences();
@@ -241,15 +242,14 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('blur', cancelDrag);
 window.addEventListener('resize', resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(container);
-// Dock changes with the turn; measure real mobile control height, but never resize under a held finger.
-let dockFrame=0,dockHeight=0;
-new ResizeObserver(()=>{if(dockFrame)return;dockFrame=requestAnimationFrame(()=>{dockFrame=0;if(!matchMedia('(max-width:720px) and (min-height:521px)').matches||game.state?.drag?.active||document.body.classList.contains('lobby'))return;const height=$('power-dock').getBoundingClientRect().height;if(Math.abs(height-dockHeight)>=6){dockHeight=height;resizeCanvas();}});}).observe($('power-dock'));
+// The arena reserves a stable control area; phase changes do not reposition touch targets.
 document.body.classList.toggle('reduced', view.reduced);
 startNewMatch();
 resizeCanvas();
 initGuide();
 
 initPrivateRooms();
+initAccount();
 
 // Both official deployments (and opt-in local tests) can warm versioned public assets.
 if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemon.myuranjathu.workers.dev'].includes(location.hostname))||

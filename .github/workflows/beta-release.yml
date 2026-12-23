@@ -52,7 +52,11 @@ jobs:
         if: success() || failure()
         run: |
           set -e
+          python tests/account_ui.py
           python tests/menu.py
           python tests/interaction.py
           python tests/feedback.py
           python tests/check.py
+      - name: Measure rendering and texture-cache performance
+        if: success() || failure()
+        run: python tests/performance.py

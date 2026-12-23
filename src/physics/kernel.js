@@ -93,13 +93,7 @@ function impact(a, b, c, world) {
     const striker = fromA ? a : b,
       victim = fromA ? b : a,
       sign = fromA ? 1 : -1;
-    const transfer =
-      (striker.direct ? (1 + 0.1 * traitPower(striker, 'ronin')) * (striker.enraged ? 1.3 : 1) : 1) *
-      resistance(
-        victim,
-        world,
-        before.every((v) => v === 0),
-      );
+    const transfer = striker.direct ? (1 + 0.1 * traitPower(striker, 'ronin')) * (striker.enraged ? 1.3 : 1) : 1;
     if (traitPower(victim, 'requiem') && speed >= 25) setTraitFlag(victim, 'requiem', 'encore', true);
     victim.direct = false;
     victim.externalMotion = true;
@@ -118,8 +112,11 @@ function impact(a, b, c, world) {
   if (b && j > 0 && speed > 0.1) {
     const q = recipient,
       factor = hitFactor(q, !!(fromA ? a : b).direct);
-    q.vx = before[0] + (q.vx - before[0]) * factor;
-    q.vy = before[1] + (q.vy - before[1]) * factor;
+    // Defensive traits reduce the entire received linear impulse, including
+    // the tangential component of a glancing collision, not only the normal.
+    const linear=factor*resistance(q,world,before.every(v=>v===0));
+    q.vx = before[0] + (q.vx - before[0]) * linear;
+    q.vy = before[1] + (q.vy - before[1]) * linear;
     q.omega = before[2] + (q.omega - before[2]) * factor * (1 - 0.35 * traitPower(q, 'eclipse'));
   }
   if (world === game.state && soft && speed > 1) {
@@ -342,13 +339,16 @@ function launchMultiplier(p) {
 }
 function launch(p, grab, dx, dy, wobble, forceCap = Infinity) {
   if (p.infinity) return 0;
-  const pull = Math.hypot(dx, dy),
-    ratio = Math.min(flickLimit(p), pull / MAX_PULL);
+  const pull = Math.hypot(dx, dy);
+  if(!Number.isFinite(pull)||pull<=0)return 0;
+  const ratio = Math.min(flickLimit(p), pull / MAX_PULL);
   // A finite flick budget is split between translation and spin.
   // The effective inverse mass at the strike point is 1/m + rCrossN²/I.
-  let arm = ((grab.x - p.x) * dy - (grab.y - p.y) * dx) / pull;
+  const arm = ((grab.x - p.x) * dy - (grab.y - p.y) * dx) / pull;
   p.glide = !!traitPower(p, 'spectre') && ratio < 0.5;
-  if (ratio < 0.5) arm *= 1 - 0.5 * traitPower(p, 'oracle');
+  // Keep the ordinary impulse budget; reduce the off-centre spin itself by
+  // precisely the advertised percentage, without granting extra linear speed.
+  const spinFactor=ratio<.5?1-.5*traitPower(p,'oracle'):1;
   const factor = Math.sqrt(1 + massOf(p) * invI(p) * arm * arm);
   const impulse =
     (launchImpulse(p) *
@@ -372,7 +372,7 @@ function launch(p, grab, dx, dy, wobble, forceCap = Infinity) {
   }
   p.vx += ((dx / pull) * impulse) / massOf(p);
   p.vy += ((dy / pull) * impulse) / massOf(p);
-  p.omega += arm * impulse * invI(p) + wobble;
+  p.omega += arm * impulse * invI(p) * spinFactor + wobble;
   return ratio;
 }
 

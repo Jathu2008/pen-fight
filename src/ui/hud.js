@@ -54,7 +54,7 @@ function updateBar() {
     $('bend-value').value = r.angle + '°';
   }
   $('edit-box').hidden = !game.state.edit;
-  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim' || !!(game.network && !game.network.canAct());
+  $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim' || !owner() || !!owner()?.isCPU || !!(game.network && !game.network.canAct());
   $('move-pen').hidden =
     !!game.state.controlledPlayer ||
     !!owner()?.deathPenalty ||
@@ -136,7 +136,8 @@ function updateBar() {
             ? echoText[key]
             : m?.desc;
   powerButton.disabled = !aiming || !s || !!vault;
-  $('active-power-icon').innerHTML = key ? iconHTML(key) : '';
+  const icon=$('active-power-icon'), iconKey=game.state.round>=2&&key?key:'';
+  if(icon.dataset.key!==iconKey){icon.dataset.key=iconKey;icon.innerHTML=iconKey?iconHTML(iconKey):'';}
   $('active-power-name').textContent =
     game.state.controlledPlayer && !s
       ? 'Flick only'
@@ -153,7 +154,8 @@ function updateBar() {
       ? ' — ' + info
       : '';
   powerButton.title = info || '';
-  if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
+  if (game.state.round < 2) $('active-power-name').textContent = 'Power locked';
+  else if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
   $('power-bar-label').textContent = !p
     ? ''
     : game.state.controlledPlayer
@@ -215,6 +217,13 @@ function updateHUD() {
   const p = active(),
     id = p?.player;
   const phase = game.state.phase;
+  const dock=$('power-dock');
+  const canAct=!game.network||game.network.canAct();
+  dock.dataset.mode=game.state.edit?'edit':phase==='redirect'&&game.state.redirect?'redirect':phase==='aim'&&!p?.isCPU&&canAct?'aim':'waiting';
+  const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):dock.dataset.mode==='redirect'?'Redirect shot':dock.dataset.mode==='aim'?'Choose your move':'';
+  if($('dock-title').textContent!==heading)$('dock-title').textContent=heading;
+  const context=(game.state.edit?.p||p)?.spec?.name||'';
+  if($('dock-context').textContent!==context)$('dock-context').textContent=context;
   const info = {
     dice_roll: 'Shuffle to begin',
     placement: 'Place ' + tag(game.state.placementPlayer),
@@ -249,9 +258,13 @@ function updateHUD() {
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
       (suffix ? 'R' : 'Round ') + game.state.round + (game.state.round === 1 ? ' · No KOs' : '');
-    $('turn-status' + suffix).textContent = info[phase];
+    const status=$('turn-status' + suffix), next=info[phase]||'Match in progress';
+    if(status.textContent!==next)status.textContent=next;
   }
   canvas.tabIndex = ['dice_roll', 'match_over'].includes(phase) ? -1 : 0;
+  const island=document.querySelector('.turn-island');
+  island.dataset.state=phase==='aim'&&!p?.isCPU&&(!game.network||game.network.canAct())?'your-turn':phase==='moving'?'moving':phase==='placement'||phase==='relocate'||phase==='returning'?'position':'waiting';
+  if(p?.colorPrimary)island.style.setProperty('--turn-color',p.colorPrimary);else island.style.removeProperty('--turn-color');
   const board = game.state.compact ? 'Final desk' : 'Open desk';
   $('stage-name').textContent = board;
   $('survivors').textContent =
@@ -263,6 +276,11 @@ function updateHUD() {
   const bar = $('roster-bar');
   for (const child of [...bar.children])
     if (!game.state.pens.some((q) => q.player === +child.dataset.player)) child.remove();
+  const followKey=phase==='placement'||phase==='dice_roll'?'':String(id??'');
+  const follow=bar._followState!==game.state||bar.dataset.follow!==followKey;
+  bar._followState=game.state;
+  bar.dataset.follow=followKey;
+  let activePill;
   for (const q of game.state.pens) {
     let pill = bar.querySelector('[data-player="' + q.player + '"]');
     if (!pill) {
@@ -277,17 +295,20 @@ function updateHUD() {
       'aria-current',
       String(phase !== 'placement' && phase !== 'match_over' && q.player === id),
     );
-    if (q.player === id && phase !== 'placement') {
-      const rect = pill.getBoundingClientRect(),
-        parent = bar.getBoundingClientRect();
-      if (rect.right > parent.right || rect.left < parent.left) bar.scrollLeft += rect.left - parent.left;
-    }
+    if(q.player===id) activePill=pill;
   }
+  // All chip content and ordering must be committed before measuring overflow.
+  if(follow && followKey && activePill){
+    const rect=activePill.getBoundingClientRect(),parent=bar.getBoundingClientRect();
+    if(rect.right>parent.right)bar.scrollLeft+=rect.right-parent.right+5;
+    else if(rect.left<parent.left)bar.scrollLeft+=rect.left-parent.left-5;
+  }
+  if(!followKey&&follow)bar.scrollLeft=0;
   const style = game.state.practice || game.network ? null : minds.get(game.state.turn);
   $('hint-bar').textContent = [
     game.state.practice ? 'You control every pen' : game.state.surface.name,
-    p?.spec.name,
-    style?.name,
+    (game.state.edit?.p||p)?.spec?.name,
+    phase==='placement'?null:style?.name,
     phase === 'aim'
       ? p?.infinity
         ? 'Absolute Infinity · No flick'

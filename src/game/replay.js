@@ -54,13 +54,17 @@ function playFrame(t) {
   const live = game.state,
     now = game.clock;
   try {
-    const pens = f.pens.map((p) => ({
-      ...p,
-    }));
+    const next=film.frames[index+1],fraction=next&&!extra?Math.max(0,Math.min(1,(at-f.time)/Math.max(1,next.time-f.time))):0;
+    const pens = f.pens.map((p) => {
+      const q=next?.pens.find(q=>q.player===p.player);
+      // Never interpolate a teleport, elimination, or visibility transition.
+      if(!q||!fraction||q.eliminated!==p.eliminated||q.invisibleTurns!==p.invisibleTurns||Math.hypot(q.x-p.x,q.y-p.y)>90)return {...p};
+      return {...p,x:p.x+(q.x-p.x)*fraction,y:p.y+(q.y-p.y)*fraction,angle:p.angle+Math.atan2(Math.sin(q.angle-p.angle),Math.cos(q.angle-p.angle))*fraction,fallProgress:p.fallProgress+(q.fallProgress-p.fallProgress)*fraction};
+    });
     if (extra > 0 && !view.reduced)
       for (const p of pens)
         if (p.eliminated) for (let n = 0; n < extra && p.fallProgress < 1; n++) advanceFall(p);
-    game.clock = f.time + (Math.max(0, extra) * 1000) / 60;
+    game.clock = f.time + (extra ? extra*1000/60 : next ? (next.time-f.time)*fraction : 0);
     game.state = {
       ...live,
       phase: 'replay',

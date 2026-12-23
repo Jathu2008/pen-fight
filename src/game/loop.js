@@ -85,7 +85,7 @@ function wake() {
 }
 function loop(t) {
   game.frame = 0;
-  if (game.paused || document.hidden) return;
+  if (game.paused || document.hidden) {game.lastFrame=null;return;}
   if (film.playing) {
     playFrame(t);
     return;
@@ -120,7 +120,7 @@ function loop(t) {
     game.lastStatic = stamp;
   }
   if (needsFrame()) wake();
-  else game.lastFrame = null;
+  else {game.lastFrame = null;game.accumulator=0;}
 }
 function freeze() {
   cancelAnimationFrame(game.frame);

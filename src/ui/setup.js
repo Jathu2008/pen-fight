@@ -1,13 +1,11 @@
 import { $, config, game, lean, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
-import { profiles } from '../data/personalities.js';
-import { colorNames } from '../data/players.js';
 import { POWER_KEYS, POWER_META } from '../data/powers.js';
 import { freeze, wake } from '../game/loop.js';
 import { startNewMatch, roll } from '../game/match.js';
 import { film } from '../game/replay.js';
-import { createPen, seats } from '../game/roster.js';
+import { createPen } from '../game/roster.js';
 import {validCount} from '../game/modes.js';
 import { previewMythic } from '../render/mythic.js';
 import { castShadow, finishBarrel } from '../render/pens.js';
@@ -51,6 +49,7 @@ export function singlePlayer() {
   showDeskInfo();
   previewPen();
   describe();
+  syncSetupCards();
   $('back-home').focus({ preventScroll: true });
 }
 function start() {
@@ -98,11 +97,7 @@ function syncSound() {
   $('level').value = $('volume').value + '%';
   for(const key of Object.keys(sfx.volumes)){const input=$('volume-'+key);input.value=Math.round(sfx.volumes[key]*100);input.disabled=sfx.muted;$('level-'+key).value=input.value+'%';}sfx.syncVolumes();
 }
-function initSettings() {
-  let prefs = {};
-  try {
-    prefs = JSON.parse(localStorage.getItem('pf.play')) || {};
-  } catch {}
+export function applyPlayPreferences(prefs = {}) {
   if (['auto', 'high', 'low'].includes(prefs.quality)) view.quality = prefs.quality;
   if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced;
   if (typeof prefs.muted === 'boolean') sfx.muted = prefs.muted;
@@ -112,6 +107,12 @@ function initSettings() {
   setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
   $('reduce').checked = view.reduced;
   syncSound();
+  document.body.classList.toggle('reduced', view.reduced);
+}
+function initSettings() {
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem('pf.play')) || {}; } catch {}
+  applyPlayPreferences(prefs);
   $('quality').onchange = (e) => {
     view.quality = e.target.value;
     setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
@@ -147,12 +148,35 @@ function initSettings() {
     startNewMatch();
   };
 }
+function choose(select,value){
+  if(select.value===String(value))return;
+  select.value=String(value);
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function syncSetupCards(){
+  const mode=$('solo-mode').value,seat=$('solo-seats'),n=Number(seat.value),team=mode.startsWith('team-');
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===(team?'team-paired':mode)));
+  $('team-order').hidden=!team;
+  for(const b of document.querySelectorAll('[data-team-order]'))b.setAttribute('aria-pressed',String(b.dataset.teamOrder===mode));
+  const allowed=[...seat.options].filter(o=>!o.disabled).map(o=>Number(o.value));
+  $('seats-value').value=String(n);
+  $('seats-minus').disabled=n<=allowed[0];$('seats-plus').disabled=n>=allowed.at(-1);
+  const chips=$('seat-options'),key=allowed.join(',');
+  if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.textContent=String(value);b.dataset.count=String(value);b.onclick=()=>choose(seat,value);return b;}));}
+  for(const b of chips.children)b.setAttribute('aria-pressed',String(Number(b.dataset.count)===n));
+  for(const b of document.querySelectorAll('[data-difficulty]'))b.setAttribute('aria-pressed',String(b.dataset.difficulty===$('difficulty').value));
+  $('setup-summary').textContent=(team?'Team Battle':mode==='chaos'?'Chaos':'Battle Royale')+' · '+n+' players';
+}
 function initSetup() {
   initSettings();
-  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';for(const label of $('personalities').children)label.hidden=Number(label.dataset.seat)>Number(select.value);};
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';syncSetupCards();};
   $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
+  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>choose($('solo-mode'),b.dataset.mode==='team-paired'&&$('solo-mode').value.startsWith('team-')?$('solo-mode').value:b.dataset.mode);
+  for(const b of document.querySelectorAll('[data-team-order]'))b.onclick=()=>choose($('solo-mode'),b.dataset.teamOrder);
+  for(const [id,delta] of [['seats-minus',-1],['seats-plus',1]])$(id).onclick=()=>{const s=$('solo-seats'),allowed=[...s.options].filter(o=>!o.disabled).map(o=>o.value);const next=allowed[allowed.indexOf(s.value)+delta];if(next)choose(s,next);};
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
+  for(const [id,delta] of [['pen-prev',-1],['pen-next',1]])$(id).onclick=()=>{const i=(pen.selectedIndex+delta+pen.options.length)%pen.options.length;choose(pen,pen.options[i].value);};
   pen.onchange = () => {
     config.p1Pen = pen.value;
     previewPen();
@@ -174,17 +198,8 @@ function initSetup() {
     config.humanPowers[1] = powers.value;
     describe();
   };
-  $('difficulty').onchange = (e) => (config.aiDifficulty = e.target.value);
-  for (const id of seats.slice(1)) {
-    const label = document.createElement('label'),
-      sel = document.createElement('select');
-    label.textContent = colorNames[id];label.dataset.seat=String(id);label.hidden=id>Number($('solo-seats').value);
-    sel.add(option('', 'Auto'));
-    for (const [name] of profiles) sel.add(option(name, name));
-    sel.onchange = () => (config.styles[id] = sel.value);
-    label.append(sel);
-    $('personalities').append(label);
-  }
+  $('difficulty').onchange = (e) => {config.aiDifficulty=e.target.value;syncSetupCards();};
+  for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>choose($('difficulty'),b.dataset.difficulty);
   $('single').onclick = singlePlayer;
   $('back-home').onclick = $('btn-open-setup-from-result').onclick = () => startNewMatch();
   $('btn-roll-dice').onclick = start;
@@ -213,7 +228,7 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!mounted)return;
       anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
       editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
-      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;
+      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;previewPen();describe();
     }
   };
 }

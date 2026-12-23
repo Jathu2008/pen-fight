@@ -14,8 +14,8 @@ function showDeskInfo() {
   if (!view.reduced)
     $('desk-sample').animate?.(
       [
-        { opacity: 0.72, transform: 'translateY(7px) rotate(-.7deg)' },
-        { opacity: 1, transform: 'none' },
+        { transform: 'translateY(4px)' },
+        { transform: 'none' },
       ],
       { duration: 310, easing: 'cubic-bezier(.2,.78,.25,1)' },
     );
@@ -24,7 +24,7 @@ function showDeskInfo() {
   if($('desk-friction'))$('desk-friction').textContent=s.grip+' · μ '+s.mu.toFixed(3).replace(/0$/,'');
   $('btn-roll-dice').textContent = 'Start match →';
   const preview = $('desk-sample').getContext('2d');
-  if (!view.economy) prepareDesk();
+  prepareDesk();
   const ratio = view.economy ? 0.75 : 1.5;
   if (preview.canvas.width !== 960 * ratio) {
     preview.canvas.width = 960 * ratio;
@@ -32,24 +32,10 @@ function showDeskInfo() {
   }
   preview.setTransform(ratio, 0, 0, ratio, 0, 0);
   preview.imageSmoothingQuality = view.economy ? 'low' : 'high';
-  if (view.economy) {
-    const g = preview.createLinearGradient(0, 0, 800, 880);
-    g.addColorStop(0, s.light);
-    g.addColorStop(1, s.base);
-    preview.fillStyle = g;
-    preview.fillRect(0, 0, 960, 920);
-  } else
-    preview.drawImage(
-      view.cache,
-      view.deskRatio * 205,
-      view.deskRatio * 12,
-      view.deskRatio * 755,
-      view.deskRatio * 724,
-      0,
-      0,
-      960,
-      920,
-    );
+  const tex=view.cache;
+  // Show the actual match material in both quality modes, cropped without stretching.
+  const sw=Math.min(tex.width,tex.height*960/920),sh=sw*920/960;
+  preview.drawImage(tex,(tex.width-sw)/2,(tex.height-sh)/2,sw,sh,0,0,960,920);
   const key = config.p1Pen + '-' + game.state.editions.join() + (config.looks[1]?.tier || '') + ratio;
   if (paperKey === key) {
     preview.drawImage(paper, 0, 0, 960, 920);

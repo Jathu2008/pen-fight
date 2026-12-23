@@ -23,7 +23,8 @@ export function resetMinds() {
   clearTimeout(timer);
   minds.clear();
   for (const id of seats.filter((i) => i > config.humanCount)) {
-    const [name, , safety] = profiles.find((r) => r[0] === config.styles[id]) || pick(profiles);
+    // Independent draws with replacement. Duplicate CPU personalities are intentional.
+    const [name, , safety] = pick(profiles);
     minds.set(id, { name, safety });
   }
 }

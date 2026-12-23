@@ -36,6 +36,43 @@ def footer_contrast(browser, url):
     page.close()
 
 
+def menu_card_contrast(browser, url):
+    page = browser.new_page(color_scheme="dark", viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    for theme in ("dark", "light"):
+        page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
+        for selector in ("#single", "#private-rooms", "#practice"):
+            card = page.locator(selector)
+            page.mouse.move(0, 0)
+            page.evaluate("document.activeElement.blur()")
+            def assert_colors():
+                assert card.evaluate("""el=>{
+                    const style=getComputedStyle(el);
+                    const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+                    const rgb=s=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=s;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);};
+                    const lum=s=>rgb(s).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+                        .reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+                    const a=lum(style.color),b=lum(style.backgroundColor);
+                    const contrast=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+                    return contrast>=4.5 && [...el.querySelectorAll('strong,small,.menu-arrow,svg')]
+                        .every(n=>getComputedStyle(n).color===style.color && Number(getComputedStyle(n).opacity)===1)
+                        && getComputedStyle(el.querySelector('svg')).fill===style.color;
+                }"""), (theme, selector)
+            assert_colors()
+            normal = card.evaluate("el=>getComputedStyle(el).backgroundColor")
+            card.hover()
+            assert_colors()
+            assert card.evaluate("el=>getComputedStyle(el).backgroundColor") != normal
+            card.focus()
+            assert_colors()
+            page.mouse.down()
+            assert_colors()
+            page.mouse.move(0, 0)
+            page.mouse.up()
+    page.close()
+
+
 def menu(browser, url):
     page = browser.new_page(has_touch=True, color_scheme="dark",
                             viewport={"width": 390, "height": 844})
@@ -49,8 +86,11 @@ def menu(browser, url):
     }""")
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
+    assert "v1." not in page.locator("#private-rooms").inner_text()
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.0.0"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
+    assert "v1." not in page.locator("#rooms-dialog").inner_text()
     page.tap("#rooms-close")
     assert not page.locator("#rooms-dialog").is_visible()
     for w, h in [(320, 568), (844, 390), (768, 1024), (1280, 800), (390, 844)]:
@@ -58,9 +98,12 @@ def menu(browser, url):
         assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
+    assert page.locator(".settings-group").count() == 2
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.0.0"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
+    assert page.locator("#reduce-glass").count()==0
     page.check("#reduce")
     page.uncheck("#effects-on")
     page.tap("#btn-close-setup")
@@ -120,32 +163,83 @@ def menu(browser, url):
     assert page.input_value("#difficulty") == "expert"
     assert page.input_value("#select-p1-pen") == "speed"
     assert page.input_value("#power-1") == "freezer"
-    assert page.locator("#personalities select").count() == 11
+    assert page.locator("#persona,#personalities").count() == 0
+    assert page.evaluate("""async()=>{const {resetMinds,minds}=await import("./src/ai/strategy.js");const {config}=await import("./src/runtime.js");const original=Math.random;try{Math.random=()=>0;config.styles[2]="Guardian";resetMinds();return minds.size===11&&[...minds.values()].every(m=>m.name==="Aggressor");}finally{Math.random=original;delete config.styles[2];resetMinds();}}""")
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")
     assert page.evaluate("""()=>{
         const s=game.state;
-        return !s.practice && s.bounds.w===1800 && s.bounds.h===1125 && s.pens.length===8 &&
+        return !s.practice && s.bounds.w===1600 && s.bounds.h===1000 && s.pens.length===8 &&
         s.pens.filter(p=>p.isCPU).length===7 && new Set(Object.values(s.hand)).size===8 &&
         s.hand[1]==='freezer' && s.models[0]==='speed';
     }""")
     assert page.locator("#roster-bar [data-player]").count()==8
+    assert page.locator(".turn-island").is_visible()
+    assert page.locator(".initiative-strip").is_visible()
+    assert page.locator("#power-dock").evaluate("el=>el.tagName==='ASIDE'")
+    for width,height in [(1280,800),(844,390),(390,844),(412,915),(430,932),(393,760)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.wait_for_function("""()=>{const a=document.querySelector('#arena-container').getBoundingClientRect(),d=document.querySelector('#power-dock').getBoundingClientRect();return d.width>0&&d.right<=a.right+1&&d.left>=a.left-1&&d.bottom<=a.bottom+1&&d.top>=a.top-1}""")
+        assert page.evaluate("document.querySelector('header').scrollWidth<=innerWidth+1")
+        assert page.locator('#roster-bar').evaluate("el=>getComputedStyle(el).scrollbarWidth==='none'")
+        if height>width:
+            page.wait_for_function("""async()=>{const {view}=await import('/src/runtime.js');const a=document.querySelector('#arena-container').getBoundingClientRect();return view.vertical && view.DESK_W*view.scale>a.height*.58 && view.DESK_H*view.scale<=a.width;}""")
+    page.set_viewport_size({"width":390,"height":844})
     assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>el.title.includes('locked until round 2'))")
+    assert page.locator('#roster-bar .mark').count()==0
+    assert page.locator('#roster-bar .badges').count()==0
+    assert page.evaluate("""async()=>{const {prepareDesk,deskCacheStats}=await import('./src/render/desk.js');const {view,game}=await import('./src/runtime.js');const old=view.economy;try{prepareDesk();const first=view.cache;view.economy=!old;prepareDesk();const second=view.cache;view.economy=old;prepareDesk();const stats=deskCacheStats();return first!==second&&view.cache===first&&stats.entries<=4&&stats.bytes<=stats.budget;}finally{view.economy=old;prepareDesk();}}""")
+    assert page.evaluate("""async()=>{const {texture}=await import('./src/render/desk.js');const {surfaces}=await import('./src/data/desks.js');const c=texture({...surfaces[0],seed:7},1,1);return c.getContext('2d').getImageData(0,0,1,1).data[3]===255;}""")
+    assert page.locator('#roster-bar [data-player]').evaluate_all("els=>els.every(el=>getComputedStyle(el).flexDirection==='row')")
+    assert page.evaluate("""async()=>{const {texture}=await import('./src/render/desk.js');const {surfaces}=await import('./src/data/desks.js');const images=surfaces.map(s=>texture({...s,seed:42},160,100).toDataURL());return new Set(images).size===surfaces.length&&texture({...surfaces[0],seed:42},160,100).toDataURL()===images[0];}""")
+    assert page.evaluate("""async()=>{
+        const {powerBadges,rosterChip}=await import('./src/ui/status.js');
+        const s=game.state, original=s.round,p=s.pens[0],el=document.createElement('span');
+        try{
+            const pen={...p,assignedPower:'shield',shieldRounds:3,used:false,powersLocked:false};
+            s.round=1;rosterChip(el,pen);
+            if(powerBadges(pen).length||el.querySelector('.mark'))return false;
+            s.round=2;rosterChip(el,pen);
+            const ready=powerBadges(pen);
+            if(ready[0].key!=='shield'||ready[0].n!==3||!el.querySelector('.mark'))return false;
+            pen.used=true;pen.shieldRounds=0;pen.silence=2;rosterChip(el,pen);
+            const spent=powerBadges(pen);
+            if(spent[0].key!=='shield'||!spent[0].spent||!spent.some(b=>b.key==='silencer')||!el.querySelector('.power-spent'))return false;
+            pen.assignedPower='freezer';pen.used=false;pen.silence=0;s.round=3;
+            return powerBadges(pen)[0].key==='freezer'&&!powerBadges(pen)[0].spent;
+        }finally{s.round=original;}
+    }""")
     page.tap("#btn-setup")
     page.tap("#exit-game")
     assert page.is_visible("#home") and not page.is_visible("#practice-tools")
     page.tap("#single")
-    page.select_option("#solo-mode", "chaos")
+    page.tap('[data-mode="chaos"]')
+    assert page.input_value("#solo-mode")=="chaos"
+    page.tap("#seats-minus")
+    assert page.input_value("#solo-seats")=="7"
+    page.tap("#seats-plus")
+    assert page.input_value("#solo-seats")=="8"
     assert page.locator("#power-1").is_disabled()
     assert page.evaluate("""async()=>{const {createRoomPenSelection}=await import("/src/ui/setup.js");const picker=createRoomPenSelection();picker.mount({model:"normal",tier:"standard",power:"freezer"});const enabled=!document.getElementById("power-1").disabled;picker.restore();return enabled&&document.getElementById("power-1").disabled;}""")
-    page.select_option("#solo-mode", "team-paired")
+    page.tap('[data-mode="team-paired"]')
+    page.tap('[data-team-order="team-random"]')
+    assert page.input_value("#solo-mode")=="team-random"
+    page.tap('[data-team-order="team-paired"]')
     assert page.locator("#power-1").is_enabled()
-    page.select_option("#solo-seats", "12")
+    page.tap('[data-count="12"]')
+    assert page.input_value("#solo-seats")=="12"
+    old_pen=page.input_value("#select-p1-pen")
+    page.tap("#pen-next")
+    assert page.input_value("#select-p1-pen")!=old_pen
+    page.tap("#pen-prev")
+    assert page.input_value("#select-p1-pen")==old_pen
+    page.tap('[data-difficulty="expert"]')
+    assert page.input_value("#difficulty")=="expert"
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")
-    assert page.evaluate("""()=>{const s=game.state;return s.pens.length===12 && s.bounds.w===2160 && s.order.every((id,i)=>i%2||Math.ceil(id/2)===Math.ceil(s.order[i+1]/2));}""")
+    assert page.evaluate("""()=>{const s=game.state;return s.pens.length===12 && s.bounds.w===1920 && s.order.every((id,i)=>i%2||Math.ceil(id/2)===Math.ceil(s.order[i+1]/2));}""")
     assert not issues, issues
     print("Passed responsive menu, preferences, 7 lessons, 30 drills, shield, reset, pass and 8-player setup.")
     page.close()
@@ -163,6 +257,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
+            menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()

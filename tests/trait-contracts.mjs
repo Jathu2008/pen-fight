@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+process.argv=[process.execPath,import.meta.filename,'0','0'];
+await import('./balance.mjs');
+const {PEN_TYPES}=await import('../src/data/pens.js');
+const {MAX_PULL,game,view}=await import('../src/runtime.js');
+const {traitPower,traitFlag,relocated,credited,hostileDuration,resistance,flickLimit,consumePenaltyTrait}=await import('../src/game/traits.js');
+const {launch,launchMultiplier,solve}=await import('../src/physics/kernel.js');
+const {surfaceDrag}=await import('../src/physics/friction.js');
+const {suppressTraits,restoreTraits,stealTraits,expireStolen}=await import('../src/abilities/rounds.js');
+const {resetCredit}=await import('../src/game/match.js');
+const bounds={w:1600,h:1000};view.DESK_W=bounds.w;view.DESK_H=bounds.h;
+const pen=(id='normal',extra={})=>({player:1,spec:PEN_TYPES[id],x:600,y:400,angle:0,vx:0,vy:0,omega:0,bank:[],...extra});
+const world=(...pens)=>({pens,bounds,contacts:new Set(),round:2,turn:1,surface:{mu:.23}});
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const plain=()=>pen('normal',{traitsDisabled:true});
+let p=pen('speed');near(launchMultiplier(p),1.1);launch(p,p,MAX_PULL,0,0);near(launchMultiplier(p),1);
+p=pen('normal');near(resistance(p,world(p),false),.95);
+p=pen('heavy');near(resistance(p,world(p),true),.85);near(resistance(p,world(p),false),1);
+p=pen('jotter');credited(p);near(launchMultiplier(p),1.25);launch(p,p,MAX_PULL,0,0);near(launchMultiplier(p),1);
+p=pen('safari');assert.equal(hostileDuration(p,2),1);assert.equal(hostileDuration(p,2),2);
+p=pen('white');relocated(p);near(resistance(p,world(p),false),.85);
+p=pen('mesh',{x:84});near(resistance(p,world(p),false),.82);p.x=86;near(resistance(p,world(p),false),1);
+p=pen('silver');near(resistance(p,world(p,plain(),plain()),false),.85);near(resistance(p,world(p,plain(),plain(),plain()),false),1);
+p=pen('reynolds');relocated(p);near(launchMultiplier(p),1.25);launch(p,p,MAX_PULL,0,0);relocated(p);near(launchMultiplier(p),1);
+const oracle=pen('ten'),normal=plain();for(const q of [oracle,normal])launch(q,{x:q.x,y:q.y+40},MAX_PULL*.4,0,0);
+near(oracle.omega/normal.omega,.5);near(oracle.vx,normal.vx);
+const full=pen('ten'),ref=plain();for(const q of [full,ref])launch(q,{x:q.x,y:q.y+40},MAX_PULL*.5,0,0);near(full.omega,ref.omega);
+const spectral=pen('spectre'),control=plain();for(const q of [spectral,control])launch(q,q,MAX_PULL*.4,0,0);
+const initial=spectral.vx;game.state={pens:[spectral],bounds};resetCredit();assert.ok(spectral.glide);
+for(const q of [spectral,control])surfaceDrag(q,.5,world(q));near((initial-spectral.vx)/(initial-control.vx),.85);
+const legacy=pen('akuru',{capless:true,vy:10}),bare=plain();Object.assign(bare,{capless:true,vy:10});surfaceDrag(legacy,.5,world(legacy));surfaceDrag(bare,.5,world(bare));assert.ok(legacy.vy<bare.vy);
+p=pen('nova',{badLuck:true});consumePenaltyTrait(p,false);assert.ok(!traitFlag(p,'nova','rekindled'));p.badLuck=false;p.penalty=2;near(flickLimit(p),.5);consumePenaltyTrait(p,true);near(flickLimit(p),.3);
+function collision(attacker,victim,speed=30,off=0,direct=true){
+ const a=pen(attacker,{player:1,x:600+off,y:391,vy:speed,direct,traitsDisabled:attacker==='normal'});
+ const b=pen(victim,{player:2,traitsDisabled:victim==='normal'});
+ solve(world(a,b));return b;
+}
+const base=collision('normal','normal');near(collision('gold','normal').vy/base.vy,1.1);
+near(collision('gold','normal',30,0,false).vy/base.vy,1);
+const spin=collision('normal','normal',30,55);const eclipse=collision('normal','glyde',30,55);
+assert.ok(Math.abs(spin.omega)>0);near(eclipse.omega/spin.omega,.65);
+const encore=collision('normal','requiem');assert.ok(encore.encore);near(launchMultiplier(encore),1.15);
+assert.ok(!collision('normal','requiem',20).encore);
+const shield=pen('normal');const stole=pen('speed');stealTraits(shield,[stole],4,1.5);near(traitPower(shield,'velocity'),1.5);restoreTraits(stole,4);expireStolen(shield,4);near(traitPower(shield,'velocity'),0);
+for(const spec of Object.values(PEN_TYPES)){const q=pen(spec.id);near(traitPower(q,spec.passive),1);q.powersLocked=true;near(traitPower(q,spec.passive),0);q.powersLocked=false;q.silence=1;near(traitPower(q,spec.passive),0);q.silence=0;suppressTraits(q,4);near(traitPower(q,spec.passive),0);restoreTraits(q,4);near(traitPower(q,spec.passive),1);}
+console.log('16 intrinsic trait contracts, unlock/silence/suppression and restored state verified.');

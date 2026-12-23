@@ -8,6 +8,10 @@ Production is hosted on [Cloudflare Workers](https://pentemon.myuranjathu.worker
 
 The [legacy GitHub Pages address](https://jathu2008.github.io/pen-fight/) redirects to Cloudflare using a hostname-specific client-side redirect. Local development and the offline edition are unaffected. Browser settings are origin-specific and do not migrate automatically.
 
+## v2.0.0 — player accounts and Expressive interface
+
+Both deployed origins support optional Google sign-in and local guest play, private player profiles, settings sync and explicit solo-setup saves. Accounts share the Supabase project; room state and browser sessions remain origin-specific. See [account setup](docs/accounts.md) for deployment and verification details.
+
 ## Play
 
 - **Single Player** starts an eight-pen match against seven CPUs. Choose a pen, edition, power, desk and difficulty. CPU personalities are optional.
@@ -116,7 +120,7 @@ The main thread checks the turn and revision before acting. A failed worker or a
 
 Setup → Options → Theme applies immediately. System follows the OS, including changes during a match. The initial document resolves the local preference before style paint. Tokens live in styles/tactics.css. Use the same surface, text, secondary, border, action, focus and warning tokens for future screens.
 
-The project has no account backend or profile screens. The optional preference adapter is tested with a mock. A signed-in host may supply window.PFAccount before initialization or call window.PenFightPreferences.connect(adapter) at sign-in. Provide user-scoped async read() returning an object with a theme property, async write({theme}) for a partial update and an optional onError callback. Pass null on logout. Only the theme is synchronized. Local play requires no account or credentials.
+The legacy preference adapter remains available and is tested with a mock. The v2 account backend uses a separate Supabase integration. A signed-in host may supply window.PFAccount before initialization or call window.PenFightPreferences.connect(adapter) at sign-in. Provide user-scoped async read() returning an object with a theme property, async write({theme}) for a partial update and an optional onError callback. Pass null on logout. Only the theme is synchronized. Local play requires no account or credentials.
 
 ## Verification
 
@@ -228,10 +232,6 @@ The Settings and How to Play footer links retain the theme's paper-ink color in 
 
 Room hosts choose 2–8 maximum seats, optional CPU filling, independent power and trait toggles, desk and difficulty. Two connected ready humans are required. Transfer host and remove guests in the lobby; server validates permissions. Finished matches can restart directly in the same room when all remaining players are online. Guest tokens persist locally until leave or expiry; reopening the same origin resumes the room within the existing two-minute reservation (CPU takeover may have advanced play). Invitation URLs contain the code only. Ping, high-latency status, eased reconciliation, compact mobile controls and separate gameplay/cinematic/interface gain buses are included. Existing master volume and mute remain. This is a staging update; live device and resource checks remain required.
 
-## v1.1 — production promotion
-
-The owner approved promotion of v1.1 Beta (`546354b1824929d3172c2fd1456654bf105f95e3`) after both model and browser regression jobs passed (Actions run 51291448379). Production retains its existing `pentemon` Worker, Durable Object migration and rate-limit IDs, with Testing Lab disabled. Public asset cache is bumped to `stable-1.1.0`. The separate Beta branch remains unchanged. Previous main: `58d81c9e74ab9594c511c83a7534ad2be3dfce66`. Live deployment, real-device multiplayer acceptance and resource benchmarking remain independently unverified.
-
 ## v1.2 Beta — Team Battle and Chaos
 
 Both local Single Player and online rooms expose Team Battle (paired turns / randomized turns) and Chaos. Team matches use 4, 6 or 8 pens in fixed pairs; partners act consecutively in paired mode, while randomized mode shuffles initiative each round. Online partners are paired in lobby join order before initiative is shuffled; a solo player's partner is a CPU. Shared active powers and vault cards are consumed from the supplying pen once; remaining passive charges are mirrored and consumed once per team, including Phoenix, Dimension Break, Iron Shield and Time Turner. Friendly physical collisions remain enabled; allied ringouts are protected by legal repositioning, and hostile targeting excludes allies. Last surviving team wins. Chaos uses 6–8 pens, independent random draws with replacement for each survivor, and expires unused powers and stored cards while preserving applied statuses. Existing Round 1 protection and unlock in Round 2 remain in both modes. Both modes share the existing physics and ability engine. The Beta remains separate from production; run mode regressions and device acceptance before promotion.
@@ -245,6 +245,70 @@ Team Battle supports 4–12 pens (even counts) in online matches and up to 10 in
 Team Battle now allows 4, 6, 8, 10 or 12 pens in both solo and private multiplayer. Ordinary solo Battle Royale remains 2–10, online Battle Royale 2–8, and Chaos 6–8. The selector explains mode-specific limits and exposes additional CPU personality options. Browser coverage starts a twelve-pen solo Team Battle; model fixtures reflect expanded bounds and desk-specific friction. Production remains unchanged.
 
 
-## v1.2.3 — release candidate
+## v1.3.0 Beta — Expressive interface
 
-Corrects power selector state when moving from solo Chaos into a private room and restores solo settings on exit. Production candidate retains the existing `pentemon` Worker, production rate limits, durable room storage, and disabled Testing Lab. The public asset cache is `stable-1.2.3`. Live device and Cloudflare deployment verification remain separate from source checks.
+Material 3 Expressive-inspired tonal surfaces, semantic light/dark tokens, asymmetric home actions, grouped settings, responsive setup and room panels, and consistent guide/HUD/control styling. Glass is limited to the non-gameplay cover panel where supported; no additional blur on the moving arena. Build version is shown in the home footer and Settings, not Multiplayer. Existing gameplay, network protocols and original pen artwork are retained. Verify visual appearance on real devices in addition to browser regression.
+
+
+## v1.4.0 Beta — rebuilt match cockpit
+
+The match DOM is reorganized into a turn island, initiative timeline, utility capsule and contextual action console (desktop side rail, portrait bottom dock). The viewport reserves the measured control space. Semantic Material 3 Expressive-inspired shapes and contrast are combined with CSS translucent glass, edge highlights and backdrop blur on supported devices. Reduced transparency is a persisted setting; economy mode uses opaque surfaces. Spatial transitions and effects transitions use distinct spring-like easing; reduced motion is respected. No physics or protocol changes. Design references: https://design.google/library/expressive-material-design-google-research and https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass. Browser checks include dashboard layout at three sizes, reduced transparency persistence and existing gameplay. Native Apple refraction and real-device frame pacing are not reproduced or certified.
+
+
+## v1.5.0 Beta — Opaque Expressive setup
+
+Removed glass materials and transparency preference. Rebuilt setup into mode tiles, valid-count stepper and shortcuts, pen carousel, edition segments, expanded desk preview, CPU difficulty tiles, and a dedicated start tray. Shared room pen selection remains functional. Stable arena reservation avoids moving touch targets when the action dock changes. Existing physics and multiplayer protocol unchanged.
+
+
+## v1.5.3 Beta — portrait arena fit
+
+Compact mobile HUD and dock, stable smaller action-space reservation, portrait-first desk orientation, hidden but functional roster scrolling, auto-scroll only on turn changes, and canvas label clamping. Regression checks cover portrait and landscape sizes, and menu contrast checks normalize CSS Color 4 computed colors through canvas.
+
+
+## v1.5.3 Beta — Random CPU personalities
+
+Removed manual personality settings and sample solo CPU profiles independently with replacement on match initialization. Duplicate personalities are permitted. Retains v1.5.2 mobile arena fixes. Online CPU behaviour unchanged.
+
+
+## v1.5.4 Beta — consistent ability indicators
+
+Roster and arena labels share the same icon policy: no ability icons in Round 1, assigned ability first from Round 2, live counters when present, and a slash for spent abilities. Other status effects follow the assigned icon; small canvas labels prioritize it. Chaos displays the current draw. The action dock shows a locked label without an icon in Round 1. No ability mechanics changed.
+
+
+## v1.6.0 Beta — unified expressive presentation
+
+Original rounded tonal icon set for powers and status effects; opaque shared UI surface styling; raised tabletop edge, restrained textures and lighting; rounded cinematic frame, softer layered camera movement and reduced impact flash; local cast pulses and reduced visual wash; decorative lift on relocation; replay pose interpolation with teleport guards; bounded sprite/shadow caches, lower economy-mode sprite resolution and avoidance of repeated power-icon DOM replacement. All 30 distinct cinematic drawings are retained inside the new frame. Changes are presentation-only, with physics and server protocol unchanged. Actual frame-rate improvement requires a device benchmark; browser regression checks verify distinct icon and cinematic rendering.
+
+
+## v1.6.1 Beta — readable roster and genuine surface detail
+
+Restored recognizable full-color power symbols and enlarged them. The roster now uses an inline name/icon layout without an empty badge element in Round 1. Replaced the tabletop renderer with seeded original textures inspired by natural oak/walnut grain, knots and pores, speckled high-pressure laminate, laboratory phenolic resin, polished glass and cutting mats. References: https://ambientcg.com/view?id=Wood049 ; https://www.newenglandlab.com/products/subcategory-detail.cfm?subcategory=Phenolic-Resin-Counter-Tops ; https://www.justforschools.co.uk/metalliform-fully-welded-h-frame-craft-table-trespa-1200-x-600mm ; https://desky.ca/products/hardwood-desk-tops . No third-party texture images embedded. Both economy and high quality use the same material algorithm, cached at 720 or 1200 pixels across; setup previews use the actual material. Screen-space slab thickness and shadow remain aligned in portrait and landscape. No friction, collision, or gameplay RNG changes. Browser checks cover deterministic and distinct textures and compact icon-free first-round roster.
+
+
+## v1.6.2 Beta — illustrated realism materials
+
+Richer tabletop finish: stronger coherent wood figure, warped knots, directional pores and paired highlights, board variation, mid-scale laminate aggregate, satin resin polishing, window-pane reflections, printed cutting-mat markings and aged contact patina. Poly Haven wood table, wood table worn, oak veneer and walnut veneer CC0 catalog entries and Formica material examples were visual references only; no external images are bundled. Textures are still original deterministic art, with clean playable bounds and controlled contrast. Retained cache is generated directly at 800/1440px; no duplicate full-size intermediate during normal gameplay. More pronounced screen-space slab thickness. Updated interaction test checks actual face bounds and alignment instead of obsolete 20-world-unit padding.
+
+
+## v1.6.3 Beta — arena-first tabletop art
+
+Reduced high-contrast grain and material patterns, raised midtones on dark surfaces, reduced reflection brightness and added small, muted setting-specific decorative details clipped to the outer 14% margins. The central 72% by 72% rectangle has no props. These are baked into the static texture, with no physics objects or friction changes. Renamed Rainy afternoon to Window-side glass desk and clarified classroom/office/study names. Opening arena dimensions (shared by local and authoritative room simulation) are now 1440×900 for 2–4, 1600×1000 for 5–8, 1760×1100 for 9–10, and 1920×1200 for 11–12. Final desk unchanged (960×600). Desktop uses a 5% smaller fit margin, mobile unchanged. Pen contact shadows are slightly stronger. Smaller opening arena is an intentional balance change; props do not affect game mechanics. All textures remain cached and offline.
+
+
+## v1.6.4 Beta — stabilization
+
+Updated browser regression expectations for the smaller eight-player arena. Fixed placement model readout, CPU/absent-owner action visibility, roster overflow measurement after all chips are ordered, and stale inspection data when an ability or pen object changes during a match. Inspection timers now clean up on dialog close. Texture generation handles one-pixel previews without division by zero. Existing arena sizes, power rules, visuals and multiplayer protocol remain unchanged. This release is a targeted stability pass, not a comprehensive performance audit.
+
+
+## v1.7.0 Beta — performance pass
+
+Bounded LRU table cache (up to four entries, 8 MiB nominal cached RGBA pixel storage), reuse of material DOM element across quality changes and rematches, conservative label collision broad-phase rejection, reused label direction constants, bounded label-width cache and LRU sprite/shadow caches with color-sensitive sprite keys. Reset dormant frame timing to avoid stale fractional ticks. Fixed the obsolete Rainy afternoon assertion. Added deterministic cache identity/budget regression and a reproducible 4x-throttled Chromium performance script (`python tests/performance.py`) reporting cold/warm texture preparation, 4/8/12-player draw-call median and p95, cache usage and JS heap. These are CPU-side measurements, not physical-device frame rates or battery data. Fixed 120 Hz physics and AI decision algorithms unchanged.
+
+
+## v1.8.0 Beta — trait contract corrections and balance matrix
+
+Nova now spends Rekindle only on a real Penalty turn; Spectre retains Slipstream across turn boundaries until hit or another flick; Oracle cuts off-centre angular impulse by the advertised 50% without increasing translation. Defensive traits scale the full received linear collision impulse, including glancing contact. Friction support uses the simulation's actual bounds. Shared rules apply to local and authoritative multiplayer. Added 16-trait contract tests, a 48-match pilot and a 792-scenario seeded local-engine sweep (22 legal mode/player-count combinations × 12 surfaces × 3 difficulties). Report separates classic and team power rankings and Chaos round exposures, ranks traits by observed/expected wins, and reports incomplete/invalid games. The sweep is not exhaustive across all drafts, personalities, seeds or human input. Prior 2,160-match report remains historical and is not presented as v1.8 results. No numerical power buffs/nerfs until measured evidence is available.
+
+## Stable v2.0.0 promotion
+
+Promotes beta `03a03543602e910614f11990f41570f72b63da65` (both CI suites passed in run 51343837384), preserving the existing production Worker, rate-limit namespaces and lab-disabled configuration. Includes updated physics presentation, game modes, player accounts, cloud preferences, redesigned profile UI and favicon. No numerical power or trait balancing changes relative to the promoted beta. Previous main: `25581c93601272f914a121b29a11a86cef37eb23`. See [release record](docs/beta-release.md). Source promotion is not independent certification of deployment or real OAuth flows.

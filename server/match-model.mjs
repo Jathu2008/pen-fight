@@ -3,7 +3,7 @@ import { definitions as D } from '../src/abilities/definitions.js';
 import { inventory, eligible, transition, touchesCircle } from '../src/abilities/engine.js';
 import { POWER_KEYS, passive } from '../src/data/powers.js';
 import { restoreTraits, expireStolen, recordRound, settleContracts } from '../src/abilities/rounds.js';
-import { flickLimit, relocated, credited, traitPower, setTraitFlag } from '../src/game/traits.js';
+import { flickLimit, relocated, credited, consumePenaltyTrait, setTraitFlag } from '../src/game/traits.js';
 import { unlockPowers } from '../src/game/roster.js';
 import { nextRandom } from '../src/game/random.js';
 import {MODES,modeOf,teamMode,teamFor,validCount,shuffleMode,lastSide,friendlyElimination,allies,initializeTeamPassives,chaosRound} from '../src/game/modes.js';
@@ -381,7 +381,7 @@ function resetTurn(m,p){
   if(!p)return;
   if(p.enraged)p.enraged--;
   if(p.sleepRounds)p.sleepRounds--;
-  if(traitPower(p,'nova')&&(p.badLuck||m.servingPenalty&&p.penalty))setTraitFlag(p,'nova','rekindled',true);
+  consumePenaltyTrait(p,m.servingPenalty);
   if(m.servingPenalty&&p.penalty)p.penalty--;
   if(m.servingDeathPenalty&&p.deathPenalty)p.deathPenalty--;
   if(m.servingRebirthDebuff&&p.rebirthDebuff)p.rebirthDebuff--;

@@ -35,6 +35,10 @@ export function penaltyLimit(p) {
     ? 0.3 + 0.2 * traitPower(p, 'nova')
     : 0.3;
 }
+// Only a real Penalty turn spends Rekindle; Roulette Bad Luck is a different status.
+export function consumePenaltyTrait(p, servingPenalty) {
+  if(servingPenalty && p.penalty && traitPower(p,'nova'))setTraitFlag(p,'nova','rekindled',true);
+}
 export function permanentCap(p) {
   return p.reborn ? 0.7 : p.timeScar || p.dimensionVulnerable ? 0.8 : 1;
 }

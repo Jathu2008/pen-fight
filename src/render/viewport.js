@@ -5,7 +5,9 @@ import { film } from '../game/replay.js';
 import { cancelDrag } from '../ui/input.js';
 
 function setTier(low) {
+  if(view.economy===low&&view.cache)return;
   view.economy = low;
+  globalThis.document?.body?.classList.toggle('economy-ui', !!low);
   view.deskRatio = low ? 1 : 2;
   view.cache = null;
   film.load = film.fast = film.slow = 0;
@@ -51,18 +53,28 @@ function resizeCanvas() {
   if (canvas.height !== ph) canvas.height = ph;
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
-  const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;
-  const mobile=matchMedia('(max-width:720px)').matches;
-  const dock=$('power-dock'),dockHeight=dock?.getBoundingClientRect().height||0;
-  const top = h < 450 ? 40 : mobile ? 34 : 56,
-    bottom = side ? 8 : mobile ? Math.min(Math.max(84,dockHeight+16),h*.43) : Math.min(Math.max(156,dockHeight+18),h*.36);
-  const available = Math.max(40,w - (side ? 212 : 0));
+  const side = matchMedia('(min-width:1000px), (max-height:520px) and (min-width:560px)').matches;
+  // Keep the desk stationary across phase transitions and target selection.
+  // Reserve one compact action tray, not nearly half of the viewport.
+  const portrait=w<h&&!side;
+  const top=h<360?26:36;
+  const bottom=side?10:portrait?Math.min(184,Math.max(96,h*.29)):Math.min(190,Math.max(96,h*.30));
+  container.style.setProperty('--arena-control-space',Math.max(64,bottom-14)+'px');
+  const compact=matchMedia('(max-height:520px) and (min-width:560px)').matches;
+  const rail=compact?Math.min(260,Math.max(208,w*.29)):Math.min(320,Math.max(244,w*.23));
+  const reserved=side?Math.min(w*.42,rail+26):0;
+  const available=Math.max(40,w-reserved);
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
-  const wide = Math.min((available - 20) / view.DESK_W, (h - top - bottom) / view.DESK_H);
-  const tall = Math.min((available - 20) / view.DESK_H, (h - top - bottom) / view.DESK_W);
-  view.vertical = tall > wide * 1.05;
+  const inset=portrait?12:20;
+  // Modest desktop margin; retain precious mobile playing area.
+  const fit=side && !compact ? 0.95 : 1;
+  const usableW=Math.max(1,(available-inset)*fit),usableH=Math.max(1,(h-top-bottom)*fit);
+  const wide = Math.min(usableW / view.DESK_W, usableH / view.DESK_H);
+  const tall = Math.min(usableW / view.DESK_H, usableH / view.DESK_W);
+  // Portrait favors a vertical desk whenever it provides at least comparable scale.
+  view.vertical = portrait ? tall>=wide*.98 : tall>wide*1.05;
   view.scale = Math.max(0.001, view.vertical ? tall : wide) * (game.state.compact ? 0.91 : 1);
   view.offsetX = (available - (view.vertical ? view.DESK_H : view.DESK_W) * view.scale) / 2;
   view.offsetY = top + (h - top - bottom - (view.vertical ? view.DESK_W : view.DESK_H) * view.scale) / 2;
