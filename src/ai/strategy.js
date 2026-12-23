@@ -290,25 +290,37 @@ function execute(move) {
   }
   finishTurn();
 }
+function emergencyCPU(s){
+  if(game.network||game.state!==s||s.phase!=='ai_thinking')return;
+  const p=active(),q=p&&living().filter(t=>t!==p).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+  if(p&&q&&!p.infinity){const a=Math.atan2(q.y-p.y,q.x-p.x);try{shoot(p,{x:p.x,y:p.y},Math.cos(a)*42,Math.sin(a)*42);}catch{}}
+  if(game.state===s&&s.phase==='ai_thinking'&&s.due===null)finishTurn();
+}
+function executeSafe(action){
+  const s=game.state,id=serial;
+  try{if(action&&action.kind!=='fallback')execute(action);else emergencyCPU(s);}catch{emergencyCPU(s);}
+  if(!game.network&&game.state===s&&s.phase==='ai_thinking'&&s.due===null&&id===serial)emergencyCPU(s);
+}
 export function cpu() {
+  if(game.network)return;
   const s = game.state;
   if (s.prepared) {
     const action = s.prepared;
     s.prepared = null;
-    return execute(action);
+    return executeSafe(action);
   }
-  const state = snapshot(),
-    id = ++serial;
+  let state;try{state=snapshot();}catch{return emergencyCPU(s);}
+  const id = ++serial;
   if (globalThis.PF_SYNC || !globalThis.Worker || failed) {
     const fallback = failed || (!globalThis.Worker && globalThis.document && !document.hidden);
-    return execute(plan(fallback ? { ...state, lean: true } : state));
+    try{return executeSafe(plan(fallback ? { ...state, lean: true } : state));}catch{return emergencyCPU(s);}
   }
   const done = (action) => {
     if (serial !== id || game.state !== s || s.revision !== state.revision || s.phase !== 'ai_thinking')
       return;
     clearTimeout(timer);
     serial++;
-    s.prepared = action;
+    s.prepared = action||{kind:'fallback'};
     s.due = game.clock;
     wake();
   };
@@ -317,7 +329,7 @@ export function cpu() {
     worker?.terminate();
     worker = null;
     failed = true;
-    done(plan({ ...state, lean: true }));
+    try{done(plan({ ...state, lean: true }));}catch{done({kind:'fallback'});}
   };
   try {
     worker ??= new Worker(globalThis.PFWorker || new URL('./src/ai/worker.js', document.baseURI), {

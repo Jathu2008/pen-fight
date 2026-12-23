@@ -1,4 +1,4 @@
-import { roomCommand, automatic, cpuTurn } from './match-model.mjs';
+import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
 import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
 
@@ -80,6 +80,7 @@ export class GameRoom extends DurableObject {
     const old=this.read();if(!old)return null;
     const before=old.revision,room=prune(old,Date.now());
     if(!room){await this.clear();return null;}
+    if(repairDeadline(room,Date.now()))room.revision++;
     if(room.revision!==before){await this.save(room);this.broadcast(room);}
     return room;
   }

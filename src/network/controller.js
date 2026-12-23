@@ -9,7 +9,7 @@ import { wake, freeze } from '../game/loop.js';
 import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
 export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>{}}){
- let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true;
+ let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
  const playable=()=>game.network===api&&online&&!pending&&!clip&&!game.paused;
  const reactionMine=()=>{const m=room?.match,r=m?.reaction,p=m?.pens.find(q=>q.ownerId===self);return !!(r&&p&&!p.eliminated&&(r.kind==='puppet'?p.player===r.caster:r.targets.some(t=>t.player===p.player)&&!p.sleepRounds&&!p.anchored));};
@@ -22,8 +22,8 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
   const overdue=Number.isFinite(due)&&now+clockOffset>due+2000;
   if(online&&(overdue||(pending&&now-pendingSince>5000)||!digestOK)&&now-lastSync>=5000){lastSync=now;send({type:'sync'});}
   if(online&&room.labAvailable&&m.lab&&now-lastPing>=10000){lastPing=now;send({type:'ping',nonce:now});}
-  if(clip&&now-clip.wallStart>Math.max(3500,clip.duration+1500)){const target=clip.state;clip=null;showSnapshot(target);return;}
-  if(m.lab&&room.labAvailable)onDiagnostics({rtt,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});
+  if(clip&&now-clip.wallStart>Math.max(3500,clip.duration+1500)&&!document.hidden){const target=clip.state;clip=null;showSnapshot(target);return;}
+  if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
   $('network-status').textContent=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(overdue?' · Recovering':seconds==null?'':' · '+seconds+'s');
   if(r?.kind==='melter')$('action-banner-text').textContent='Escape the heat · '+Math.max(0,(r.end-(Date.now()+clockOffset))/1000).toFixed(1)+'s';
  }
@@ -73,7 +73,7 @@ export function createNetworkController(send,{onLeave,onLobby,onDiagnostics=()=>
     onLobby(false);clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
   }
   if(!first&&m.seq===lastSeq){
-    if(room.syncAck&&pending){pending=false;if(!clip)showSnapshot(project(room,self,game.clock));}
+    if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;if(!clip)showSnapshot(project(room,self,game.clock));}
     if(online&&!wasOnline&&!clip){pending=false;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
     if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));
     connection();updateBar();wake();return;

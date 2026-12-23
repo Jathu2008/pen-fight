@@ -38,7 +38,7 @@ export function initOnlineMatch(send, callbacks){
  $('start').onclick=()=>send({type:'start'});
  function refresh(r,id,online){
   const prior=room;room=r;self=id;
-  if(r.match){selection.restore();labButton.hidden=!(r.labAvailable&&r.match.lab&&r.hostId===id);if(r.match.lab){byId('manual').checked=!!r.match.lab.manual;byId('layout').value=r.match.lab.layout;const current=r.match.pens.find(p=>p.player===r.match.turn);byId('step').disabled=!!(current?.ownerId&&r.match.lab.controlSeat!==current.player)||!!r.match.reaction||r.match.phase==='over';}controller.apply(r,id,online);return;}
+  if(r.match){selection.restore();labButton.hidden=!(r.labAvailable&&r.match.lab&&r.hostId===id);if(r.match.lab){if(prior?.match?.id!==r.match.id){const p=r.match.pens.find(p=>p.player===1);byId('model').value=p.model;byId('power').value=p.assignedPower;byId('target-power').value=r.match.pens[1].assignedPower;}byId('manual').checked=!!r.match.lab.manual;byId('layout').value=r.match.lab.layout;const current=r.match.pens.find(p=>p.player===r.match.turn);byId('step').disabled=!!(current?.ownerId&&r.match.lab.controlSeat!==current.player)||!!r.match.reaction||r.match.phase==='over';}controller.apply(r,id,online);return;}
   labButton.hidden=true;if(lab.open)lab.close();
   controller.apply(r,id,online);callbacks.onLobby(true);
   const member=r.members.find(m=>m.id===id),host=r.hostId===id;

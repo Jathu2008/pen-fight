@@ -536,6 +536,12 @@ function poweredPublic(m,viewer){
 
 // Automatic actions must either commit a new sequence or explicitly stop with a visible fault.
 // A rejected candidate is rolled back before the fallback, including RNG and status mutations.
+function repairDeadline(room,now){
+  const m=room.match;
+  if(!m||m.phase==='over'||finite(m.due)||m.lab?.manual&&!m.reaction)return false;
+  m.due=m.reaction&&finite(m.reaction.end)?Math.max(now,m.reaction.end):now+(cpuTurn(room)?100:90000);
+  return true;
+}
 function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
   const m=room.match;
   if(!m||m.phase==='over'||!finite(m.due)||now<m.due)return false;
@@ -671,4 +677,4 @@ function labCommand(room,id,cmd,now,seed,allowed){
   return 'Unknown testing command.';
 }
 
-export {selection,settings,roomCommand,automatic,publicMatch,cpuTurn,safePose,makeMatch,doAction};
+export {selection,settings,roomCommand,automatic,repairDeadline,publicMatch,cpuTurn,safePose,makeMatch,doAction};

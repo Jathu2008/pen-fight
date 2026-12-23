@@ -2,7 +2,7 @@
 // This test does not simulate the browser renderer or Cloudflare.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {project,hydrate,shotCommand} from '../src/network/presentation.js';
+import {project,hydrate,shotCommand,boardDigest} from '../src/network/presentation.js';
 export function runControllerHarness(source,assert,projection){
  let checks=0;const ok=(v,msg)=>{assert.ok(v,msg);checks++;},eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++;};
  const nodes=new Map();function $(id){if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:'',classList:{add(){},remove(){},toggle(){}},focus(){},close(){this.open=false;}});return nodes.get(id);}
@@ -32,4 +32,4 @@ export function runControllerHarness(source,assert,projection){
  return checks;
 }
 const source=readFileSync(new URL('../src/network/controller.js',import.meta.url),'utf8');
-console.log('Unified controller:',runControllerHarness(source,assert,{project,hydrate,shotCommand}),'assertions passed');
+console.log('Unified controller:',runControllerHarness(source,assert,{project,hydrate,shotCommand,boardDigest}),'assertions passed');

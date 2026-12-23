@@ -60,8 +60,8 @@ function step() {
       game.state.plan = null;
       game.state.phase = 'ai_thinking';
       game.state.releasing = true;
-      shoot(p, grab, dx, dy);
-      game.state.releasing = false;
+      try { shoot(p, grab, dx, dy); } catch (e) { console.warn('CPU release rejected', e); } finally { game.state.releasing = false; }
+      if (game.state.phase === 'ai_thinking' && game.state.due === null) finishTurn();
     }
   }
 }
