@@ -5,21 +5,21 @@ import {POWER_CAP,POWER_CHALLENGES,powerLevel,powerEmblem,masteredCount,freeChoi
 import {finishMastery} from '../game/mastery-events.js';
 import {count,playerLevel,playerTitle,levelXP,penLevel,skinUnlocked,matchXP,resultRows} from '../game/progression-rules.js';
 const KEY='pf.progress.v22.local.';
-const finalized=new WeakSet(),scopes=new WeakMap();
+const finalized=new WeakSet(),scopes=new WeakMap(),volatile=new Map();
 let scope='guest',accountClient=null;
 export function setProgressScope(id,client=null){accountClient=client;scope=typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)?id:'guest';paintSummary();}
 export function startProgress(state){scopes.set(state,scope);state.progressTracking=!state.practice&&!state.network;const p=load(scope);state.localMastered=POWER_KEYS.filter(k=>p.powers[k]?.xp>=POWER_CAP);}
 function blank(){return {xp:0,matches:0,wins:0,seconds:0,thirds:0,eliminations:0,rankSum:0,ranked:0,streak:0,bestStreak:0,lastWinDay:'',pens:{},powers:{},modes:{},signature:null,tokens:2,achievements:{},telesoulStreak:0,masteryTitle:null};}
-function load(owner=scope){let raw;try{raw=JSON.parse(localStorage.getItem(KEY+owner)||'null');}catch{}const p=blank();if(!raw||typeof raw!=='object')return p;
+function load(owner=scope){let raw;try{raw=JSON.parse(localStorage.getItem(KEY+owner)||'null');}catch{}raw??=volatile.get(owner);const p=blank();if(!raw||typeof raw!=='object')return p;
  for(const key of ['xp','matches','wins','seconds','thirds','eliminations','rankSum','ranked','streak','bestStreak'])p[key]=count(raw[key]);
  p.lastWinDay=typeof raw.lastWinDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.lastWinDay)?raw.lastWinDay:'';
  for(const key of Object.keys(PEN_TYPES)){const x=raw.pens?.[key];if(x)p.pens[key]={xp:count(x.xp,10000),matches:count(x.matches),wins:count(x.wins),eliminations:count(x.eliminations)};}
  for(const key of POWER_KEYS){const x=raw.powers?.[key];if(x)p.powers[key]={xp:count(x.xp,POWER_CAP),activations:count(x.activations)};}
  for(const key of ['classic','chaos','team-paired','team-random']){const x=raw.modes?.[key];if(x)p.modes[key]={matches:count(x.matches),wins:count(x.wins)};}p.signature=POWER_KEYS.includes(raw.signature)?raw.signature:null;p.telesoulStreak=count(raw.telesoulStreak,2);p.masteryTitle=POWER_KEYS.includes(raw.masteryTitle)&&p.powers[raw.masteryTitle]?.xp>=2500?raw.masteryTitle:null;p.tokens=raw.tokens===undefined?2:count(raw.tokens,100);for(const [k,v] of Object.entries(raw.achievements||{}).slice(0,100))if(v===true&&/^[a-zA-Z0-9_-]{1,64}$/.test(k))p.achievements[k]=true;return p;
 }
-function save(p,owner){try{localStorage.setItem(KEY+owner,JSON.stringify(p));return true;}catch{return false;}}
+function save(p,owner){try{localStorage.setItem(KEY+owner,JSON.stringify(p));volatile.delete(owner);return true;}catch{volatile.set(owner,JSON.parse(JSON.stringify(p)));return false;}}
 export function signaturePower(){return load().signature;}
-export function selectLocalSignature(key){const p=load();if(!switchSignature(p,key))return false;return save(p,scope);}
+export function selectLocalSignature(key){const p=load();if(!switchSignature(p,key))return false;save(p,scope);return true;}
 export function unrestrictedPowers(){return freeChoice(load());}
 export function localSkinUnlocked(model,tier){return skinUnlocked(load().pens[model]?.xp||0,tier);}
 export function progressCast(state,actor,key){if(!state||state.practice||state.network||actor!==1||!POWER_KEYS.includes(key))return;const casts=(state.progressCasts??=Object.create(null));casts[key]=count((casts[key]||0)+1,1000);}
@@ -73,4 +73,4 @@ function paint(){
 }
 export function initProgression(){const open=$('progress-open'),dialog=$('progress-dialog');if(!open||!dialog)return;open.onclick=()=>{paint();dialog.showModal();};$('progress-close').onclick=()=>dialog.close();paintSummary();}
 
-export function deleteLocalProgress(id){if(typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)){try{localStorage.removeItem(KEY+id);}catch{}}}
+export function deleteLocalProgress(id){if(typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)){volatile.delete(id);try{localStorage.removeItem(KEY+id);}catch{}}}

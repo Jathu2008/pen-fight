@@ -26,7 +26,7 @@ import { resizeCanvas } from '../render/viewport.js';
 import { displayOrder, hideBanner, humanSlots, showToast, updateHUD } from '../ui/hud.js';
 import { cancelDrag } from '../ui/input.js';
 import {recordOut} from './progression-rules.js';
-import {masteryPassive,masteryKO,masteryReturn,masteryContract,masteryImmunity} from './mastery-events.js';
+import {masteryPassive,masteryKO,masteryReturn,masteryContract,masteryImmunity,masteryAction} from './mastery-events.js';
 import {startProgress,finishLocalProgress,clearMatchStats} from '../ui/progression.js';
 
 function randomDesk() {
@@ -403,6 +403,7 @@ function result() {
   return true;
 }
 function beginTurn() {
+  masteryAction(game.state);
   if (game.state.round >= 2)
     for (const q of survivors()) {
       unlockPowers(q);

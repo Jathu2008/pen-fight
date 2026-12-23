@@ -49,6 +49,7 @@ def feedback(browser,url,bundle=False):
         }''')
     if bundle:
         page.tap('#single')
+        page.select_option('#power-1','freezer')
         page.tap('#btn-roll-dice')
         page.wait_for_selector('#apply-place',state='visible')
         assert not errors,errors
