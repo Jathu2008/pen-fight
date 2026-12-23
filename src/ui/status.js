@@ -341,7 +341,7 @@ function rosterChip(el, p) {
                   ? ' turns'
                   : ['sleeper', 'invisible'].includes(key)
                     ? ' turns'
-                    : key === 'melter'
+                    : key === 'melter' && label === 'Lava' && Number.isFinite(state.melter?.end)
                       ? ' · ' + Math.max(0, (state.melter.end - game.clock) / 1000).toFixed(1) + ' s'
                       : ''),
             )

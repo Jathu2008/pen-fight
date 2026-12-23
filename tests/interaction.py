@@ -74,6 +74,25 @@ def interact(browser,url):
     assert page.evaluate("game.state.drag.id==='keys'"), 'Keyboard aim did not resume on the active pen'
     board.press('Escape')
     assert page.evaluate("""()=>{const m=document.querySelector('#material'),r=m.getBoundingClientRect(),face=m.querySelector('canvas').getBoundingClientRect(),c=document.querySelector('#game-canvas').getBoundingClientRect();return Math.abs(r.height-(view.vertical?view.DESK_W:view.DESK_H)*view.scale)<1 && Math.abs(r.width-(view.vertical?view.DESK_H:view.DESK_W)*view.scale)<1 && Math.abs(r.left-c.left-view.offsetX)<1 && Math.abs(r.top-c.top-view.offsetY)<1 && Math.abs(face.left-r.left)<1 && Math.abs(face.top-r.top)<1 && Math.abs(face.width-r.width)<1 && Math.abs(face.height-r.height)<1}""")
+    # A locked Melter badge is not a live lava reaction. Exercise both paths deterministically.
+    page.evaluate("""()=>{
+        const state=game.state,p=state.pens.find(q=>q.player===2);
+        const before={assignedPower:p.assignedPower,powersLocked:p.powersLocked,melter:state.melter};
+        const chip=document.querySelector('#roster-bar [data-player="2"]'),dialog=document.getElementById('inspect');
+        const read=()=>document.getElementById('readout').textContent;
+        try{
+            p.assignedPower='melter';p.powersLocked=true;state.melter=null;
+            chip.click();
+            if(!read().includes('Powers and traits locked until round 2'))throw Error('Missing locked Melter status');
+            dialog.close();
+            p.powersLocked=false;state.melter={targets:[{player:p.player}],end:game.clock+2500};
+            chip.click();
+            if(!read().includes('Lava · 2.5 s'))throw Error('Missing active lava countdown');
+        }finally{
+            if(dialog.open)dialog.close();
+            p.assignedPower=before.assignedPower;p.powersLocked=before.powersLocked;state.melter=before.melter;
+        }
+    }""")
     page.tap('#roster-bar [data-player="2"]')
     assert page.locator('#inspect').is_visible()
     snap('inspect')
