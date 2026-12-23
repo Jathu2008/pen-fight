@@ -5,7 +5,7 @@ import {applyPlayPreferences} from './setup.js';
 import {resizeCanvas} from '../render/viewport.js';
 import {cleanSettings,cleanName,safeAvatar,passwordRating,cleanPresetName,cleanPresetRow} from './account-data.js';
 import {startCaptcha,stopCaptcha,captchaToken,resetCaptcha} from './captcha.js';
-import {setProgressScope} from './progression.js';
+import {setProgressScope,deleteLocalProgress} from './progression.js';
 const BETA='pen-fight.myuranjathu.workers.dev', URL_BASE='https://gxjphvojhngytjkcqnvt.supabase.co', KEY='sb_publishable_noZcwFJ6v4CgLgMwzbroYw_kRBoimVl';
 const SESSION='pf.beta.auth.v2', GUEST='pf.beta.guest.v2', LOCAL='pf.beta.solo.v2';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
@@ -307,7 +307,7 @@ export function initAccount(){
   const session=checked(await client.auth.getSession()).session;if(!session)throw Error('Sign in again.');
   const res=await fetch(URL_BASE+'/functions/v1/pentemon-delete-account',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
   if(!res.ok||!(await res.json()).deleted)throw Error('Deletion failed. Sign in again and retry.');
-  await client.auth.signOut({scope:'local'}).catch(()=>{});put(SESSION,null);put(pendingKey(uid),null);clearAccount();status('Account deleted. Guest play remains available.','success');
+  await client.auth.signOut({scope:'local'}).catch(()=>{});put(SESSION,null);put(pendingKey(uid),null);deleteLocalProgress(uid);clearAccount();status('Account deleted. Guest play remains available.','success');
  });
  for(const event of ['input','change','click'])document.addEventListener(event,onSettings);
  window.addEventListener('online',()=>{if(uid&&dirty&&!conflict)saveCloud(true);});

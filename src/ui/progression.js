@@ -52,3 +52,5 @@ function paint(){
  for(const key of POWER_KEYS)line(el,POWER_META[key].name,(p.powers[key]?.activations||0)+' activations · 0 XP');
 }
 export function initProgression(){const open=$('progress-open'),dialog=$('progress-dialog');if(!open||!dialog)return;open.onclick=()=>{paint();dialog.showModal();};$('progress-close').onclick=()=>dialog.close();paintSummary();}
+
+export function deleteLocalProgress(id){if(typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)){try{localStorage.removeItem(KEY+id);}catch{}}}
