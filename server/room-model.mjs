@@ -40,7 +40,9 @@ function addGuest(room,{id,hash,name},now) {
 function attachGuest(room,hash,connection) {
   const m=room?.members.find(m=>m.hash===hash);
   if(!m)return null;
-  m.connection=connection;m.until=null;touch(room);return m.id;
+  const reconnect=m.connection===null;m.connection=connection;m.until=null;touch(room);
+  if(reconnect&&room.match&&!room.match.reaction&&!room.match.lab?.manual&&room.match.pens.find(p=>p.player===room.match.turn)?.ownerId===m.id&&Number.isFinite(room.match.due))room.match.due=Date.now()+90000;
+  return m.id;
 }
 
 function detachGuest(room,id,connection,now) {

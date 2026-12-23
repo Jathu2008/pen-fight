@@ -14,6 +14,7 @@ export function initPrivateRooms(){
   const tell=value=>{status.textContent=value;};
   const onlineMatch=initOnlineMatch(cmd=>{if(socket?.readyState!==WebSocket.OPEN){tell("Reconnect before sending actions.");return false;}socket.send(JSON.stringify(cmd));return true;},{
     onLeave:()=>leaveRoom(true),
+    onDisconnect:()=>{if(inMatch&&room?.match?.lab&&room.labAvailable)socket?.close(4000,'Lab simulated drop');},
     onLobby:show=>{
       inMatch=!show;
       if(!show&&dialog.open){closingForMatch=true;dialog.close();}
@@ -53,7 +54,7 @@ export function initPrivateRooms(){
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;retries=0;tell("Connected. Invite your friends.");};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}}catch(e){console.error("Room update failed",e);tell("Invalid lobby response.");}
+      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response.");}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;

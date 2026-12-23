@@ -45,7 +45,7 @@ function settings(room){return room.settings||{difficulty:'medium',desk:'rain'};
 function clearReady(room){for(const m of room.members)m.ready=false;}
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
-function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||(m.lab?.manual&&cpuTurn(room))?null:now+(cpuTurn(room)?Math.max(850,Math.min(2000,(m.last?.ticks||0)*1000/120)+180,m.last?.type==='power'?2200:0):90000);}
+function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual?null:now+(cpuTurn(room)?Math.max(850,Math.min(2000,(m.last?.ticks||0)*1000/120)+180,m.last?.type==='power'?2200:0):90000);}
 function makeMatch(room,seed,now){
   const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const choices=room.members.map(q=>({ownerId:q.id,name:q.name,...selection(q)}));
@@ -633,6 +633,7 @@ function labCommand(room,id,cmd,now,seed,allowed){
   }
   if(!m?.lab||cmd.matchId!==m.id||cmd.seq!==m.seq)return 'Testing command is stale or outside the lab.';
   if(cmd.type==='lab-reset')return labSetup(room,cmd,seed,now);
+  if(cmd.type==='lab-end'){room.match=null;clearReady(room);return null;}
   if(cmd.type==='lab-manual'){
     if(typeof cmd.manual!=='boolean'||m.reaction||m.phase==='over')return 'Cannot change CPU control during a reaction or finished match.';
     m.lab.manual=cmd.manual;m.seq++;setDeadline(room,now);return null;

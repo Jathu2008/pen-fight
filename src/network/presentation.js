@@ -47,3 +47,5 @@ export function shotCommand(p,grab,dx,dy,maxPull=140){
  const c=Math.cos(p.angle),s=Math.sin(p.angle),x=grab.x-p.x,y=grab.y-p.y;
  return {angle:Math.atan2(dy,dx),strength:Math.min(100,100*Math.hypot(dx,dy)/maxPull),offset:x*c+y*s,lateral:y*c-x*s};
 }
+
+export function boardDigest(m){if(!m)return null;const board=JSON.stringify([m.id,m.seq,m.phase,m.turn,m.pens.map(p=>[p.player,p.x,p.y,p.angle,!!p.eliminated])]);let h=2166136261;for(let i=0;i<board.length;i++)h=Math.imul(h^board.charCodeAt(i),16777619);return(h>>>0).toString(16).padStart(8,'0');}
