@@ -1,3 +1,4 @@
+import {masteryContract} from '../game/mastery-events.js';
 import { visible } from '../physics/body.js';
 import { contact } from '../physics/geometry.js';
 
@@ -68,7 +69,7 @@ export function rewind(s, targets) {
 export function settleContracts(s, id) {
   for (const p of s.pens) {
     if (p.eliminated || !p.contract) continue;
-    if ((p.contract.ids || [p.contract.id]).includes(id)) p.reward = true;
+    if ((p.contract.ids || [p.contract.id]).includes(id)){p.reward = true;masteryContract(s,p);}
     else if ((p.contract.remaining = (p.contract.remaining || 1) - 1) > 0) continue;
     else p.pendingPenalty = Math.max(p.pendingPenalty || 0, p.contract.weak ? 3 : 1);
     p.contract = null;

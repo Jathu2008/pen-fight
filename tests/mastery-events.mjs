@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';import {masteryCast,masteryAction,masteryKO,masteryShotStart,masteryDefense,masteryDisruption,masteryReturn,masteryBlock,finishMastery} from '../src/game/mastery-events.js';
+const p={player:1,bank:[],spec:{passive:'origin'}},q={player:2,spec:{passive:'velocity'}},r={player:3,spec:{passive:'titan'}},u={player:4,spec:{passive:'nova'}},s={progressTracking:true,pens:[p,q,r,u],turn:1,turnSerial:1};
+masteryCast(s,p,'freezer');for(const victim of [q,r,u])masteryKO(s,p,'ringout',victim);assert(s.masteryEvents.freezer.bonus&&s.masteryEvents.freezer.achievement);
+q.silence=r.silence=u.silence=2;masteryCast(s,p,'silencer',[q,r]);masteryCast(s,p,'silencer',[u]);assert(s.masteryEvents.silencer.bonus&&!s.masteryEvents.silencer.achievement);
+q.hypnosis='full';masteryCast(s,p,'hypnosis',[q]);masteryDisruption(s,q,'relocate');masteryDisruption(s,q,'flick');masteryKO(s,p,'ringout',q);assert(s.masteryEvents.hypnosis.bonus&&s.masteryEvents.hypnosis.achievement);
+masteryCast(s,p,'anchor');for(let i=0;i<3;i++){masteryAction(s);masteryDefense(s,p,q,'anchor');masteryDefense(s,p,q,'anchor');}finishMastery(s,false);assert(s.masteryEvents.anchor.achievement);
+masteryCast(s,p,'invisible');masteryReturn(s,p);masteryShotStart(s,p);masteryKO(s,p,'ringout',q);assert(s.masteryEvents.invisible.bonus);
+masteryCast(s,p,'shield');for(let i=0;i<3;i++)masteryBlock(s,p);assert(finishMastery(s,true).shield.achievement);
+const practice={practice:true,progressTracking:false,pens:[p,q]};masteryCast(practice,p,'freezer');assert(!practice.masteryEvents);console.log('Local mastery attribution regression passed');

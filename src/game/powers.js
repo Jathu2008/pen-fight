@@ -2,7 +2,7 @@ import { definitions as D } from '../abilities/definitions.js';
 import { inventory, transition, eligible, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
 import { remember } from '../ai/memory.js';
-import {masteryCast,masteryBlock} from './mastery-events.js';
+import {captureMastery,masteryCast,masteryBlock} from './mastery-events.js';
 import { $, canvas, config, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { POWER_META } from '../data/powers.js';
@@ -68,7 +68,7 @@ function resolveCast(spell, targets = [], moves = []) {
   const area = !!spell.area || d.target === 'area';
   const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
   if (game.network) return game.network.action('cast', { slot: spell.slot ?? slot, area, ids, moves });
-  const origin = { ...a };
+  const origin = { ...a },masteryBefore=captureMastery(s,p,list[slot]);
   startClip();
   const outcome = transition(s, { revision: s.revision, slot, area, ids, moves }, s.turn);
   if (!outcome) {
@@ -78,7 +78,7 @@ function resolveCast(spell, targets = [], moves = []) {
   }
   const { hits, blocked, events, next, weak } = outcome;
   remember('cast', p.player, key === 'hypnosis' ? [] : hits.map((q) => q.player), key);
-  masteryCast(s,p,key,hits,events);s.masteryResolving=key;
+  masteryCast(s,p,key,hits,events,masteryBefore);
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   const cataclysm = events.some((e) => e.type === 'cataclysm');
@@ -113,7 +113,6 @@ function resolveCast(spell, targets = [], moves = []) {
     if (e.type === 'cataclysm') showToast('PANDORA · CATACLYSM');
     if (e.type === 'theft' && e.count) showToast(e.count + ' stolen' + (weak ? '' : ' · +1 move'));
   }
-  s.masteryResolving=null;
   if (next === 'roll') {
     for (const q of hits) edges(q);
     s.rolling = true;

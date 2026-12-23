@@ -8,14 +8,14 @@ const KEY='pf.progress.v22.local.';
 const finalized=new WeakSet(),scopes=new WeakMap();
 let scope='guest',accountClient=null;
 export function setProgressScope(id,client=null){accountClient=client;scope=typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)?id:'guest';paintSummary();}
-export function startProgress(state){scopes.set(state,scope);}
-function blank(){return {xp:0,matches:0,wins:0,seconds:0,thirds:0,eliminations:0,rankSum:0,ranked:0,streak:0,bestStreak:0,lastWinDay:'',pens:{},powers:{},modes:{},signature:null,tokens:2,achievements:{}};}
+export function startProgress(state){scopes.set(state,scope);state.progressTracking=!state.practice&&!state.network;const p=load(scope);state.localMastered=POWER_KEYS.filter(k=>p.powers[k]?.xp>=POWER_CAP);}
+function blank(){return {xp:0,matches:0,wins:0,seconds:0,thirds:0,eliminations:0,rankSum:0,ranked:0,streak:0,bestStreak:0,lastWinDay:'',pens:{},powers:{},modes:{},signature:null,tokens:2,achievements:{},telesoulStreak:0,masteryTitle:null};}
 function load(owner=scope){let raw;try{raw=JSON.parse(localStorage.getItem(KEY+owner)||'null');}catch{}const p=blank();if(!raw||typeof raw!=='object')return p;
  for(const key of ['xp','matches','wins','seconds','thirds','eliminations','rankSum','ranked','streak','bestStreak'])p[key]=count(raw[key]);
  p.lastWinDay=typeof raw.lastWinDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.lastWinDay)?raw.lastWinDay:'';
  for(const key of Object.keys(PEN_TYPES)){const x=raw.pens?.[key];if(x)p.pens[key]={xp:count(x.xp,10000),matches:count(x.matches),wins:count(x.wins),eliminations:count(x.eliminations)};}
  for(const key of POWER_KEYS){const x=raw.powers?.[key];if(x)p.powers[key]={xp:count(x.xp,POWER_CAP),activations:count(x.activations)};}
- for(const key of ['classic','chaos','team-paired','team-random']){const x=raw.modes?.[key];if(x)p.modes[key]={matches:count(x.matches),wins:count(x.wins)};}p.signature=POWER_KEYS.includes(raw.signature)?raw.signature:null;p.tokens=raw.tokens===undefined?2:count(raw.tokens,100);for(const [k,v] of Object.entries(raw.achievements||{}).slice(0,100))if(v===true&&/^[a-zA-Z0-9_-]{1,64}$/.test(k))p.achievements[k]=true;return p;
+ for(const key of ['classic','chaos','team-paired','team-random']){const x=raw.modes?.[key];if(x)p.modes[key]={matches:count(x.matches),wins:count(x.wins)};}p.signature=POWER_KEYS.includes(raw.signature)?raw.signature:null;p.telesoulStreak=count(raw.telesoulStreak,2);p.masteryTitle=POWER_KEYS.includes(raw.masteryTitle)&&p.powers[raw.masteryTitle]?.xp>=2500?raw.masteryTitle:null;p.tokens=raw.tokens===undefined?2:count(raw.tokens,100);for(const [k,v] of Object.entries(raw.achievements||{}).slice(0,100))if(v===true&&/^[a-zA-Z0-9_-]{1,64}$/.test(k))p.achievements[k]=true;return p;
 }
 function save(p,owner){try{localStorage.setItem(KEY+owner,JSON.stringify(p));return true;}catch{return false;}}
 export function signaturePower(){return load().signature;}
@@ -37,7 +37,7 @@ export function finishLocalProgress(state,winner){
  if(row.rank===1){p.wins=count(p.wins+1);p.streak=count(p.streak+1);p.bestStreak=Math.max(p.bestStreak,p.streak);if(bonus)p.lastWinDay=day;}else{p.streak=0;if(row.rank===2)p.seconds=count(p.seconds+1);if(row.rank===3)p.thirds=count(p.thirds+1);}
  const pen=p.pens[row.model]??={xp:0,matches:0,wins:0,eliminations:0};
  const old=pen.xp;pen.xp=count(pen.xp+row.penXP,10000);pen.matches=count(pen.matches+1);pen.wins=count(pen.wins+(row.rank===1?1:0));pen.eliminations=count(pen.eliminations+row.eliminations);
- const performance=finishMastery(state,row.rank===1);let powerXP=0;for(const key of POWER_KEYS){const n=count(state.progressCasts?.[key],100);if(n||performance[key]){powerXP+=awardPower(p,key,n,performance[key]?.bonus);if(performance[key]?.achievement)unlockAchievement(p,'power-'+key,true);}}
+ const performance=finishMastery(state,row.rank===1);p.telesoulStreak=performance.telesoul?.controlKOs>=2?Math.min(2,p.telesoulStreak+1):0;if(p.telesoulStreak>=2&&performance.telesoul)performance.telesoul.achievement=true;let powerXP=0;for(const key of POWER_KEYS){const n=count(state.progressCasts?.[key],100);if(n||performance[key]){powerXP+=awardPower(p,key,n,performance[key]?.bonus);if(performance[key]?.achievement)unlockAchievement(p,'power-'+key,true);}}
  const mode=['classic','chaos','team-paired','team-random'].includes(state.mode)?state.mode:'classic',m=p.modes[mode]??={matches:0,wins:0};m.matches=count(m.matches+1);m.wins=count(m.wins+(row.rank===1?1:0));
  awardMilestones(p,state,row,winner);const stored=save(p,owner),unlock=old<10000&&pen.xp>=10000?' · Mythic unlocked':old<5000&&pen.xp>=5000?' · Epic unlocked':'';
  showMatchStats(row,stored?earned:0,stored?('Local XP only'+(bonus?' · First win +100':'')+unlock+' · Power XP +'+powerXP+(p.tokens>priorTokens?' · Reset tokens +'+(p.tokens-priorTokens):'')):'Local storage unavailable; progress not saved',stored?pen.xp-old:0);paintSummary();

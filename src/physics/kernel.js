@@ -1,3 +1,4 @@
+import {masteryDefense,masteryZeroAffected} from '../game/mastery-events.js';
 import { intersectsField, powerField } from '../abilities/engine.js';
 import {allies,friendlyElimination,changePassive} from '../game/modes.js';
 import { resistance, flickLimit, permanentCap, traitPower, traitFlag, setTraitFlag } from '../game/traits.js';
@@ -106,7 +107,7 @@ function impact(a, b, c, world) {
   if (b && world === game.state && speed > 0.1 && j > 0) {
     const hitter = fromA ? a : b,
       target = fromA ? b : a;
-    target.hitBy = hitter;
+    target.hitBy = hitter;if(target.anchored||target.anchorTail)masteryDefense(world,target,hitter,'anchor');
   }
   if (j > 0) impulse(-ny, nx, 0, j * 0.25);
   if (b && j > 0 && speed > 0.1) {
@@ -270,7 +271,7 @@ function slowApproach(world, guard, p, dt, field) {
   }
   const depth = clamp(c.depth / field.radius, 0, 1);
   const f = Math.exp(-dt * guard.infinity * depth * depth * 0.84);
-  p.vx *= f;
+  if(world===game.state&&f<1)masteryDefense(world,guard,p,'infinity');p.vx *= f;
   p.vy *= f;
   p.omega *= f;
 }
@@ -309,6 +310,7 @@ function integrate(world, duration = 0.5) {
       p.floating =
         zones.length > 0 &&
         zones.some((q) => !q.eliminated && q.weightless && intersectsField(q.weightless, p));
+      if(p.floating&&world===game.state&&world.progressTracking)for(const q of zones)if(!q.eliminated&&q.weightless&&intersectsField(q.weightless,p))masteryZeroAffected(world,q,p);
       if (!p.floating) surfaceDrag(p, duration, world);
       if (world === game.state) events.updateInk(p, duration);
     }
