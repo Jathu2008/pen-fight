@@ -36,6 +36,42 @@ def footer_contrast(browser, url):
     page.close()
 
 
+def menu_card_contrast(browser, url):
+    page = browser.new_page(color_scheme="dark", viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    for theme in ("dark", "light"):
+        page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
+        for selector in ("#single", "#private-rooms", "#practice"):
+            card = page.locator(selector)
+            page.mouse.move(0, 0)
+            page.evaluate("document.activeElement.blur()")
+            def assert_colors():
+                assert card.evaluate("""el=>{
+                    const style=getComputedStyle(el);
+                    const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);
+                    const lum=s=>rgb(s).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+                        .reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+                    const a=lum(style.color),b=lum(style.backgroundColor);
+                    const contrast=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+                    return contrast>=4.5 && [...el.querySelectorAll('strong,small,.menu-arrow,svg')]
+                        .every(n=>getComputedStyle(n).color===style.color && Number(getComputedStyle(n).opacity)===1)
+                        && getComputedStyle(el.querySelector('svg')).fill===style.color;
+                }"""), (theme, selector)
+            assert_colors()
+            normal = card.evaluate("el=>getComputedStyle(el).backgroundColor")
+            card.hover()
+            assert_colors()
+            assert card.evaluate("el=>getComputedStyle(el).backgroundColor") != normal
+            card.focus()
+            assert_colors()
+            page.mouse.down()
+            assert_colors()
+            page.mouse.move(0, 0)
+            page.mouse.up()
+    page.close()
+
+
 def menu(browser, url):
     page = browser.new_page(has_touch=True, color_scheme="dark",
                             viewport={"width": 390, "height": 844})
@@ -50,7 +86,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.0 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.1 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -62,7 +98,7 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.0 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.1 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -193,6 +229,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
+            menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()

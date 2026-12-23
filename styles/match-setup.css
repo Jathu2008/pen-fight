@@ -7,9 +7,6 @@
 #cover:before{display:none}
 :root #home .game-menu>button{min-height:108px;border:0!important;box-shadow:none!important}
 :root #home .game-menu>button#single{min-height:102px;border-radius:36px 36px 22px 22px}
-:root #home .game-menu>button#single .menu-copy small{color:var(--on-action)!important;opacity:1}
-:root #home .game-menu>button#private-rooms .menu-copy small{color:var(--m3-on-secondary-container)!important;opacity:1}
-:root #home .game-menu>button#practice .menu-copy small{color:var(--m3-on-tertiary-container)!important;opacity:1}
 :root :is(#cover,.turn-island,.match-utilities,.initiative-strip,#power-dock,#network-actions,#action-banner,#power-toast,#touch-aim,dialog,.glass-panel){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 :root :is(.turn-island,.match-utilities,.initiative-strip,#power-dock,#network-actions,#action-banner,#power-toast,#touch-aim){background:var(--surface);box-shadow:none}
 :root body:not(.lobby) #arena-container{background:var(--cockpit-bg)!important}
@@ -81,3 +78,35 @@
 @media(max-width:350px){.player-stepper{gap:3px}.player-stepper button{width:40px!important}.mode-cards strong{font-size:12px}.mode-cards small{font-size:10px!important}.setup-heading{flex-direction:column}.player-card{padding:8px;gap:4px}}
 @media(max-height:550px) and (min-width:611px){:root #home .game-menu>button,:root #home .game-menu>button#single{min-height:50px}}
 @media(prefers-reduced-motion:no-preference){body:not(.reduced) :is(.mode-cards button,#seat-options button,.difficulty-cards button,#team-order button,.pen-carousel button){transition:scale 160ms var(--ui-spatial),border-radius 300ms var(--ui-spatial),background-color 160ms var(--ui-effects)}}
+
+/* The menu owns its semantic colors, including interactive states.
+   Never let the generic dark-theme hover rule recolor only the card. */
+#home #single{--card-fill:var(--action);--card-ink:var(--on-action)}
+#home #private-rooms{--card-fill:var(--m3-secondary-container);--card-ink:var(--m3-on-secondary-container)}
+#home #practice{--card-fill:var(--m3-tertiary-container);--card-ink:var(--m3-on-tertiary-container)}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice),
+:root #home .game-menu>button:is(#single,#private-rooms,#practice){
+  background:var(--card-fill)!important;color:var(--card-ink)!important;
+  filter:none;transition:scale 150ms var(--ui-spatial),transform 200ms var(--ui-spatial),border-radius 300ms var(--ui-spatial);
+}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice) :is(strong,small,.menu-arrow,svg){
+  color:inherit!important;opacity:1;-webkit-text-fill-color:currentColor;
+}
+:root #home .game-menu>button:is(#single,#private-rooms,#practice) svg{fill:currentColor}
+@media(hover:hover){
+  :root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:hover{
+    background:color-mix(in srgb,var(--card-fill) 94%,var(--card-ink) 6%)!important;color:var(--card-ink)!important;
+    transform:translateY(-2px);border-radius:28px;
+  }
+}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:active{
+  background:color-mix(in srgb,var(--card-fill) 88%,var(--card-ink) 12%)!important;color:var(--card-ink)!important;
+  transform:none;scale:.98;border-radius:22px;
+}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):focus-visible{
+  outline:3px solid var(--focus);outline-offset:3px;
+}
+/* Old arrow rule applied to every direct span, including the text block. */
+#home .game-menu>button>.menu-copy{margin-left:0;translate:none!important}
+@media(prefers-reduced-motion:reduce){#home .game-menu>button{transition:none!important;transform:none!important;scale:1!important}}
+body.reduced #home .game-menu>button{transition:none!important;transform:none!important;scale:1!important}
