@@ -46,7 +46,7 @@ function clearReady(room){for(const m of room.members){m.ready=false;m.rematch=f
 const players=room=>room.members.filter(m=>!m.spectator);
 function current(m){return m.pens.find(p=>p.player===m.turn);}
 function cpuTurn(room){const p=room.match&&current(room.match);return !p?.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.connection);}
-function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual?null:now+(cpuTurn(room)?Math.max(500,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0):90000);}
+function setDeadline(room,now){const m=room.match;m.due=m.phase==='over'||m.lab?.manual||!cpuTurn(room)?null:now+Math.max(500,Math.min(3000,(m.last?.ticks||0)*1000/120)+220,(m.last?.type==='power'||m.last?.fx?.length)?2400:0,m.last?.type==='relocate'?900:0);}
 function makeMatch(room,seed,now){
   const m={powered:!!settings(room).powered,revision:0,id:(seed>>>0).toString(16).padStart(8,'0'),randomState:seed>>>0,bounds:{...OPEN},round:1,phase:'placement',turn:1,order:[],pens:[],seq:0,winner:null,last:null,settings:{...settings(room)},due:null};
   const participants=players(room);clearReady(room);
@@ -211,7 +211,7 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
   }
   const m=room.match,p=m&&current(m);
   if(m?.powered&&m.reaction)return reactionCommand(room,id,cmd,now);
-  if(!m||!p||(p.ownerId!==id&&!(labAllowed&&m.lab?.manual&&id===room.hostId&&!p.ownerId))||cmd.matchId!==m.id||cmd.seq!==m.seq||(m.due!==null&&now>=m.due))return 'Not your turn, or this action is stale.';
+  if(!m||!p||(p.ownerId!==id&&!(labAllowed&&m.lab?.manual&&id===room.hostId&&!p.ownerId))||cmd.matchId!==m.id||cmd.seq!==m.seq||(cpuTurn(room)&&finite(m.due)&&now>=m.due))return 'Not your turn, or this action is stale.';
   return doAction(room,cmd,now);
 }
 function publicMatch(m,viewer=null,labHost=null){
@@ -576,14 +576,16 @@ function poweredPublic(m,viewer){
 function repairDeadline(room,now){
   const m=room.match;
   if(!m)return false;
-  if(m.phase==='over'){if(m.due!==null){m.due=null;return true;}return false;}
-  if(finite(m.due)||m.lab?.manual&&!m.reaction)return false;
-  m.due=m.reaction&&finite(m.reaction.end)?Math.max(now,m.reaction.end):now+(cpuTurn(room)?100:90000);
+  // Null is intentional for connected humans, manual lab turns and completed games.
+  // Clear legacy 90-second deadlines on persisted rooms after deployment.
+  if(m.phase==='over'||(!m.reaction&&(m.lab?.manual||!cpuTurn(room)))){if(m.due!==null){m.due=null;return true;}return false;}
+  if(finite(m.due))return false;
+  m.due=m.reaction&&finite(m.reaction.end)?Math.max(now,m.reaction.end):now+100;
   return true;
 }
 function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
   const m=room.match;
-  if(!m||m.phase==='over'||!finite(m.due)||now<m.due)return false;
+  if(!m||m.phase==='over'||(!m.reaction&&!cpuTurn(room))||!finite(m.due)||now<m.due)return false;
   const prior=m.last,before=structuredClone(m),start=Date.now();
   let fallback=forceFallback,reason=forceFallback?'alarm-retry':null;
   if(!fallback){

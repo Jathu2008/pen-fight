@@ -26,7 +26,7 @@ ok(command(r,'flick',{angle:0,strength:20,offset:0},{})!==null,'manual forbidden
 eq(command(r,'flick',{angle:0,strength:20,offset:0}),null,'manual CPU shot');ok(r.match.seq>snap.match.seq,'manual move advances');
 eq(command(r,'lab-turn',{seat:3}),null,'next CPU');const old=r.match.seq;eq(command(r,'lab-step'),null,'single step');ok(r.match.seq>old,'step advances');
 eq(command(r,'lab-reset',{power:'pandora'}),null,'Pandora scenario');eq(command(r,'lab-cataclysm'),null,'forced original Cataclysm');eq(r.match.phase,'over','rare event ended match');eq(r.match.winner,1,'correct winner');eq(command(r,'lab-end'),null,'return to lobby');eq(r.match,null,'lab ended');
-function autoFixture(powered=false){const r=lobby(2);r.settings={powered,difficulty:'easy',desk:'rain'};M.makeMatch(r,19,t);const m=r.match;for(let i=0;i<8;i++)ok(M.automatic(r,r.match.due),'placement');return r;}
+function autoFixture(powered=false){const r=lobby(2);r.settings={powered,difficulty:'easy',desk:'rain'};M.makeMatch(r,19,t);for(const g of r.members)R.detachGuest(r,g.id,g.connection,t);M.repairDeadline(r,t);const m=r.match;for(let i=0;i<8;i++)ok(M.automatic(r,r.match.due),'placement');return r;}
 for(const powered of [false,true]){
  const a=autoFixture(powered);const before=a.match.seq,due=a.match.due;
  ok(M.automatic(a,due,{planner(room){room.match.pens[0].x=99999;room.match.randomState=0;return false;}}),'rejected action recovery');
@@ -37,6 +37,6 @@ for(const powered of [false,true]){
  a.match.due=null;ok(M.repairDeadline(a,t),'missing deadline repaired');ok(Number.isFinite(a.match.due),'finite new deadline');
 }
 const manual=lab();ok(!M.repairDeadline(manual,t),'manual pause intentional');ok(!M.automatic(manual,t),'manual pause no alarm');eq(R.nextAlarm(manual),manual.expiresAt,'no wasted alarms during manual mode');
-const takeover=autoFixture();const p=takeover.match.pens.find(q=>q.ownerId);takeover.match.turn=p.player;takeover.match.due=t+90000;
-const g=takeover.members.find(q=>q.id===p.ownerId);ok(R.detachGuest(takeover,g.id,g.connection,t),'disconnect');ok(M.cpuTurn(takeover),'offline seat CPU');ok(takeover.match.due<=t+2500,'offline turn expedited');
+const takeover=autoFixture();const p=takeover.match.pens.find(q=>q.ownerId);takeover.match.turn=p.player;
+const g=takeover.members.find(q=>q.id===p.ownerId);R.attachGuest(takeover,g.hash,'reconnected',t);eq(takeover.match.due,null,'reconnected human has no deadline');ok(R.detachGuest(takeover,g.id,g.connection,t),'disconnect');ok(M.cpuTurn(takeover),'offline seat CPU');ok(takeover.match.due<=t+2500,'offline turn expedited');
 console.log('Private Lab and recovery:',checks,'assertions passed');

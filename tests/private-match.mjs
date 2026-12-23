@@ -13,7 +13,7 @@ function lobby(k){
 }
 function ready(r){for(const q of r.members)eq(M.roomCommand(r,q.id,{type:'ready',ready:true},t,1),null,'ready');}
 function start(k,seed=17){const r=lobby(k);ready(r);eq(M.roomCommand(r,'u0',{type:'start'},t,seed),null,'start');return r;}
-function cmd(r,id,type,extra={}){return M.roomCommand(r,id,{type,matchId:r.match.id,seq:r.match.seq,...extra},r.match.due-1,1);}
+function cmd(r,id,type,extra={}){return M.roomCommand(r,id,{type,matchId:r.match.id,seq:r.match.seq,...extra},Number.isFinite(r.match.due)?r.match.due-1:t+100000,1);}
 const a=lobby(2);
 check(M.roomCommand(a,'u0',{type:'start'},t,1)!==null,'not ready');
 check(M.roomCommand(a,'u1',{type:'settings',difficulty:'hard',desk:'night',powered:false},t,1)!==null,'host-only settings');
@@ -51,8 +51,10 @@ check(m.last.actionSeq===m.seq,'authoritative receipt identity');
 check(m.last.frames.length<=49&&m.last.ticks>0,'bounded physics replay');
 check(m.pens.every(q=>[q.x,q.y,q.angle].every(Number.isFinite)),'finite physics');
 const snapshot=R.snapshot(r);check(!JSON.stringify(snapshot).includes('"hash"'),'no token hash');check(!JSON.stringify(snapshot).includes('"randomState"'),'no RNG leakage');
-const old=active(),due=m.due;R.removeGuest(r,'s'+old.ownerId.slice(1),due-10000);check(m.due<due,'departed seat expedited');check(M.automatic(r,m.due),'takeover action');
+const old=active();eq(m.due,null,'connected human has no deadline');R.removeGuest(r,'s'+old.ownerId.slice(1),t+100000);check(Number.isFinite(m.due)&&m.due<=t+100850,'departed seat scheduled');check(M.automatic(r,m.due),'takeover action');
 const cpu=start(2,44),cm=cpu.match;
+// CPU-only smoke: disconnect the human fixtures explicitly instead of timing them out.
+for(const g of cpu.members)R.detachGuest(cpu,g.id,g.connection,t);M.repairDeadline(cpu,t);
 for(let i=0;i<8;i++)check(M.automatic(cpu,cm.due),'scheduled placement');
 for(let i=0;i<8;i++)check(M.automatic(cpu,cm.due),'scheduled round one');
 let flicks=0,ticks=0;

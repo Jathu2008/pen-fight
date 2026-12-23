@@ -43,17 +43,17 @@ function attachGuest(room,hash,connection,now=Date.now()) {
   const m=room?.members.find(m=>m.hash===hash);
   if(!m)return null;
   const reconnect=m.connection===null;m.connection=connection;m.until=null;touch(room);
-  if(reconnect&&room.match&&!room.match.reaction&&!room.match.lab?.manual&&room.match.pens.find(p=>p.player===room.match.turn)?.ownerId===m.id&&Number.isFinite(room.match.due))room.match.due=now+90000;
+  if(reconnect&&room.match&&!room.match.reaction&&room.match.pens.find(p=>p.player===room.match.turn)?.ownerId===m.id)room.match.due=null;
   return m.id;
 }
 
 function detachGuest(room,id,connection,now) {
   const m=room?.members.find(m=>m.id===id && m.connection===connection);
   if(!m)return false;
-  m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);if(room.match&&!room.match.reaction&&!room.match.lab?.manual&&room.match.pens.find(p=>p.player===room.match.turn)?.ownerId===id&&Number.isFinite(room.match.due))room.match.due=Math.min(room.match.due,now+2500);return true;
+  m.connection=null;m.until=Math.min(room.expiresAt,now+GRACE_MS);touch(room);if(room.match&&room.match.phase!=='over'&&!room.match.reaction&&!room.match.lab?.manual&&room.match.pens.find(p=>p.player===room.match.turn)?.ownerId===id)room.match.due=Math.min(Number.isFinite(room.match.due)?room.match.due:Infinity,now+2500);return true;
 }
 
-function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m.turn);if(!m?.reaction&&p?.ownerId&&!room.members.some(q=>q.id===p.ownerId)&&Number.isFinite(m.due))m.due=Math.min(m.due,now+850);}
+function expediteCPU(room,now){const m=room.match,p=m?.pens.find(q=>q.player===m.turn);if(m&&m.phase!=='over'&&!m.reaction&&!m.lab?.manual&&p?.ownerId&&!room.members.some(q=>q.id===p.ownerId))m.due=Math.min(Number.isFinite(m.due)?m.due:Infinity,now+850);}
 
 function removeGuest(room,hash,now=Date.now()) {
   const m=room?.members.find(m=>m.hash===hash);

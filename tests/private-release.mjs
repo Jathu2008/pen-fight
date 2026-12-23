@@ -18,6 +18,8 @@ const fixtures=[2,4,8].map((count,i)=>{
   assert.equal(R.attachGuest(room,'w'+s,'s'+s,t),'v'+s);
  }
  assert.equal(R.addGuest(room,{id:'extra',hash:'extra',name:'Extra',spectator:true},t),'SPECTATORS_FULL');
+ // Exercise scheduled CPU turns without timing out connected human players.
+ for(const g of room.members.filter(g=>!g.spectator))R.detachGuest(room,g.id,g.connection,t);M.repairDeadline(room,t);
  return room;
 });
 for(let iteration=0;iteration<32;iteration++){

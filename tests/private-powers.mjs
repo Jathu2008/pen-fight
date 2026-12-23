@@ -115,6 +115,7 @@ for(const [difficulty,seed] of [['easy',2],['medium',19],['hard',44]]){
  const r=R.makeRoom('ABCDE9',now);for(let i=0;i<2;i++){R.addGuest(r,{id:'u'+i,hash:'s'+i,name:'Guest '+i},now);R.attachGuest(r,'s'+i,'c'+i);r.members[i].ready=true;}
  r.settings={powered:true,difficulty,desk:'rain'};
  M.makeMatch(r,seed,now);
+ for(const g of r.members)R.detachGuest(r,g.id,g.connection,now);M.repairDeadline(r,now);
  for(let i=0;i<240&&r.match.phase!=='over';i++){const old=r.match.seq;
    check(M.automatic(r,r.match.due),'automatic '+difficulty+' '+i);
    check(r.match.seq>old,'action advances');

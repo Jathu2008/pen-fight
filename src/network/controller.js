@@ -23,9 +23,11 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
  function connection(){
   if(game.network!==api||!room?.match)return;
   const m=room.match,r=m.reaction;const due=r?.end??m.due;
-  const now=Date.now(),seconds=due==null?null:Math.max(0,Math.ceil((due-(now+clockOffset))/1000));
-  const overdue=Number.isFinite(due)&&now+clockOffset>due+2000;
-  const missingDue=!m.lab?.manual&&m.phase!=='over'&&!Number.isFinite(due);
+  const owner=m.pens.find(p=>p.player===m.turn)?.ownerId;
+  const scheduled=!!r||(!m.lab?.manual&&m.phase!=='over'&&(!owner||!room.members.some(q=>q.id===owner&&q.online!==false)));
+  const now=Date.now(),seconds=r&&Number.isFinite(due)?Math.max(0,Math.ceil((due-(now+clockOffset))/1000)):null;
+  const overdue=scheduled&&Number.isFinite(due)&&now+clockOffset>due+2000;
+  const missingDue=scheduled&&!Number.isFinite(due);
   if(online&&!clip&&(overdue||missingDue||displayFault||(pending&&now-pendingSince>5000)||!digestOK)&&now-lastSync>=5000){lastSync=now;send({type:'sync'});}
   if(online&&room.labAvailable&&m.lab&&now-lastPing>=10000){lastPing=now;send({type:'ping',nonce:now});}
   if(clip&&now-clip.wallStart>Math.max(4500,clip.duration+1500)&&!document.hidden){finishClip();return;}
