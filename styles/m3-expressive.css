@@ -185,3 +185,57 @@ body.reduced *{animation:none!important;transition:none!important}
  :root #home .game-menu>button:not(#single){min-height:48px;padding-block:7px}
  :root #home .game-menu>button>.menu-arrow{display:none}
 }
+
+/* 2.3.2: viewport-contained setup, searchable choice sheets, progression workspace. */
+html,body{overscroll-behavior:none}
+:root body #overlay-dice.paper-screen{overflow:hidden;align-items:stretch;padding:clamp(8px,2vw,24px)}
+:root #overlay-dice .solo-layout{height:100%;max-height:100%;display:flex;flex-direction:column;gap:8px;min-height:0;max-width:1000px}
+:root #overlay-dice .setup-heading{flex:none;margin:0;align-items:center;gap:10px}
+:root #overlay-dice .setup-heading h1{font-size:clamp(24px,4vw,36px);margin:0}
+:root #overlay-dice .setup-heading .subtitle{font-size:12px}
+#setup-tabs{display:flex;gap:4px;background:var(--m3-low);border-radius:24px;padding:4px;flex:none}
+#setup-tabs button{flex:1;min-width:0;min-height:44px;padding:6px;border:0;border-radius:18px;background:transparent;color:var(--text);font:700 13px/1.2 system-ui}
+#setup-tabs button[aria-pressed=true]{background:var(--action);color:var(--on-action);border-radius:100px}
+:root #solo-grid:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'step' 'start';grid-template-rows:minmax(0,1fr) auto;min-height:0;flex:1;gap:8px}
+:root #solo-grid>.setup-rules,:root #solo-grid>.pen-card,:root #solo-grid>.arena-card{grid-area:step;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;align-self:stretch;align-content:start;padding:clamp(10px,2vw,20px)}
+#solo-grid[data-step=rules]>:is(.pen-card,.arena-card),#solo-grid[data-step=pen]>:is(.setup-rules,.arena-card),#solo-grid[data-step=arena]>:is(.setup-rules,.pen-card){display:none!important}
+:root #overlay-dice:has(#solo-grid[hidden]) #setup-tabs{display:none}
+:root #overlay-dice #desk-sample{max-height:clamp(90px,28dvh,260px);object-fit:cover}
+:root #solo-grid .pen-card #pen-preview{max-height:clamp(70px,22dvh,170px)}
+:root #solo-grid .mode-cards button{min-height:78px}
+:root #overlay-dice .start-tray{flex-wrap:nowrap;flex:none;gap:7px;padding:8px 12px}
+:root #overlay-dice .start-tray #btn-roll-dice{flex:0 1 auto;min-width:0;min-height:44px;padding:10px 14px;font-size:14px;width:auto}
+#setup-next{min-height:44px;border:0;background:var(--surface);color:var(--text);border-radius:100px;padding:8px 14px;white-space:nowrap}
+#setup-next[hidden],#power-change-signature[hidden]{display:none!important}
+#setup-step-note{display:none}
+.picker-native{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important;clip-path:inset(50%)}
+:root .choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;min-height:48px;border:0!important;border-radius:18px;background:var(--m3-low)!important;color:var(--text)!important;text-align:left;font:700 15px/1.2 system-ui;padding:10px 14px}
+:root .pen-carousel .choice-trigger{width:100%;font:700 15px/1.2 system-ui;border-radius:16px;justify-content:center;gap:10px}
+:root .choice-trigger:disabled{opacity:1;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;cursor:default}
+#power-change-signature{min-height:40px;background:transparent;color:var(--m3-on-tertiary-container);border:1px solid currentColor;border-radius:16px;font-size:12px}
+:root :is(#choice-dialog,#cheat-dialog){width:min(560px,calc(100% - 24px));max-height:90dvh;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0;overflow:hidden}
+:root :is(#choice-dialog,#cheat-dialog)::backdrop{background:var(--scrim)}
+.choice-sheet{display:flex;flex-direction:column;gap:10px;padding:18px;max-height:88dvh;min-height:0}
+.choice-sheet header{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:transparent;flex:none}
+.choice-sheet h2{font-size:23px;letter-spacing:-.04em;margin:0}
+#choice-close{min-width:44px;min-height:44px;border-radius:100px;border:0;background:var(--m3-low);color:var(--text)}
+#choice-search,#cheat-code{min-height:48px;border-radius:16px;background:var(--m3-low);color:var(--text);border:1px solid var(--border);padding:10px 14px;width:100%}
+#choice-items{overflow:auto;overscroll-behavior:contain;min-height:0;display:grid;gap:5px}
+.choice-item{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--m3-low);color:var(--text);border:0;border-radius:16px;min-height:48px;padding:10px 14px}
+.choice-item[aria-pressed=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:22px}
+.choice-item span:first-child{display:grid;gap:3px;min-width:0}.choice-item small{font:500 12px/1.4 system-ui}
+#progress-dialog{height:min(90dvh,900px);overflow:hidden}
+#progress-dialog .account-sheet{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+#progress-dialog .account-sheet>.account-footnote{margin:0;font-size:10px}
+#progress-content{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#progress-content .progress-hero,#progress-content .progress-tabs{flex:none}
+#progress-content .progress-panel{flex:1;overflow:auto;overscroll-behavior:contain;align-content:start;min-height:0}
+#progress-content .progress-hero{padding:12px;gap:6px}
+#progress-content .progress-metric{padding:8px}
+.player-level-bar{width:100%;height:8px;accent-color:var(--action)}
+.progress-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);gap:6px;position:sticky;top:0;z-index:1;background:var(--surface);padding:6px 0}
+.progress-tools small{grid-column:1/-1;color:var(--secondary);font-size:11px}
+#progress-content .progress-card[hidden]{display:none!important}
+.mastery-details summary{cursor:pointer;color:var(--action);font-size:12px;font-weight:700}
+@media(max-width:480px){:root #overlay-dice .start-tray{padding:8px;flex-wrap:wrap}:root #overlay-dice .start-tray>div{flex:1 1 100%;font-size:12px}:root #overlay-dice .start-tray #btn-roll-dice{flex:1}:root #overlay-dice .setup-heading .subtitle{display:none}#progress-dialog .account-sheet{padding:12px}#progress-content .progress-hero h2{font-size:22px}}
+@media(max-height:560px){:root #overlay-dice .setup-heading h1{font-size:22px}:root #overlay-dice .setup-heading .subtitle{display:none}:root #overlay-dice .setup-heading #back-home{min-height:40px}#setup-tabs button{min-height:36px}#progress-dialog .account-sheet>.account-footnote,#progress-content .progress-hero .account-eyebrow{display:none}}

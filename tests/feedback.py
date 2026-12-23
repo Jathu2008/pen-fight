@@ -49,7 +49,11 @@ def feedback(browser,url,bundle=False):
         }''')
     if bundle:
         page.tap('#single')
-        page.select_option('#power-1','freezer')
+        page.tap('[data-setup-step="pen"]')
+        if page.locator('#power-1').is_enabled():
+            page.tap('#power-1-picker')
+            page.locator('#choice-search').fill('Freezer')
+            page.locator('#choice-items button').filter(has_text='Freezer').first.click()
         page.tap('#btn-roll-dice')
         page.wait_for_selector('#apply-place',state='visible')
         assert not errors,errors

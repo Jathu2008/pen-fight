@@ -20,6 +20,7 @@ import { powerButton, showToast, updateHUD } from './ui/hud.js';
 import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/input.js';
 import { showDeskInfo } from './ui/lobby.js';
 import { initSetup, option } from './ui/setup.js';
+import {attachPicker,syncPicker} from './ui/choice-picker.js';
 
 import { initControls } from './ui/controls.js';
 import { initPreferences } from './ui/preferences.js';
@@ -177,10 +178,11 @@ canvas.addEventListener('keydown', (e) => {
 });
 
 for (const surface of surfaces) $('venue').add(option(surface.kind, surface.name));
+attachPicker($('venue'),'Choose desk surface',k=>surfaces.find(s=>s.kind===k)?.name||'');
 $('venue').onchange = (e) => {
   if (game.paused || game.state.phase !== 'dice_roll' || game.state.dice) return;
   game.state.surface = makeSurface(surfaces.find((s) => s.kind === e.target.value));
-  showDeskInfo();
+  showDeskInfo();syncPicker($('venue'));
   updateHUD();
   wake();
 };

@@ -66,7 +66,7 @@ function snapshot(room,viewer=null,labAllowed=false) {
   const match=publicMatch(room.match,viewer,labAllowed?room.hostId:null);
   const board=match?JSON.stringify([match.id,match.seq,match.phase,match.turn,match.pens.map(p=>[p.player,p.x,p.y,p.angle,!!p.eliminated])]):'';
   let hash=2166136261;for(let i=0;i<board.length;i++)hash=Math.imul(hash^board.charCodeAt(i),16777619);
-  return {labAvailable:!!labAllowed,boardDigest:match?(hash>>>0).toString(16).padStart(8,'0'):null,diagnostics:match&&labAllowed?{...room.match.diagnostics,payloadBytes:new TextEncoder().encode(JSON.stringify(match)).length}:null,serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:settings(room).seats,spectatorCapacity:MAX_SPECTATORS,settings:settings(room),match,members:room.members.map(m=>({id:m.id,name:m.name,spectator:!!m.spectator,rematch:!!m.rematch,online:m.connection!==null,...selection(m)}))};
+  return {labAvailable:!!labAllowed,boardDigest:match?(hash>>>0).toString(16).padStart(8,'0'):null,diagnostics:match&&labAllowed?{...room.match.diagnostics,payloadBytes:new TextEncoder().encode(JSON.stringify(match)).length}:null,serverTime:Date.now(),code:room.code,revision:room.revision,hostId:room.hostId,expiresAt:room.expiresAt,capacity:settings(room).seats,spectatorCapacity:MAX_SPECTATORS,settings:settings(room),match,members:room.members.map(m=>({id:m.id,name:m.name,spectator:!!m.spectator,rematch:!!m.rematch,online:m.connection!==null,...(m.id===viewer&&m.account?{signatureLocked:!m.account.free,signaturePower:m.account.signature}:{}),...selection(m)}))};
 }
 
 function nextAlarm(room) {

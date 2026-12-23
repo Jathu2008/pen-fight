@@ -334,3 +334,6 @@ Server-authoritative mastery challenge and achievement transaction added; requir
 
 ### v2.3.1 beta
 Responsive menu-card sizing follows the menu's available width, retaining intact titles and stacking cards when needed. Added title-wrap/clipping regression coverage; no gameplay changes.
+
+### v2.3.2 beta
+Viewport-bound three-step setup, searchable pen/power/desk pickers, visible signature restrictions (own verified room seat metadata only), interactive progression filters and mastery details, inactive cheat-code entry. Compact setup panels and long lists may scroll internally for accessibility; the match page itself does not scroll. No gameplay balance or reward changes.

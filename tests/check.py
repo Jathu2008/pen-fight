@@ -38,9 +38,15 @@ def check(browser, url):
     page.tap("#btn-close-setup")
     page.tap("#single")
     assert page.locator("#venue option").count() == 12
-    page.select_option("#venue", "rain")
+    page.tap('[data-setup-step="arena"]')
+    page.tap("#venue-picker")
+    page.locator("#choice-search").fill("Window-side glass desk")
+    page.get_by_role("button",name="Window-side glass desk").click()
     assert page.inner_text("#venue option:checked") == "Window-side glass desk"
-    page.select_option("#power-1","freezer")
+    page.tap('[data-setup-step="pen"]')
+    page.tap("#power-1-picker")
+    page.locator("#choice-search").fill("Freezer")
+    page.locator("#choice-items button").filter(has_text="Freezer").first.click()
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#cw")

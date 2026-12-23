@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.1 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.3.2 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -111,6 +111,9 @@ def menu(browser, url):
     assert page.locator("#progress-dialog").is_visible()
     page.get_by_role("tab",name="Powers",exact=True).tap()
     assert page.locator("#progress-tab-panel progress").count()==30
+    page.get_by_role("searchbox",name="Search powers").fill("Freezer")
+    assert page.locator("#progress-tab-panel .progress-card:visible").count() == 1
+    page.get_by_role("searchbox",name="Search powers").fill("")
     page.get_by_role("tab",name="Pens",exact=True).tap()
     assert page.locator("#progress-tab-panel progress").count()==16
     page.get_by_role("tab",name="Achievements",exact=True).tap()
@@ -118,7 +121,12 @@ def menu(browser, url):
     page.tap("#progress-close")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.1 Beta"
+    page.tap("#open-cheat-codes")
+    page.locator("#cheat-code").fill("TEST")
+    page.locator("#cheat-form button[type=submit]").click()
+    assert "not recognized" in page.locator("#cheat-status").inner_text()
+    page.tap("#cheat-close")
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.3.2 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -248,14 +256,17 @@ def menu(browser, url):
     page.tap('[data-team-order="team-random"]')
     assert page.input_value("#solo-mode")=="team-random"
     page.tap('[data-team-order="team-paired"]')
-    assert page.locator("#power-1").is_enabled()
+    assert page.locator("#power-1").is_disabled()
+    assert page.locator("#power-1 option").all_text_contents()==["Freezer"]
     page.tap('[data-count="12"]')
+    page.tap('[data-setup-step="pen"]')
     assert page.input_value("#solo-seats")=="12"
     old_pen=page.input_value("#select-p1-pen")
     page.tap("#pen-next")
     assert page.input_value("#select-p1-pen")!=old_pen
     page.tap("#pen-prev")
     assert page.input_value("#select-p1-pen")==old_pen
+    page.tap('[data-setup-step="arena"]')
     page.tap('[data-difficulty="expert"]')
     assert page.input_value("#difficulty")=="expert"
     page.tap("#btn-roll-dice")
