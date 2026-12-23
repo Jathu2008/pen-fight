@@ -51,6 +51,7 @@ export function singlePlayer() {
   showDeskInfo();
   previewPen();
   describe();
+  syncSetupCards();
   $('back-home').focus({ preventScroll: true });
 }
 function start() {
@@ -82,7 +83,7 @@ function save() {
   try {
     localStorage.setItem(
       'pf.play',
-      JSON.stringify({ volume: sfx.volume, volumes:sfx.volumes, muted: sfx.muted, reduced: view.reduced, transparency: !$('reduce-glass').checked, quality: view.quality }),
+      JSON.stringify({ volume: sfx.volume, volumes:sfx.volumes, muted: sfx.muted, reduced: view.reduced, quality: view.quality }),
     );
   } catch {}
 }
@@ -111,9 +112,6 @@ function initSettings() {
   $('quality').value = view.quality;
   setTier(view.quality === 'low' || (view.quality === 'auto' && lean));
   $('reduce').checked = view.reduced;
-  $('reduce-glass').checked = prefs.transparency === false;
-  document.body.classList.toggle('opaque-ui', $('reduce-glass').checked);
-  $('reduce-glass').onchange=()=>{document.body.classList.toggle('opaque-ui',$('reduce-glass').checked);save();};
   syncSound();
   $('quality').onchange = (e) => {
     view.quality = e.target.value;
@@ -150,12 +148,35 @@ function initSettings() {
     startNewMatch();
   };
 }
+function choose(select,value){
+  if(select.value===String(value))return;
+  select.value=String(value);
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function syncSetupCards(){
+  const mode=$('solo-mode').value,seat=$('solo-seats'),n=Number(seat.value),team=mode.startsWith('team-');
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===(team?'team-paired':mode)));
+  $('team-order').hidden=!team;
+  for(const b of document.querySelectorAll('[data-team-order]'))b.setAttribute('aria-pressed',String(b.dataset.teamOrder===mode));
+  const allowed=[...seat.options].filter(o=>!o.disabled).map(o=>Number(o.value));
+  $('seats-value').value=String(n);
+  $('seats-minus').disabled=n<=allowed[0];$('seats-plus').disabled=n>=allowed.at(-1);
+  const chips=$('seat-options'),key=allowed.join(',');
+  if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.textContent=String(value);b.dataset.count=String(value);b.onclick=()=>choose(seat,value);return b;}));}
+  for(const b of chips.children)b.setAttribute('aria-pressed',String(Number(b.dataset.count)===n));
+  for(const b of document.querySelectorAll('[data-difficulty]'))b.setAttribute('aria-pressed',String(b.dataset.difficulty===$('difficulty').value));
+  $('setup-summary').textContent=(team?'Team Battle':mode==='chaos'?'Chaos':'Battle Royale')+' · '+n+' players';
+}
 function initSetup() {
   initSettings();
-  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';for(const label of $('personalities').children)label.hidden=Number(label.dataset.seat)>Number(select.value);};
+  const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));$('power-1').disabled=mode==='chaos';$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';for(const label of $('personalities').children)label.hidden=Number(label.dataset.seat)>Number(select.value);syncSetupCards();};
   $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
+  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>choose($('solo-mode'),b.dataset.mode==='team-paired'&&$('solo-mode').value.startsWith('team-')?$('solo-mode').value:b.dataset.mode);
+  for(const b of document.querySelectorAll('[data-team-order]'))b.onclick=()=>choose($('solo-mode'),b.dataset.teamOrder);
+  for(const [id,delta] of [['seats-minus',-1],['seats-plus',1]])$(id).onclick=()=>{const s=$('solo-seats'),allowed=[...s.options].filter(o=>!o.disabled).map(o=>o.value);const next=allowed[allowed.indexOf(s.value)+delta];if(next)choose(s,next);};
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
+  for(const [id,delta] of [['pen-prev',-1],['pen-next',1]])$(id).onclick=()=>{const i=(pen.selectedIndex+delta+pen.options.length)%pen.options.length;choose(pen,pen.options[i].value);};
   pen.onchange = () => {
     config.p1Pen = pen.value;
     previewPen();
@@ -177,7 +198,8 @@ function initSetup() {
     config.humanPowers[1] = powers.value;
     describe();
   };
-  $('difficulty').onchange = (e) => (config.aiDifficulty = e.target.value);
+  $('difficulty').onchange = (e) => {config.aiDifficulty=e.target.value;syncSetupCards();};
+  for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>choose($('difficulty'),b.dataset.difficulty);
   for (const id of seats.slice(1)) {
     const label = document.createElement('label'),
       sel = document.createElement('select');
@@ -216,7 +238,7 @@ export function createRoomPenSelection(onChange=()=>{}){
       if(!mounted)return;
       anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
       editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
-      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;
+      pen.value=saved.model;power.value=saved.powerValue;power.disabled=saved.powerDisabled;mounted=false;last=null;saved=null;previewPen();describe();
     }
   };
 }

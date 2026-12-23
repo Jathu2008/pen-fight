@@ -53,11 +53,12 @@ function resizeCanvas() {
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
   const side = matchMedia('(min-width:1000px), (max-height:520px) and (min-width:560px)').matches;
-  const dock=$('power-dock'),rect=dock?.getBoundingClientRect();
-  const dockHeight=rect?.height||0,dockWidth=rect?.width||0;
+  // Keep the desk stationary across phase transitions and target selection.
   const top=h<360?27:42;
-  const bottom=side?10:Math.min(Math.max(46,dockHeight+24),h*.52);
-  const reserved=side?Math.min(w*.42,(dockWidth||230)+26):0;
+  const bottom=side?10:Math.min(280,Math.max(110,h*.43));
+  const compact=matchMedia('(max-height:520px) and (min-width:560px)').matches;
+  const rail=compact?Math.min(260,Math.max(208,w*.29)):Math.min(320,Math.max(244,w*.23));
+  const reserved=side?Math.min(w*.42,rail+26):0;
   const available=Math.max(40,w-reserved);
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;

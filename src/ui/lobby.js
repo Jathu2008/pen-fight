@@ -14,8 +14,8 @@ function showDeskInfo() {
   if (!view.reduced)
     $('desk-sample').animate?.(
       [
-        { opacity: 0.72, transform: 'translateY(7px) rotate(-.7deg)' },
-        { opacity: 1, transform: 'none' },
+        { transform: 'translateY(4px)' },
+        { transform: 'none' },
       ],
       { duration: 310, easing: 'cubic-bezier(.2,.78,.25,1)' },
     );

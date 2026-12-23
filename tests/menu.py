@@ -50,7 +50,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v1.4.1 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v1.5.0 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -62,18 +62,17 @@ def menu(browser, url):
         assert page.is_visible("#single") and not page.is_visible("header")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    assert page.locator(".settings-version .app-version").inner_text() == "v1.4.1 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v1.5.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
-    page.check("#reduce-glass")
-    assert page.evaluate("document.body.classList.contains('opaque-ui')")
+    assert page.locator("#reduce-glass").count()==0
     page.check("#reduce")
     page.uncheck("#effects-on")
     page.tap("#btn-close-setup")
     page.reload()
     page.evaluate("async()=>window.game=(await import('./src/runtime.js')).game")
-    assert page.is_checked("#reduce") and page.is_checked("#reduce-glass") and not page.is_checked("#effects-on")
+    assert page.is_checked("#reduce") and not page.is_checked("#effects-on")
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         assert page.input_value("#volume-"+category)==value
     page.tap("#learn")
@@ -151,12 +150,28 @@ def menu(browser, url):
     page.tap("#exit-game")
     assert page.is_visible("#home") and not page.is_visible("#practice-tools")
     page.tap("#single")
-    page.select_option("#solo-mode", "chaos")
+    page.tap('[data-mode="chaos"]')
+    assert page.input_value("#solo-mode")=="chaos"
+    page.tap("#seats-minus")
+    assert page.input_value("#solo-seats")=="7"
+    page.tap("#seats-plus")
+    assert page.input_value("#solo-seats")=="8"
     assert page.locator("#power-1").is_disabled()
     assert page.evaluate("""async()=>{const {createRoomPenSelection}=await import("/src/ui/setup.js");const picker=createRoomPenSelection();picker.mount({model:"normal",tier:"standard",power:"freezer"});const enabled=!document.getElementById("power-1").disabled;picker.restore();return enabled&&document.getElementById("power-1").disabled;}""")
-    page.select_option("#solo-mode", "team-paired")
+    page.tap('[data-mode="team-paired"]')
+    page.tap('[data-team-order="team-random"]')
+    assert page.input_value("#solo-mode")=="team-random"
+    page.tap('[data-team-order="team-paired"]')
     assert page.locator("#power-1").is_enabled()
-    page.select_option("#solo-seats", "12")
+    page.tap('[data-count="12"]')
+    assert page.input_value("#solo-seats")=="12"
+    old_pen=page.input_value("#select-p1-pen")
+    page.tap("#pen-next")
+    assert page.input_value("#select-p1-pen")!=old_pen
+    page.tap("#pen-prev")
+    assert page.input_value("#select-p1-pen")==old_pen
+    page.tap('[data-difficulty="expert"]')
+    assert page.input_value("#difficulty")=="expert"
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")

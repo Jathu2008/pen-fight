@@ -1,13 +1,10 @@
-/* v1.4 cockpit: new structure, not a reskin. Glass stays in the control layer. */
+/* Match cockpit: solid tonal surfaces and independent control regions. */
 :root{
  --ui-fast:150ms;--ui-mid:310ms;--ui-slow:480ms;
  --ui-spatial:cubic-bezier(.38,1.21,.22,1);--ui-effects:cubic-bezier(.34,.8,.34,1);
- --glass-fill:#fdfdffda;--glass-line:#fff;--glass-shadow:0 12px 36px #202a5824,inset 0 1px 1px #ffffffed;
- --glass-highlight:linear-gradient(155deg,#ffffff91,transparent 34%,#ffffff12 75%,#ffffff85);
  --cockpit-bg:#e4e8f5;
 }
-:root[data-theme=dark]{--glass-fill:#23283de0;--glass-line:#a7b0d44f;--glass-shadow:0 12px 36px #0608135c,inset 0 1px 1px #c3d0ff26;--glass-highlight:linear-gradient(155deg,#c5d1ff24,transparent 35%,#b7c6ff06 72%,#bdc8ff13);--cockpit-bg:#101320}
-body.opaque-ui,body.economy-ui{--glass-fill:var(--surface);--glass-line:var(--border);--glass-highlight:none;--glass-shadow:0 6px 20px #0002}
+:root[data-theme=dark]{--cockpit-bg:#151725}
 :root body:not(.lobby) header.arena-hud{
  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px clamp(10px,2vw,26px) 8px;
  min-height:0;flex-shrink:0;position:relative;z-index:10;background:var(--cockpit-bg)!important;
@@ -21,7 +18,7 @@ body.opaque-ui,body.economy-ui{--glass-fill:var(--surface);--glass-line:var(--bo
 #survivors{font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;color:var(--text)}
 #stage small{font-size:10px;color:var(--secondary);letter-spacing:0}
 .turn-island,.match-utilities,.initiative-strip,#power-dock,#network-actions,#action-banner,#power-toast,#touch-aim{
- background:var(--glass-highlight),var(--glass-fill);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);color:var(--text)
+ background:var(--surface);border:1px solid var(--border);box-shadow:none;color:var(--text)
 }
 .turn-island{display:flex;align-items:center;gap:11px;justify-self:center;min-width:0;width:min(100%,390px);padding:8px 15px;border-radius:100px;min-height:54px}
 .turn-signal{flex:none;width:13px;height:13px;background:var(--turn-color,var(--action));border-radius:50%;box-shadow:0 0 0 5px color-mix(in srgb,var(--turn-color,var(--action)) 20%,transparent);transition:background var(--ui-mid) var(--ui-effects),border-radius var(--ui-mid) var(--ui-spatial)}
@@ -107,12 +104,10 @@ body.opaque-ui,body.economy-ui{--glass-fill:var(--surface);--glass-line:var(--bo
 #power-dock[data-mode=waiting] #dock-title{font-size:14px}
 #power-dock[data-mode=waiting] #dock-context{display:none}
 #power-dock[data-mode=waiting]{gap:4px}
-:root #power-toast,:root #action-banner,:root #touch-aim{border-radius:23px;padding:8px 12px;box-shadow:var(--glass-shadow);color:var(--text);background:var(--glass-highlight),var(--glass-fill);border:1px solid var(--glass-line)}
+:root #power-toast,:root #action-banner,:root #touch-aim{border-radius:23px;padding:8px 12px;box-shadow:none;color:var(--text);background:var(--surface);border:1px solid var(--border)}
 :root #action-banner button{border-radius:100px;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border:0}
 :root #touch-aim[data-safe=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
-@supports (backdrop-filter:blur(12px)){
- body:not(.opaque-ui):not(.economy-ui) :is(.turn-island,.match-utilities,.initiative-strip,#power-dock,#action-banner,#power-toast,#touch-aim){backdrop-filter:blur(14px) saturate(1.28);-webkit-backdrop-filter:blur(14px) saturate(1.28)}
-}
+
 @media(min-width:1000px),(max-height:520px) and (min-width:560px){
  :root body:not(.lobby) #power-dock{left:auto;right:12px;top:12px;bottom:auto;transform:none;width:clamp(244px,23vw,320px);max-height:calc(100% - 24px);padding:13px}
  :root body:not(.lobby) #power-dock #active-power-desc{white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
@@ -159,8 +154,6 @@ body.opaque-ui,body.economy-ui{--glass-fill:var(--surface);--glass-line:var(--bo
  :root body:not(.lobby) #power-dock #active-power-desc{-webkit-line-clamp:2}
  #dock-title{font-size:15px}
 }
-@media(prefers-reduced-transparency:reduce){:root{--glass-fill:var(--surface);--glass-line:var(--border);--glass-highlight:none}body :is(.turn-island,.match-utilities,.initiative-strip,#power-dock,#action-banner,#power-toast,#touch-aim,#cover){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
-body.opaque-ui :is(.turn-island,.match-utilities,.initiative-strip,#power-dock,#action-banner,#power-toast,#touch-aim,#cover),body.economy-ui :is(.turn-island,.match-utilities,.initiative-strip,#power-dock,#action-banner,#power-toast,#touch-aim,#cover){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* Shared expressive motion: no layout interpolation during a flick. */
 @keyframes pf-surface-in{from{opacity:0;translate:0 12px;scale:.98}to{opacity:1;translate:0 0;scale:1}}
 @keyframes pf-panel-in{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}

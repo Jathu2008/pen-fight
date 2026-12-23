@@ -241,9 +241,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('blur', cancelDrag);
 window.addEventListener('resize', resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(container);
-// Dock changes with the turn; measure real mobile control height, but never resize under a held finger.
-let dockFrame=0,dockHeight=0;
-new ResizeObserver(()=>{if(dockFrame)return;dockFrame=requestAnimationFrame(()=>{dockFrame=0;if(matchMedia('(min-width:1000px), (max-height:520px) and (min-width:560px)').matches||game.state?.drag?.active||document.body.classList.contains('lobby'))return;const height=$('power-dock').getBoundingClientRect().height;if(Math.abs(height-dockHeight)>=6){dockHeight=height;resizeCanvas();}});}).observe($('power-dock'));
+// The arena reserves a stable control area; phase changes do not reposition touch targets.
 document.body.classList.toggle('reduced', view.reduced);
 startNewMatch();
 resizeCanvas();

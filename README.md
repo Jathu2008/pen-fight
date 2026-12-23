@@ -249,3 +249,8 @@ Material 3 Expressive-inspired tonal surfaces, semantic light/dark tokens, asymm
 ## v1.4.0 Beta — rebuilt match cockpit
 
 The match DOM is reorganized into a turn island, initiative timeline, utility capsule and contextual action console (desktop side rail, portrait bottom dock). The viewport reserves the measured control space. Semantic Material 3 Expressive-inspired shapes and contrast are combined with CSS translucent glass, edge highlights and backdrop blur on supported devices. Reduced transparency is a persisted setting; economy mode uses opaque surfaces. Spatial transitions and effects transitions use distinct spring-like easing; reduced motion is respected. No physics or protocol changes. Design references: https://design.google/library/expressive-material-design-google-research and https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass. Browser checks include dashboard layout at three sizes, reduced transparency persistence and existing gameplay. Native Apple refraction and real-device frame pacing are not reproduced or certified.
+
+
+## v1.5.0 Beta — Opaque Expressive setup
+
+Removed glass materials and transparency preference. Rebuilt setup into mode tiles, valid-count stepper and shortcuts, pen carousel, edition segments, expanded desk preview, CPU difficulty tiles, and a dedicated start tray. Shared room pen selection remains functional. Stable arena reservation avoids moving touch targets when the action dock changes. Existing physics and multiplayer protocol unchanged.
