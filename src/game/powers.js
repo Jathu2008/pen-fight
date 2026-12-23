@@ -18,7 +18,7 @@ import { edges } from '../physics/collisions.js';
 import { banner, showToast } from '../ui/hud.js';
 import { cancelDrag, finishDrag } from '../ui/input.js';
 
-function castFX(key, p, q = null) {
+function castFX(key, p, q = null, extra = {}) {
   game.state.casts.push({
     key,
     x: p.x,
@@ -28,7 +28,7 @@ function castFX(key, p, q = null) {
     length: lengthOf(p),
     to: q && { x: q.x, y: q.y, angle: q.angle || 0, player: q.player },
     start: game.clock,
-    duration: view.reduced ? 950 : q ? 2520 : 2100,
+    duration: view.reduced ? 950 : q ? 2520 : 2100,...extra,
   });
   wake();
 }

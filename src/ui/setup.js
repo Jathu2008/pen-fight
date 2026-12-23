@@ -200,6 +200,7 @@ function initSetup() {
     $('practice-power').add(option(key, POWER_META[key].name));
   }
   powers.onchange = () => {
+    const locked=signaturePower();if(locked&&!unrestrictedPowers()&&$('solo-mode').value!=='chaos')powers.value=locked;
     config.humanPowers[1] = powers.value;
     describe();
   };

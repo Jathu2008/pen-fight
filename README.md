@@ -324,3 +324,5 @@ Local progression, match result summaries, pen mastery unlock thresholds, and tr
 Local signature mastery preview, reset tokens, milestone achievements and ten-pen experimentation. Exact challenge definitions are present; not all conditions are wired. Secure account progression is not enabled.
 
 Verified progression backend is opt-in through a private Cloudflare Worker secret (see docs/progression.md). No client-side privileged credentials.
+
+Local power mastery title selection and power-themed Mythic KO animation have been added; verified versions remain release gates.

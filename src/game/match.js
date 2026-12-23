@@ -214,6 +214,7 @@ function rebirth(p) {
   sfx.playPower('phoenix');
   showToast(tag(p.player) + ' reborn · Uncapped · Rebirth Debuff 2 turns');
 }
+function masteryElimination(source,cause,victim){const s=game.state,keys=masteryKO(s,source,cause,victim)||[],mastered=s.localMastered||[];const key=keys.find(k=>mastered.includes(k));if(key){const player=s.pens.find(q=>q.player===1);if(player)castFX(key,player,victim,{mastery:true,duration:1050});}}
 function kill(p, cause, source = p.hitBy) {
   if (!p||p.eliminated) return 'out';
   if(friendlyElimination(game.state,p,source,cause)){if(cause==='ringout'||!support(p).stable)respawn(p);p.hitBy=null;return 'saved';}
@@ -252,7 +253,7 @@ function kill(p, cause, source = p.hitBy) {
     host.fallProgress = 1;
     host.hitBy = null;
     if (game.state.pens.some((q) => q !== p && visible(q) && contact(p, q, 0))) respawn(p);
-    credited(p);masteryKO(game.state,p,'telesoul',host);
+    credited(p);masteryElimination(p,'telesoul',host);
     game.state.finisher = p;
     remember('out', p.player, [host.player], 'telesoul');
     castFX('telesoul', p);
@@ -297,7 +298,7 @@ function kill(p, cause, source = p.hitBy) {
   }
   if (game.state.round > 1 && source && source !== p) {
     game.state.finisher = source;
-    credited(source);masteryKO(game.state,source,cause,p);
+    credited(source);masteryElimination(source,cause,p);
   }
   remember('out', source?.player, [p.player], cause);
   recordOut(game.state,p);p.eliminated = true;
