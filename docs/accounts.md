@@ -15,3 +15,7 @@ In Supabase Authentication > URL Configuration, set the beta Site URL and allow 
 ## Verification
 
 Run node tests/account-data.mjs and the existing regression workflow. Test real Google sign-in on two browsers, username conflicts, settings sync, explicit preset loading, guest restoration and account deletion with a disposable account before stable promotion.
+
+## v2.0.4 beta — email authentication
+
+Email registration, sign-in, resend and reset use Supabase Auth; passwords are never stored by Pentémon. Email confirmation and recovery use PKCE: open links in the originating browser and origin. Disable Brevo click tracking for auth links if applicable. Use the existing exact root redirect allowlist. The public Turnstile site key is embedded in the lazy widget; configure the private secret only in Supabase. Do not enable project-wide CAPTCHA enforcement before both origins are compatible and live-tested. The account tab allows requesting a password reset (including OAuth accounts) and email change. Keep email confirmation and secure email change enabled. Test password recovery, email change, CAPTCHA expiry/errors and mail delivery using a disposable account. No database migration is required.

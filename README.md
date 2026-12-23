@@ -308,3 +308,7 @@ Bounded LRU table cache (up to four entries, 8 MiB nominal cached RGBA pixel sto
 ## v1.8.0 Beta — trait contract corrections and balance matrix
 
 Nova now spends Rekindle only on a real Penalty turn; Spectre retains Slipstream across turn boundaries until hit or another flick; Oracle cuts off-centre angular impulse by the advertised 50% without increasing translation. Defensive traits scale the full received linear collision impulse, including glancing contact. Friction support uses the simulation's actual bounds. Shared rules apply to local and authoritative multiplayer. Added 16-trait contract tests, a 48-match pilot and a 792-scenario seeded local-engine sweep (22 legal mode/player-count combinations × 12 surfaces × 3 difficulties). Report separates classic and team power rankings and Chaos round exposures, ranks traits by observed/expected wins, and reports incomplete/invalid games. The sweep is not exhaustive across all drafts, personalities, seeds or human input. Prior 2,160-match report remains historical and is not presented as v1.8 results. No numerical power buffs/nerfs until measured evidence is available.
+
+## v2.0.4 beta
+
+Optional email/password accounts, email verification/resend, password recovery and Turnstile challenge integration. Google and local guest play remain available. No gameplay balance changes. Shared Supabase CAPTCHA enforcement is not enabled by this release.

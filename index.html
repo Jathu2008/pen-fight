@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-2.0.3" />
+  <meta name="pf-build" content="beta-2.0.4" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -148,7 +148,7 @@ SOFTWARE. -->
             <button id="open-config"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6l.6 3 2 1.2 3-.9 3 5.2-2.3 2 .1 1.6 2 1.6-3 5.1-3-1-1.8 1-.6 2.8H9l-.7-3-1.9-1-2.9 1L.6 15.6l2.2-2v-2L.6 10l3-5 3 1.1L8.4 5ZM12 8.5a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4"/></svg>Settings</button>
           </div>
         </nav>
-        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.0.3 Beta">v2.0.3 Beta</span></footer>
+        <footer class="home-footer"><span>Pentémon</span><span class="app-version" aria-label="Version 2.0.4 Beta">v2.0.4 Beta</span></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -232,11 +232,24 @@ SOFTWARE. -->
     <div class="account-heading"><div class="account-brand"><img src="./assets/pentemon.svg" alt="" width="30" height="30"><span>Pentémon <small>ACCOUNT</small></span></div><button id="account-close" class="account-icon-button" type="button" aria-label="Close account" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <section id="account-guest">
       <div class="account-welcome"><span class="account-emblem" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><h2 id="account-title">Make it yours.</h2><p>One player identity, wherever you play.</p></div>
-      <div class="account-benefits">
+      <div class="account-benefits" id="account-benefits">
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><span><strong>Your own identity</strong><small>Choose a username and profile picture.</small></span></div>
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18H6a4 4 0 0 1-.6-8A7 7 0 0 1 19 9a4.5 4.5 0 0 1-.5 9H17"/><path d="m9 15 3-3 3 3m-3-3v9"/></svg></span><span><strong>Keep your setup</strong><small>Save your favorite solo match configuration.</small></span></div>
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="11" rx="2"/><path d="M7 19h3m-1.5-4v4"/><rect x="15" y="10" width="6.5" height="11" rx="1.5"/></svg></span><span><strong>Pick up on another device</strong><small>Sync appearance, sound and preferences.</small></span></div>
       </div>
+      <div id="account-email-entry"><button id="account-email-open" class="account-primary" type="button">Continue with email</button><p class="account-auth-divider">or</p></div>
+      <form id="account-email-form" hidden>
+        <div id="account-auth-tabs" class="account-tabs"><button id="account-email-signin" type="button" aria-pressed="true">Sign in</button><button id="account-email-signup" type="button" aria-pressed="false">Create account</button></div>
+        <div id="account-auth-name-row" class="account-field" hidden><label for="account-auth-name">Display name</label><input id="account-auth-name" maxlength="48" autocomplete="nickname"></div>
+        <div id="account-auth-email-row" class="account-field"><label for="account-auth-email">Email address</label><input id="account-auth-email" type="email" maxlength="254" autocomplete="username" required></div>
+        <div id="account-auth-password-row" class="account-field"><label for="account-auth-password">Password</label><div class="account-password-wrap"><input id="account-auth-password" type="password" autocomplete="current-password" maxlength="128"><button id="account-password-show" type="button" class="account-quiet" aria-pressed="false">Show</button></div><small id="account-password-help" hidden>Use at least 8 characters. A longer unique passphrase is better.</small></div>
+        <div id="account-auth-confirm-row" class="account-field" hidden><label for="account-auth-confirm">Confirm password</label><input id="account-auth-confirm" type="password" autocomplete="new-password" maxlength="128"></div>
+        <div id="account-captcha" aria-label="Security verification"></div>
+        <button id="account-captcha-retry" class="account-quiet" type="button" hidden>Retry security check</button>
+        <button id="account-auth-submit" class="account-primary" type="submit">Sign in</button>
+        <div id="account-auth-links" class="account-auth-links"><button id="account-forgot" class="account-quiet" type="button">Forgot password?</button><button id="account-resend" class="account-quiet" type="button">Resend verification</button></div>
+        <button id="account-auth-back" class="account-quiet" type="button">Back to sign-in options</button>
+      </form>
       <button id="account-google" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.24 5.47-4.74 7.16l7.73 6C44.44 38.01 46.98 31.86 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.5 24c0-1.59.27-3.14.77-4.59l-7.98-6.19A24 24 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.94-2.13 15.92-5.82l-7.73-6c-2.15 1.45-4.92 2.32-8.19 2.32-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
       <button id="account-continue-guest" type="button" class="account-quiet">Continue as guest</button>
       <p class="account-footnote">No account required to play. Sign in whenever you're ready.</p>
@@ -255,7 +268,9 @@ SOFTWARE. -->
         <button id="account-sync" class="account-primary" type="button">Save current setup</button><button id="account-load" class="account-secondary" type="button">Load saved setup</button>
       </div>
       <div id="account-panel-manage" role="tabpanel" aria-labelledby="account-tab-manage" hidden>
-        <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><div><h3>Google account</h3><p>Sign out on this device to return to your local guest settings.</p></div></div><button id="account-signout" class="account-secondary" type="button">Sign out</button>
+        <div class="account-info-card"><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><div><h3>Sign-in and security</h3><p>Sign out on this device to return to your local guest settings.</p></div></div><p id="account-current-email" class="account-footnote"></p><button id="account-change-password" type="button" class="account-secondary">Change or add password</button>
+        <form id="account-change-email-form"><div class="account-field"><label for="account-new-email">New email address</label><input id="account-new-email" type="email" autocomplete="email" maxlength="254" required></div><button type="submit" class="account-secondary">Request email change</button></form>
+        <button id="account-signout" class="account-secondary" type="button">Sign out</button>
         <div class="account-danger"><h3>Delete account</h3><p>Permanently remove your profile and cloud saves. This cannot be undone.</p><button id="account-delete" type="button">Delete my account</button></div>
       </div>
     </section>
@@ -277,7 +292,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentémon <span class="app-version">v2.0.3 Beta</span></p>
+      <p class="settings-version">Pentémon <span class="app-version">v2.0.4 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>

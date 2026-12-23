@@ -8,8 +8,8 @@ BETA="https://pen-fight.myuranjathu.workers.dev"
 MOCK="""
 export function createClient(){
  let profile={user_id:'test-user',player_id:'00000000-0000-4000-8000-000000000001',display_name:'Test Player',username:'test_player',avatar:null};
- let save={user_id:'test-user',settings:{theme:'dark'}};
- return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:{access_token:'mock'}}}},async getUser(){return {data:{user:{id:'test-user'}}}},async signOut(){return {data:{}}},async signInWithOAuth(){return {data:{}}}},
+ let save={user_id:'test-user',settings:{theme:'dark'}},signed=true;
+ return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:signed?{access_token:'mock'}:null}}},async getUser(){return {data:{user:{id:'test-user',email:'test@example.com'}}}},async signOut(){signed=false;return {data:{}}},async signInWithOAuth(){return {data:{}}},async signInWithPassword(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');signed=true;return {data:{session:{access_token:'mock'}}}},async signUp(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{session:null}}},async resetPasswordForEmail(email,opts){if(opts.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}},async resend(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}}},
  from(table){let patch=null;const q={select(){return q},eq(){return q},update(v){patch=v;return q},async maybeSingle(){return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
 }
 """
@@ -17,6 +17,8 @@ def main(browser):
     context=browser.new_context(viewport={"width":390,"height":844},service_workers="block",color_scheme="dark")
     def route(r):
         u=urlparse(r.request.url)
+        if u.hostname=="challenges.cloudflare.com":
+            return r.fulfill(status=200,content_type="text/javascript",body="window.turnstile={ready:f=>f(),render:(el,o)=>{window.mockCaptcha=o;setTimeout(()=>o.callback('mock-token'),0);return 'test'},remove(){},reset(){setTimeout(()=>window.mockCaptcha.callback('mock-token'),0)}};")
         if u.hostname=="cdn.jsdelivr.net":
             return r.fulfill(status=200,content_type="text/javascript",headers={"Access-Control-Allow-Origin":"*"},body=MOCK)
         if u.hostname!="pen-fight.myuranjathu.workers.dev":return r.abort()
@@ -56,6 +58,23 @@ def main(browser):
     page.locator("#account-signout").click()
     page.wait_for_function("!document.getElementById('account-guest').hidden")
     assert page.is_hidden("#account-profile")
+    page.locator("#account-email-open").click()
+    page.locator("#account-email-signup").click()
+    page.locator("#account-auth-name").fill("New Player")
+    page.locator("#account-auth-email").fill("test@example.com")
+    page.locator("#account-auth-password").fill("Example-passphrase-1")
+    page.locator("#account-auth-confirm").fill("Example-passphrase-1")
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("document.getElementById('account-status').textContent.includes('check your email')")
+    page.locator("#account-forgot").click()
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("document.getElementById('account-status').textContent.includes('reset link')")
+    page.locator("#account-resend").click()
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("document.getElementById('account-status').textContent.includes('verification is pending')")
+    page.locator("#account-auth-password").fill("Example-passphrase-1")
+    page.locator("#account-auth-submit").click()
+    page.wait_for_function("!document.getElementById('account-profile').hidden")
     assert not errors,errors
     context.close()
     print("Account guest/profile flows, responsive layout, cloud controls, keyboard tabs and sign-out passed (mock auth).")
