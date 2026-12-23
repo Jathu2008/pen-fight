@@ -136,7 +136,8 @@ function updateBar() {
             ? echoText[key]
             : m?.desc;
   powerButton.disabled = !aiming || !s || !!vault;
-  $('active-power-icon').innerHTML = game.state.round >= 2 && key ? iconHTML(key) : '';
+  const icon=$('active-power-icon'), iconKey=game.state.round>=2&&key?key:'';
+  if(icon.dataset.key!==iconKey){icon.dataset.key=iconKey;icon.innerHTML=iconKey?iconHTML(iconKey):'';}
   $('active-power-name').textContent =
     game.state.controlledPlayer && !s
       ? 'Flick only'

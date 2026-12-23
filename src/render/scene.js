@@ -200,6 +200,7 @@ function render() {
         x: pen.x + (x - pen.x) * u,
         y: pen.y + (y - pen.y) * u - 12 * Math.sin(Math.PI * u),
         angle: pen.angle + Math.atan2(Math.sin(d), Math.cos(d)) * u,
+        visualLift: 9*Math.sin(Math.PI*u),
       });
     } else {const pose=game.network?.visualPose?.(pen);drawPen(pose?{...pen,...pose}:pen);}
   }

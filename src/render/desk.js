@@ -25,24 +25,27 @@ function drawDesk() {
     view.ctx.fill();
   };
   view.ctx.save();
-  view.ctx.shadowColor = '#2425384d';
-  view.ctx.shadowBlur = (view.economy ? 0 : 11) * view.deskRatio;
-  view.ctx.shadowOffsetY = 5 * view.deskRatio;
-  view.ctx.fillStyle = '#504955b8';
-  roundRect(view.ctx, 2, 5, view.DESK_W, view.DESK_H, 16);
+  // A solid extruded edge gives the table depth without changing collision bounds.
+  view.ctx.shadowColor = '#171b3040';
+  view.ctx.shadowBlur = 7 * view.deskRatio;
+  view.ctx.shadowOffsetY = 3 * view.deskRatio;
+  view.ctx.fillStyle = '#43445b';
+  roundRect(view.ctx, 0, 7, view.DESK_W, view.DESK_H, 22);
   view.ctx.fill();
   view.ctx.shadowBlur = view.ctx.shadowOffsetY = 0;
   view.ctx.shadowColor = 'transparent';
-  roundRect(view.ctx, 0, 0, view.DESK_W, view.DESK_H, 16);
+  roundRect(view.ctx, 0, 0, view.DESK_W, view.DESK_H, 22);
   view.ctx.clip();
-  const bg = view.ctx.createLinearGradient(0, 0, 730, 630);
+  const bg = view.ctx.createLinearGradient(0, 0, view.DESK_W, view.DESK_H);
   bg.addColorStop(0, s.light);
   bg.addColorStop(1, s.base);
   view.ctx.fillStyle = bg;
   view.ctx.fillRect(0, 0, view.DESK_W, view.DESK_H);
+  // Restrained tonal treatment shared with the menu palette.
+  view.ctx.fillStyle='#7777a614';view.ctx.fillRect(0,0,view.DESK_W,view.DESK_H);
   if (wood) {
-    for (let i = 0; i < (view.economy ? 16 : 54); i++) {
-      const y = ((i + 0.4 * r()) * view.DESK_H) / (view.economy ? 16 : 54),
+    for (let i = 0; i < (view.economy ? 12 : 32); i++) {
+      const y = ((i + 0.4 * r()) * view.DESK_H) / (view.economy ? 12 : 32),
         x = r() * view.DESK_W,
         sway = 8 + r() * 26;
       const swatch = view.ctx.createLinearGradient(0, y, view.DESK_W, y);
@@ -72,9 +75,9 @@ function drawDesk() {
     const sheen = view.ctx.createLinearGradient(0, 0, view.DESK_W, 340);
     for (const [t, c] of [
       [0, '#ccffff22'],
-      [0.12, '#edffff44'],
+      [0.12, '#edffff25'],
       [0.13, '#ffffff08'],
-      [0.22, '#dbffff44'],
+      [0.22, '#dbffff25'],
       [0.23, '#ffffff00'],
       [0.72, '#c2fafa15'],
       [0.73, '#ffffff38'],
@@ -166,7 +169,7 @@ function drawDesk() {
     const rain = kind === 'rain',
       lab = kind === 'lab';
     const g = view.ctx.createLinearGradient(0, 0, view.DESK_W * 0.83, view.DESK_H);
-    g.addColorStop(0, rain ? '#d7eaff99' : lab ? '#ccf0ff9c' : '#fff3cba0');
+    g.addColorStop(0, rain ? '#d7eaff99' : lab ? '#ccf0ff45' : '#fff3cb55');
     g.addColorStop(1, '#ffffff00');
     view.ctx.transform(1, -0.12, -0.36, 1, 0, 0);
     view.ctx.fillStyle = g;
@@ -226,7 +229,7 @@ function prepareDesk() {
         }[kind] || 'repeating-linear-gradient(1deg,#7a432414 0 1px,transparent 1px 21px)';
       const face = document.createElement('div');
       face.style.cssText =
-        'position:absolute;border-radius:6px;box-shadow:inset 0 0 0 2px #30253930,0 3px 5px #1b22322b;background:' +
+        'position:absolute;border-radius:7px;box-shadow:inset 0 1px 0 #ffffff88,inset 0 0 0 1px #30253955,0 3px 0 #43445b,0 5px 6px #1b223240;background:linear-gradient(#7777a614,#7777a614),' +
         texture +
         ',linear-gradient(145deg,' +
         light +

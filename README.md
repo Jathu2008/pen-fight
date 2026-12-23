@@ -269,3 +269,8 @@ Removed manual personality settings and sample solo CPU profiles independently w
 ## v1.5.4 Beta — consistent ability indicators
 
 Roster and arena labels share the same icon policy: no ability icons in Round 1, assigned ability first from Round 2, live counters when present, and a slash for spent abilities. Other status effects follow the assigned icon; small canvas labels prioritize it. Chaos displays the current draw. The action dock shows a locked label without an icon in Round 1. No ability mechanics changed.
+
+
+## v1.6.0 Beta — unified expressive presentation
+
+Original rounded tonal icon set for powers and status effects; opaque shared UI surface styling; raised tabletop edge, restrained textures and lighting; rounded cinematic frame, softer layered camera movement and reduced impact flash; local cast pulses and reduced visual wash; decorative lift on relocation; replay pose interpolation with teleport guards; bounded sprite/shadow caches, lower economy-mode sprite resolution and avoidance of repeated power-icon DOM replacement. All 30 distinct cinematic drawings are retained inside the new frame. Changes are presentation-only, with physics and server protocol unchanged. Actual frame-rate improvement requires a device benchmark; browser regression checks verify distinct icon and cinematic rendering.

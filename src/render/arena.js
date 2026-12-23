@@ -31,12 +31,12 @@ function ice(c, w, h, source, progress) {
   c.arc(source.x, source.y, r, 0, tau);
   c.clip();
   const g = c.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, '#246baada');
-  g.addColorStop(0.45, '#b9f2ffde');
-  g.addColorStop(1, '#417cbedb');
+  g.addColorStop(0, '#246baa88');
+  g.addColorStop(0.45, '#b9f2ff85');
+  g.addColorStop(1, '#417cbe88');
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
-  for (let i = 0; i < (view.economy ? 24 : 60); i++) {
+  for (let i = 0; i < (view.economy ? 12 : 30); i++) {
     const x = hash(i) * w,
       y = hash(i + 111) * h;
     line(c, [x, y, x + 175, y - 80, x + 47, y + 40], i % 2 ? '#eeffff27' : '#2469b01f', 1, true);
@@ -106,9 +106,9 @@ function field(c, w, h, f, t) {
   const [base, col, accent, beat] = art[f.key];
   const light = unit(1 - Math.abs(t - beat) * 2.5);
   const gradient = c.createLinearGradient(0, 0, w, h);
-  gradient.addColorStop(0, base + '97');
-  gradient.addColorStop(0.5, col + '75');
-  gradient.addColorStop(1, base + 'b5');
+  gradient.addColorStop(0, base + '35');
+  gradient.addColorStop(0.5, col + '24');
+  gradient.addColorStop(1, base + '45');
   c.fillStyle = gradient;
   c.fillRect(0, 0, w, h);
   if (f.key === 'timeturner') {
@@ -119,6 +119,8 @@ function field(c, w, h, f, t) {
   at(c, f.x, f.y);
   if (view.vertical) c.rotate(-tau / 4);
   const u = unit((t - 0.42) * 2);
+  // Decorative cast-origin pulse only; it is not a gameplay range indicator.
+  const pulse=1-(1-unit(t))**3; c.save();c.globalAlpha*=.75*(1-t);c.strokeStyle=accent;c.lineWidth=3/Math.max(.25,view.scale);c.beginPath();c.roundRect(-24-16*pulse,-24-16*pulse,48+32*pulse,48+32*pulse,15+9*pulse);c.stroke();c.restore();
   switch (f.key) {
     case 'blackhole':
       c.rotate(-0.2);
@@ -209,9 +211,9 @@ export function arena() {
     ice(c, w, h, frost || caster, frost ? Math.min(1, (game.clock - frost.start) / 530) : 1);
   for (const f of active.slice(-2)) {
     if (f.key === 'freezer') continue;
-    const t = (game.clock - f.start) / f.duration;
+    const t = unit((game.clock - f.start) / f.duration);
     c.save();
-    c.globalAlpha *= Math.min(1, t * 8, (1 - t) * 4) * (s.drag.active ? 0.42 : 1);
+    c.globalAlpha *= Math.sin(Math.PI*t) ** 0.65 * (s.drag.active ? 0.42 : 1);
     field(c, w, h, f, t);
     c.restore();
   }

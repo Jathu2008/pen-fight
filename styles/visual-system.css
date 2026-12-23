@@ -1,0 +1,47 @@
+/* Unified opaque Material Expressive visual system — interface, HUD and FX. */
+:root{--ui-spatial:cubic-bezier(.2,.85,.25,1);--ui-effects:cubic-bezier(.25,.75,.25,1);--ui-fast:160ms;--ui-mid:260ms;--ui-slow:380ms;--visual-edge:var(--m3-low)}
+:root :is(#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect){border:0;box-shadow:0 12px 32px #13152930;border-radius:32px;background:var(--surface)}
+:root :is(#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect) :is(select,input:not([type=checkbox]):not([type=range])){border:0!important;background:var(--m3-low)!important;color:var(--text)!important;border-radius:18px}
+:root #settings .settings-group{border:0;background:var(--m3-low);border-radius:24px}
+:root #settings .settings-group label+label{border-color:var(--border)}
+:root #rooms-dialog :is(.room-invite-card,#rooms-host-settings,#rooms-pen-selection){border:0;border-radius:25px}
+:root #rooms-dialog #rooms-host-settings{background:var(--m3-low)}
+:root #rooms-dialog #rooms-host-settings select{background:var(--surface)!important}
+:root #academy .ga-menu button{border:0;border-radius:18px}
+:root #academy .ga-info{border-radius:26px}
+:root #academy .testfx canvas{background:#252940;border-radius:18px}
+:root #academy .testfx{background:var(--m3-low);border:0;border-radius:20px;color:var(--text)}
+:root #home #cover{border-radius:44px 70px 44px 70px}
+:root #home .game-menu>button{border:0!important}
+:root #home .links button{background:transparent!important;color:var(--text)!important}
+:root body:not(.lobby) header.arena-hud{background:var(--page)!important}
+:root body:not(.lobby) .arena-hud .initiative-strip{background:var(--surface);border:0;box-shadow:none}
+:root body:not(.lobby) .arena-hud #roster-bar>span{border-color:transparent;background:var(--m3-low)!important;border-radius:17px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{background:var(--m3-primary-container)!important;border-color:var(--action)!important;border-radius:24px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-team]{border-bottom-color:var(--team-accent,#888)}
+:root body:not(.lobby) .arena-hud .turn-island{border:0;background:var(--surface)}
+:root body:not(.lobby) .arena-hud .turn-island[data-state=your-turn]{background:var(--m3-primary-container)}
+:root body:not(.lobby) .arena-hud .match-utilities{border:0;background:var(--surface)}
+:root body:not(.lobby) #power-dock{border:0;background:var(--surface)!important;box-shadow:none}
+:root #power-dock .move-actions{background:var(--m3-low)}
+:root #power-dock #power-bar{background:var(--m3-low)!important}
+:root #power-dock #active-power-btn{border-radius:16px}
+:root :is(#power-toast,#action-banner,#touch-aim){background:var(--surface);color:var(--text);border:0;border-radius:20px;box-shadow:0 3px 0 var(--raised)}
+:root #action-banner #cast-one:not([hidden]){background:var(--m3-secondary-container)!important;color:var(--m3-on-secondary-container)!important}
+:root #touch-aim[data-safe=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+:root #overlay-result #result-panel button{border-radius:100px}
+:root #overlay-result:not(.victory) #result-panel{border:0;background:var(--surface)}
+:root .mark svg{flex:none;vertical-align:middle}
+:root #roster-bar .mark svg{width:17px;height:17px}
+:root #active-power-icon .mark svg{width:27px;height:27px}
+:root #roster-bar .mark.power-spent::after{width:17px}
+:root body:not(.lobby) #arena-container{background:var(--page)!important}
+@media(max-width:860px){:root #roster-bar .mark svg{width:15px;height:15px}:root body:not(.lobby) .arena-hud #roster-bar>span{min-height:37px}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) :is(.game-menu>button,.mode-cards button,.difficulty-cards button,#seat-options button,.pen-carousel button,#power-dock button){transition:scale var(--ui-fast) var(--ui-spatial),border-radius var(--ui-mid) var(--ui-spatial),background-color var(--ui-fast) var(--ui-effects)}
+ body:not(.reduced) :is(.game-menu>button,.mode-cards button,.difficulty-cards button,#seat-options button,.pen-carousel button,#power-dock button):enabled:active{scale:.97}
+ body:not(.reduced) :is(#power-dock #active-power-icon svg,#roster-bar .mark,#roster-bar>span){animation:none!important}
+ body:not(.reduced) :is(#power-dock #move-mode,#power-dock #ability-row,#power-dock #edit-box){animation:none}
+}
+@media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+body.reduced *{animation:none!important;transition:none!important}

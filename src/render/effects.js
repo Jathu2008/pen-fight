@@ -80,7 +80,7 @@ export function outlineField(c, { left: a, right: b, radius: r }) {
   c.closePath();
 }
 function powerCircle(c, x, y, radius, key, opacity = 1, field = null) {
-  const color = glyphs[key][0];
+  const color = (glyphs[key] || glyphs.random)[0];
   c.save();
   c.globalAlpha *= opacity;
   if (field) outlineField(c, field);
@@ -88,13 +88,13 @@ function powerCircle(c, x, y, radius, key, opacity = 1, field = null) {
     c.beginPath();
     c.arc(x, y, radius, 0, tau);
   }
-  c.fillStyle = color + '45';
+  c.fillStyle = color + '28';
   c.fill();
-  c.strokeStyle = '#11192fde';
-  c.lineWidth = 4 / view.scale;
+  c.strokeStyle = '#252940';
+  c.lineWidth = 3.5 / view.scale;
   c.stroke();
   c.strokeStyle = color;
-  c.lineWidth = 2 / view.scale;
+  c.lineWidth = 1.7 / view.scale;
   c.stroke();
   c.restore();
 }
@@ -187,7 +187,7 @@ function electric(c, a, b, t) {
   c.moveTo(0, 0);
   for (let i = 1; i < 9; i++) {
     const x = (i * w) / 9,
-      y = Math.sin(12 * i * i + Math.floor(t * 6)) * 10;
+      y = Math.sin(12 * i * i + t * 6) * 10;
     c.lineTo(x, y);
     if (i === 5) {
       c.lineTo(x + 8, y + 14);
@@ -299,8 +299,10 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   if (reduced || (to && !['melter', 'sleeper', 'blackhole', 'polarity'].includes(key)) || key === 'return') {
     const above = vertical ? pos.x : pos.y;
     const y = (above * scale < 65 && c === view.ctx ? 1 : -1) * (29 + u * 8);
-    oval(c, 0, y + 1, 14 + 2 * u, 14 + 2 * u, '#19263bea');
-    symbol(key, 0, y, 21 + 4 * u, c);
+    const lift=reduced?0:Math.sin(pi*t)*5;
+    const size=24+3*u;
+    c.fillStyle='#252940';c.beginPath();c.roundRect(-size/2,y-size/2+3-lift,size,size,8);c.fill();
+    symbol(key, 0, y-lift, size, c);
   }
   c.restore();
 }

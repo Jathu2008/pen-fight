@@ -78,6 +78,8 @@ function drawPen(pen) {
       c.restore();
     }
   }
+  // Lift is decorative and only used by committed relocation animation.
+  const lift=pen.visualLift||0;
   view.ctx.rotate(pen.angle + spin);
   view.ctx.scale(baseScale / (1 + drop / 270), baseScale / (1 + drop / 270));
   view.ctx.translate(bodyOffset(pen), 0);
@@ -136,12 +138,14 @@ function drawPen(pen) {
     castShadow(view.ctx, L, W, pen.angle, pen.capless, pen);
     view.ctx.restore();
   }
+  // A slight camera-facing lift, separate from the grounded shadow.
+  if(lift){view.ctx.translate(0,-lift);view.ctx.scale(1+lift*.005,1+lift*.005);}
   // Keep the removable end on the same physics axis for every model.
   if (pen.spec.rear) view.ctx.rotate(Math.PI);
   if (!view.reduced && !pen.eliminated && pen.entrance != null && game.clock - pen.entrance < 1350)
     flourish(view.ctx, pen.spec.index, (game.clock - pen.entrance) / 1350);
   drawBarrel(pen, L, W);
-  finishLight(pen, L, W);
+  if(!view.economy || pen.capless || pen.flow || pen.compression) finishLight(pen, L, W);
   // Player ID tag
   view.ctx.rotate(-pen.angle - (view.vertical ? Math.PI / 2 : 0));
   if (!pen.eliminated) labels.push(pen);
@@ -250,6 +254,7 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
       m.roundRect(-L / 2, -W * 0.43, L, W * 0.86, W * 0.4);
       if (!bare) m.roundRect(L * 0.19, -W * 0.62, L * 0.27, W * 0.32, 1.5);
       m.fill();
+      if(shadows.size>=48)shadows.delete(shadows.keys().next().value);
       shadows.set(id, layer);
     }
     const lamp = pen && game.state.surface.kind === 'night';
@@ -260,18 +265,18 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
 }
 
 function drawBarrel(p, L, W) {
-  const key = p.spec.id + '-' + p.tier + '-' + p.player + '-' + L;
+  const ratio = Math.min(6, Math.max(view.economy ? 2 : 3, Math.ceil(view.pixelRatio * view.scale)));
+  const key = [p.spec.id,p.tier,p.player,L,ratio].join('-');
   let layer = sprites.get(key);
-  if (!layer || layer.width / 160 < Math.min(6, view.pixelRatio * view.scale)) {
+  if (!layer) {
     layer = document.createElement('canvas');
-    const ratio = Math.min(6, Math.max(view.economy ? 3 : 4, Math.ceil(view.pixelRatio * view.scale)));
     layer.width = 160 * ratio;
     layer.height = 32 * ratio;
     const c = layer.getContext('2d');
     c.scale(ratio, ratio);
     c.translate(80, 16);
     finishBarrel({ ...p, cacheBase: true }, L, W, c);
-    if (sprites.size >= 32) sprites.delete(sprites.keys().next().value);
+    if (sprites.size >= 36) sprites.delete(sprites.keys().next().value);
     sprites.set(key, layer);
   }
   view.ctx.drawImage(layer, -80, -16, 160, 32);
