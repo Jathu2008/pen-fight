@@ -10,9 +10,16 @@ export function initPrivateRooms(){
   if(!/^https?:$/.test(location.protocol)||location.hostname==="jathu2008.github.io"){
     button.disabled=true;button.querySelector("small").textContent="Internet version only";return;
   }
-  let session=null,socket=null,retry=null,retries=0,busy=false,epoch=0,room=null;
+  let session=null,socket=null,retry=null,retries=0,busy=false,epoch=0,room=null,inMatch=false,closingForMatch=false;
   const tell=value=>{status.textContent=value;};
-  const onlineMatch=initOnlineMatch(cmd=>{if(socket?.readyState!==WebSocket.OPEN){tell("Reconnect before sending actions.");return false;}socket.send(JSON.stringify(cmd));return true;});
+  const onlineMatch=initOnlineMatch(cmd=>{if(socket?.readyState!==WebSocket.OPEN){tell("Reconnect before sending actions.");return false;}socket.send(JSON.stringify(cmd));return true;},{
+    onLeave:()=>leaveRoom(true),
+    onLobby:show=>{
+      inMatch=!show;
+      if(!show&&dialog.open){closingForMatch=true;dialog.close();}
+      else if(show&&!dialog.open)dialog.showModal();
+    }
+  });
   const setBusy=value=>{busy=value;create.disabled=join.disabled=leave.disabled=value;};
   function stored(){
     try{
@@ -22,7 +29,7 @@ export function initPrivateRooms(){
   }
   function remember(s){try{if(s)sessionStorage.setItem(KEY,JSON.stringify(s));else sessionStorage.removeItem(KEY);}catch{}}
   function stop(){onlineMatch.offline();clearTimeout(retry);retry=null;const old=socket;socket=null;if(old)try{old.close(1000,"Lobby closed");}catch{}}
-  function reset(message=""){epoch++;stop();onlineMatch.reset();session=null;room=null;remember(null);lobby.hidden=true;form.hidden=false;setBusy(false);tell(message);}
+  function reset(message="",show=true){epoch++;stop();onlineMatch.reset();inMatch=false;session=null;room=null;remember(null);lobby.hidden=true;form.hidden=false;setBusy(false);tell(message);if(show&&!dialog.open)dialog.showModal();if(!show&&dialog.open)dialog.close();}
   function display(r){
     if(!session||r.code!==session.code||!Array.isArray(r.members)||!r.members.some(m=>m.id===session.id)){reset("Your room session ended.");return;}
     if(room&&r.revision<room.revision)return;
@@ -39,20 +46,20 @@ export function initPrivateRooms(){
     onlineMatch.refresh(r,session.id,socket?.readyState===WebSocket.OPEN);
   }
   function connect(){
-    if(!session||!dialog.open)return;
+    if(!session||(!dialog.open&&!inMatch))return;
     stop();const attempt=epoch, url=new URL("/api/rooms/"+session.code+"/socket",location.href);url.protocol=location.protocol==="https:"?"wss:":"ws:";
     let ws;try{ws=new WebSocket(url,["pentemon.rooms.v1","session."+session.token]);}catch{reset("Unable to open a room connection.");return;}
     socket=ws;tell("Connecting to room…");
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;retries=0;tell("Connected. Invite your friends.");};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error();}}catch{tell("Invalid lobby response.");}
+      try{const data=JSON.parse(e.data);if(data.type==="lobby"){display(data.room);tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}}catch{tell("Invalid lobby response.");}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;
       socket=null;onlineMatch.offline();
       if(e.code===4001||e.code===4002||e.code===1008){reset("Room ended or session replaced. Join again.");return;}
-      if(!dialog.open)return;
+      if(!dialog.open&&!inMatch)return;
       if(!session||Date.now()>=session.expiresAt||retries>=5){reset("Connection lost. Please join again.");return;}
       const delay=Math.min(10000,1000*2**retries++);tell("Connection lost. Reconnecting…");retry=setTimeout(connect,delay);
     };
@@ -86,16 +93,17 @@ export function initPrivateRooms(){
   }
   button.addEventListener("click",open);
   $("rooms-close").addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("close",()=>{epoch++;stop();setBusy(false);});
+  dialog.addEventListener("close",()=>{if(closingForMatch){closingForMatch=false;return;}if(inMatch)return;epoch++;stop();onlineMatch.reset();setBusy(false);});
   dialog.addEventListener("keydown",e=>e.stopPropagation());
   form.addEventListener("submit",e=>{e.preventDefault();enter(e.submitter===create?"create":"join");});
   code.addEventListener("input",()=>{code.value=code.value.toUpperCase().replace(/[^A-Z2-9]/g,"");});
-  leave.addEventListener("click",async()=>{
+  async function leaveRoom(fromMatch=false){
     if(!session||busy)return;
     const old=session,attempt=++epoch;setBusy(true);stop();
-    try{await request("/api/rooms/"+old.code+"/leave",{},old.token);if(epoch===attempt)reset("You left the room.");}
-    catch(e){if(epoch===attempt)reset("Disconnected. The server will release your seat automatically.");}
-  });
+    try{await request("/api/rooms/"+old.code+"/leave",{},old.token);if(epoch===attempt)reset("You left the room.",!fromMatch);}
+    catch(e){if(epoch===attempt)reset("Disconnected. The server will release your seat automatically.",!fromMatch);}
+  }
+  leave.addEventListener("click",()=>leaveRoom(false));
   copy.addEventListener("click",async()=>{
     if(!session)return;const link=new URL(location.origin+"/");link.searchParams.set("room",session.code);
     try{await navigator.clipboard.writeText(link.href);tell("Invitation link copied.");}catch{tell(link.href);}

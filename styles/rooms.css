@@ -19,13 +19,14 @@
 #rooms-members small{white-space:nowrap;opacity:.8}
 #rooms-status{font-size:.84rem;line-height:1.5;min-height:1.2em}
 
-#rooms-dialog:has(#rooms-match:not([hidden])){width:min(880px,calc(100vw - 20px));max-height:94dvh}
-#rooms-setup,#rooms-host-settings,#rooms-actions,#rooms-position,#rooms-flick-controls{display:grid;gap:8px}
-#rooms-dialog select{font:inherit;min-height:42px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
-#rooms-arena{width:100%;height:auto;display:block;border-radius:8px;touch-action:manipulation}
-#rooms-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));list-style:none;gap:5px;padding:0;margin:0;font-size:.75rem}
-#rooms-seats li{padding:5px;overflow-wrap:anywhere}
-#rooms-position{grid-template-columns:1fr 1fr;align-items:center}
-#rooms-dialog input[type=range]{width:100%;padding:0}
 
-#rooms-arena{touch-action:none}#rooms-targets{display:flex;flex-wrap:wrap;gap:8px}#rooms-targets label{display:flex;align-items:center;gap:4px}#rooms-dialog input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:currentColor}#rooms-cast-panel,#rooms-reaction{border:1px solid var(--border);border-radius:12px;padding:12px}#rooms-moves,#rooms-second-move{display:grid;gap:6px}
+#rooms-setup,#rooms-host-settings,#rooms-pen-selection .choices{display:grid;gap:8px}
+#rooms-dialog select{font:inherit;min-height:42px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+#rooms-dialog input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:currentColor}
+#rooms-pen-selection canvas{display:block;width:100%;height:auto}
+#rooms-pen-selection #editions{display:flex;gap:5px}
+#rooms-pen-selection #editions button{flex:1;min-width:0;padding:6px}
+#network-hud{display:none}
+body.online-match #network-hud{display:flex;align-items:center;gap:5px;position:fixed;z-index:12;left:12px;bottom:8px;max-width:calc(100vw - 24px);font-size:.72rem}
+#network-status{padding:5px 8px;border-radius:8px;background:var(--surface);color:var(--text)}
+#network-leave{font-size:.72rem;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}

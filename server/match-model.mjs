@@ -78,12 +78,12 @@ function advance(room,now){
   }
   m.seq++;setDeadline(room,now);
 }
-function simulate(m,p,angle,strength,offset){
+function simulate(m,p,angle,strength,offset,lateral=0){
   bounds(m);
   const before=m.pens.map(q=>({player:q.player,x:q.x,y:q.y,angle:q.angle,eliminated:q.eliminated}));
   const pull=MAX_PULL*strength/100;
   for(const q of m.pens){q.direct=false;q.externalMotion=false;}
-  launch(p,{x:p.x+Math.cos(p.angle)*offset,y:p.y+Math.sin(p.angle)*offset},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
+  launch(p,{x:p.x+Math.cos(p.angle)*offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*offset+Math.cos(p.angle)*lateral},Math.cos(angle)*pull,Math.sin(angle)*pull,0);
   const world={pens:m.pens,round:m.round,turn:m.turn,bounds:m.bounds,contacts:new Set()};
   let ticks=0;const frames=[];
   const frame=()=>m.pens.map(q=>[Math.round(q.x*10)/10,Math.round(q.y*10)/10,Math.round(q.angle*1000)/1000,q.eliminated?1:0]);
@@ -117,8 +117,8 @@ function doAction(room,cmd,now){
     if(![cmd.x,cmd.y,cmd.angle].every(finite)||Math.abs(cmd.angle)>TAU*2||!safePose(m,p,cmd.x,cmd.y,cmd.angle))return 'Place the entire pen inside the desk, without overlap.';
     place(m,p,cmd.x,cmd.y,cmd.angle);m.last={type:cmd.type,seat:p.player};
   }else if(cmd.type==='flick'){
-    if(m.phase!=='aim'||![cmd.angle,cmd.strength,cmd.offset].every(finite)||Math.abs(cmd.angle)>TAU*2||cmd.strength<1||cmd.strength>100||Math.abs(cmd.offset)>70)return 'Invalid flick.';
-    simulate(m,p,cmd.angle,cmd.strength,cmd.offset);
+    if(m.phase!=='aim'||![cmd.angle,cmd.strength,cmd.offset].every(finite)||Math.abs(cmd.angle)>TAU*2||cmd.strength<1||cmd.strength>100||!validContact(p,cmd))return 'Invalid flick.';
+    simulate(m,p,cmd.angle,cmd.strength,cmd.offset,cmd.lateral||0);
   }else return 'Unsupported action.';
   advance(room,now);return null;
 }
@@ -232,6 +232,10 @@ function phoenixPose(s, p) {
 }
 
 
+function validContact(p,cmd){
+  if(cmd.lateral===undefined)return Math.abs(cmd.offset)<=70&&(!p.capless||Math.abs(cmd.offset)<=lengthOf(p)/2-2);
+  return finite(cmd.lateral)&&Math.abs(cmd.offset-bodyOffset(p))<=lengthOf(p)/2+1e-6&&Math.abs(cmd.lateral)<=p.spec.width/2+1e-6;
+}
 function activePen(m){return m.pens.find(p=>p.player===(m.controlledPlayer||m.turn)&&!p.eliminated);}
 function fx(m,key,p,q=null,extra={}){
   if(!p)return;
@@ -360,7 +364,7 @@ function released(room,p,cmd,now,redirect=0){
   for(const q of m.pens){q.direct=false;q.externalMotion=false;q.puppetProtected=false;delete q.hitBy;}
   p.puppetProtected=redirect!==0;
   const pull=MAX_PULL*Math.min(cmd.strength/100,limit(m));
-  const grab={x:p.x+Math.cos(p.angle)*cmd.offset,y:p.y+Math.sin(p.angle)*cmd.offset};
+  const lateral=cmd.lateral||0,grab={x:p.x+Math.cos(p.angle)*cmd.offset-Math.sin(p.angle)*lateral,y:p.y+Math.sin(p.angle)*cmd.offset+Math.cos(p.angle)*lateral};
   launch(p,grab,Math.cos(a)*pull,Math.sin(a)*pull,0,m.controlledPlayer?m.controlLimit:Infinity);
   m.canBind=false;m.last={type:'flick',seat:p.player,...settle(m)};
   p.puppetProtected=false;endPowered(room,now);return null;
@@ -379,7 +383,7 @@ function poweredAction(room,cmd,now){
       m.last={type:'power',seat:p.player,key};
       const flip=ev.find(e=>e.type==='flip'),theft=ev.find(e=>e.type==='theft'),cataclysm=ev.some(e=>e.type==='cataclysm');
       const focus=key==='blackhole'?{...origin,...cmd.moves[0]}:origin;
-      fx(m,key,focus,null,{weak,heads:flip?.win,stolen:cataclysm?'cataclysm':theft?.count});
+      fx(m,key,focus,null,{weak,heads:flip?.win,stolen:cataclysm?'cataclysm':theft?.count,...(out.field&&key!=='hypnosis'?{field:out.field,radius:out.field.radius}:{})});
       if(!['hypnosis','puppet'].includes(key))for(const q of hits)fx(m,key,focus,q,{weak});
       for(const id of blocked)fx(m,'block',m.pens.find(q=>q.player===id));
       for(const e of ev)if(e.type==='knockout'||e.type==='cataclysmKO')eliminate(m,m.pens.find(q=>q.player===e.id),e.type==='cataclysmKO'?'pandora-cataclysm':'thunder',p);
@@ -412,10 +416,10 @@ function poweredAction(room,cmd,now){
       relocated(p);m.last={type:'relocate',seat:p.player};endPowered(room,now);return null;
     });
   }
-  if(cmd.type!=='flick'||!a||a.infinity||m.phase!=='aim'||![cmd.angle,cmd.strength,cmd.offset].every(finite)||Math.abs(cmd.angle)>TAU*2||cmd.strength<1||cmd.strength>100||Math.abs(cmd.offset)>lengthOf(a)/2-2)return 'Invalid flick.';
+  if(cmd.type!=='flick'||!a||a.infinity||m.phase!=='aim'||![cmd.angle,cmd.strength,cmd.offset].every(finite)||Math.abs(cmd.angle)>TAU*2||cmd.strength<1||cmd.strength>100||!validContact(a,cmd))return 'Invalid flick.';
   return context(m,()=>{
     const caster=m.pens.find(q=>q.player===a.strings?.id&&!q.eliminated);
-    if(caster){m.reaction={id:m.seq+1,kind:'puppet',caster:caster.player,victim:a.player,max:a.strings.max,shot:{angle:cmd.angle,strength:cmd.strength,offset:cmd.offset},end:now+10000};a.strings=null;m.phase='reaction';m.seq++;m.due=(!caster.ownerId||!room.members.some(x=>x.id===caster.ownerId&&x.connection))?now+850:now+10000;m.last={type:'reaction',seat:a.player};return null;}
+    if(caster){m.reaction={id:m.seq+1,kind:'puppet',caster:caster.player,victim:a.player,max:a.strings.max,shot:{angle:cmd.angle,strength:cmd.strength,offset:cmd.offset,lateral:cmd.lateral||0},end:now+10000};a.strings=null;m.phase='reaction';m.seq++;m.due=(!caster.ownerId||!room.members.some(x=>x.id===caster.ownerId&&x.connection))?now+850:now+10000;m.last={type:'reaction',seat:a.player};return null;}
     return released(room,a,cmd,now);
   });
 }
@@ -505,8 +509,8 @@ function poweredPublic(m,viewer){
   const owner=current(m),actor=activePen(m),mine=!!viewer&&owner?.ownerId===viewer;
   const r=m.reaction;
   const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
-  const publicKeys=['capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore'];
-  const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?!!p[k]:k==='weightless'?!!p[k]:p[k]]))}));
-  return {id:m.id,powered:true,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
+  const publicKeys=['capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits'];
+  const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?{until:p[k]?.until}:k==='weightless'?!!p[k]:p[k]]))}));
+  return {id:m.id,powered:true,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>mine||m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
 }
 export {selection,settings,roomCommand,automatic,publicMatch,cpuTurn,safePose,makeMatch,doAction};

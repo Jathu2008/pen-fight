@@ -17,9 +17,9 @@ const settings = $('settings'),
   sound = $('btn-sound');
 const option = (value, text) => new Option(text, value);
 
-function previewPen() {
-  const spec = PEN_TYPES[config.p1Pen],
-    p = { ...createPen(1, 0, 0, 0, true), spec };
+function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'standard') {
+  const spec = PEN_TYPES[model],
+    p = { ...createPen(1, 0, 0, 0, true), spec, tier };
   const c = $('pen-preview').getContext('2d');
   for (const button of $('editions').children)
     button.setAttribute('aria-pressed', String(button.dataset.tier === p.tier));
@@ -35,9 +35,9 @@ function previewPen() {
   $('pen-trait').textContent = traits[spec.id].join(' · ');
   c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);
 }
-function describe() {
+function describe(key = config.humanPowers[1]) {
   $('power-note').textContent =
-    POWER_META[config.humanPowers[1]]?.desc || 'Draw one of the available powers at the start.';
+    POWER_META[key]?.desc || 'Draw one of the available powers at the start.';
 }
 export function singlePlayer() {
   if (game.paused || game.state.dice) return;
@@ -182,3 +182,29 @@ function initSetup() {
   $('btn-roll-dice').onclick = start;
 }
 export { initSetup, option };
+
+export function createRoomPenSelection(){
+  const pen=$('select-p1-pen'),power=$('power-1'),editions=[...$('editions').children],panel=pen.closest('.choices'),anchor=document.createComment('shared pen selection');
+  let mounted=false,tier='standard',saved=null,last=null;
+  const paint=()=>{previewPen(pen.value,tier);describe(power.value);};
+  return {
+    mount(member){
+      if(!member)return;
+      const key=[member.model,member.tier,member.power].join(':');
+      if(!mounted){
+        saved={parent:panel.parentNode,pen:pen.onchange,power:power.onchange,buttons:editions.map(b=>b.onclick),model:pen.value,powerValue:power.value};
+        panel.before(anchor);$('rooms-pen-selection').append(panel);mounted=true;last=null;
+        pen.onchange=power.onchange=paint;
+        for(const b of editions)b.onclick=()=>{tier=b.dataset.tier;paint();};
+      }
+      if(last!==key){last=key;pen.value=member.model||'normal';power.value=member.power||'random';tier=member.tier||'standard';paint();}
+    },
+    value(){return {model:pen.value,tier,power:power.value};},
+    restore(){
+      if(!mounted)return;
+      anchor.replaceWith(panel);pen.onchange=saved.pen;power.onchange=saved.power;
+      editions.forEach((b,i)=>b.onclick=saved.buttons[i]);
+      pen.value=saved.model;power.value=saved.powerValue;mounted=false;last=null;saved=null;
+    }
+  };
+}

@@ -10,7 +10,7 @@ import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
 import { POWER_META } from '../data/powers.js';
 export function createNetworkController(send,{onLeave,onLobby}){
- let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0;
+ let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
  const playable=()=>game.network===api&&online&&!pending&&!clip&&!game.paused;
  const reactionMine=()=>{const m=room?.match,r=m?.reaction,p=m?.pens.find(q=>q.ownerId===self);return !!(r&&p&&!p.eliminated&&(r.kind==='puppet'?p.player===r.caster:r.targets.some(t=>t.player===p.player)&&!p.sleepRounds&&!p.anchored));};
@@ -65,9 +65,10 @@ export function createNetworkController(send,{onLeave,onLobby}){
     $('home').hidden=true;$('overlay-dice').classList.add('hidden');$('practice-tools').hidden=true;
     $('overlay-result').classList.add('hidden');$('network-status').hidden=false;
     $('network-leave').hidden=false;document.body.classList.remove('lobby');document.body.classList.add('online-match');
-    onLobby(false);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
+    onLobby(false);clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();matchId=m.id;lastSeq=-1;clip=null;
   }
   if(!first&&m.seq===lastSeq){
+    if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));
     connection();updateBar();wake();return;
   }
   cancelDrag();pending=false;clip=null;
@@ -87,8 +88,8 @@ export function createNetworkController(send,{onLeave,onLobby}){
       showSnapshot(visual,false);lastSeq=m.seq;return;
     }
   }
-  lastSeq=m.seq;showSnapshot(state);
-  if(changedBounds)resizeCanvas();
+  lastSeq=m.seq;if(changedBounds){game.state=state;resizeCanvas();}
+  showSnapshot(state);
  }
  function step(){
   if(clip){
@@ -106,7 +107,7 @@ export function createNetworkController(send,{onLeave,onLobby}){
  }
  function exit(){
   if(game.network!==api)return;
-  freeze();game.network=null;clip=null;matchId=null;lastSeq=-1;pending=false;online=false;
+  freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;matchId=null;lastSeq=-1;pending=false;online=false;
   $('network-status').hidden=true;$('network-leave').hidden=true;document.body.classList.remove('online-match');
   $('overlay-result').classList.add('hidden');$('settings')?.open&&$('settings').close();game.paused=false;startNewMatch();
  }
@@ -116,7 +117,7 @@ export function createNetworkController(send,{onLeave,onLobby}){
   cancelDrag();showSnapshot(project(room,self,game.clock));canvas.focus({preventScroll:true});
  }
  const api={
-  apply,reset,step,needsFrame:()=>!!clip||!!room?.match?.reaction||!!(room?.match&&room.match.phase!=='over'&&room.match.due!=null),
+  apply,reset,step,needsFrame:()=>!!clip||!!room?.match?.reaction,
   canAct,canInput,canEdit:(kind,p)=>canInput()&&owns()&&p?.ownerId===self&&((kind==='placement'&&room.match.phase==='placement')||(kind==='returning'&&room.match.phase==='returning')||(kind==='relocate'&&canAct())),
   selectable:p=>canInput()&&(room.match.reaction?.kind==='melter'?p.ownerId===self:!room.match.reaction),
   action:sendAction,
