@@ -1,3 +1,4 @@
+import { validEnvelope, syncAllowed } from './protocol.mjs';
 import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
 import { normalizeCode, normalizeName, makeCode, makeRoom, prune, addGuest, attachGuest, detachGuest, removeGuest, snapshot, nextAlarm, allowMessage } from "./room-model.mjs";
@@ -141,16 +142,22 @@ export class GameRoom extends DurableObject {
   webSocketMessage(ws,message){return this.serial(()=>this.handleMessage(ws,message));}
   async handleMessage(ws,message){
     const a=ws.deserializeAttachment();
+    if(!a||typeof a.id!=="string"||typeof a.connection!=="string"){ws.close(1008,"Invalid session");return;}
     if(typeof message!=="string"||message.length>1024){ws.close(1008,"Invalid message");return;}
     if(!allowMessage(a,Date.now())){ws.close(1008,"Message rate exceeded");return;}
     ws.serializeAttachment(a);
     const room=await this.load();
     if(!room||!room.members.some(m=>m.id===a.id&&m.connection===a.connection)){try{ws.close(4001,"Session expired");}catch{}return;}
     let cmd;try{cmd=JSON.parse(message);}catch{this.send(ws,{type:"error",message:"Invalid command."});return;}
+    if(!validEnvelope(cmd)){this.send(ws,{type:"error",message:"Invalid command."});return;}
     if(cmd?.type==="ping"){this.send(ws,{type:"pong",nonce:typeof cmd.nonce==="number"?cmd.nonce:null,serverTime:Date.now()});return;}
     if(cmd?.type==="sync"){
-      if(room.match&&Number.isFinite(room.match.due)&&Date.now()>=room.match.due)await this.advanceDue(room);
-      else await this.schedule(room);
+      if(!syncAllowed(a,Date.now()))return;
+      ws.serializeAttachment(a);
+      if(room.match&&Number.isFinite(room.match.due)&&Date.now()>=room.match.due){
+        // The authoritative broadcast is the reply if the turn advanced.
+        if(await this.advanceDue(room))return;
+      }
       this.send(ws,{type:"lobby",room:{...snapshot(room,a.id,this.labAllowed(a)),syncAck:true}});return;
     }
     let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0],{labAllowed:this.labAllowed(a)});}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
@@ -167,9 +174,9 @@ export class GameRoom extends DurableObject {
   async webSocketError(ws){await this.webSocketClose(ws,1011,"Socket error",false);}
   async advanceDue(room,forceFallback=false){
     const m=room.match,now=Date.now();
-    if(m?.lab&&!this.labEnabled){Object.assign(m,{phase:"over",winner:null,turn:null,reaction:null,due:null,fault:"Testing Lab is disabled.",seq:m.seq+1});room.revision++;await this.save(room);this.broadcast(room);return;}
-    if(m&&automatic(room,now,{forceFallback})){room.revision++;await this.save(room);this.broadcast(room);}
-    else await this.schedule(room);
+    if(m?.lab&&!this.labEnabled&&m.phase!=="over"){Object.assign(m,{phase:"over",winner:null,turn:null,reaction:null,due:null,fault:"Testing Lab is disabled.",seq:m.seq+1});room.revision++;await this.save(room);this.broadcast(room);return true;}
+    if(m&&automatic(room,now,{forceFallback})){room.revision++;await this.save(room);this.broadcast(room);return true;}
+    await this.schedule(room);return false;
   }
   alarm(info){return this.serial(()=>this.handleAlarm(info));}
   async handleAlarm(info){

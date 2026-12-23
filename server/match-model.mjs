@@ -546,13 +546,13 @@ function poweredAutomatic(room,now){
     bounds(m);
     const visiblePens=m.pens.filter(visible).map(q=>({...q,hitBy:undefined,bank:undefined,strings:undefined,hypnosis:undefined,simulationRound:m.round,simulationHiddenSurvivors:m.pens.filter(p=>!p.eliminated&&p.invisibleTurns).length}));
     const start=globalThis.performance?.now?.()??0;
-    let best=-Infinity;
+    let best=-Infinity;const baseAngle=cmd.angle,baseStrength=cmd.strength;
     for(const [delta,scale] of [[0,1],[.12,.8],[-.12,.75]].slice(0,m.settings.difficulty==='hard'?3:2)){
       if(best!==-Infinity&&globalThis.performance&&performance.now()-start>8)break;
-      const angle=cmd.angle+delta,strength=cmd.strength*scale,pull=MAX_PULL*Math.min(strength/100,limit(m));
+      const angle=baseAngle+delta,strength=baseStrength*scale,pull=MAX_PULL*Math.min(strength/100,limit(m));
       let result;try{result=trial(visiblePens,a.player,{kind:'shot',grab:{x:a.x,y:a.y},dx:Math.cos(angle)*pull,dy:Math.sin(angle)*pull},m.controlLimit??Infinity);}catch{break;}
       const self=result.find(q=>q.player===a.player);if(!self||!finite(self.x)||!finite(self.y))continue;
-      const score=result.reduce((sum,q)=>sum+(q.player!==a.player&&q.eliminated?200:0),0)-(self.eliminated?500:0)+Math.min(150,self.x,self.y,m.bounds.w-self.x,m.bounds.h-self.y)*.25;
+      const score=result.reduce((sum,q)=>sum+(q.player!==a.player&&q.eliminated?(m.round===1?-600:200):0),0)-(self.eliminated?500:0)+Math.min(150,self.x,self.y,m.bounds.w-self.x,m.bounds.h-self.y)*.25;
       if(score>best){best=score;cmd={type:'flick',angle,strength,offset:0};}
     }
   }
@@ -571,7 +571,9 @@ function poweredPublic(m,viewer){
 // A rejected candidate is rolled back before the fallback, including RNG and status mutations.
 function repairDeadline(room,now){
   const m=room.match;
-  if(!m||m.phase==='over'||finite(m.due)||m.lab?.manual&&!m.reaction)return false;
+  if(!m)return false;
+  if(m.phase==='over'){if(m.due!==null){m.due=null;return true;}return false;}
+  if(finite(m.due)||m.lab?.manual&&!m.reaction)return false;
   m.due=m.reaction&&finite(m.reaction.end)?Math.max(now,m.reaction.end):now+(cpuTurn(room)?100:90000);
   return true;
 }
