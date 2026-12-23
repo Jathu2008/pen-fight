@@ -11,7 +11,7 @@ export function runControllerHarness(source,assert,projection,timeline){
  const view={reduced:true,DESK_W:1440,DESK_H:900},center={x:720,y:450},sent=[],lobby=[],canvas={focus(){}};
  let localStarts=0,results=0,leaves=0,edits=0,flickSounds=0;
  let timer=()=>{},wall=Date.now();const clock={now:()=>wall};
- const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,...timeline,spawnSparks(){},Date:clock,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
+ const bindings={$,canvas,center,game,view,MAX_PULL:140,MIN_PULL:1.4,...projection,...timeline,createPredictor:()=>({warm(){},start(){},clear(){},pose(){return null;},active(){return false;}}),spawnSparks(){},Date:clock,document:{body:{dataset:{},classList:{add(){},remove(){}}}},
   startNewMatch(){localStarts++;game.state={phase:'dice_roll',drag:{active:false}};},
   startEdit(kind,p){edits++;game.state.edit={p,pt:{x:700,y:450},degrees:0};game.state.phase=kind;},
   cancelDrag(){game.state.drag={active:false};},banner(){},hideBanner(){},updateHUD(){},updateBar(){},showToast(){},resizeCanvas(){},wake(){},freeze(){},showResult(){results++;},resetFilm(){},sfx:{init(){},playPower(){},playFlick(){flickSounds++;},playWin(){},playFall(){},playClack(){}},

@@ -9,7 +9,7 @@ export function initOnlineMatch(send, callbacks){
  const $=id=>document.getElementById('rooms-'+id),selection=createRoomPenSelection(()=>selectionChanged());
  const lab=document.getElementById('network-lab-dialog'),labButton=document.getElementById('network-lab'),byId=id=>document.getElementById('lab-'+id);
  const controller=createNetworkController(send,{...callbacks,onDiagnostics:d=>{
-  byId('diagnostics').textContent='Revision '+d.seq+' · digest '+(d.digest||'—')+' '+(d.digestOK?'OK':'MISMATCH')+' · RTT '+(d.rtt??'—')+' ms · flick response '+(d.flickRTT??'—')+' ms · server command '+(d.commandElapsedMs??'—')+' ms · payload '+(d.payloadBytes??'—')+' B · CPU recoveries '+(d.recoveries||0)+' / '+(d.actions||0)+' · action elapsed '+(d.elapsedMs??'—')+' ms'+(d.lastReason?' · '+d.lastReason:'');
+  byId('diagnostics').textContent='Revision '+d.seq+' · digest '+(d.digest||'—')+' '+(d.digestOK?'OK':'MISMATCH')+' · RTT '+(d.rtt??'—')+' ms · flick response '+(d.flickRTT??'—')+' ms · server command '+(d.commandElapsedMs??'—')+' ms · prediction offset '+(d.predictionError??'—')+' mm · payload '+(d.payloadBytes??'—')+' B · CPU recoveries '+(d.recoveries||0)+' / '+(d.actions||0)+' · action elapsed '+(d.elapsedMs??'—')+' ms'+(d.lastReason?' · '+d.lastReason:'');
  }});
  let room=null,self=null,connected=false,unreadySent=false;
  function selectionChanged(){if(!room||room.match)return;const me=room.members.find(m=>m.id===self);if(me?.ready&&connected&&!unreadySent){unreadySent=send({type:'ready',ready:false});}updateLobbyControls();}

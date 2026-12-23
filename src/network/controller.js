@@ -10,8 +10,10 @@ import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
 import { motionMs, sampleAt, samplePen, liveCasts, newCast, visualAction, queueSnapshot } from './timeline.js';
 import { spawnSparks } from '../render/effects.js';
+import {createPredictor} from './predictor.js';
 export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{},onDiagnostics=()=>{}}){
  let room=null,self=null,online=false,pending=false,clip=null,lastSeq=-1,matchId=null,clockOffset=0,statusTimer=null,resultUntil=0,deferred=null,lastSync=0,pendingSince=0,rtt=null,lastPing=0,digestOK=true,lastDiagnostics=0,displayFault=false,pendingFlick=null,flickRTT=null;
+ const predictor=createPredictor();let correction=null,predictionError=null;
  const spectator=()=>!!room?.members.find(m=>m.id===self)?.spectator;
  const owns=()=>!!room?.match?.pens.some(p=>p.player===room.match.turn&&p.ownerId===self);
  const playable=()=>game.network===api&&online&&!spectator()&&!pending&&!clip&&!game.paused;
@@ -27,7 +29,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(online&&!clip&&(overdue||missingDue||displayFault||(pending&&now-pendingSince>5000)||!digestOK)&&now-lastSync>=5000){lastSync=now;send({type:'sync'});}
   if(online&&room.labAvailable&&m.lab&&now-lastPing>=10000){lastPing=now;send({type:'ping',nonce:now});}
   if(clip&&now-clip.wallStart>Math.max(4500,clip.duration+1500)&&!document.hidden){finishClip();return;}
-  if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,flickRTT,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
+  if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,flickRTT,predictionError,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
   const syncNode=$('network-sync'),syncText=online?'Resync':'Reconnect now';if(syncNode.textContent!==syncText)syncNode.textContent=syncText;
   const statusText=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':spectator()?'Spectating':owns()?'Your turn':'Waiting')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
   const statusNode=$('network-status');if(statusNode.textContent!==statusText)statusNode.textContent=statusText;
@@ -87,13 +89,13 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
     $('home').hidden=true;$('overlay-dice').classList.add('hidden');$('practice-tools').hidden=true;
     $('overlay-result').classList.add('hidden');$('network-status').hidden=false;
     $('network-leave').hidden=false;$('network-sync').hidden=false;document.body.classList.remove('lobby');document.body.classList.add('online-match');
-    onLobby(false);resultUntil=0;deferred=null;clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();sfx.warmPowers?.(m.pens.map(p=>p.assignedPower).filter(Boolean));matchId=m.id;lastSeq=-1;clip=null;pendingFlick=null;flickRTT=null;
+    onLobby(false);resultUntil=0;deferred=null;clearInterval(statusTimer);statusTimer=setInterval(connection,250);sfx.init();sfx.warmPowers?.(m.pens.map(p=>p.assignedPower).filter(Boolean));matchId=m.id;lastSeq=-1;clip=null;pendingFlick=null;flickRTT=null;predictor.clear();correction=null;predictionError=null;predictor.warm();
   }
   if(!first&&m.seq===lastSeq&&!displayFault){
     for(const p of game.state.pens)p.remoteCPU=!p.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.online!==false);
     if(m.phase==='over'){$('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Return everyone to room':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';$('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);$('result-subtitle').textContent=room.match.fault||'Online match · Round '+m.round+' · '+room.members.filter(q=>q.rematch&&!q.spectator).length+' rematch requests';}
-    if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;pendingFlick=null;if(!clip)showSnapshot(project(room,self,game.clock));}
-    if(online&&!wasOnline&&!clip){pending=false;pendingFlick=null;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
+    if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;pendingFlick=null;predictor.clear();correction=null;if(!clip)showSnapshot(project(room,self,game.clock));}
+    if(online&&!wasOnline&&!clip){pending=false;pendingFlick=null;predictor.clear();correction=null;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
     if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));
     connection();updateBar();wake();return;
   }
@@ -109,6 +111,8 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   const resizeTo=s=>{view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;view.cache=null;game.state=s;resizeCanvas();};
   if(keepEscapeDrag){const p=state.pens.find(q=>q.player===priorDrag.pen.player);if(p&&!p.eliminated)state.drag={...priorDrag,pen:p};else cancelDrag();}
   const last=m.last;
+  const predicted=pendingFlick?predictor.pose(pendingFlick.seat,game.clock):null;
+  predictor.clear();correction=null;
   const localReceipt=!!pendingFlick&&pendingFlick.matchId===m.id&&m.seq===pendingFlick.seq+1&&last?.type==='flick'&&last.seat===pendingFlick.seat;
   if(pendingFlick&&m.seq>pendingFlick.seq){flickRTT=Math.max(0,Date.now()-pendingFlick.start);pendingFlick=null;}
   if(!first&&m.seq===lastSeq+1&&visualAction(last,m.seq)){
@@ -122,6 +126,13 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
       // Keep the old desk until the recorded motion finishes; shrinking is a separate visual transition.
       const visual={...state,bounds:{...prev.bounds},compact:prev.bounds.w!==1440,phase:'moving',pens:state.pens.map(p=>({...p,fallProgress:1,eliminated:!!frames[0][p.player-1]?.[3]})),controlledPlayer:null,edit:null,drag:{active:false}};
       for(const p of visual.pens){const old=prev.pens.find(q=>q.player===p.player);if(old&&p.freezeCount!==old.freezeCount&&last.type==='flick')p.freezeCount=old.freezeCount||0;samplePen(p,frames[0][p.player-1],frames[0][p.player-1],0);if(p.eliminated&&old&&!old.eliminated&&!p.invisibleTurns){p.fallProgress=0;p.fall={vx:p.vx||0,vy:p.vy||0,spin:p.omega||0};sfx.playFall();}}
+      if(localReceipt&&predicted){
+        const seat=last.seat,initial=visual.pens.find(p=>p.player===seat&&!p.eliminated&&!p.invisibleTurns);
+        if(initial){
+          predictionError=Math.round(Math.hypot(predicted.x-initial.x,predicted.y-initial.y)*10)/10;
+          correction={seat,dx:predicted.x-initial.x,dy:predicted.y-initial.y,da:Math.atan2(Math.sin(predicted.angle-initial.angle),Math.cos(predicted.angle-initial.angle)),start:game.clock};
+        }
+      }
       clip={state,frames,frameTicks:last.frameTicks,start:game.clock,duration,wallStart:Date.now(),timed,contacts:(last.contacts||[]).slice().sort((a,b)=>a.tick-b.tick),ticks:last.ticks||1,changedBounds};
       showSnapshot(visual,false);lastSeq=m.seq;return;
     }
@@ -152,7 +163,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
    for(const f of events.filter(f=>f.key==='thunder'&&f.to))state.fxBolts.push({x1:f.x,y1:f.y,x2:f.to.x,y2:f.to.y,life:1});
  }
  function finishClip(){
-   if(!clip)return;const {state,timed,contacts,changedBounds}=clip;clip=null;
+   if(!clip)return;const {state,timed,contacts,changedBounds}=clip;clip=null;correction=null;
    state.casts=liveCasts(game.state.casts,game.clock);if(timed.length)appendFX(state,timed);
    state.particles=game.state.particles;state.fxBolts=game.state.fxBolts;
    for(const p of state.pens){const q=game.state.pens.find(q=>q.player===p.player);if(p.eliminated&&q?.eliminated&&q.fallProgress<1){p.fallProgress=q.fallProgress;p.fall=q.fall;}}
@@ -172,7 +183,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
  }
  function exit(){
   if(game.network!==api)return;
-  freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;deferred=null;resultUntil=0;matchId=null;lastSeq=-1;pending=false;online=false;pendingFlick=null;flickRTT=null;
+  freeze();clearInterval(statusTimer);statusTimer=null;game.network=null;clip=null;deferred=null;resultUntil=0;matchId=null;lastSeq=-1;pending=false;online=false;pendingFlick=null;flickRTT=null;predictor.clear();correction=null;
   if($('network-actions'))$('network-actions').hidden=true;$('network-menu')?.setAttribute?.('aria-expanded','false');$('network-status').hidden=true;$('network-leave').hidden=true;$('network-sync').hidden=true;displayFault=false;document.body.classList.remove('online-match');
   $('btn-open-setup-from-result').textContent='Home';$('btn-play-again').disabled=false;$('overlay-result').classList.add('hidden');$('settings')?.open&&$('settings').close();game.paused=false;startNewMatch();
  }
@@ -182,7 +193,8 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];cancelDrag();showSnapshot(state);canvas.focus({preventScroll:true});
  }
  const api={
-  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction,
+  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=Date.now()-nonce;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||predictor.active(),
+  visualPose(p){if(view.reduced)return null;const pose=predictor.pose(p.player,game.clock);if(pose)return pose;if(correction?.seat===p.player&&!p.eliminated&&!p.invisibleTurns&&!p.tip){const u=Math.max(0,1-(game.clock-correction.start)/100);if(u>0)return {x:p.x+correction.dx*u,y:p.y+correction.dy*u,angle:p.angle+correction.da*u};}return null;},
   canAct,canInput,canEdit:(kind,p)=>canInput()&&owns()&&p?.ownerId===self&&((kind==='placement'&&room.match.phase==='placement')||(kind==='returning'&&room.match.phase==='returning')||(kind==='relocate'&&canAct())),
   selectable:p=>canInput()&&(room.match.reaction?.kind==='melter'?p.ownerId===self:!room.match.reaction),
   action:sendAction,
@@ -194,19 +206,20 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
    // Immediate cosmetic feedback; position, collisions and RNG remain server-owned.
    sfx.playFlick(Math.min(command.strength/100,room.match.limit??1));
    if(!view.reduced)spawnSparks(grab.x,grab.y,5,'#8eead7');
+   if(!view.reduced)predictor.start(room.match,p.player,command,game.clock);
    wake();return true;
   },
   redirect(seat,angle,commit){const r=game.state.redirect;if(!playable()||!reactionMine()||!r||seat!==r.caster||!Number.isFinite(angle)||Math.abs(angle)>r.max)return false;if(commit)return sendAction('bend',{degrees:angle});r.angle=angle;return true;},
   options:()=>canInput()&&owns()?(room.match.inventory||[]):[],
   candidates(spell){const ids=room.match.inventory?.find(s=>s.slot===spell.slot)?.eligible||[];return game.state.pens.filter(p=>ids.includes(p.player));},
   cancel,tag(id,rank){const p=room?.match?.pens.find(p=>p.player===id);return !rank?'—':p?.ownerId===self?'You · P'+rank:!p?.ownerId||!room.members.some(m=>m.id===p.ownerId&&m.online!==false)?'CPU'+rank:'P'+rank;},
-  offline(){online=false;pending=false;pendingFlick=null;deferred=null; if(game.network===api){if(room?.match?.phase==='over')$('btn-play-again').disabled=true;cancelDrag();connection();updateBar();}},
-  error(message){pending=false;pendingFlick=null;if(game.network===api&&room?.match){if(!clip){const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];showSnapshot(state);}showToast(message||'Action rejected');}},
+  offline(){online=false;pending=false;pendingFlick=null;predictor.clear();correction=null;deferred=null; if(game.network===api){if(room?.match?.phase==='over')$('btn-play-again').disabled=true;cancelDrag();connection();updateBar();}},
+  error(message){pending=false;pendingFlick=null;predictor.clear();correction=null;if(game.network===api&&room?.match){if(!clip){const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];showSnapshot(state);}showToast(message||'Action rejected');}},
   rematch(){if(spectator()){onLeave();return;}if(room?.match?.phase==='over'&&online)send({type:'rematch',matchId:room.match.id});},
   leave(){onLeave();},
   labCommand(type,args={}){const m=room?.match;if(!online||!room?.labAvailable||!m?.lab||room.hostId!==self)return false;return send({type,matchId:m.id,seq:m.seq,...args});},
   sync(){if(!online){onReconnect();return;}if(Date.now()-lastSync>=1000){lastSync=Date.now();send({type:'sync'});}},
-  renderError(){if(game.network===api){displayFault=true;pending=false;pendingFlick=null;clip=null;deferred=null;connection();}},
+  renderError(){if(game.network===api){displayFault=true;pending=false;pendingFlick=null;predictor.clear();correction=null;clip=null;deferred=null;connection();}},
  };
  $('network-leave').onclick=()=>api.leave();$('network-sync').onclick=()=>api.sync();
  const menu=$('network-menu');if(menu)menu.onclick=()=>{const panel=$('network-actions');panel.hidden=!panel.hidden;menu.setAttribute('aria-expanded',String(!panel.hidden));};

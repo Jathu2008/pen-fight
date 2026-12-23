@@ -259,7 +259,7 @@ if ((location.protocol==='https:'&&location.hostname==='pen-fight.myuranjathu.wo
     const warm=()=>{
       const worker=navigator.serviceWorker.controller;
       if(!worker)return;
-      const urls=[...performance.getEntriesByType('resource').map(r=>r.name),...Array.from(document.querySelectorAll('link[href]'),l=>l.href),new URL('./src/ai/worker.js',document.baseURI).href];
+      const urls=[...performance.getEntriesByType('resource').map(r=>r.name),...Array.from(document.querySelectorAll('link[href]'),l=>l.href),new URL('./src/ai/worker.js',document.baseURI).href,new URL('./src/network/prediction-worker.js',document.baseURI).href];
       worker.postMessage({type:'warm-assets',version,urls});
     };
     const start=()=>navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(warm).catch(()=>{});

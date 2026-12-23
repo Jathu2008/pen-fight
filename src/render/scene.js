@@ -201,7 +201,7 @@ function render() {
         y: pen.y + (y - pen.y) * u - 12 * Math.sin(Math.PI * u),
         angle: pen.angle + Math.atan2(Math.sin(d), Math.cos(d)) * u,
       });
-    } else drawPen(pen);
+    } else {const pose=game.network?.visualPose?.(pen);drawPen(pose?{...pen,...pose}:pen);}
   }
   if (game.state.plan && visible(game.state.plan.p)) {
     const { grab, dx, dy, start } = game.state.plan;

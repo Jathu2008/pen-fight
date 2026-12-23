@@ -1,3 +1,4 @@
+import {applyRoomDelta} from '../network/delta.js';
 import { initOnlineMatch } from './online-match.js';
 import { HANDSHAKE_MS, retryDelay, reconnectUntil, heartbeatDecision } from '../network/transport.js';
 // Only the room lifecycle is separate. Both game modes use the shared arena.
@@ -60,13 +61,13 @@ export function initPrivateRooms(){
     if(!session||(!dialog.open&&!inMatch))return;
     if(recoverUntil&&Date.now()>=recoverUntil){reset("Your reconnect window ended. Join again.");return;}
     stop();reconnect.hidden=false;const attempt=epoch, url=new URL("/api/rooms/"+session.code+"/socket",location.href);url.protocol=location.protocol==="https:"?"wss:":"ws:";
-    let ws;try{ws=new WebSocket(url,["pentemon.rooms.v1","session."+session.token]);}catch{reset("Unable to open a room connection.");return;}
+    let ws;try{ws=new WebSocket(url,["pentemon.rooms.v1","session."+session.token,"pentemon.delta.v1"]);}catch{reset("Unable to open a room connection.");return;}
     socket=ws;tell("Connecting to room…");
     handshake=setTimeout(()=>{if(socket===ws)try{ws.close(4000,"Handshake timeout");}catch{}},HANDSHAKE_MS);
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;lastMessage=lastPing=Date.now();awaiting=false;heartbeat=setInterval(()=>{if(socket!==ws||document.hidden)return;const now=Date.now(),decision=heartbeatDecision(now,lastMessage,lastPing,awaiting);if(decision==="close"){ws.close(4000,"Heartbeat timeout");return;}if(decision==="ping"){lastPing=now;awaiting=true;try{ws.send(JSON.stringify({type:"ping",nonce:now}));}catch{ws.close();}}},5000);};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=JSON.parse(e.data);lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws)tell("Connected.");}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
+      try{const data=JSON.parse(e.data);lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws)tell("Connected.");}else if(data.type==="lobby-delta"){const next=applyRoomDelta(room,data);if(next)display(next);else{onlineMatch.offline();ws.close(4000,"Snapshot baseline lost");}}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;

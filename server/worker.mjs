@@ -1,3 +1,4 @@
+import {roomPacket} from '../src/network/delta.js';
 import { validEnvelope, syncAllowed } from './protocol.mjs';
 import { roomCommand, automatic, repairDeadline } from './match-model.mjs';
 import { DurableObject } from "cloudflare:workers";
@@ -62,7 +63,7 @@ export default {
 };
 
 export class GameRoom extends DurableObject {
-  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();this.labEnabled=env.PENTEMON_LAB==='enabled';}
+  constructor(ctx,env) {super(ctx,env);this.state=ctx;this.storage=ctx.storage;this.kv=ctx.storage.kv;this.queue=Promise.resolve();this.baselines=new WeakMap();this.labEnabled=env.PENTEMON_LAB==='enabled';}
   serial(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
   read(){return this.kv.get("room")||null;}
   async clear(){
@@ -85,12 +86,18 @@ export class GameRoom extends DurableObject {
     if(room.revision!==before){await this.save(room);this.broadcast(room);}
     return room;
   }
-  send(ws,value){try{ws.send(JSON.stringify(value));}catch{}}
+  send(ws,value){try{ws.send(JSON.stringify(value));return true;}catch{return false;}}
+  sendRoom(ws,room,a,full=false,syncAck=false){
+    const next=snapshot(room,a.id,this.labAllowed(a));
+    if(syncAck)next.syncAck=true;
+    const packet=a.delta&&!full?roomPacket(this.baselines.get(ws),next):{type:'lobby',room:next};
+    if(this.send(ws,packet)&&a.delta)this.baselines.set(ws,JSON.parse(JSON.stringify(next)));else this.baselines.delete(ws);
+  }
   broadcast(room){
     
     for(const ws of this.state.getWebSockets()){
       const a=ws.deserializeAttachment();
-      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.send(ws,{type:"lobby",room:snapshot(room,a.id,this.labAllowed(a))});
+      if(room.members.some(m=>m.id===a?.id&&m.connection===a?.connection))this.sendRoom(ws,room,a);
     }
   }
   closeGuest(id,reason){
@@ -132,7 +139,7 @@ export class GameRoom extends DurableObject {
       this.kv.put("room",room);
       this.closeGuest(id,"Session replaced");
       this.state.acceptWebSocket(server,[id]);
-      server.serializeAttachment({id,connection,window:Date.now(),count:0,lab:this.labEnabled&&request.headers.get("X-Pentemon-Lab")==="yes"});
+      server.serializeAttachment({id,connection,window:Date.now(),count:0,delta:protocols.includes("pentemon.delta.v1"),lab:this.labEnabled&&request.headers.get("X-Pentemon-Lab")==="yes"});
       await this.schedule(room);
       this.broadcast(room);
       return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":PROTOCOL}});
@@ -153,12 +160,12 @@ export class GameRoom extends DurableObject {
     if(cmd?.type==="ping"){this.send(ws,{type:"pong",nonce:typeof cmd.nonce==="number"?cmd.nonce:null,serverTime:Date.now()});return;}
     if(cmd?.type==="sync"){
       if(!syncAllowed(a,Date.now()))return;
-      ws.serializeAttachment(a);
+      this.baselines.delete(ws);ws.serializeAttachment(a);
       if(room.match&&Number.isFinite(room.match.due)&&Date.now()>=room.match.due){
         // The authoritative broadcast is the reply if the turn advanced.
         if(await this.advanceDue(room))return;
       }
-      this.send(ws,{type:"lobby",room:{...snapshot(room,a.id,this.labAllowed(a)),syncAck:true}});return;
+      this.sendRoom(ws,room,a,true,true);return;
     }
     const started=Date.now();
     let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0],{labAllowed:this.labAllowed(a)});}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}

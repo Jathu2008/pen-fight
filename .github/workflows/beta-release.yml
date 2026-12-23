@@ -29,6 +29,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build offline edition for feedback regression
+        run: |
+          npm install --global esbuild@0.25.12
+          python build.py
       - name: Install browser test dependencies
         run: |
           python -m pip install playwright
