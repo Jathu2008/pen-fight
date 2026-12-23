@@ -46,3 +46,6 @@ const chaos={mode:'chaos',round:2,pens:[x,y,z],randomState:2};const ix=POWER_KEY
 assert.equal(chaosRound(chaos,random),true);assert.equal(x.assignedPower,'freezer');assert.equal(y.assignedPower,'freezer');assert.equal(x.used,false);assert.equal(x.bank.length,0);assert.equal(x.sleepRounds,3);assert.equal(x.thunderRounds,2);assert.equal(x.deathPenalty,2);assert.equal(x.dense,true);assert.equal(z.assignedPower,'shield');
 assert.equal(chaosRound(chaos,random),false);chaos.round++;assert.equal(chaosRound(chaos,random),true);assert.equal(x.assignedPower,'freezer');
 console.log('Mode configuration, pair membership, round transitions, shared power consumption, friendly protection and Chaos replacement passed.');
+
+for(const n of [4,6,8,10,12]){let draws=0;const order=shuffleMode(Array.from({length:n},(_,i)=>i+1),'team-paired',()=>{draws++;return .73;});assert.equal(draws,n/2);assert.equal(new Set(order).size,n);for(let i=0;i<n;i+=2)assert.equal(teamFor('team-paired',order[i]),teamFor('team-paired',order[i+1]));}
+assert.equal(validCount('team-paired',12,true),false);assert.equal(validCount('team-paired',12),true);assert.equal(validCount('classic',10,true),true);assert.equal(validCount('classic',10),false);assert.equal(validCount('chaos',9),false);
