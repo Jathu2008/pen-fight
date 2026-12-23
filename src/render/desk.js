@@ -5,17 +5,17 @@ import { randomStream } from '../physics/terrain.js';
 // No external assets, no network downloads, no gameplay RNG, no per-frame texture work.
 const materials = {
  rain:{base:[120,153,171],edge:'#435c6a',type:'glass',light:'window'},
- night:{base:[76,60,52],edge:'#3c2926',type:'wood',light:'lamp'},
- walnut:{base:[126,81,53],edge:'#523421',type:'wood',grain:1.05},
- classroom:{base:[194,145,89],edge:'#76512d',type:'wood',grain:.65},
- worn:{base:[164,116,80],edge:'#65412d',type:'wood',grain:1.25,wear:true},
- oak:{base:[197,158,107],edge:'#805b37',type:'wood',grain:.95},
+ night:{base:[110,91,79],edge:'#44342d',type:'wood',light:'lamp',grain:.38},
+ walnut:{base:[151,113,88],edge:'#65442f',type:'wood',grain:.48},
+ classroom:{base:[203,170,125],edge:'#89663d',type:'wood',grain:.50},
+ worn:{base:[178,142,109],edge:'#75523a',type:'wood',grain:.58,wear:true},
+ oak:{base:[194,163,125],edge:'#806343',type:'wood',grain:.52},
  formica:{base:[146,178,157],edge:'#3d534b',type:'laminate'},
  glass:{base:[145,186,191],edge:'#527f84',type:'glass'},
  exam:{base:[209,179,132],edge:'#8e6a44',type:'wood',grain:.45,wear:true},
  mat:{base:[64,114,95],edge:'#294e40',type:'mat'},
  lab:{base:[76,81,88],edge:'#272b32',type:'resin'},
- planks:{base:[158,111,79],edge:'#60402d',type:'wood',grain:1.1,planks:true,wear:true},
+ planks:{base:[177,145,114],edge:'#6e5039',type:'wood',grain:.42,planks:true,wear:true},
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>t*t*(3-2*t);
@@ -26,9 +26,9 @@ function noiseGrid(r,nx,ny){
 function texture(surface,width,height){
  const m=materials[surface.kind]||materials.formica,r=randomStream((surface.seed||0)^0x6d65e7);
  const broad=noiseGrid(r,6,8),grain=noiseGrid(r,6,85),fine=noiseGrid(r,19,235),pore=noiseGrid(r,72,53),mottle=noiseGrid(r,22,29),finish=noiseGrid(r,4,10);
- const phase=r()*6.28, knots=Array.from({length:surface.kind==='exam'?1:3},()=>[.14+r()*.72,.12+r()*.76,.023+r()*.038]);
+ const phase=r()*6.28, knots=Array.from({length:surface.kind==='exam'?1:2},(_,i)=>[i?.83:.13,.12+r()*.76,.012+r()*.018]);
  const boards=surface.kind==='planks'?6:surface.kind==='oak'?3:surface.kind==='walnut'?4:1;
- const boardTones=Array.from({length:boards},()=>r()*20-10);
+ const boardTones=Array.from({length:boards},()=>r()*8-4);
  const layer=document.createElement('canvas');layer.width=width;layer.height=height;
  const c=layer.getContext('2d'),image=c.createImageData(width,height),d=image.data;
  for(let y=0;y<height;y++){const v=y/(height-1);for(let x=0;x<width;x++){
@@ -37,27 +37,30 @@ function texture(surface,width,height){
   if(m.type==='wood'){
    // Curving longitudinal fibres, growth bands, pores and elliptical knots.
    const board=Math.min(boards-1,Math.floor(v*boards)),bv=v*boards-board;
-   let wave=v+.027*Math.sin(u*5+phase+board*.7)+.009*Math.sin(u*17+v*7)+.021*local;
+   let wave=v+.005*Math.sin(u*5+phase+board*.7)+.002*Math.sin(u*17+v*7)+.004*local;
    tone+=boardTones[board];
-   for(const [kx,ky,kr] of knots){const dx=(u-kx)*.39,dy=v-ky,dist2=dx*dx+dy*dy;if(dist2<kr*kr*12){const dist=Math.sqrt(dist2),falloff=Math.exp(-dist2/(kr*kr*2));wave+=dy*1.05*falloff;tone-=53*Math.exp(-dist2/(kr*kr*.29));tone+=15*Math.sin(dist*310+phase)*Math.exp(-dist/(kr*1.65));}}
+   for(const [kx,ky,kr] of knots){const dx=(u-kx)*.39,dy=v-ky,dist2=dx*dx+dy*dy;if(dist2<kr*kr*12){const dist=Math.sqrt(dist2),falloff=Math.exp(-dist2/(kr*kr*2));wave+=dy*.24*falloff;tone-=17*Math.exp(-dist2/(kr*kr*.29));tone+=4*Math.sin(dist*310+phase)*Math.exp(-dist/(kr*1.65));}}
    wave=clamp(wave,0,1);
    const bands=wave*230+local*4, rings=Math.sin(bands),fibres=grain(u,wave),micro=fine(u,wave),late=Math.pow(Math.max(0,-rings),5);
    // Strong mid-scale figure, crisp latewood seams and fine directional vessels.
-   tone+=(m.grain||.9)*(local*24+fibres*32+micro*17+rings*13-late*19+Math.cos(bands)*5+finish(u,v)*8)+noise*4;
-   if(boards>1){if(bv<.007||bv>.993)tone-=m.planks?65:24;else if(bv<.021)tone+=m.planks?20:7;}
-   grainShift=7*local+4*fibres;
-   if(m.wear)tone+=mottle(u,v)*13;
+   tone+=(m.grain||.5)*(local*12+fibres*16+micro*9+rings*6-late*7+finish(u,v)*5)+noise*2;
+   if(boards>1){if(bv<.004||bv>.996)tone-=m.planks?33:11;else if(bv<.010)tone+=m.planks?8:3;}
+   grainShift=2*local+2*fibres;
+   if(m.wear)tone+=mottle(u,v)*5;
   }else if(m.type==='laminate'){
    // Mottled decorative paper under the hard finish; grains remain visible at phone scale.
-   tone=local*10+noise*7+mottle(u,v)*14+pore(u,v)*10+(noise<-.94?-40:noise>.94?33:0);
+   tone=local*5+noise*4+mottle(u,v)*6+pore(u,v)*5+(noise<-.94?-14:noise>.94?12:0);
   }else if(m.type==='resin'){
-   tone=local*9+noise*6+pore(u,v)*7+mottle(u,v)*5;
+   tone=local*5+noise*3+pore(u,v)*4+mottle(u,v)*3;
   }else if(m.type==='mat'){
    tone=local*5+noise*4+pore(u,v)*7+mottle(u,v)*4;
   }else {
    tone=local*5+noise*2+mottle(u,v)*3;
   }
-  const light= m.light==='lamp'?105*Math.exp(-((u-.24)**2+(v-.23)**2)*8)-20:25*(1-u)-15*v;
+  // Quiet center; no deep waves or dramatic black shadows. Plank seams remain faint.
+  const edge=Math.max(Math.abs(u-.5),Math.abs(v-.5))*2, calm=.55+.45*smooth(edge);
+  tone*=calm;grainShift*=calm;
+  const light= m.light==='lamp'?32*Math.exp(-((u-.18)**2+(v-.12)**2)*5)-5:13*(1-u)-7*v;
   tone+=light;
   const vignette=9*((u-.5)**2+(v-.5)**2);tone-=vignette;
   d[i]=clamp(m.base[0]+tone+grainShift,0,255);d[i+1]=clamp(m.base[1]+tone,0,255);d[i+2]=clamp(m.base[2]+tone-grainShift,0,255);d[i+3]=255;
@@ -69,54 +72,109 @@ function texture(surface,width,height){
  if(m.type==='wood'){
   // Hand-painted elongated open pores and grain ridges: shaded and lit pairs.
   c.lineCap='round';
-  for(let i=0;i< (m.wear?290:190);i++){
+  for(let i=0;i< (m.wear?90:64);i++){
    const x=r()*width,y=r()*height,len=(4+r()*r()*38)*px,dy=(r()-.5)*3*px;
-   line(x,y,x+len,y+dy,m.wear?'#422b204c':'#4a302b38',(.65+r()*1.05)*px);
-   if(i%3===0)line(x,y+1.4*px,x+len*.75,y+dy+1.4*px,'#ffeac13d',.9*px);
+   line(x,y,x+len,y+dy,m.wear?'#422b2025':'#4a302b1b',(.65+r()*1.05)*px);
+   if(i%3===0)line(x,y+1.4*px,x+len*.75,y+dy+1.4*px,'#ffeac120',.9*px);
   }
   c.lineCap='butt';
  }
  if(m.type==='laminate'){
   // Irregular mid-scale aggregate flecks, not single-pixel noise that disappears on resize.
-  const colors=['#547c6890','#d4e2c6a0','#f5e6c5a5','#345d514e','#a1c1a8'];
-  for(let i=0;i<2700;i++){const x=r()*width,y=r()*height,size=(.55+2.6*r()**2)*px;c.fillStyle=colors[i%colors.length];c.beginPath();c.ellipse(x,y,size*(1+r()*.7),size*.64,r()*Math.PI,0,Math.PI*2);c.fill();}
+  const colors=['#547c6838','#d4e2c640','#f5e6c540','#345d5126','#a1c1a855'];
+  for(let i=0;i<1100;i++){const x=r()*width,y=r()*height,size=(.55+2.6*r()**2)*px;c.fillStyle=colors[i%colors.length];c.beginPath();c.ellipse(x,y,size*(1+r()*.7),size*.64,r()*Math.PI,0,Math.PI*2);c.fill();}
  }
  if(m.type==='resin'){
   // Satin resin has soft polish marks and subtle fine scratches, not wood-like grain.
-  for(let i=0;i<105;i++){const x=r()*width,y=r()*height,len=(8+r()*35)*px;line(x,y,x+len,y-len*.14,i%3?'#c3cad135':'#101b3035',.8*px);}
-  const sheen=c.createLinearGradient(0,height*.05,width,height*.85);sheen.addColorStop(0,'#c3d3ed35');sheen.addColorStop(.34,'#fff0');sheen.addColorStop(.7,'#0000');sheen.addColorStop(1,'#0b132b40');c.fillStyle=sheen;c.fillRect(0,0,width,height);
+  for(let i=0;i<36;i++){const x=r()*width,y=r()*height,len=(8+r()*35)*px;line(x,y,x+len,y-len*.14,i%3?'#c3cad135':'#101b3035',.8*px);}
+  const sheen=c.createLinearGradient(0,height*.05,width,height*.85);sheen.addColorStop(0,'#c3d3ed18');sheen.addColorStop(.34,'#fff0');sheen.addColorStop(.7,'#0000');sheen.addColorStop(1,'#0b132b18');c.fillStyle=sheen;c.fillRect(0,0,width,height);
  }
  if(m.type==='mat'){
   const step=width/38;
-  for(let x=step;x<width;x+=step)line(x,0,x,height,Math.round(x/step)%5?'#d9efbb48':'#d9efbb90',Math.round(x/step)%5?.65:1.3);
-  for(let y=step;y<height;y+=step)line(0,y,width,y,Math.round(y/step)%5?'#d9efbb48':'#d9efbb90',Math.round(y/step)%5?.65:1.3);
-  c.strokeStyle='#e0edc0a0';c.lineWidth=1.3;c.strokeRect(step/2,step/2,width-step,height-step);
+  for(let x=step;x<width;x+=step)line(x,0,x,height,Math.round(x/step)%5?'#d9efbb20':'#d9efbb44',Math.round(x/step)%5?.65:1.3);
+  for(let y=step;y<height;y+=step)line(0,y,width,y,Math.round(y/step)%5?'#d9efbb20':'#d9efbb44',Math.round(y/step)%5?.65:1.3);
+  c.strokeStyle='#e0edc060';c.lineWidth=1.3;c.strokeRect(step/2,step/2,width-step,height-step);
   for(let i=0;i<80;i++){const x=r()*width,y=r()*height,len=(7+r()*25)*px;line(x,y,x+len,y-len*.4,'#1a443a35',.7*px);}
   // Printed scale ticks, inset from the physics boundary.
-  for(let x=step;x<width-step;x+=step/2){line(x,step*.53,x,step*.53+(Math.round(x/step*2)%2?3:7)*px,'#d9efbbc0',px);}
+  for(let x=step;x<width-step;x+=step/2){line(x,step*.53,x,step*.53+(Math.round(x/step*2)%2?3:7)*px,'#d9efbb75',px);}
  }
  if(m.type==='glass'||m.type==='resin'){
   const g=c.createLinearGradient(0,0,width*.75,height);
-  g.addColorStop(0,'#fff8');g.addColorStop(.17,'#fff1');g.addColorStop(.3,'#fff0');g.addColorStop(1,'#18233420');c.fillStyle=g;c.fillRect(0,0,width,height);
+  g.addColorStop(0,'#fff4');g.addColorStop(.17,'#fff1');g.addColorStop(.3,'#fff0');g.addColorStop(1,'#18233420');c.fillStyle=g;c.fillRect(0,0,width,height);
   if(m.type==='glass'){
    c.save();c.transform(1,-.10,-.34,1,0,0);
-   const reflect=c.createLinearGradient(width*.1,0,width*.77,0);reflect.addColorStop(0,'#f4ffff00');reflect.addColorStop(.18,'#f4ffff76');reflect.addColorStop(.2,'#f4ffff20');reflect.addColorStop(.43,'#eaffff46');reflect.addColorStop(.45,'#eaffff08');reflect.addColorStop(.7,'#fff0');reflect.addColorStop(1,'#fff0');c.fillStyle=reflect;c.fillRect(0,-height*.2,width,height*1.5);
-   c.strokeStyle='#edffff60';c.lineWidth=1.8*px;for(let i=0;i<2;i++)c.strokeRect(width*(.18+i*.22),height*.04,width*.18,height*.69);c.restore();
-   c.strokeStyle='#bcefeeb0';c.lineWidth=3*px;c.strokeRect(3*px,3*px,width-6*px,height-6*px);
+   const reflect=c.createLinearGradient(width*.1,0,width*.77,0);reflect.addColorStop(0,'#f4ffff00');reflect.addColorStop(.18,'#f4ffff28');reflect.addColorStop(.2,'#f4ffff20');reflect.addColorStop(.43,'#eaffff18');reflect.addColorStop(.45,'#eaffff08');reflect.addColorStop(.7,'#fff0');reflect.addColorStop(1,'#fff0');c.fillStyle=reflect;c.fillRect(0,-height*.2,width,height*1.5);
+   c.strokeStyle='#edffff25';c.lineWidth=1.8*px;for(let i=0;i<2;i++)c.strokeRect(width*(.18+i*.22),height*.04,width*.18,height*.69);c.restore();
+   c.strokeStyle='#bcefee70';c.lineWidth=3*px;c.strokeRect(3*px,3*px,width-6*px,height-6*px);
   }
-  if(surface.kind==='rain'){for(let i=0;i<42;i++){const x=r()*width,y=r()*height;line(x,y,x-2,y+3+r()*10,'#f0ffff45',.7);}}
+  // Window-side glass is dry; no implied rain or wet-floor mechanic.
  }
- if(m.wear){
-  for(let i=0;i<75;i++){const x=r()*width,y=r()*height,X=x+(r()-.4)*width*.09,Y=y+(r()-.5)*height*.035;line(x,y,X,Y,'#3b271d65',(.6+r()*1.15)*px);if(i%3===0)line(x,y+px,X,Y+px,'#fff4d660',.65*px);}
-  // Localized burnished spots from years of contact, softly feathered.
-  for(let i=0;i<7;i++){const x=r()*width,y=r()*height,rad=(.035+r()*.085)*width;const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,i%2?'#f9dfae20':'#51332427');g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);}
-  // Faint school-desk scuffs, rather than obstacles or fake gameplay markings.
-  if(surface.kind==='worn'||surface.kind==='exam'){
-   c.save();c.translate(width*.12,height*.13);c.rotate(-.15);c.strokeStyle='#544f615e';c.lineWidth=1.3;const k=width*.026;for(const p of [-k,k]){line(p,-k*3,p,k*3,'#544f615e');line(-k*3,p,k*3,p,'#544f615e');}line(-k*2.5,-k*2.5,-k*1.4,-k*1.4,'#544f615e');line(-k*1.4,-k*2.5,-k*2.5,-k*1.4,'#544f615e');c.restore();
-  }
- }
+ // Surface-specific visual wear stays in the peripheral zone.
+ if(m.wear){for(let i=0;i<25;i++){const x=(r()<.5?r()*.13:.87+r()*.13)*width,y=r()*height;line(x,y,x+(r()-.5)*width*.045,y+(r()-.5)*height*.018,'#3b271d35',.8*px);}}
+ decorate(c,surface.kind,width,height);
  return layer;
 }
+
+/* Small illustrated tabletop context. Drawn into the static background only.
+   All props are clipped to the outer margins, deliberately low contrast and
+   flat: pens pass over them; there are no obstacle objects or physics calls. */
+function decorate(c,kind,w,h){
+ const scale=w/960;
+ const designs={
+  rain:[['window',.08,.04,1,0],['coaster',.93,.91,.92,0]],
+  glass:[['coaster',.08,.10,.94,0],['paper',.97,.85,.9,-.15]],
+  night:[['notebook',.08,.05,1.1,-.1],['sticky',.91,.91,.85,.12]],
+  walnut:[['ring',.89,.12,1.05,0],['clip',.12,.90,1,.35],['paper',.98,.08,1,-.12]],
+  classroom:[['doodle',.08,.10,.9,-.08],['paper',.95,.94,1.05,.14],['eraser',.07,.90,.7,.22]],
+  worn:[['doodle',.08,.13,1,-.12],['screw',.03,.04,.9,0],['screw',.97,.96,.9,0],['eraser',.91,.89,.85,.18]],
+  oak:[['notebook',.07,.06,1,-.13],['bookmark',.93,.91,1,.2]],
+  formica:[['ring',.10,.11,1,0],['napkin',.96,.92,1,.12]],
+  exam:[['paper',.07,.04,1,-.1],['doodle',.92,.91,.75,.08],['eraser',.08,.89,.72,-.1]],
+  mat:[['tape',.09,.08,1,.2],['ruler',.96,.93,.95,0]],
+  lab:[['lablabel',.09,.08,.9,-.03],['ring',.91,.91,.95,0]],
+  planks:[['screw',.028,.04,1,0],['screw',.972,.04,1,0],['screw',.028,.96,1,0],['screw',.972,.96,1,0],['leaf',.93,.12,.8,.5]]
+ };
+ c.save();
+ // A non-decorated central rectangle (72% of each axis) is guaranteed.
+ c.beginPath();c.rect(0,0,w,h);c.rect(w*.14,h*.14,w*.72,h*.72);c.clip('evenodd');
+ for(const [type,x,y,s,angle] of designs[kind]||[]){
+  c.save();c.translate(x*w,y*h);c.scale(scale*s,scale*s);c.rotate(angle);
+  c.globalAlpha=.66;c.lineWidth=1.3;c.lineJoin=c.lineCap='round';
+  const line=(x,y,X,Y)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();};
+  const fill=(x,y,W,H,r,color)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,W,H,r);c.fill();};
+  const ring=(r,color)=>{c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle=color;c.stroke();};
+  if(type==='ring'||type==='coaster'){
+   c.lineWidth=2;ring(type==='ring'?22:25,type==='ring'?'#76513e80':'#e9f5ec90');c.lineWidth=.8;ring(19,'#8a796245');
+  }else if(type==='screw'){
+   fill(-5,-5,10,10,5,'#968e80');c.strokeStyle='#554f49';line(-3,-1,3,1);c.strokeStyle='#d6cbb6';line(-2,-4,2,-4);
+  }else if(type==='paper'||type==='notebook'||type==='napkin'){
+   fill(-40,-27,80,54,3,'#5a4c4238');fill(-40,-30,78,53,2,type==='notebook'?'#8796a6':'#d8d4c6');
+   if(type==='notebook')fill(-35,-27,70,47,1,'#d6d4c9');
+   c.strokeStyle='#8b989b66';for(let j=-18;j<18;j+=7)line(-31,j,30,j);
+   if(type==='notebook'){c.strokeStyle='#6f675d99';line(-30,-27,-30,20);}
+  }else if(type==='sticky'||type==='lablabel'||type==='bookmark'){
+   fill(-24,-14,48,28,2,type==='sticky'?'#d0be8d':type==='lablabel'?'#b8c7cb':'#c7b4a4');
+   c.strokeStyle='#65747888';line(-16,-6,12,-6);line(-16,1,8,1);line(-16,8,15,8);
+  }else if(type==='clip'){
+   c.strokeStyle='#b6b4aa';c.lineWidth=2;c.beginPath();c.roundRect(-5,-13,10,26,5);c.stroke();c.beginPath();c.roundRect(-2.5,-9,5,18,2.5);c.stroke();
+  }else if(type==='doodle'){
+   c.strokeStyle='#716b6399';for(const a of [-8,8]){line(a,-21,a,21);line(-21,a,21,a);}line(-19,-19,-12,-12);line(-12,-19,-19,-12);c.beginPath();c.arc(15,0,4,0,Math.PI*2);c.stroke();
+  }else if(type==='eraser'){
+   fill(-15,-8,30,16,3,'#c4afa2');fill(-15,-8,12,16,3,'#b79b93');
+  }else if(type==='leaf'){
+   c.fillStyle='#a4a17a80';c.beginPath();c.ellipse(0,0,9,19,.2,0,Math.PI*2);c.fill();c.strokeStyle='#767f5b88';line(0,-16,0,17);
+  }else if(type==='ruler'){
+   fill(-40,-7,80,14,2,'#c6bd9a');c.strokeStyle='#756e54';for(let i=-35;i<36;i+=5)line(i,-5,i,i%10===0?2:0);
+  }else if(type==='tape'){
+   c.lineWidth=6;ring(13,'#bfb290');c.lineWidth=1.2;ring(10,'#6d7564');
+  }else if(type==='window'){
+   c.strokeStyle='#e9f5f43a';c.lineWidth=2;line(-25,-22,25,30);line(-12,-22,38,30);
+  }
+  c.restore();
+ }
+ c.restore();
+}
+
 function drawDesk(){
  const s=game.state.surface,w=view.DESK_W,h=view.DESK_H,c=view.ctx;
  const tw=view.economy?800:1440;
@@ -134,7 +192,7 @@ function prepareDesk(){
  // Generate directly into the retained layer; avoid a second full-size canvas.
  const layer=texture(s,width,Math.max(1,Math.round(width*h/w)));
  const c=layer.getContext('2d'),sx=layer.width/w,sy=layer.height/h;
- c.save();c.scale(sx,sy);c.strokeStyle='#fff8';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.strokeStyle='#2229';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.restore();
+ c.save();c.scale(sx,sy);c.strokeStyle='#fff4';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.strokeStyle='#2229';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.restore();
  view.cache=layer;view.cacheRound=key;
 }
 function paintDesk(){

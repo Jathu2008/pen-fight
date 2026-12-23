@@ -234,8 +234,8 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
   const co = Math.cos(angle),
     si = Math.sin(angle);
   for (const [offset, blur, alpha] of [
-    [4.1, 3.7, 0.27],
-    [1.05, 0.95, 0.38],
+    [4.4, 3.3, 0.30],
+    [1.15, 0.85, 0.46],
   ]) {
     const id = [L, W, blur, bare].join('/');
     let layer = shadows.get(id);

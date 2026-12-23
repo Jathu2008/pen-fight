@@ -1,41 +1,41 @@
 const surfaces = [
   {
-    name: 'Rainy afternoon',
+    name: 'Window-side glass desk',
     kind: 'rain',
     mu: 0.23,
     base: '#83a7bb',
     light: '#cddfe9',
   },
   {
-    name: 'Night study',
+    name: 'Night study desk',
     kind: 'night',
     mu: 0.22,
     base: '#344159',
     light: '#7985a0',
   },
   {
-    name: 'Walnut office',
+    name: 'Walnut office desk',
     kind: 'walnut',
     mu: 0.24,
     base: '#684235',
     light: '#aa7e62',
   },
   {
-    name: 'Morning classroom',
+    name: 'Morning classroom desk',
     kind: 'classroom',
     mu: 0.235,
     base: '#d0a483',
     light: '#f5dbb9',
   },
   {
-    name: 'Old classroom',
+    name: 'Old classroom desk',
     kind: 'worn',
     mu: 0.25,
     base: '#bc907d',
     light: '#ebcdb5',
   },
   {
-    name: 'Library oak',
+    name: 'Library oak table',
     kind: 'oak',
     mu: 0.24,
     base: '#c29978',
@@ -84,7 +84,8 @@ const surfaces = [
     light: '#dec3a9',
   },
 ];
-const OPEN = { w: 1800, h: 1125 }, FINAL = { w: 960, h: 600 };
-const arenaFor=n=>n>10?{w:2160,h:1350}:n>8?{w:1920,h:1200}:{...OPEN};
+const OPEN = { w: 1600, h: 1000 }, FINAL = { w: 960, h: 600 };
+// Shared by local and authoritative room simulation; preserve the 8:5 aspect ratio.
+const arenaFor=n=>n>10?{w:1920,h:1200}:n>8?{w:1760,h:1100}:n<=4?{w:1440,h:900}:{...OPEN};
 const surfaceMu=kind=>surfaces.find(s=>s.kind===kind)?.mu??0.23;
 export { OPEN, FINAL, surfaces, arenaFor, surfaceMu };
