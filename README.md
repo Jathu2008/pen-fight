@@ -329,3 +329,5 @@ Local power mastery title selection and power-themed Mythic KO animation have be
 
 ## v2.3.0 beta — Expressive
 A unified Material 3 Expressive-inspired interface with tonal color roles, adaptive shape groups, spring-like spatial motion and reduced-motion support. Progression now has accessible tabs and mastery progress indicators. Physics and balance unchanged.
+
+Server-authoritative mastery challenge and achievement transaction added; requires private Worker secret and live end-to-end validation before stable release. Local and verified rewards remain separate.

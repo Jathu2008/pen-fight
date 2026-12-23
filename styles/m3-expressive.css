@@ -101,3 +101,31 @@
 @media(max-width:600px){:root #home #wordmark{font-size:clamp(43px,11vw,68px)}:root #home .game-menu>button{min-height:58px}:root #home .game-menu>button#single{min-height:70px}:root #home #cover{border-radius:32px 20px 36px 24px}:root #progress-dialog{max-height:92dvh;border-radius:28px}#progress-content .progress-hero{padding:14px}.progress-metric{padding:9px}}
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
 body.reduced *{animation:none!important;transition:none!important}
+
+/* Intrinsic sizing: prevent two-column menu text from forcing the viewport wider. */
+:root #home .home-layout,:root #home .word,:root #home .game-menu,:root #home .home-footer{min-width:0;max-width:100%}
+:root #home .game-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+:root #home .game-menu>button{min-width:0;max-width:100%}
+:root #home .game-menu>button#progress-open{grid-column:1/-1}
+:root #home .game-menu .menu-copy{min-width:0;overflow-wrap:anywhere}
+:root #home .menu-copy small{opacity:1}
+#home #private-rooms{--card-fill:var(--m3-primary-container);--card-ink:var(--m3-on-primary-container)}
+#home #practice{--card-fill:var(--m3-secondary-container);--card-ink:var(--m3-on-secondary-container)}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice){background:var(--card-fill)!important;color:var(--card-ink)!important}
+@media(hover:hover){:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:hover{background:color-mix(in srgb,var(--card-fill) 94%,var(--card-ink) 6%)!important;color:var(--card-ink)!important}}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:active{background:color-mix(in srgb,var(--card-fill) 88%,var(--card-ink) 12%)!important;color:var(--card-ink)!important}
+:root[data-theme] #home .links button,:root[data-theme] #home .links button:is(:hover,:focus,:active){background:transparent!important;color:var(--text)!important}
+@media(max-width:380px){
+ :root body.lobby #home{padding-inline:12px}
+ :root #home #wordmark{font-size:clamp(36px,12vw,45px);max-width:100%}
+ :root #home .game-menu>button:not(#single){padding-inline:9px;gap:7px}
+ :root #home .menu-copy strong{font-size:14px}
+ :root #home .menu-copy small{font-size:11px}
+ :root #home .game-menu>button#progress-open>span:first-child{width:20px;font-size:20px}
+ :root #home .links{gap:4px;min-width:0}
+ :root #home .links button{min-width:0;padding-inline:5px;font-size:12px}
+ #progress-content .progress-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #progress-content .progress-metric{padding:8px}
+ #progress-content .progress-metric small{overflow-wrap:anywhere}
+}
+@media(max-height:550px) and (min-width:611px){:root #home .game-menu>button,:root #home .game-menu>button#single{min-height:48px;padding-block:7px}}

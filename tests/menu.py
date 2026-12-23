@@ -97,6 +97,15 @@ def menu(browser, url):
         page.set_viewport_size({"width": w, "height": h})
         assert page.evaluate("home.scrollWidth<=home.clientWidth+1"), (w, h)
         assert page.is_visible("#single") and not page.is_visible("header")
+    page.tap("#progress-open")
+    assert page.locator("#progress-dialog").is_visible()
+    page.get_by_role("tab",name="Powers",exact=True).tap()
+    assert page.locator("#progress-tab-panel progress").count()==30
+    page.get_by_role("tab",name="Pens",exact=True).tap()
+    assert page.locator("#progress-tab-panel progress").count()==16
+    page.get_by_role("tab",name="Achievements",exact=True).tap()
+    assert page.locator("#progress-tab-panel .progress-card").count()==62
+    page.tap("#progress-close")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator(".settings-version .app-version").inner_text() == "v2.3.0 Beta"

@@ -16,6 +16,7 @@ export function recordServerCast(m,p,key){if(!m.rewardAccounts||!p?.ownerId||!m.
 async function sha(text){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');}
 export async function settleRewards(env,room,now){const m=room.match;if(!accountRewardsEnabled(env)||!m?.rewardId||m.phase!=='over'||m.fault||m.lab||m.rewardClosed)return;
  m.rewardCompleted??=now;if(m.rewardCompleted-m.rewardStarted<180000||m.round<2||m.winner==null||Object.keys(m.rewardAccounts).some(id=>!room.members.some(q=>q.id===id&&q.connection))){m.rewardClosed=true;return;}
+ if(Object.keys(m.rewardAccounts).some(id=>{const p=m.rewardParticipation?.[id];return !p||p.flicks<1||p.actions<2;})){m.rewardClosed=true;return;}
  if(now-m.rewardCompleted>1800000){m.rewardClosed=true;return;}
  const secret=env.SUPABASE_SERVICE_ROLE_KEY,rows=resultRows(m,m.winner);m.rewardResults??={};
  await Promise.all(m.pens.map(async p=>{const user=m.rewardAccounts[p.ownerId];if(!user||m.rewardResults[p.player])return;

@@ -180,6 +180,7 @@ export class GameRoom extends DurableObject {
     if((cmd.type==='start'||cmd.type==='restart')&&a.id===room.hostId){try{await refreshEntitlements(this.rewardEnv,room);}catch{this.send(ws,{type:'error',message:'Account entitlements could not be refreshed. Retry or rejoin.'});return;}}
     let error;try{error=roomCommand(room,a.id,cmd,Date.now(),crypto.getRandomValues(new Uint32Array(1))[0],{labAllowed:this.labAllowed(a)});}catch(e){console.error("Room action failed",String(e));this.send(ws,{type:"error",message:"Action could not be resolved. The last saved state is unchanged."});return;}
     if(error){this.send(ws,{type:"error",message:error});return;}
+    if(room.match?.rewardAccounts?.[a.id]&&['flick','relocate','cast','bend','escape'].includes(cmd.type)){const counts=room.match.rewardParticipation??={};const entry=counts[a.id]??={actions:0,flicks:0};entry.actions=Math.min(100,entry.actions+1);if(cmd.type==='flick')entry.flicks=Math.min(100,entry.flicks+1);}
     if(room.match?.lab){room.match.diagnostics={...room.match.diagnostics,commandElapsedMs:Math.max(0,Date.now()-started)};}
     room.revision++;await this.save(room);if(cmd.type==='kick')this.closeGuest(cmd.target,'Removed by host');this.broadcast(room);
   }
