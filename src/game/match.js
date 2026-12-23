@@ -1,5 +1,5 @@
 import { recordRound, clearPose, settleContracts, restoreTraits, expireStolen } from '../abilities/rounds.js';
-import { credited, flickLimit, traitPower, setTraitFlag } from './traits.js';
+import { credited, flickLimit, consumePenaltyTrait, setTraitFlag } from './traits.js';
 import { support } from '../physics/support.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { nextRandom } from './random.js';
@@ -138,7 +138,7 @@ function resetCredit() {
   game.state.finisher = null;
   for (const p of game.state.pens) {
     p.hitBy = null;
-    p.direct = p.glide = false;
+    p.direct = false; // Slipstream persists until impact or the next flick.
     p.externalMotion = false;
     p.puppetProtected = false;
   }
@@ -539,8 +539,7 @@ function finishTurn() {
   if (p) {
     if (p.enraged) p.enraged--;
     if (p.sleepRounds) p.sleepRounds--;
-    if (traitPower(p, 'nova') && (p.badLuck || (game.state.servingPenalty && p.penalty)))
-      setTraitFlag(p, 'nova', 'rekindled', true);
+    consumePenaltyTrait(p,game.state.servingPenalty);
     if (game.state.servingPenalty && p.penalty) p.penalty--;
     if (game.state.servingDeathPenalty && p.deathPenalty) p.deathPenalty--;
     if (game.state.servingRebirthDebuff && p.rebirthDebuff) p.rebirthDebuff--;

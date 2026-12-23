@@ -27,7 +27,7 @@ function surfaceDrag(p, dt, world=null) {
     dvy = 0,
     dw = 0,
     total = 0;
-  const region = support(p);
+  const region = support(p,world?.bounds?.w??view.DESK_W,world?.bounds?.h??view.DESK_H);
   if (region.lost) return;
   const lo = region.whole ? bodyOffset(p) - half : region.lo,
     hi = region.whole ? bodyOffset(p) + half : region.hi;

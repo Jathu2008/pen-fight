@@ -1,0 +1,74 @@
+name: Pentemon v1.8 balance matrix
+on:
+  push:
+    branches: [feature/private-rooms-alpha-01]
+    paths: ['tests/matrix-balance.mjs','tests/matrix-report.py','.github/workflows/balance-matrix.yml','src/game/traits.js','src/physics/kernel.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify trait contracts
+        run: node tests/trait-contracts.mjs
+      - name: Pilot (48 four-player matches)
+        run: |
+          mkdir -p runs
+          for i in 0 1 2 3; do node tests/matrix-balance.mjs pilot "$i" 4 > "runs/$i.jsonl" & done
+          wait
+          python3 tests/matrix-report.py runs/*.jsonl | tee pilot.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-results
+          path: |
+            runs/
+            pilot.json
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run deterministic match shard
+        run: node tests/matrix-balance.mjs ${{ matrix.shard }} 12 | tee shard-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balance-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.jsonl
+  report:
+    runs-on: ubuntu-latest
+    needs: sweep
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: balance-shard-*
+          path: runs
+          merge-multiple: true
+      - name: Aggregate rankings
+        run: |
+          set -o pipefail
+          python3 tests/matrix-report.py runs/*.jsonl | tee ranking.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-balance-ranking
+          path: |
+            ranking.json
+            runs/
