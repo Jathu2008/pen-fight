@@ -408,3 +408,37 @@ html,body{overscroll-behavior:none}
 #cover[data-motion-active] .pf-depth-front,#cover[data-motion-active] .pf-depth-near,#cover[data-motion-active] .pf-depth-mid{will-change:translate}
 @media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){#cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}}
 body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}
+
+/* Reference motion vocabulary (IJSO Jathu_Redesign). No page scroll hijacking. */
+:root{--pf-smooth:cubic-bezier(.16,1,.3,1);--pf-bounce:cubic-bezier(.34,1.56,.64,1);--pf-snappy:cubic-bezier(.22,1,.36,1);--pf-gentle:cubic-bezier(.25,.46,.45,.94)}
+:root :is(#setup-tabs,#progress-content .progress-tabs){position:relative;isolation:isolate}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{
+ content:'';position:absolute;z-index:0;pointer-events:none;left:0;top:var(--pf-tab-y,3px);
+ width:var(--pf-tab-w,0px);height:var(--pf-tab-h,0px);
+ transform:translateX(var(--pf-tab-x,0px));border-radius:100px;background:var(--m3-primary-container);
+}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]>button{position:relative;z-index:1;background:transparent!important;color:var(--text)!important}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]>button:is([aria-selected=true],[aria-pressed=true]){color:var(--text)!important;font-weight:800}
+.pf-navigation-surface{position:fixed;z-index:20;pointer-events:none;transform-origin:top left;contain:layout paint}
+:root #home .game-menu>button{position:relative;isolation:isolate}
+:root #home .game-menu>button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:0;background:radial-gradient(ellipse 130px 100px at var(--pf-glow-x,50%) var(--pf-glow-y,50%),color-mix(in srgb,currentColor 12%,transparent),transparent 100%)}
+:root #home .game-menu>button>*{position:relative;z-index:1}
+@keyframes pf-stagger-decoration{from{opacity:.4;translate:0 7px}to{opacity:1;translate:0 0}}
+@keyframes pf-meter-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{transition:transform 360ms var(--pf-spring),width 360ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
+ body:not(.reduced) #home:not([hidden]) .game-menu>button>.menu-copy{animation:pf-stagger-decoration 320ms var(--pf-smooth) both;animation-delay:var(--pf-delay,0ms)}
+ body:not(.reduced) #home #single{--pf-delay:0ms}
+ body:not(.reduced) #home #private-rooms{--pf-delay:80ms}
+ body:not(.reduced) #home #practice{--pf-delay:160ms}
+ body:not(.reduced) #home #progress-open{--pf-delay:240ms}
+ body:not(.reduced) #progress-content .pf-animated-meter::-webkit-progress-value{transform-origin:left;animation:pf-meter-fill 650ms var(--pf-smooth)}
+ body:not(.reduced) #progress-content .pf-animated-meter::-moz-progress-bar{transform-origin:left;animation:pf-meter-fill 650ms var(--pf-smooth)}
+ @media(hover:hover) and (pointer:fine){
+  body:not(.reduced) #home .game-menu>button::after{transition:opacity 180ms var(--pf-gentle)}
+  body:not(.reduced) #home .game-menu>button[data-pf-hover]::after{opacity:1}
+  body:not(.reduced) #home .game-menu>button>:is(svg,span[aria-hidden=true]):first-child{translate:var(--pf-icon-x,0px) var(--pf-icon-y,0px);transition:translate 280ms var(--pf-smooth)}
+ }
+}
+@media(prefers-reduced-motion:reduce){.pf-navigation-surface{display:none!important}}
+body.reduced .pf-navigation-surface{display:none!important}

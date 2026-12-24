@@ -5,20 +5,22 @@ export function initHomeMotion(){
  const home=document.getElementById('home'),cover=document.getElementById('cover');
  if(!home||!cover)return;
  const motion=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(hover: hover) and (pointer: fine)');
- let x={x:0,v:0},y={x:0,v:0},target={x:0,y:0},frame=0,last=0;
+ let x={x:0,v:0},y={x:0,v:0},target={x:0,y:0},frame=0,last=0,card=null,pointer=null;
  function allowed(){return fine.matches&&!motion.matches&&!document.body.classList.contains('reduced')&&!home.hidden&&document.body.classList.contains('lobby')&&!document.hidden;}
  function paint(){cover.style.setProperty('--pf-parallax-x',x.x.toFixed(4));cover.style.setProperty('--pf-parallax-y',y.x.toFixed(4));}
- function stop(){if(frame)cancelAnimationFrame(frame);frame=last=0;x={x:0,v:0};y={x:0,v:0};target={x:0,y:0};cover.style.removeProperty('--pf-parallax-x');cover.style.removeProperty('--pf-parallax-y');cover.removeAttribute('data-motion-active');}
+ function clearCard(){if(!card)return;for(const key of ['--pf-glow-x','--pf-glow-y','--pf-icon-x','--pf-icon-y'])card.style.removeProperty(key);card.removeAttribute('data-pf-hover');card=null;pointer=null;}
+ function paintCard(){if(!card||!pointer)return;const r=card.getBoundingClientRect(),dx=pointer.x-r.left,dy=pointer.y-r.top;card.style.setProperty('--pf-glow-x',dx+'px');card.style.setProperty('--pf-glow-y',dy+'px');card.style.setProperty('--pf-icon-x',Math.max(-4,Math.min(4,(dx-r.width/2)*.15))+'px');card.style.setProperty('--pf-icon-y',Math.max(-4,Math.min(4,(dy-r.height/2)*.15))+'px');card.setAttribute('data-pf-hover','');}
+ function stop(){clearCard();if(frame)cancelAnimationFrame(frame);frame=last=0;x={x:0,v:0};y={x:0,v:0};target={x:0,y:0};cover.style.removeProperty('--pf-parallax-x');cover.style.removeProperty('--pf-parallax-y');cover.removeAttribute('data-motion-active');}
  function tick(now){
   frame=0;if(!allowed()){stop();return;}
-  const dt=last?(now-last)/1000:1/60;last=now;
+  paintCard();const dt=last?(now-last)/1000:1/60;last=now;
   x=springStep(x,target.x,dt);y=springStep(y,target.y,dt);
   if(springRest(x,target.x)&&springRest(y,target.y)){x={x:target.x,v:0};y={x:target.y,v:0};paint();last=0;cover.removeAttribute('data-motion-active');return;}
   paint();frame=requestAnimationFrame(tick);
  }
  function wake(){if(frame||!allowed())return;cover.setAttribute('data-motion-active','');frame=requestAnimationFrame(tick);}
- function center(){target={x:0,y:0};if(allowed())wake();else stop();}
- home.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!allowed()||document.querySelector('dialog[open]'))return;target=pointerTarget(e.clientX,e.clientY,innerWidth,innerHeight);wake();},{passive:true});
+ function center(){clearCard();target={x:0,y:0};if(allowed())wake();else stop();}
+ home.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!allowed()||document.querySelector('dialog[open]'))return;const next=e.target.closest('#home .game-menu>button:enabled');if(next!==card)clearCard();card=next;pointer=next?{x:e.clientX,y:e.clientY}:null;target=pointerTarget(e.clientX,e.clientY,innerWidth,innerHeight);wake();},{passive:true});
  home.addEventListener('pointerleave',center,{passive:true});
  home.addEventListener('click',center,true);
  window.addEventListener('blur',stop);

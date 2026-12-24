@@ -361,3 +361,6 @@ Experimentation and tutorial drills share a compact Material-inspired toolbar, s
 
 ### v2.4.5 beta — UI motion
 Consolidates conflicting home-menu transforms; adds shared sampled spring easing, separate spatial/fade entrances, and event-driven analytic damped-spring pointer parallax on the decorative SVG cover only. Reduced motion and touch disable parallax; no perpetual animation loop, layout/physics changes, or new dependencies. The requested IJSO branch was inaccessible; this is an independent implementation. Unit tests cover frame-rate independence and browser tests cover motion/reduced motion.
+
+### v2.4.6 beta — Reference-grounded Expressive motion
+Adapted the actual uploaded IJSO Jathu_Redesign source: four easing profiles (smooth-animations.css), 80ms home decoration stagger, 15% magnetic pointer response bounded to 4px on icons, cursor-follow highlight (homepage-effects.js), and sliding tab indicator (Our-Team/gooeynav.js). Directional screen entries and shared decorative surface transition run without delaying navigation; progression counters and visible mastery cards animate without changing stored rewards. No particle bursts, root snapshot transitions, scroll hijacking, or game engine changes. Reduced motion respected. Prior v2.4.5 CI and deployment passed.

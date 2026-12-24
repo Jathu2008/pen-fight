@@ -82,6 +82,17 @@ def home_motion(browser, url):
     page.wait_for_function("!document.querySelector('#cover').hasAttribute('data-motion-active')")
     assert page.evaluate("getComputedStyle(document.querySelector('#cover .pf-depth-near')).translate !== 'none'")
     assert page.evaluate("getComputedStyle(document.querySelector('#game-canvas')).transform === 'none'")
+    page.locator('#single').hover()
+    page.mouse.move(*page.locator('#single').evaluate('el=>{const r=el.getBoundingClientRect();return [r.left+r.width*.75,r.top+r.height*.25]}'))
+    page.wait_for_function("document.querySelector('#single').hasAttribute('data-pf-hover')")
+    assert page.evaluate("Math.abs(parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-icon-x'))) <= 4")
+    page.locator('#single').click()
+    page.wait_for_function("document.querySelector('#setup-tabs').hasAttribute('data-sliding-ready')")
+    page.locator('[data-setup-step=pen]').click()
+    page.wait_for_function("parseFloat(document.querySelector('#setup-tabs').style.getPropertyValue('--pf-tab-x')) === document.querySelector('[data-setup-step=pen]').offsetLeft")
+    assert page.locator('#setup-tabs button').count()==3
+    page.locator('#back-home').click()
+    page.wait_for_function("!document.querySelector('.pf-navigation-surface')")
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("document.querySelector('#cover').style.getPropertyValue('--pf-parallax-x') === ''")
     assert page.evaluate("getComputedStyle(document.querySelector('#cover .pf-depth-near')).translate === 'none'")
@@ -104,7 +115,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.5 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.6 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -127,6 +138,7 @@ def menu(browser, url):
     page.tap("#progress-open")
     assert page.locator("#progress-dialog").is_visible()
     page.get_by_role("tab",name="Powers",exact=True).tap()
+    page.wait_for_function("document.querySelector(\".progress-tabs\").hasAttribute(\"data-sliding-ready\") && parseFloat(document.querySelector(\".progress-tabs\").style.getPropertyValue(\"--pf-tab-x\")) === document.querySelector(\"#progress-tab-powers\").offsetLeft")
     assert page.locator("#progress-tab-panel progress").count()==30
     assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
     page.get_by_role("button",name="Next ›",exact=True).click()
@@ -145,7 +157,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.5 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.6 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
