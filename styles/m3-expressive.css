@@ -442,3 +442,43 @@ body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:
 }
 @media(prefers-reduced-motion:reduce){.pf-navigation-surface{display:none!important}}
 body.reduced .pf-navigation-surface{display:none!important}
+
+/* 404 lattice / Members dot-grid / gooey nav: all layers are decorative. */
+#home,#practice-tools,#choice-dialog{isolation:isolate}
+:root #home .pf-lattice,:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.17}
+:root #home .home-layout{position:relative;z-index:1}
+:root #practice-tools{position:relative;overflow:hidden}
+:root #practice-tools>.sandbox-heading,:root #practice-tools>.sandbox-selection,:root #practice-tools>.sandbox-actions{position:relative;z-index:1}
+:root #practice-tools:not([data-mode=experiment]) .pf-lattice,:root #choice-dialog:not([data-sandbox=true]) .pf-lattice{display:none}
+:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{opacity:.22}
+:root #choice-dialog .choice-sheet{position:relative;z-index:1}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-gooey-ready]::before{content:none}
+.pf-gooey-layer{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.pf-gooey-blob{position:absolute;left:0;top:var(--pf-tab-y,3px);width:var(--pf-tab-w,0px);height:var(--pf-tab-h,0px);transform:translateX(var(--pf-tab-x,0px));border-radius:100px;background:var(--m3-primary-container)}
+.pf-gooey-dot{position:absolute;border-radius:50%;background:var(--m3-primary-container);pointer-events:none}
+.pf-gooey-layer[data-burst]{filter:url(#pf-gooey-filter)}
+:root :is(#choice-items .choice-item,#overlay-dice .mode-cards button,#overlay-dice .difficulty-cards button,#practice-tools .choice-trigger)[data-pf-select-glow]{background-image:radial-gradient(ellipse 115px 80px at var(--pf-glow-x,50%) var(--pf-glow-y,50%),color-mix(in srgb,currentColor 11%,transparent),transparent)!important}
+#pf-boot{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--page);color:var(--text);pointer-events:none;transition:opacity 180ms var(--m3-effects);animation:pf-boot-timeout 6s linear both}
+#pf-boot.pf-boot-ready{opacity:0;animation:none}
+#pf-boot .pf-boot-logo{width:clamp(80px,22vw,128px);height:auto}
+#pf-boot strong{font:800 28px/1.2 Montserrat,system-ui;letter-spacing:-.045em}
+#pf-boot small{font:500 12px/1.3 system-ui;color:var(--secondary)}
+@keyframes pf-boot-timeout{0%,96%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes pf-logo-breathe{0%,100%{scale:.97;opacity:.7}50%{scale:1.03;opacity:1}}
+#pf-victory-pulse{display:none;position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 45%,#ffd17738,transparent 60%);transform-origin:center;opacity:.5}
+#overlay-result[data-level-up=true] #pf-victory-pulse{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--action) 40%,transparent),transparent 65%)}
+#overlay-result:not(.hidden):is(.victory,[data-level-up=true]) #pf-victory-pulse{display:block}
+#overlay-result #result-panel{position:relative;z-index:1}
+#result-progression{position:relative}
+.pf-unlock-note{font-weight:800;color:inherit}
+.pf-unlock-burst{position:absolute;inset:0;display:block;pointer-events:none;overflow:hidden;border-radius:inherit}
+.pf-unlock-particle{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;pointer-events:none}
+@keyframes pf-celebration-pulse{0%,100%{scale:1;opacity:.34}50%{scale:1.09;opacity:.8}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) .pf-gooey-blob{transition:transform 360ms var(--pf-spring),width 360ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
+ body:not(.reduced) #pf-boot .pf-boot-logo{animation:pf-logo-breathe 1.3s ease-in-out 4}
+ body:not(.reduced) #overlay-result:not(.hidden):is(.victory,[data-level-up=true]) #pf-victory-pulse{animation:pf-celebration-pulse 1.8s ease-in-out 3}
+}
+@media(prefers-reduced-motion:reduce){#pf-boot{display:none!important}.pf-gooey-dot,.pf-unlock-burst{display:none!important}.pf-gooey-layer[data-burst]{filter:none}}
+body.reduced .pf-gooey-dot,body.reduced .pf-unlock-burst{display:none!important}
+body.reduced .pf-gooey-layer[data-burst]{filter:none}

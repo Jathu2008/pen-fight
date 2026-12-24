@@ -1,3 +1,4 @@
+import {installSandboxPicker} from './decorative-fx.js';
 // A searchable, keyboard-friendly Material-style picker. The native select remains
 // the single source of truth, including existing cloud preset and room handlers.
 let dialog,active=null,returnFocus=null;
@@ -5,7 +6,7 @@ function ensure(){
  if(dialog)return dialog;
  dialog=document.createElement('dialog');dialog.id='choice-dialog';dialog.setAttribute('aria-labelledby','choice-title');
  dialog.innerHTML='<div class="choice-sheet"><div class="choice-heading"><h2 id="choice-title"></h2><button id="choice-close" type="button" aria-label="Close selection"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><input id="choice-search" type="search" placeholder="Search…" aria-label="Search choices" autocomplete="off"><div id="choice-items" role="group" aria-label="Available choices"></div><p id="choice-empty" hidden>No matching choices.</p></div>';
- document.body.append(dialog);
+ document.body.append(dialog);installSandboxPicker(dialog);
  dialog.querySelector('#choice-close').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{const focus=returnFocus;active=null;returnFocus=null;if(focus?.isConnected)focus.focus({preventScroll:true});});
  dialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -25,7 +26,7 @@ export function attachPicker(select,label,detail){
  const b=document.createElement('button');b.type='button';b.className='choice-trigger';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',label);if(select.id)b.id=select.id+'-picker';
  select.classList.add('picker-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');select.after(b);
  function sync(){const text=select.selectedOptions[0]?.textContent||'Choose…';b.replaceChildren();const title=document.createElement('span');title.textContent=text;const arrow=document.createElement('span');arrow.textContent=select.disabled?'🔒':'⌄';arrow.setAttribute('aria-hidden','true');b.append(title,arrow);b.disabled=select.disabled;b.setAttribute('aria-label',label+': '+text);}
- b.onclick=()=>{if(select.disabled)return;ensure();active={select,detail};returnFocus=b;dialog.querySelector('#choice-title').textContent=label;dialog.querySelector('#choice-search').value='';render();dialog.showModal();dialog.querySelector('#choice-search').focus();};
+ b.onclick=()=>{if(select.disabled)return;ensure();dialog.dataset.sandbox=String(select.id==='practice-power'&&document.getElementById('practice-tools')?.dataset.mode==='experiment');active={select,detail};returnFocus=b;dialog.querySelector('#choice-title').textContent=label;dialog.querySelector('#choice-search').value='';render();dialog.showModal();dialog.querySelector('#choice-search').focus();};
  select.addEventListener('change',sync);const observer=new MutationObserver(sync);observer.observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});select._choicePicker={sync,button:b};sync();return select._choicePicker;
 }
 export function syncPicker(select){select?._choicePicker?.sync();}

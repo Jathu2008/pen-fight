@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';import {latticeTarget,dotLayout} from '../src/ui/decorative-fx.js';
+assert.deepEqual(latticeTarget(150,0),{x:0,y:0});assert.deepEqual(latticeTarget(0,0),{x:0,y:0});
+const right=latticeTarget(30,0),left=latticeTarget(-30,0);assert(right.x>0&&left.x<0&&right.x===-left.x&&right.x<=22);
+for(const [w,h] of [[320,568],[1280,800],[3840,2160]]){const p=dotLayout(w,h,40,360);assert(p.length>0&&p.length<=360&&p.every(q=>q.x<w&&q.y<h));}
+console.log('Decorative lattice radius, repulsion direction and bounded dot count passed');

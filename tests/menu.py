@@ -77,6 +77,10 @@ def home_motion(browser, url):
     page = browser.new_page(viewport={"width":1280,"height":800}, reduced_motion="no-preference", has_touch=False)
     page.goto(url)
     page.wait_for_selector("#cover svg")
+    page.wait_for_function("!document.querySelector('#pf-boot')")
+    page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
+    assert int(page.locator("#pf-home-lattice").get_attribute("data-dot-count"))<=360
+    assert page.locator("#pf-home-lattice").evaluate("el=>getComputedStyle(el).pointerEvents")=="none"
     page.mouse.move(1050, 230)
     page.wait_for_function("Math.abs(parseFloat(document.querySelector('#cover').style.getPropertyValue('--pf-parallax-x')))>0.1")
     page.wait_for_function("!document.querySelector('#cover').hasAttribute('data-motion-active')")
@@ -89,8 +93,11 @@ def home_motion(browser, url):
     page.locator('#single').click()
     page.wait_for_function("document.querySelector('#setup-tabs').hasAttribute('data-sliding-ready')")
     page.locator('[data-setup-step=pen]').click()
+    assert page.locator("#setup-tabs .pf-gooey-layer").count()==1
+    assert page.locator("#setup-tabs .pf-gooey-dot").count()<=15
     page.wait_for_function("parseFloat(document.querySelector('#setup-tabs').style.getPropertyValue('--pf-tab-x')) === document.querySelector('[data-setup-step=pen]').offsetLeft")
     assert page.locator('#setup-tabs button').count()==3
+    page.wait_for_function("!document.querySelector('#setup-tabs .pf-gooey-dot')")
     page.locator('#back-home').click()
     page.wait_for_function("!document.querySelector('.pf-navigation-surface')")
     page.emulate_media(reduced_motion="reduce")
@@ -115,7 +122,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.6 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.7 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -138,6 +145,7 @@ def menu(browser, url):
     page.tap("#progress-open")
     assert page.locator("#progress-dialog").is_visible()
     page.get_by_role("tab",name="Powers",exact=True).tap()
+    assert page.locator(".progress-tabs .pf-gooey-layer").count()==1
     page.wait_for_function("document.querySelector(\".progress-tabs\").hasAttribute(\"data-sliding-ready\") && parseFloat(document.querySelector(\".progress-tabs\").style.getPropertyValue(\"--pf-tab-x\")) === document.querySelector(\"#progress-tab-powers\").offsetLeft")
     assert page.locator("#progress-tab-panel progress").count()==30
     assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
@@ -157,7 +165,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.6 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.7 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -225,6 +233,8 @@ def menu(browser, url):
     assert page.evaluate("""async()=>{const {config}=await import('./src/runtime.js');return game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty==='hard';}""")
     assert page.evaluate("game.state.practice && !game.state.progressTracking")
     assert page.locator("#sandbox-title").inner_text()=="Experimentation"
+    page.wait_for_function("Number(document.querySelector('#pf-sandbox-lattice').dataset.dotCount)>0")
+    assert int(page.locator("#pf-sandbox-lattice").get_attribute("data-dot-count"))<=100
     for w,h in [(320,568),(390,844),(844,390),(1280,800)]:
         page.set_viewport_size({"width":w,"height":h})
         assert page.evaluate("""()=>{const bar=document.querySelector("#practice-tools"),r=bar.getBoundingClientRect(),arena=document.querySelector("#arena-container").getBoundingClientRect();const buttons=[...bar.querySelectorAll("button")];return bar.scrollWidth<=bar.clientWidth+1&&r.left>=-1&&r.right<=innerWidth+1&&arena.height>80&&buttons.every(b=>{const x=b.getBoundingClientRect();return x.width>=43&&x.height>=43&&x.left>=r.left-1&&x.right<=r.right+1&&x.top>=r.top-1&&x.bottom<=r.bottom+1;});}"""),(w,h)

@@ -1,3 +1,4 @@
+import {initDecorativeFX,endBoot} from './ui/decorative-fx.js';
 import {initHomeMotion} from './ui/home-motion.js';
 import { initPrivateRooms } from './ui/private-rooms.js';
 import { initPractice } from './game/practice.js';
@@ -33,6 +34,7 @@ initPreferences();
 initPractice();
 cover();
 initHomeMotion();
+initDecorativeFX();
 $('bend').oninput = () => {
   const degrees = +$('bend').value;
   if (redirect(game.state.redirect?.caster, degrees)) {
@@ -254,7 +256,7 @@ resizeCanvas();
 initGuide();
 
 initPrivateRooms();
-initProgression();initAccount();
+initProgression();initAccount();endBoot();
 
 // Both official deployments (and opt-in local tests) can warm versioned public assets.
 if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemon.myuranjathu.workers.dev'].includes(location.hostname))||

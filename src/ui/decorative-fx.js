@@ -1,0 +1,103 @@
+import {springStep,springRest} from './spring.js';
+// Decorative only. No gameplay state, storage, network requests or input interception.
+const motion=()=>!document.hidden&&!document.body.classList.contains('reduced')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mouse=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
+export function latticeTarget(dx,dy,radius=150,max=22){
+ const d=Math.hypot(dx,dy);if(d<.01||d>=radius)return {x:0,y:0};
+ const force=max*(1-d/radius)**2;return {x:dx/d*force,y:dy/d*force};
+}
+export function dotLayout(w,h,spacing,cap){
+ const step=Math.max(spacing,Math.sqrt(w*h/Math.max(1,cap))*1.12);
+ const points=[];for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w;x+=step){if(points.length>=cap)return points;points.push({x,y});}return points;
+}
+function installLattice(canvas,host,options={}){
+ if(!canvas||!host)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const spacing=options.spacing||40,cap=options.cap||360,radius=options.radius||150,max=options.max||22;
+ let points=[],width=0,height=0,pointer=null,frame=0,last=0,ink='#7e69af',rect=null;
+ const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden;
+ function paint(){
+  if(!width||!height)return;
+  ctx.clearRect(0,0,width,height);ctx.fillStyle=ink;
+  ctx.beginPath();for(const p of points){const x=p.x+p.sx.x,y=p.y+p.sy.x;ctx.moveTo(x+1.25,y);ctx.arc(x,y,1.25,0,Math.PI*2);}ctx.fill();
+ }
+ function reset(){if(frame)cancelAnimationFrame(frame);frame=last=0;pointer=null;for(const p of points){p.sx={x:0,v:0};p.sy={x:0,v:0};}canvas.removeAttribute('data-lattice-active');if(shown())paint();}
+ function resize(){
+  if(!shown()){reset();return;}
+  rect=canvas.getBoundingClientRect();const w=Math.round(rect.width),h=Math.round(rect.height);
+  if(!w||!h)return;
+  const nextInk=getComputedStyle(host).getPropertyValue('--action').trim()||'#7e69af';
+  if(w===width&&h===height&&ink===nextInk)return;
+  reset();width=w;height=h;ink=nextInk;const dpr=Math.min(1.5,devicePixelRatio||1);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  points=dotLayout(w,h,spacing,cap).map(p=>({...p,sx:{x:0,v:0},sy:{x:0,v:0}}));canvas.dataset.dotCount=String(points.length);paint();
+ }
+ function tick(now){
+  frame=0;if(!shown()||!motion()||!mouse()){reset();return;}
+  const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let moving=false;
+  for(const p of points){
+   const target=pointer?latticeTarget(p.x-pointer.x,p.y-pointer.y,radius,max):{x:0,y:0};
+   if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
+   p.sx=springStep(p.sx,target.x,dt,3.2,.73);p.sy=springStep(p.sy,target.y,dt,3.2,.73);moving=true;
+  }
+  paint();if(moving)frame=requestAnimationFrame(tick);else{last=0;canvas.removeAttribute('data-lattice-active');}
+ }
+ function wake(){if(!frame&&shown()&&motion()&&mouse()){canvas.setAttribute('data-lattice-active','');frame=requestAnimationFrame(tick);}}
+ host.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!motion()||!mouse()||!shown())return;rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};wake();},{passive:true});
+ host.addEventListener('pointerleave',()=>{pointer=null;wake();},{passive:true});
+ const refresh=()=>{if(!shown()||!motion())reset();resize();};
+ const ro=new ResizeObserver(resize);ro.observe(host);
+ const mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','open','data-mode','data-sandbox']});
+ mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',refresh);matchMedia('(hover:hover) and (pointer:fine)').addEventListener('change',refresh);
+ window.addEventListener('blur',reset);document.addEventListener('visibilitychange',refresh);resize();
+}
+export function installSandboxPicker(dialog){
+ if(dialog.querySelector('.pf-picker-lattice'))return;
+ const c=document.createElement('canvas');c.className='pf-picker-lattice pf-lattice';c.setAttribute('aria-hidden','true');dialog.prepend(c);
+ installLattice(c,dialog,{spacing:27,cap:140,radius:105,max:14,enabled:()=>dialog.open&&dialog.dataset.sandbox==='true'});
+}
+export function initDecorativeFX(){
+ installLattice(document.getElementById('pf-home-lattice'),document.getElementById('home'),{enabled:()=>document.body.classList.contains('lobby')&&!document.getElementById('home').hidden});
+ installLattice(document.getElementById('pf-sandbox-lattice'),document.getElementById('practice-tools'),{spacing:24,cap:100,radius:92,max:12,enabled:()=>document.getElementById('practice-tools').dataset.mode==='experiment'});
+ // Delegated cursor highlight. At most one selection card is active at a time.
+ let target=null,point=null,frame=0;
+ const clear=()=>{if(frame)cancelAnimationFrame(frame);frame=0;if(target){target.removeAttribute('data-pf-select-glow');target.style.removeProperty('--pf-glow-x');target.style.removeProperty('--pf-glow-y');}target=null;point=null;};
+ document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!motion()||!mouse()){clear();return;}
+  const el=e.target.closest?.('#choice-dialog[open] .choice-item,#overlay-dice:not(.hidden) .mode-cards button,#overlay-dice:not(.hidden) .difficulty-cards button,#practice-tools:not([hidden]) .choice-trigger');
+  if(el!==target){clear();target=el;}if(!el)return;point={x:e.clientX,y:e.clientY};
+  if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!target||!target.isConnected||!motion())return clear();const r=target.getBoundingClientRect();target.style.setProperty('--pf-glow-x',point.x-r.left+'px');target.style.setProperty('--pf-glow-y',point.y-r.top+'px');target.setAttribute('data-pf-select-glow','');});
+ },{passive:true});
+ document.addEventListener('pointerout',e=>{if(target&&target.contains(e.target)&&!target.contains(e.relatedTarget))clear();},{passive:true});
+ document.addEventListener('visibilitychange',clear);window.addEventListener('blur',clear);
+ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',clear);
+ const result=document.getElementById('overlay-result');
+ if(result)new MutationObserver(()=>{if(!result.classList.contains('hidden')&&result.dataset.unlockPending==='true'){delete result.dataset.unlockPending;converge(document.getElementById('result-progression'));}}).observe(result,{attributes:true,attributeFilter:['class','data-unlock-pending']});
+}
+export function endBoot(){
+ const boot=document.getElementById('pf-boot');if(!boot)return;
+ // Never impose a minimum loading duration. Boot is noninteractive from the outset.
+ boot.classList.add('pf-boot-ready');setTimeout(()=>boot.remove(),motion()?180:0);
+}
+export function converge(host){
+ if(!host||!motion()||!host.animate||!host.getClientRects().length)return;
+ host.querySelector('.pf-unlock-burst')?.remove();
+ const layer=document.createElement('span');layer.className='pf-unlock-burst';layer.setAttribute('aria-hidden','true');host.append(layer);
+ const colors=['var(--action)','#e3ab51','var(--m3-on-secondary-container)'];
+ for(let i=0;i<15;i++){
+  const p=document.createElement('span');p.className='pf-unlock-particle';p.style.background=colors[i%colors.length];layer.append(p);
+  const angle=i*2*Math.PI/15,rx=32+(i%3)*22,ry=18+(i%3)*10,x=Math.cos(angle)*rx,y=Math.sin(angle)*ry;
+  const anim=p.animate([{transform:'translate('+x+'px,'+y+'px) scale(.35)',opacity:0},{transform:'translate('+x*.48+'px,'+y*.48+'px) scale(1)',opacity:.9,offset:.34},{transform:'translate(0,0) scale(.15)',opacity:0}],{duration:620+(i%3)*60,easing:'cubic-bezier(.16,1,.3,1)'});
+  anim.onfinish=()=>{p.remove();if(!layer.childElementCount)layer.remove();};
+ }
+}
+export function setResultUnlocks(labels,levelUp=false){
+ const result=document.getElementById('overlay-result'),host=document.getElementById('result-progression');
+ if(!result||!host||!labels.length)return;
+ const note=document.createElement('span');note.className='pf-unlock-note';note.textContent=' ✦ '+labels.join(' · ');host.append(note);
+ result.dataset.levelUp=String(!!levelUp);result.dataset.unlockPending='true';
+}
+export function clearResultUnlocks(){
+ const result=document.getElementById('overlay-result');if(result){delete result.dataset.levelUp;delete result.dataset.unlockPending;}
+}
