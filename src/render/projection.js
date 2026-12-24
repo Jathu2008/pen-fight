@@ -1,5 +1,5 @@
 // Presentation-only orthographic projection. No simulation or network state.
-export const PREVIEW_ELEVATION=65;
+export const PREVIEW_ELEVATION=45;
 export const projectionY=mode=>mode==='25d'?Math.sin(PREVIEW_ELEVATION*Math.PI/180):1;
 export function screenPoint(v,x,y){
  return {x:(v.vertical?v.DESK_H-y:x)*v.scale,y:(v.vertical?x:y)*v.scale*(v.tilt??1)};

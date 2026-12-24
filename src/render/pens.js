@@ -148,7 +148,7 @@ function drawPen(pen) {
   // The top face stays on the original collision/aim axis.
   if(view.renderer==='25d'){
     const c=view.ctx,angle=pen.angle+spin+(pen.spec.rear?Math.PI:0)+(view.vertical?Math.PI/2:0);
-    const depth=Math.min(3.4,W*.22);
+    const depth=Math.min(6,W*.42);
     c.save();
     c.translate(Math.sin(angle)*depth,Math.cos(angle)*depth);
     c.fillStyle=pen.colorDark||'#343243';

@@ -11,4 +11,5 @@ for(const renderer of ['2d','25d'])for(const vertical of [false,true])for(const 
  }
 }
 assert.equal(projectionY('2d'),1);
+assert.ok(Math.abs(projectionY('25d')-Math.SQRT1_2)<1e-12,'45 degree camera');
 console.log('Projection and inverse pointer mapping:',checks,'round trips passed');

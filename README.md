@@ -374,6 +374,12 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.0.1 beta — More pronounced 2.5D camera
+
+- Lower the preview camera from 65° to 45° above the table, increasing the visible foreshortening.
+- Increase decorative pen and desk depth; preserve the existing projected input mapping, screen-space overlays and classic 2D.
+- Full mesh-based pen models remain the next milestone.
+
 ### v3.0.0 beta — Dual-renderer 2.5D preview
 
 - Opt-in fixed 65° orthographic Canvas projection with shallow pen and desk extrusion.
