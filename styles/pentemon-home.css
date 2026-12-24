@@ -1,5 +1,5 @@
 /* Pentemon's own design tokens and reconstructed home. Existing game IDs remain. */
-@font-face{font-family:"Mona Sans";src:url(../assets/mona-sans.woff2) format("woff2");font-style:normal;font-weight:200 900;font-display:swap}
+@font-face{font-family:"Mona Sans";src:url(../assets/mona-sans.woff2) format("woff2");font-style:normal;font-weight:200 900;font-stretch:75% 125%;font-display:swap}
 @font-face{font-family:Fraunces;src:url(../assets/fraunces-display.woff2) format("woff2");font-style:italic;font-weight:700;font-display:swap}
 :root{--pf-font:"Mona Sans",system-ui,sans-serif;--pf-display:Fraunces,Georgia,serif;--pf-radius:6px;--pf-ease:cubic-bezier(.2,.8,.2,1);--pf-press:calc(110ms * var(--kinetic-motion,1));--pf-reveal:calc(320ms * var(--kinetic-motion,1));--pf-icon:calc(240ms * var(--kinetic-motion,1));font-family:var(--pf-font);font-optical-sizing:auto}
 :root body{font-family:var(--pf-font)}
@@ -14,7 +14,7 @@
 #home .home-kicker{order:-1;color:var(--action);font:750 10px/1.3 var(--pf-font);letter-spacing:.17em}
 #home .home-tagline{font:italic 700 clamp(23px,3.2vw,46px)/1.02 var(--pf-display);letter-spacing:-.045em;color:var(--action)}
 #home .home-description{font-size:clamp(11px,1.1vw,15px);color:var(--secondary)}
-:root #home #cover{grid-area:art;position:relative;width:100%;min-width:0;margin:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;align-self:stretch;padding:clamp(12px,2vw,28px);border:1px solid var(--border);border-radius:var(--pf-radius);background:radial-gradient(ellipse at center,var(--m3-halo),transparent 72%),var(--surface);pointer-events:none}
+:root #home #cover{position:relative;width:100%;min-width:0;margin:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;align-self:stretch;padding:clamp(12px,2vw,28px);border:0;border-radius:0;background:transparent;pointer-events:none}
 #home #cover svg{width:100%;height:auto;max-height:clamp(220px,53dvh,540px);overflow:visible}
 #cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
 #cover .pf-depth-front{translate:calc(var(--pf-parallax-x,0)*10px) calc(var(--pf-parallax-y,0)*10px)}
@@ -34,7 +34,7 @@
 :root[data-theme] #home .game-menu>button:enabled:active{scale:.985;background:color-mix(in srgb,var(--button-bg) 88%,var(--button-ink) 12%)!important}
 #home .game-menu>button::before,#home .links button::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:currentColor;opacity:.055;transform:translateX(-102%);transition:transform var(--pf-reveal) var(--pf-ease)}
 #home .game-menu>button:enabled:is(:hover,:focus-visible,:active)::before,#home .links button:is(:hover,:focus-visible,:active)::before{transform:translateX(0)}
-#home .game-menu>button>svg,#home .game-menu>button>span[aria-hidden=true]:first-child{width:23px;height:23px;flex:none;fill:currentColor;display:grid;place-items:center;margin:0;transition:translate var(--pf-icon) var(--pf-ease)}
+#home .game-menu>button>svg,#home .game-menu>button>span[aria-hidden=true]:first-child{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;display:grid;place-items:center;margin:0;transition:translate var(--pf-icon) var(--pf-ease)}
 #home .game-menu>button>span[aria-hidden=true]:first-child{font-size:23px;line-height:1}
 #home .game-menu>button .menu-copy{display:grid;gap:2px;min-width:0;flex:1;margin:0;text-align:left}
 :root[data-theme] #home .game-menu>button :is(strong,small,.menu-arrow,svg){color:inherit!important;opacity:1}
@@ -44,9 +44,9 @@
 #home .game-menu>button:enabled:is(:hover,:focus-visible,:active)>.menu-arrow{translate:4px 0}
 #home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--pf-reveal) var(--pf-ease)}
 #home .game-menu>button[data-pf-hover]>svg{translate:var(--pf-icon-x,0) var(--pf-icon-y,0)}
-#home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0}
-:root[data-theme] #home .links button{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px;color:var(--text)!important;background:transparent!important;border:1px solid var(--border);border-radius:var(--pf-radius)!important;box-shadow:none;font:650 12px/1.2 var(--pf-font);white-space:nowrap;text-decoration:none;-webkit-text-fill-color:currentColor;opacity:1}
-#home .links button svg{width:19px;height:19px;fill:currentColor;flex:none;transition:transform var(--pf-icon) var(--pf-ease)}
+#home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0}
+:root[data-theme] #home .links button{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px;color:var(--text)!important;background:var(--surface)!important;border:1px solid var(--border);border-radius:var(--pf-radius)!important;box-shadow:none;font:650 12px/1.2 var(--pf-font);white-space:nowrap;text-decoration:none;-webkit-text-fill-color:currentColor;opacity:1}
+#home .links button svg{width:19px;height:19px;fill:none;stroke:currentColor;flex:none;transition:transform var(--pf-icon) var(--pf-ease)}
 #home .links button:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:4px}
 #home #open-config:is(:hover,:focus-visible,:active) svg{transform:rotate(75deg)}
 #home #learn:is(:hover,:focus-visible,:active) svg{transform:rotate(-9deg) scale(1.12)}
@@ -87,4 +87,46 @@ body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:
 @media(prefers-reduced-motion:reduce){#home *,#home *::before,#home *::after{animation:none!important;transition:none!important}}
 body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:root[data-motion-speed=instant] #home *{animation:none!important;transition:none!important}
 
-:root[data-theme] #home .links button:is(:hover,:focus,:active){background:transparent!important;color:var(--text)!important;-webkit-text-fill-color:currentColor;opacity:1}
+:root[data-theme] #home .links button:enabled:is(:hover,:focus-visible){background:var(--raised)!important;border-color:var(--action);color:var(--text)!important;-webkit-text-fill-color:currentColor;opacity:1}
+:root[data-theme] #home .links button:enabled:active{background:var(--m3-low)!important;border-color:var(--action);color:var(--text)!important;-webkit-text-fill-color:currentColor;opacity:1}
+
+/* Batch 1: a single Pentemon identity and a responsive, opaque home interface. */
+:root{--pf-space-1:4px;--pf-space-2:8px;--pf-space-3:12px;--pf-space-4:16px;--pf-space-6:24px;--pf-space-8:32px;--pf-surface:var(--surface);--pf-surface-hover:var(--raised);--pf-energy:#246C55;--pf-damage:#B53F39;--pf-rule:var(--border)}
+:root[data-theme=dark]{--pf-energy:#BDE7D2;--pf-damage:#FF8178}
+#home .home-brandmark{display:inline-flex;gap:7px;align-items:center;color:var(--text);font:800 14px/1 var(--pf-font);letter-spacing:-.035em;text-decoration:none}
+#home .home-brandmark svg{width:23px;height:23px;fill:none;stroke:var(--action)}
+.home-masthead-edition{align-self:center;text-align:right}
+#home #wordmark{font-variation-settings:"wght" 900,"wdth" 94;letter-spacing:-.065em;font-stretch:94%;text-rendering:optimizeLegibility}
+#home .home-art{grid-area:art;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;align-self:stretch;isolation:isolate;overflow:hidden;border:1px solid var(--pf-rule);border-radius:var(--pf-radius);background:var(--surface)}
+#home .home-art::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at center,transparent 0 22%,var(--pf-rule) 22.2% 22.5%,transparent 22.7% 35%,var(--pf-rule) 35.2% 35.5%,transparent 35.7%),linear-gradient(145deg,transparent 49.8%,var(--pf-rule) 50%,transparent 50.2%);opacity:.7}
+#home .home-art-index,#home .home-art-caption{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;font:650 9px/1.3 var(--pf-font);letter-spacing:.12em;color:var(--secondary);font-variant-numeric:tabular-nums}
+#home .home-art-index{border-bottom:1px solid var(--border)}
+#home .home-art-caption{border-top:1px solid var(--border)}
+#home .home-art-caption span:last-child{color:var(--action);font-size:15px;line-height:9px}
+:root[data-theme] #home .game-menu>button:not(#single){--button-bg:var(--surface);--button-ink:var(--text)}
+:root[data-theme] #home .game-menu>button#private-rooms{--button-bg:var(--m3-primary-container);--button-ink:var(--m3-on-primary-container)}
+:root[data-theme] #home .game-menu>button#practice{--button-bg:var(--surface);--button-ink:var(--text)}
+:root[data-theme] #home .game-menu>button#progress-open{--button-bg:var(--surface);--button-ink:var(--text)}
+:root[data-theme] #home .game-menu>button>svg,:root[data-theme] #home .links button>svg{fill:none!important;stroke:currentColor!important}
+:root[data-theme] #home .game-menu>button>svg *,:root[data-theme] #home .links button>svg *{fill:none;stroke:inherit}
+:root[data-theme] #home .links button{transition:background-color var(--pf-reveal) var(--pf-ease),border-color var(--pf-reveal) var(--pf-ease),scale var(--pf-press) var(--pf-ease);text-decoration:none;white-space:normal}
+:root[data-theme] #home .links button:enabled:active{scale:.975}
+#home .links button::before{background:var(--action);opacity:.12}
+#home .links button span{position:relative;z-index:1}
+#home .links button svg{position:relative;z-index:1}
+#home #account-open .account-entry-copy strong,#home #account-open .account-entry-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home #account-entry-cta{flex:none;display:flex;align-items:center;gap:4px;font-size:11px}
+#home #account-entry-cta svg{width:14px;height:14px}
+#home .home-footer-links a:focus-visible,#home .home-brandmark:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+:root[data-background-intensity=off] #home .pf-lattice{opacity:0!important}
+:root[data-background-intensity=low] #home .pf-lattice{opacity:.12!important}
+:root[data-background-intensity=high] #home .pf-lattice{opacity:.40!important}
+@media(max-width:700px){
+ #home .home-art{grid-template-rows:minmax(0,1fr);min-height:0}
+ #home .home-art-index,#home .home-art-caption{display:none}
+ #home .home-masthead-edition{font-size:8px}
+ #home .links button{font-size:11px;padding:6px 4px;gap:5px}
+ #home .links button svg{width:16px;height:16px}
+}
+@media(max-width:355px){#home .links button{flex-direction:column;gap:3px;min-height:48px}}
+@media(prefers-reduced-motion:reduce){#home .links button{transition:none!important}}

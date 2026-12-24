@@ -3,33 +3,39 @@ from check import QuietHandler, ThreadingHTTPServer, Thread, os, partial, Path, 
 
 
 def footer_contrast(browser, url):
-    # Mouse hover and keyboard focus reproduce the dark-on-dark footer regression.
-    page = browser.new_page(color_scheme="dark", viewport={"width": 1280, "height": 800})
+    # The new requirement is opaque, contrasting surfaces and a visible hover state.
+    page = browser.new_page(color_scheme="dark", viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
     page.goto(url)
     page.evaluate("document.fonts.ready")
     for theme in ("dark", "light"):
         page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
-        for selector in ("#learn", "#open-config"):
+        for selector in ("#home-collection", "#learn", "#open-config"):
             link = page.locator(selector)
             page.mouse.move(0, 0)
             page.evaluate("document.activeElement.blur()")
             def assert_ink():
                 assert link.evaluate("""el=>{
-                    const s=getComputedStyle(el), expected=getComputedStyle(document.querySelector('#home')).color;
-                    const svg=getComputedStyle(el.querySelector('svg'));
-                    return s.color===expected && s.webkitTextFillColor===expected &&
-                        svg.fill===expected && s.backgroundColor==='rgba(0, 0, 0, 0)' &&
-                        Number(s.opacity)===1 && s.visibility==='visible';
+                    const s=getComputedStyle(el), svg=getComputedStyle(el.querySelector('svg'));
+                    const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+                    const rgba=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data)};
+                    const bg=rgba(s.backgroundColor), fg=rgba(s.color);
+                    const lum=a=>a.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+                    const a=lum(bg),b=lum(fg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+                    return bg[3]===255 && ratio>=4.5 && s.webkitTextFillColor===s.color &&
+                        svg.stroke===s.color && Number(s.opacity)===1 && s.visibility==='visible';
                 }"""), (theme, selector)
             assert_ink()
+            normal=link.evaluate("el=>getComputedStyle(el).backgroundColor")
             link.hover()
             assert_ink()
+            assert link.evaluate("el=>getComputedStyle(el).backgroundColor")!=normal
+            page.mouse.move(0,0)
             link.focus()
             assert_ink()
+            link.hover()
             page.mouse.down()
             assert_ink()
             page.mouse.up()
-            # Mouse release may open a dialog; close it before testing the next state.
             page.keyboard.press("Escape")
             page.reload()
             page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
@@ -57,7 +63,7 @@ def menu_card_contrast(browser, url):
                     const contrast=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
                     return contrast>=4.5 && [...el.querySelectorAll('strong,small,.menu-arrow,svg')]
                         .every(n=>getComputedStyle(n).color===style.color && Number(getComputedStyle(n).opacity)===1)
-                        && getComputedStyle(el.querySelector('svg')).fill===style.color;
+                        && getComputedStyle(el.querySelector('svg')).stroke===style.color;
                 }"""), (theme, selector)
             assert_colors()
             normal = card.evaluate("el=>getComputedStyle(el).backgroundColor")
@@ -136,7 +142,14 @@ def v37_home_worker(browser, url):
         page.set_viewport_size({"width":width,"height":height})
         assert page.locator("#home").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (width,height)
         assert page.locator("#single").is_visible()
-    page.mouse.move(12,120)
+    # Wait for the final viewport layout acknowledgement before using a real pointer.
+    page.set_viewport_size({"width":1280,"height":800})
+    page.wait_for_function("document.querySelector('#pf-home-lattice').width >= 1200")
+    page.wait_for_function("!document.querySelector('#pf-boot')")
+    page.locator("#cover").scroll_into_view_if_needed()
+    x,y=page.locator(".home-art").evaluate("el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}")
+    page.mouse.move(x,y)
+    page.mouse.move(x+18,y+10,steps=4)
     page.wait_for_function("document.querySelector('#pf-home-lattice').hasAttribute('data-lattice-active')")
     page.locator("#single").click()
     page.wait_for_function("!document.querySelector('#pf-home-lattice').hasAttribute('data-lattice-active')")
@@ -221,7 +234,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.1 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.2 Beta"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -268,7 +281,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 3
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.1 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.2 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"

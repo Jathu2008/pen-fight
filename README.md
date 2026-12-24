@@ -528,3 +528,8 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 - OffscreenCanvas is preferred for the home dot lattice on supported browsers, falling back automatically. Add `?lattice-worker=0` to compare the existing main-thread implementation. Pointer moves are coalesced; the worker stops rendering when idle or off-screen. No arena/physics migration.
 - Restore transparent utility navigation and readable icon/text contrast in all interaction states.
 - Added preview geometry, worker-default, touch and fallback regression checks. Performance advantage remains unmeasured on real devices.
+
+### v3.7.2 Beta — Batch 1 (#1–20)
+- Opaque How to Play, Settings and Collection buttons with distinct hover, focus and touch states; regression now checks opacity and WCAG contrast instead of mandating transparency.
+- Pentemon brand mark, consistent line navigation icons, direct Collection shortcut, responsive art panel, width-capable self-hosted Mona Sans, semantic design tokens and more deliberate spacing.
+- Home OffscreenCanvas worker repaints only the disturbed region; fallback retained. Responsive and worker regression checks updated. See docs/v37-scope.md for numbered delivery batches and validation limits.

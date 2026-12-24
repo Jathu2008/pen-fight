@@ -9,3 +9,11 @@ GSAP runtime added for home entrance motion. Font assets self-hosted: Mona Sans 
 
 First milestone: home composition, footer, spelling, semantic themes, typography, motion primitives, targeted header fix and worker prototype. Comprehensive screen-specific reconstruction, selective audio adoption, additional motion work, full visual QA, and device performance comparison are pending. No claims of 92/92 completion or verified live deployment.
 Do not change physics, balance, game rules, AI behavior, networking protocols, account data, production Worker, Supabase or secrets. All earlier exclusions remain binding.
+
+## Numbered delivery batches (v3.7.2)
+- Batch 1: #1–20, design foundation and home. Source work includes permanent Pentemon spelling, mark and wordmark, locally hosted width/weight/optical-size variable Mona Sans and Fraunces display face, semantic theme tokens, grid, trajectory/targeting motifs, original home line icons, surface hierarchy, art composition, primary actions, direct Collection navigation, account entry, worker lattice, touch and responsive home, footer. Original supernatural power art is retained; additional screen-specific icon and surface polish belongs to later batches. Full validation pending.
+- Batch 2: #21–40 (20).
+- Batch 3: #41–43, #50–52, #54–67 (20).
+- Batch 4: #68–87 (20).
+- Batch 5: #88–90, #92–100 (12).
+No prior exclusions are reversed. Selective Howler.js remains pending. Batch target numbers are not certified complete until validated.

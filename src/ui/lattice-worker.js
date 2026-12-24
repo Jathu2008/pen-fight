@@ -1,11 +1,16 @@
 // Default home decorative OffscreenCanvas renderer. No gameplay state or network traffic.
 function workerMain(){
- let canvas,ctx,w=0,h=0,ink='#b7a6ff',points=[],pointer=null,frame=null,last=0,enabled=false,active=false;
+ let canvas,ctx,w=0,h=0,ink='#b7a6ff',points=[],pointer=null,frame=null,last=0,enabled=false,active=false,dirty=null,revision=0;
  const schedule=typeof self.requestAnimationFrame==='function'?fn=>self.requestAnimationFrame(fn):fn=>setTimeout(()=>fn(performance.now()),16);
  const cancel=typeof self.cancelAnimationFrame==='function'?id=>self.cancelAnimationFrame(id):id=>clearTimeout(id);
  function mark(value){if(active===value)return;active=value;self.postMessage({kind:'active',value});}
- function draw(){if(!ctx||!w||!h)return;ctx.clearRect(0,0,w,h);ctx.fillStyle=ink;ctx.beginPath();for(const p of points){const x=p.x+p.dx,y=p.y+p.dy;ctx.moveTo(x+1.55,y);ctx.arc(x,y,1.55,0,Math.PI*2);}ctx.fill();}
- function reset(){if(frame!==null)cancel(frame);frame=null;last=0;pointer=null;for(const p of points){p.dx=0;p.dy=0;}draw();mark(false);}
+ function draw(full=false){if(!ctx||!w||!h)return;
+  let next=null;for(const p of points){if(!p.dx&&!p.dy)continue;const x=p.x+p.dx,y=p.y+p.dy,b=[Math.min(p.x,x)-5,Math.min(p.y,y)-5,Math.max(p.x,x)+5,Math.max(p.y,y)+5];next=next?[Math.min(next[0],b[0]),Math.min(next[1],b[1]),Math.max(next[2],b[2]),Math.max(next[3],b[3])]:b;}
+  const region=full?null:dirty&&next?[Math.min(dirty[0],next[0]),Math.min(dirty[1],next[1]),Math.max(dirty[2],next[2]),Math.max(dirty[3],next[3])]:dirty||next;dirty=next;if(!full&&!region)return;
+  if(region){ctx.save();ctx.beginPath();ctx.rect(region[0],region[1],region[2]-region[0],region[3]-region[1]);ctx.clip();}
+  ctx.clearRect(0,0,w,h);ctx.fillStyle=ink;ctx.beginPath();for(const p of points){const x=p.x+p.dx,y=p.y+p.dy;if(region&&(x+2<region[0]||x-2>region[2]||y+2<region[1]||y-2>region[3]))continue;ctx.moveTo(x+1.55,y);ctx.arc(x,y,1.55,0,Math.PI*2);}ctx.fill();if(region)ctx.restore();
+ }
+ function reset(){if(frame!==null)cancel(frame);frame=null;last=0;pointer=null;for(const p of points){p.dx=0;p.dy=0;}draw(true);mark(false);}
  function tick(now){frame=null;if(!enabled)return reset();const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let moving=false;const alpha=1-Math.exp(-13*dt);
   for(const p of points){let tx=0,ty=0;if(pointer){const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);if(d>.01&&d<150){const f=22*(1-d/150)**2;tx=dx/d*f;ty=dy/d*f;}}p.dx+=(tx-p.dx)*alpha;p.dy+=(ty-p.dy)*alpha;if(Math.abs(tx-p.dx)+Math.abs(ty-p.dy)>.025)moving=true;else{p.dx=tx;p.dy=ty;}}
   draw();if(moving)frame=schedule(tick);else{last=0;mark(false);}
@@ -13,7 +18,7 @@ function workerMain(){
  function wake(){if(enabled&&frame===null){mark(true);frame=schedule(tick);}}
  self.onmessage=event=>{const m=event.data;
   if(m.kind==='init'){canvas=m.canvas;ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas 2D unavailable');self.postMessage({kind:'ready'});return;}if(!ctx)return;
-  if(m.kind==='resize'){w=m.w;h=m.h;ink=m.ink;const scale=m.scale;canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.setTransform(scale,0,0,scale,0,0);points=[];const step=Math.max(21,Math.sqrt(w*h/2400)*1.12);for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w&&points.length<2400;x+=step)points.push({x,y,dx:0,dy:0});reset();self.postMessage({kind:'layout',count:points.length,scale});}
+  if(m.kind==='resize'){w=m.w;h=m.h;ink=m.ink;const scale=m.scale;canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.setTransform(scale,0,0,scale,0,0);points=[];const step=Math.max(21,Math.sqrt(w*h/2400)*1.12);for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w&&points.length<2400;x+=step)points.push({x,y,dx:0,dy:0});reset();self.postMessage({kind:'layout',count:points.length,scale,revision:++revision});}
   else if(m.kind==='enable'){enabled=!!m.value;if(!enabled)reset();}
   else if(m.kind==='pointer'){if(!enabled)return;pointer=m.point;if(m.impulse&&pointer){for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);if(d>.01&&d<150){const f=10*(1-d/150)**2;p.dx=dx/d*f;p.dy=dy/d*f;}}draw();}wake();}
   else if(m.kind==='reset')reset();
@@ -44,7 +49,7 @@ export function installWorkerLattice(canvas,host,installFallback){
  try{url=URL.createObjectURL(new Blob(['('+workerMain.toString()+')();'],{type:'text/javascript'}));worker=new Worker(url);const offscreen=canvas.transferControlToOffscreen();transferred=true;worker.onerror=fallback;worker.onmessageerror=fallback;worker.onmessage=event=>{const m=event.data;
   if(m.kind==='ready'){ready=true;clearTimeout(timeout);URL.revokeObjectURL(url);url=null;canvas.dataset.latticeBackend='worker';refresh();}
   else if(m.kind==='active')canvas.toggleAttribute('data-lattice-active',m.value);
-  else if(m.kind==='layout'){canvas.dataset.dotCount=String(m.count);canvas.dataset.renderScale=String(m.scale);}
+  else if(m.kind==='layout'){canvas.dataset.dotCount=String(m.count);canvas.dataset.renderScale=String(m.scale);canvas.dataset.layoutRevision=String(m.revision);}
  };worker.postMessage({kind:'init',canvas:offscreen},[offscreen]);timeout=setTimeout(()=>{if(!ready)fallback();},4000);
  ro=new ResizeObserver(refresh);ro.observe(host);mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-motion-speed','data-background-intensity']});
  host.addEventListener('pointerdown',e=>{if(ready&&allowed()&&e.pointerType==='touch'&&e.isPrimary&&touch===null){touch=e.pointerId;point(e,true);}},{passive:true,signal});
