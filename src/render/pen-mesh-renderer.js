@@ -1,6 +1,7 @@
 import { penMesh } from './pen-meshes.js';
 import { view } from '../runtime.js';
 import { drawGpuPen } from './webgl-pen.js';
+import { materialProfile } from './pen-materials.js';
 
 const slices = new Map();
 const MAX_SLICES = 48;
@@ -77,13 +78,15 @@ function project(mesh, pose) {
     if (nz <= 0.0001) continue;
     const nx = dot(sx, f.nx, f.ny, f.nz), ny = dot(sy, f.nx, f.ny, f.nz);
     const diffuse = Math.max(0, -0.45 * nx - 0.61 * ny + 0.65 * nz);
-    const glint = Math.max(0, -0.25 * nx - 0.38 * ny + 0.89 * nz) ** 9;
+    const shine = Math.max(0, -0.25 * nx - 0.38 * ny + 0.89 * nz);
     function pigment(part) {
       const [ambient, spread, specular] = litMaterials[part.material];
       const base = part.material === 'seat' ? pose.seat : mesh.palette[part.material];
+      const [rough,metal]=materialProfile(mesh.designId,mesh.tier,part.material);
+      const glint=shine**(3+40*(1-rough));
       const charge = part.material === 'emit' && pose.charge
         ? pose.charge * (0.14 + 0.42 * (0.5 + 0.5 * Math.cos(part.x * 0.1 - pose.charge * 9))) : 0;
-      return { ids: part.ids, color: shade(base, ambient + diffuse * spread, glint * specular + charge) };
+      return { ids: part.ids, color: shade(base, (ambient + diffuse * spread)*(1-metal*.12), glint * (specular+metal*.25) + charge) };
     }
     visible.push({ ...pigment(f), depth: dot(depth, f.x, f.y, f.z), decals: f.decals?.map(pigment) });
   }

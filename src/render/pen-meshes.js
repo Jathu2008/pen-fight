@@ -285,5 +285,5 @@ function buildMesh(design, tier, capless, L, W, low) {
       }
     }
   }
-  return { vertices: new Float32Array(vertices), faces, palette, L, W };
+  return { vertices: new Float32Array(vertices), faces, palette, L, W, tier, designId: Object.keys(designs).find(id=>designs[id]===design) };
 }

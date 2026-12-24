@@ -1,6 +1,7 @@
 // Shared, lazily created WebGL2 mesh compositor. No DOM overlay or physics state.
 // Keeping the existing Canvas composition preserves exact FX / input / UI layering.
-const MAX_BUFFERS=48, MAX_BYTES=16*1024*1024, STRIDE=16;
+import { materialProfile } from './pen-materials.js';
+const MAX_BUFFERS=48, MAX_BYTES=16*1024*1024, STRIDE=20;
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPosition;
@@ -8,28 +9,75 @@ layout(location=1) in vec3 aNormal;
 layout(location=2) in vec3 aColor;
 layout(location=3) in vec3 aLight;
 layout(location=4) in vec4 aFlags; // seat, emission, face axial coordinate, decal
+layout(location=5) in vec4 aFinish; // roughness, metallic, pattern, strength
 uniform vec3 uX,uY,uZ,uOrigin,uSeat;
 uniform vec4 uBounds;
 uniform float uCharge;
-flat out vec3 vColor;
-flat out float vFacing;
+flat out vec3 vBase;
+flat out vec3 vNormal;
+flat out vec3 vLight;
+flat out vec4 vFinish;
+flat out float vEmission;
+out vec3 vLocal;
 void main(){
  vec3 p=vec3(dot(uX,aPosition),dot(uY,aPosition),dot(uZ,aPosition))+uOrigin;
  vec3 n=vec3(dot(uX,aNormal),dot(uY,aNormal),dot(uZ,aNormal));
- vFacing=n.z;
- float diffuse=max(0.,dot(n,vec3(-.45,-.61,.65)));
- float glint=pow(max(0.,dot(n,vec3(-.25,-.38,.89))),9.);
- float glow=aFlags.y*uCharge*(.14+.42*(.5+.5*cos(aFlags.z*.1-uCharge*9.)));
- vec3 base=mix(aColor,uSeat,aFlags.x);
- vColor=clamp(base*(aLight.x+diffuse*aLight.y)+(1.-base)*(glint*aLight.z+glow),0.,1.);
+ vNormal=normalize(n);
+ vBase=mix(aColor,uSeat,aFlags.x);
+ vLight=aLight;
+ vFinish=aFinish;
+ vEmission=aFlags.y*(.08+uCharge*(.14+.42*(.5+.5*cos(aFlags.z*.1-uCharge*9.))));
+ vLocal=aPosition;
  gl_Position=vec4((p.x-uBounds.x)*2./uBounds.z-1.,1.-(p.y-uBounds.y)*2./uBounds.w,-p.z/2048.-aFlags.w*.00004,1.);
 }`;
 const FS=`#version 300 es
 precision highp float;
-flat in vec3 vColor;
-flat in float vFacing;
+flat in vec3 vBase;
+flat in vec3 vNormal;
+flat in vec3 vLight;
+flat in vec4 vFinish;
+flat in float vEmission;
+in vec3 vLocal;
+uniform float uLow;
 out vec4 color;
-void main(){if(vFacing<=.0001)discard;color=vec4(vColor,1.);}`;
+float noise(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,39.425)))*43758.5453);}
+void main(){
+ vec3 n=normalize(vNormal);
+ if(n.z<=.0001)discard;
+ float rough=vFinish.x,metal=vFinish.y,kind=vFinish.z,strength=vFinish.w;
+ vec3 p=vLocal;
+ float pattern=0.;
+ vec3 tint=vec3(1.);
+ // All coordinates are model-local: finishes roll with the barrel.
+ // High-frequency detail is suppressed on economy devices and tiny meshes.
+ if(uLow<.5){
+  if(kind==1.)pattern=(noise(floor(p*2.))-.5)*.65;
+  else if(kind==2.)pattern=sin(p.x*.32+p.y*6.+p.z*6.)*.38;
+  else if(kind==3.){vec2 uv=vec2(p.x*.45,(p.y+p.z)*.65);vec2 cell=floor(uv);pattern=(mod(cell.x+cell.y,2.)-.5)*(.65+.25*sin(uv.x*8.));}
+  else if(kind==4.)pattern=sin(p.x*.19+sin(p.y*.7)*2.+cos(p.z*.6))*.65;
+  else if(kind==5.)pattern=sin((p.y+p.z)*2.1+sin(p.x*.07)*1.7+sin(p.x*.17+p.z)*.7)*.65;
+  else if(kind==8.)pattern=sin(p.x*.33+p.y*1.8+sin(p.z*2.))* .26;
+  else if(kind==10.)pattern=step(.965,noise(floor(p*.9)))*1.2-.08;
+ }
+ if(kind==6.||kind==9.||kind==10.){
+  float shift=(1.-n.z)*4.+n.x*2.+p.x*.025;
+  tint=.86+.27*cos(shift+vec3(0.,2.1,4.2));
+ }
+ if(kind==7.){pattern+=pow(1.-n.z,2.)*.8;tint=vec3(.83,1.08,1.16);}
+ vec3 base=clamp(vBase*mix(vec3(1.),tint,strength*2.)*(1.+pattern*strength),0.,1.);
+ float diffuse=max(0.,dot(n,normalize(vec3(-.45,-.61,.65))));
+ float exponent=mix(70.,3.,rough);
+ float glint=pow(max(0.,dot(n,normalize(vec3(-.25,-.38,.89)))),exponent);
+ float rim=pow(1.-n.z,2.);
+ // Analytic studio-light bands, not sampled environment reflections.
+ float reflection=pow(max(0.,1.-abs(n.y+.22)*3.),mix(4.,1.,rough));
+ vec3 spec=mix(vec3(.78),base,metal);
+ vec3 lit=base*(vLight.x+diffuse*vLight.y)*(1.-metal*.26);
+ lit+=spec*(glint*(.15+vLight.z)*(1.-rough*.65)+reflection*metal*.35);
+ lit+=mix(base,vec3(.72,.85,1.),.45)*rim*(kind==7.? .24:.07);
+ lit+=base*vEmission+vec3(vEmission*.13);
+ color=vec4(clamp(lit,0.,1.),1.);
+}`;
 let canvas,gl,program,uniforms,vao,attempted=false,lost=false,draws=0,bytes=0;
 const buffers=new Map();
 const rgb=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];
@@ -37,10 +85,10 @@ export function triangulateMesh(mesh,materials){
  const vertices=[],lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  for(let i=0;i<mesh.vertices.length;i++){const axis=i%3;lo[axis]=Math.min(lo[axis],mesh.vertices[i]);hi[axis]=Math.max(hi[axis],mesh.vertices[i]);}
  function face(f,decal=false,parent=f){
-  const color=rgb(mesh.palette[f.material]),light=materials[f.material];
+  const color=rgb(mesh.palette[f.material]),light=materials[f.material],finish=materialProfile(mesh.designId,mesh.tier,f.material);
   for(let j=1;j<f.ids.length-1;j++)for(const id of [f.ids[0],f.ids[j],f.ids[j+1]]){
    const i=id*3;
-   vertices.push(mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2],parent.nx,parent.ny,parent.nz,...color,...light,f.material==='seat'?1:0,f.material==='emit'?1:0,f.x,decal?1:0);
+   vertices.push(mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2],parent.nx,parent.ny,parent.nz,...color,...light,f.material==='seat'?1:0,f.material==='emit'?1:0,f.x,decal?1:0,...finish);
   }
  }
  for(const f of mesh.faces){face(f);for(const decal of f.decals||[])face(decal,true,f);}
@@ -56,7 +104,7 @@ function initProgram(){
  program=gl.createProgram();gl.attachShader(program,a);gl.attachShader(program,b);gl.linkProgram(program);
  gl.deleteShader(a);gl.deleteShader(b);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- uniforms=Object.fromEntries(['uX','uY','uZ','uOrigin','uSeat','uBounds','uCharge'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ uniforms=Object.fromEntries(['uX','uY','uZ','uOrigin','uSeat','uBounds','uCharge','uLow'].map(n=>[n,gl.getUniformLocation(program,n)]));
  vao=gl.createVertexArray();
 }
 function ready(){
@@ -115,7 +163,7 @@ export function drawGpuPen(c,mesh,pose,projection,materials){
   gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,entry.buffer);
-  for(const [index,n,offset] of [[0,3,0],[1,3,3],[2,3,6],[3,3,9],[4,4,12]]){
+  for(const [index,n,offset] of [[0,3,0],[1,3,3],[2,3,6],[3,3,9],[4,4,12],[5,4,16]]){
    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,n,gl.FLOAT,false,STRIDE*4,offset*4);
   }
   for(const [i,name] of ['uX','uY','uZ'].entries())gl.uniform3fv(uniforms[name],projection.rows[i]);
@@ -123,6 +171,7 @@ export function drawGpuPen(c,mesh,pose,projection,materials){
   gl.uniform3fv(uniforms.uSeat,rgb(pose.seat));
   gl.uniform4f(uniforms.uBounds,x,y,w,h);
   gl.uniform1f(uniforms.uCharge,pose.charge||0);
+  gl.uniform1f(uniforms.uLow,pose.low||ratio<1.5?1:0);
   gl.drawArrays(gl.TRIANGLES,0,entry.count);
   if(gl.isContextLost())return false;
   // Canvas applies the existing global alpha, clipping and transforms in order.

@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.1.2 Beta — Material laboratory
+
+- Assign model-specific Standard, Epic and Mythic finishes across all 16 pens. Procedural polymer, rubber, metal, carbon weave, resin, wood, ceramic, crystal, iridescence, obsidian and other finishes use model-space coordinates and rotate with the mesh.
+- GPU shader uses visual roughness, metallic response, analytic studio reflections, material patterns and emissive runes. Crystal appearance is opaque shading, not actual transparency/refraction.
+- Economy rendering suppresses fine patterns; software 2.5D approximates roughness and metallic highlights. Classic artwork stays unchanged.
+- Browser hold-rotation regression waits for the actual continuous rotation condition rather than a fixed delay under software GPU load.
+
 ### v3.1.1 Beta — WebGL 2 mesh renderer
 
 - Default 2.5D pen meshes now use GPU vertex projection, face lighting and a depth buffer via a shared WebGL 2 compositor. The arena, pen showcases and collection share the same backend.

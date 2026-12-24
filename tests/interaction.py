@@ -105,8 +105,12 @@ def interact(browser,url):
     page.select_option('#snap','0')
     box=page.locator('#cw').bounding_box()
     page.mouse.move(box['x']+12,box['y']+12)
-    page.mouse.down();page.wait_for_timeout(650);page.mouse.up()
-    assert (page.evaluate('game.state.edit.degrees')-end[0])%360>15
+    hold_start=page.evaluate('game.state.edit.degrees')
+    page.mouse.down()
+    try:
+        page.wait_for_function('(game.state.edit.degrees-'+str(hold_start)+'+360)%360>15',timeout=5000)
+    finally:
+        page.mouse.up()
     page.tap('#apply-place')
     page.wait_for_selector('#gain',state='visible')
     page.wait_for_timeout(450)
