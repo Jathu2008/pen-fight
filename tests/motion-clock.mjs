@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';import {createMotionClock} from '../src/ui/motion-clock.js';
+let browser=new Map(),id=0;const c=createMotionClock(cb=>{browser.set(++id,cb);return id;},id=>browser.delete(id));const seen=[];
+const flush=()=>{const [id,cb]=browser.entries().next().value;browser.delete(id);cb(100);};
+c.request(t=>{seen.push(t);c.request(()=>seen.push('next'));});const second=c.request(()=>seen.push('cancelled'));c.cancel(second);c.request(()=>seen.push('same frame'));assert.equal(browser.size,1);flush();assert.deepEqual(seen,[100,'same frame']);assert.equal(browser.size,1);flush();assert.deepEqual(seen,[100,'same frame','next']);assert.equal(browser.size,0);const last=c.request(()=>{});c.cancel(last);assert.equal(browser.size,0);assert.equal(c.pending,0);
+console.log('Shared UI frame scheduler coalesces, cancels and stops on idle');

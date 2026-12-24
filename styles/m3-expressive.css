@@ -5,7 +5,7 @@
  --page:#f7f5fe;--surface:#fffaff;--raised:#e9e5f5;--text:#242039;--secondary:#5f5872;--border:#d8d2e4;--action:#5945a3;--on-action:#fff;
  --focus:#5945a3;--m3-low:#f0ecfa;--m3-primary-container:#e6ddff;--m3-on-primary-container:#28175e;--m3-secondary-container:#d1eee5;--m3-on-secondary-container:#123d34;--m3-tertiary-container:#ffdfd5;--m3-on-tertiary-container:#612e20;
  --m3-outline:#8d829d;--m3-halo:#e5dcff;--m3-halo2:#d4eee5;--scrim:#2015348c;
- --m3-quick:160ms;--m3-standard:300ms;--m3-long:480ms;--m3-spatial:cubic-bezier(.22,.88,.25,1.12);--m3-effects:cubic-bezier(.2,0,0,1);
+ --m3-quick:190ms;--m3-standard:380ms;--m3-long:580ms;--m3-spatial:cubic-bezier(.22,.88,.25,1.12);--m3-effects:cubic-bezier(.2,0,0,1);
  --ui-spatial:var(--m3-spatial);--ui-effects:var(--m3-effects);--ui-fast:var(--m3-quick);--ui-mid:var(--m3-standard);--ui-slow:var(--m3-long);
  --m3-small:12px;--m3-medium:20px;--m3-large:30px;--m3-xl:44px;
  color-scheme:light;
@@ -386,7 +386,7 @@ html,body{overscroll-behavior:none}
 
 /* Unified UI motion: spring position and monotonic opacity are separate.
    Spatial easing sampled from the analytic damped oscillator; fallback remains CSS-only. */
-:root{--pf-spring:cubic-bezier(.2,.8,.25,1.09);--pf-spatial-time:420ms;--pf-fade-time:180ms}
+:root{--pf-spring:cubic-bezier(.2,.8,.25,1.09);--pf-spatial-time:560ms;--pf-fade-time:280ms}
 @supports(animation-timing-function:linear(0,1)){:root{--pf-spring:linear(0.0000, 0.0645, 0.2113, 0.3873, 0.5591, 0.7082, 0.8269, 0.9145, 0.9741, 1.0108, 1.0303, 1.0378, 1.0376, 1.0330, 1.0265, 1.0197, 1.0136, 1.0085, 1.0046, 1.0019, 1.0001, 0.9991, 0.9986, 0.9985, 1);--m3-spatial:var(--pf-spring)}}
 @keyframes pf-panel-spatial{from{translate:0 9px;scale:.985}to{translate:0 0;scale:1}}
 @keyframes pf-panel-opacity{from{opacity:0}to{opacity:1}}
@@ -396,10 +396,10 @@ html,body{overscroll-behavior:none}
  body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout,
  body:not(.reduced) dialog[open]{animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
  :root body:not(.reduced) #home .game-menu>button{
-  transform:none;transition:scale 260ms var(--pf-spring),border-radius 320ms var(--pf-spring),background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects);
+  transform:none;transition:scale 340ms var(--pf-spring),border-radius 420ms var(--pf-spring),background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects);
  }
  :root body:not(.reduced) #home .game-menu>button:enabled:active{scale:.975}
- :root body:not(.reduced) #home .game-menu>button>.menu-arrow{transition:translate 300ms var(--pf-spring)}
+ :root body:not(.reduced) #home .game-menu>button>.menu-arrow{transition:translate 420ms var(--pf-spring)}
  @media(hover:hover){:root body:not(.reduced) #home .game-menu>button:enabled:hover>.menu-arrow{translate:3px 0}}
 }
 #cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
@@ -426,18 +426,18 @@ body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:
 @keyframes pf-stagger-decoration{from{opacity:.4;translate:0 7px}to{opacity:1;translate:0 0}}
 @keyframes pf-meter-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.reduced) :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{transition:transform 360ms var(--pf-spring),width 360ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
- body:not(.reduced) #home:not([hidden]) .game-menu>button>.menu-copy{animation:pf-stagger-decoration 320ms var(--pf-smooth) both;animation-delay:var(--pf-delay,0ms)}
+ body:not(.reduced) :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{transition:transform 500ms var(--pf-spring),width 500ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
+ body:not(.reduced) #home:not([hidden]) .game-menu>button>.menu-copy{animation:pf-stagger-decoration 450ms var(--pf-smooth) both;animation-delay:var(--pf-delay,0ms)}
  body:not(.reduced) #home #single{--pf-delay:0ms}
  body:not(.reduced) #home #private-rooms{--pf-delay:80ms}
  body:not(.reduced) #home #practice{--pf-delay:160ms}
  body:not(.reduced) #home #progress-open{--pf-delay:240ms}
- body:not(.reduced) #progress-content .pf-animated-meter::-webkit-progress-value{transform-origin:left;animation:pf-meter-fill 650ms var(--pf-smooth)}
- body:not(.reduced) #progress-content .pf-animated-meter::-moz-progress-bar{transform-origin:left;animation:pf-meter-fill 650ms var(--pf-smooth)}
+ body:not(.reduced) #progress-content .pf-animated-meter::-webkit-progress-value{transform-origin:left;animation:pf-meter-fill 1000ms var(--pf-smooth)}
+ body:not(.reduced) #progress-content .pf-animated-meter::-moz-progress-bar{transform-origin:left;animation:pf-meter-fill 1000ms var(--pf-smooth)}
  @media(hover:hover) and (pointer:fine){
   body:not(.reduced) #home .game-menu>button::after{transition:opacity 180ms var(--pf-gentle)}
   body:not(.reduced) #home .game-menu>button[data-pf-hover]::after{opacity:1}
-  body:not(.reduced) #home .game-menu>button>:is(svg,span[aria-hidden=true]):first-child{translate:var(--pf-icon-x,0px) var(--pf-icon-y,0px);transition:translate 280ms var(--pf-smooth)}
+  body:not(.reduced) #home .game-menu>button>:is(svg,span[aria-hidden=true]):first-child{translate:var(--pf-icon-x,0px) var(--pf-icon-y,0px);transition:translate 380ms var(--pf-smooth)}
  }
 }
 @media(prefers-reduced-motion:reduce){.pf-navigation-surface{display:none!important}}
@@ -475,10 +475,13 @@ body.reduced .pf-navigation-surface{display:none!important}
 .pf-unlock-particle{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;pointer-events:none}
 @keyframes pf-celebration-pulse{0%,100%{scale:1;opacity:.34}50%{scale:1.09;opacity:.8}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.reduced) .pf-gooey-blob{transition:transform 360ms var(--pf-spring),width 360ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
+ body:not(.reduced) .pf-gooey-blob{transition:transform 500ms var(--pf-spring),width 500ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
  body:not(.reduced) #pf-boot .pf-boot-logo{animation:pf-logo-breathe 1.3s ease-in-out 4}
  body:not(.reduced) #overlay-result:not(.hidden):is(.victory,[data-level-up=true]) #pf-victory-pulse{animation:pf-celebration-pulse 1.8s ease-in-out 3}
 }
 @media(prefers-reduced-motion:reduce){#pf-boot{display:none!important}.pf-gooey-dot,.pf-unlock-burst{display:none!important}.pf-gooey-layer[data-burst]{filter:none}}
 body.reduced .pf-gooey-dot,body.reduced .pf-unlock-burst{display:none!important}
 body.reduced .pf-gooey-layer[data-burst]{filter:none}
+
+/* v2.5 UI: keep navigation immediately actionable, with gentle spatial settling. */
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #home .game-menu>button:enabled:active{transition-duration:110ms,160ms,var(--m3-quick),var(--m3-quick)}}

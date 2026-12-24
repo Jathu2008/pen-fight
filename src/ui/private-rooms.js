@@ -142,4 +142,5 @@ export function initPrivateRooms(){
   const invite=new URLSearchParams(location.search).get("room")?.toUpperCase();
   if(invite&&CODE.test(invite)){code.value=invite;open();if(!session)tell("Enter your guest name and select Join as player or Watch match.");}
   else if(stored())open();
+  return open;
 }

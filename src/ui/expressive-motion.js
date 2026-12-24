@@ -1,3 +1,4 @@
+import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
 // Presentation only. Reference: IJSO Jathu_Redesign/smooth-animations.css,
 // homepage-effects.js and Our-Team/gooeynav.js. No animation owns application state.
 export const EASE=Object.freeze({smooth:'cubic-bezier(.16,1,.3,1)',bounce:'cubic-bezier(.34,1.56,.64,1)',snappy:'cubic-bezier(.22,1,.36,1)',gentle:'cubic-bezier(.25,.46,.45,.94)'});
@@ -10,7 +11,7 @@ function gooeyBurst(layer,selected){
  if(reduced()||!layer.animate){layer.removeAttribute('data-burst');return;}
  layer.setAttribute('data-burst','');const x=selected.offsetLeft+selected.offsetWidth/2,y=selected.offsetTop+selected.offsetHeight/2;
  for(let i=0;i<15;i++){const p=document.createElement('span');p.className='pf-gooey-dot';p.style.left=x+'px';p.style.top=y+'px';const size=7+(i%4)*2;p.style.width=p.style.height=size+'px';layer.append(p);const angle=i*Math.PI*2/15,rx=selected.offsetWidth*.32+5+(i%3)*4,ry=selected.offsetHeight*.38;const dx=Math.cos(angle)*rx,dy=Math.sin(angle)*ry;
- const anim=p.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.8)',opacity:0},{transform:'translate(-50%,-50%) translate('+dx*.55+'px,'+dy*.55+'px) scale(1.15)',opacity:1,offset:.24},{transform:'translate(-50%,-50%) scale(.35)',opacity:1}],{duration:360+(i%3)*45,easing:EASE.smooth});anim.onfinish=()=>{p.remove();if(!layer.querySelector('.pf-gooey-dot'))layer.removeAttribute('data-burst');};}
+ const anim=p.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.8)',opacity:0},{transform:'translate(-50%,-50%) translate('+dx*.55+'px,'+dy*.55+'px) scale(1.15)',opacity:1,offset:.24},{transform:'translate(-50%,-50%) scale(.35)',opacity:1}],{duration:600+(i%3)*75,easing:EASE.smooth});anim.onfinish=()=>{p.remove();if(!layer.querySelector('.pf-gooey-dot'))layer.removeAttribute('data-burst');};}
 }
 let surface=null;
 export function syncSlidingTab(nav){
@@ -27,20 +28,20 @@ export function syncSlidingTab(nav){
   nav.style.setProperty('--pf-tab-h',selected.offsetHeight+'px');
   nav.setAttribute('data-sliding-ready','');const layer=gooeyLayer(nav,info);if(info.selected&&info.selected!==selected)gooeyBurst(layer,selected);info.selected=selected;
  };
- if(info.frame)cancelAnimationFrame(info.frame);
- update();info.frame=requestAnimationFrame(update);
+ if(info.frame)cancelMotionFrame(info.frame);
+ update();info.frame=requestMotionFrame(update);
 }
 export function observeSlidingTab(nav){
  if(!nav)return ()=>{};
  const resize=new ResizeObserver(()=>syncSlidingTab(nav));resize.observe(nav);
  syncSlidingTab(nav);
- return ()=>{resize.disconnect();const info=tabs.get(nav);if(info?.frame)cancelAnimationFrame(info.frame);info?.layer?.remove();nav.removeAttribute('data-gooey-ready');tabs.delete(nav);};
+ return ()=>{resize.disconnect();const info=tabs.get(nav);if(info?.frame)cancelMotionFrame(info.frame);info?.layer?.remove();nav.removeAttribute('data-gooey-ready');tabs.delete(nav);};
 }
 export function directionalEnter(el,direction=1){
  if(!el)return;
  motions.get(el)?.cancel();
  if(reduced()||!visible(el)||!el.animate)return;
- const anim=el.animate([{opacity:.55,translate:(direction<0?-8:8)+'px 0'},{opacity:1,translate:'0 0'}],{duration:260,easing:EASE.smooth});
+ const anim=el.animate([{opacity:.75,translate:(direction<0?-8:8)+'px 0'},{opacity:1,translate:'0 0'}],{duration:420,easing:EASE.smooth});
  motions.set(el,anim);
 }
 export function staggerCards(cards){
@@ -48,7 +49,7 @@ export function staggerCards(cards){
   motions.get(el)?.cancel();
   if(reduced()||!visible(el)||!el.animate)continue;
   // Only the six currently shown cards are animated; cap total delay at 240ms.
-  const anim=el.animate([{opacity:.4,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:280,delay:Math.min(i*48,240),easing:EASE.smooth,fill:'backwards'});
+  const anim=el.animate([{opacity:.7,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:450,delay:Math.min(i*65,260),easing:EASE.smooth,fill:'backwards'});
   motions.set(el,anim);
  }
 }
@@ -63,7 +64,7 @@ export function connectSurface(from,to){
  const node=document.createElement('div');node.className='pf-navigation-surface';node.setAttribute('aria-hidden','true');
  Object.assign(node.style,{left:end.x+'px',top:end.y+'px',width:end.w+'px',height:end.h+'px',background:from.color,borderRadius:end.radius});
  document.body.append(node);surface=node;
- const anim=node.animate([{opacity:.22,transform:'translate('+(from.x-end.x)+'px,'+(from.y-end.y)+'px) scale('+from.w/end.w+','+from.h/end.h+')',borderRadius:from.radius},{opacity:0,transform:'none',borderRadius:end.radius}],{duration:380,easing:EASE.smooth});
+ const anim=node.animate([{opacity:.22,transform:'translate('+(from.x-end.x)+'px,'+(from.y-end.y)+'px) scale('+from.w/end.w+','+from.h/end.h+')',borderRadius:from.radius},{opacity:0,transform:'none',borderRadius:end.radius}],{duration:550,easing:EASE.smooth});
  const clean=()=>{node.remove();if(surface===node)surface=null;};anim.onfinish=anim.oncancel=clean;
 }
 export function animateMetrics(root){
@@ -72,13 +73,13 @@ export function animateMetrics(root){
  if(reduced()||!items.length)return;
  // Keep the semantic final value accessible; only displayed counters interpolate.
  for(const item of items)item.el.setAttribute('aria-label',item.final);
- const begin=performance.now(),duration=700;
+ const begin=performance.now(),duration=1200;let lastPaint=-Infinity;
  function tick(now){
   if(reduced()||!visible(root)){for(const item of items)item.el.textContent=item.final;return;}
   const t=Math.min(1,Math.max(0,(now-begin)/duration)),u=1-Math.pow(1-t,3);
-  for(const item of items)item.el.textContent=t===1?item.final:Math.round(item.value*u).toLocaleString();
-  if(t<1)requestAnimationFrame(tick);
+  if(t===1||now-lastPaint>=32){lastPaint=now;for(const item of items){const value=t===1?item.final:Math.round(item.value*u).toLocaleString();if(item.el.textContent!==value)item.el.textContent=value;}}
+  if(t<1)requestMotionFrame(tick);
  }
- requestAnimationFrame(tick);
+ requestMotionFrame(tick);
 }
 export function markBar(bar){bar.classList.add('pf-animated-meter');return bar;}

@@ -108,6 +108,23 @@ def home_motion(browser, url):
     page.close()
 
 
+def lazy_screens(browser, url):
+    page = browser.new_page()
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.goto(url)
+    page.locator("#single").wait_for(state="visible")
+    assert not any(x.endswith("/src/ui/guide.js") or x.endswith("/src/ui/private-rooms.js") for x in requests)
+    page.locator("#learn").click()
+    page.locator("#academy").wait_for(state="visible")
+    assert any(x.endswith("/src/ui/guide.js") for x in requests)
+    page.locator("#leave").click()
+    page.locator("#private-rooms").click()
+    page.locator("#rooms-dialog").wait_for(state="visible")
+    assert any(x.endswith("/src/ui/private-rooms.js") for x in requests)
+    page.close()
+
+
 def touch_lattice(browser, url):
     page = browser.new_page(has_touch=True, is_mobile=True, viewport={"width":390,"height":844}, reduced_motion="no-preference")
     page.goto(url)
@@ -147,9 +164,9 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.9 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.5.0 Beta"
     page.tap("#private-rooms")
-    assert page.locator("#rooms-dialog").is_visible()
+    page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
     page.tap("#rooms-close")
     assert not page.locator("#rooms-dialog").is_visible()
@@ -190,7 +207,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.9 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.5.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -363,7 +380,7 @@ def menu(browser, url):
     page.close()
     invite=browser.new_page()
     invite.goto(url+"?room=ABC234")
-    assert invite.locator("#rooms-dialog").is_visible()
+    invite.locator("#rooms-dialog").wait_for(state="visible")
     assert invite.input_value("#rooms-code")=="ABC234"
     invite.close()
 
@@ -378,6 +395,7 @@ if __name__ == "__main__":
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
+            lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()

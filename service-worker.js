@@ -1,5 +1,5 @@
 // Public asset cache. Bump BUILD and the HTML marker together on each release.
-const BUILD='beta-2.4.9', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
+const BUILD='beta-2.5.0', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
 const allowed=url=>url.origin===self.location.origin&&(/^\/src\/[\w./-]+\.js$/.test(url.pathname)||/^\/styles\/[\w./-]+\.css$/.test(url.pathname)||/^\/assets\/[\w./-]+\.(?:woff2?|png|svg|webp|jpg|jpeg|gif|ogg|mp3|wav|avif)$/i.test(url.pathname));
 const versions=new Map(),warmed=new Set();
 let warming=Promise.resolve();
@@ -48,7 +48,7 @@ async function warm(urls){
     // Follow static relative module dependencies, including the lazy CPU worker.
     if(new URL(href).pathname.endsWith('.js')){
      const source=await response.text();
-     for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"](\.{1,2}\/[^'"\n]+)['"]/g))add(match[1],href);
+     for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*)['"](\.{1,2}\/[^'"\n]+)['"]/g))add(match[1],href);
     }
     if(warmed.size<MAX)warmed.add(href);
    }catch{}

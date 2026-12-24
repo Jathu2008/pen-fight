@@ -1,6 +1,5 @@
 import {initDecorativeFX,endBoot} from './ui/decorative-fx.js';
 import {initHomeMotion} from './ui/home-motion.js';
-import { initPrivateRooms } from './ui/private-rooms.js';
 import { initPractice } from './game/practice.js';
 import { cover } from './render/cover.js';
 import { redirect } from './physics/motion.js';
@@ -17,7 +16,6 @@ import { dist } from './physics/body.js';
 import { clamp } from './physics/geometry.js';
 import { makeSurface } from './physics/terrain.js';
 import { resizeCanvas } from './render/viewport.js';
-import { initGuide } from './ui/guide.js';
 import { powerButton, showToast, updateHUD } from './ui/hud.js';
 import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/input.js';
 import { showDeskInfo } from './ui/lobby.js';
@@ -253,10 +251,30 @@ new ResizeObserver(resizeCanvas).observe(container);
 document.body.classList.toggle('reduced', view.reduced);
 startNewMatch();
 resizeCanvas();
-initGuide();
-
-initPrivateRooms();
 initProgression();initAccount();endBoot();
+// Optional feature modules load once, on demand. Account restoration stays eager.
+// Invite links and saved room sessions retain automatic startup recovery.
+function homeAvailable(){return document.body.classList.contains('lobby')&&!$('home').hidden&&!game.paused&&!document.querySelector('dialog[open]');}
+function lazyFeature(button,load,ready,auto=false){
+ let pending=null,opened=false;
+ const launch=async(event)=>{
+  if(opened||pending)return;
+  button.setAttribute('aria-busy','true');
+  pending=load();
+  try{const module=await pending;opened=true;button.removeEventListener('click',launch);const open=ready(module);if(event&&homeAvailable())open?.();}
+  catch(error){console.error('Feature load failed',error);showToast('Unable to load this screen. Try again.');}
+  finally{pending=null;button.removeAttribute('aria-busy');}
+ };
+ button.addEventListener('click',launch);
+ if(auto)void launch();
+}
+lazyFeature($('learn'),()=>import('./ui/guide.js'),module=>{module.initGuide();return $('learn').onclick;});
+const roomButton=$('private-rooms'),roomsOnline=/^https?:$/.test(location.protocol)&&location.hostname!=='jathu2008.github.io';
+if(!roomsOnline){roomButton.disabled=true;roomButton.querySelector('small').textContent='Internet version only';}
+else{
+ let resume=false;for(const key of ['localStorage','sessionStorage'])try{resume=resume||!!window[key].getItem('pf.privateRoom.v1');}catch{}
+ lazyFeature(roomButton,()=>import('./ui/private-rooms.js'),module=>module.initPrivateRooms(),resume||new URLSearchParams(location.search).has('room'));
+}
 
 // Both official deployments (and opt-in local tests) can warm versioned public assets.
 if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemon.myuranjathu.workers.dev'].includes(location.hostname))||
