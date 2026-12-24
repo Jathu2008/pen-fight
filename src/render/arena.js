@@ -2,6 +2,8 @@
 import { nib, at, path, milk, ink, unit } from './ultimates/ink.js';
 import { game, view } from '../runtime.js';
 import { art } from './ultimate.js';
+import {publicScenery} from './power-scenery.js';
+import {paintScenery,paintStatusScenery} from './arena-scenery.js';
 import { lengthOf, bodyOffset, visible } from '../physics/body.js';
 const tau = 2 * Math.PI;
 const hash = (i) => Math.abs(Math.sin(i * 93.77 + 21) * 1371) % 1;
@@ -199,9 +201,10 @@ export function arena() {
     c = view.ctx,
     w = view.DESK_W,
     h = view.DESK_H;
-  const active = s.casts.filter((f) => !f.to && art[f.key] && game.clock - f.start < f.duration);
+  const active = publicScenery(s.casts,game.clock);
   const frost = active.findLast((f) => f.key === 'freezer'),
     caster = frozen();
+  paintStatusScenery(c,s,view);
   if (!active.length && !caster) return;
   c.save();
   c.beginPath();
@@ -209,12 +212,13 @@ export function arena() {
   c.clip();
   if (caster || frost)
     ice(c, w, h, frost || caster, frost ? Math.min(1, (game.clock - frost.start) / 530) : 1);
-  for (const f of active.slice(-2)) {
-    if (f.key === 'freezer') continue;
+  for (const f of active) {
     const t = unit((game.clock - f.start) / f.duration);
     c.save();
-    c.globalAlpha *= Math.sin(Math.PI*t) ** 0.65 * (s.drag.active ? 0.42 : 1);
-    field(c, w, h, f, t);
+    const busy=s.drag.active||s.edit||['gravity_pick','select_target','redirect','melter_escape'].includes(s.phase);
+    paintScenery(c,w,h,f,t,{gpu:view.renderer==='25d',low:view.economy,busy});
+    c.globalAlpha *= Math.sin(Math.PI*t) ** 0.65 * (busy ? 0.36 : 0.72);
+    if(f.key!=='freezer'&&art[f.key])field(c,w,h,f,t);
     c.restore();
   }
   c.restore();

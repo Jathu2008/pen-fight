@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.2.0 Beta — Power scenery
+
+- Every one of the 30 powers has its own procedural desk-local visual motif, including passive triggers, weakened casts, and Pandora's Cataclysm; retains existing illustrated cinematics, ice, lava, actual range previews and contact receipts.
+- Enhanced 2.5D draws the environment overlay using a bounded WebGL 2 shader; Canvas modes use a low-resolution procedural raster with the same motifs. No texture assets or animation scheduler added.
+- Public ongoing conditions get compact stationary accents. Hidden targets, private inventory and inferred ranges are not used. Effects follow the existing cast clock and replay snapshots; attenuate during interaction, and skip in reduced motion.
+- All gameplay values, networking and authoritative simulation remain unchanged.
+
 ### v3.1.3 Beta — Mythic artifacts and optical materials
 
 - All 16 Mythic pen bodies receive named artifact profiles, distinctive silhouettes, structural ornament and luminous cores inspired by their existing identities and traits.

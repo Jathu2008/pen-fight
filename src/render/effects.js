@@ -1,3 +1,4 @@
+import {scenery} from './power-scenery.js';
 import { nib, milk, ink, at, unit, path } from './ultimates/ink.js';
 import { active } from '../game/roster.js';
 import { lengthOf } from '../physics/body.js';
@@ -276,7 +277,19 @@ export function drawCast(c, event, t, scale = 1, vertical = false, reduced = fal
   const cap = key === 'headstealer' && to && event.length && !reduced;
   c.save();
   c.globalAlpha *= reduced ? 1 : Math.min(1, 0.25 + 9 * t, 3 * (1 - t));
-  if (to && !reduced) contactCue(c, event, t, col);
+  if (to && !reduced) {
+    contactCue(c,event,t,col);
+    const theme=scenery[key];
+    if(theme&&key!=='hypnosis'){
+      c.save();c.translate(to.x,to.y);c.strokeStyle=theme[2];c.lineWidth=1.8;c.globalAlpha*=Math.sin(pi*t)*.8;
+      const n=view.economy?4:7;
+      for(let i=0;i<n;i++){
+        const a=i*tau/n+theme[0]*.47,r=12+27*t;
+        c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(Math.cos(a+.18)*(r+8),Math.sin(a+.18)*(r+8));c.stroke();
+      }
+      c.restore();
+    }
+  }
   if (cap) {
     c.save();
     c.translate(to.x, to.y);

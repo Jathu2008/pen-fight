@@ -163,7 +163,7 @@ function render() {
   // away first to leave a clear, unobstructed view of the contact receipts.
   const behindDesk =
     fx &&
-    (s.phase === 'melter_escape' ||
+    (s.drag.active || s.edit || s.phase === 'melter_escape' ||
       s.phase === 'ai_move' ||
       s.phase === 'moving' ||
       (s.phase === 'match_over' && fx.stolen !== 'cataclysm'));

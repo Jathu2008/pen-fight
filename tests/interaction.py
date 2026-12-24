@@ -66,6 +66,26 @@ def interact(browser,url):
         let changed=0;for(let i=0;i<a.length;i+=4)if(a[i+3]>20&&a[i+3]<245&&Math.abs(b[i]-d[i])>15)changed++;
         return gpuPenStats().refractions-before===3&&partial>10&&changed>10;
     }""")
+    # Render every registered power in both environmental backends.
+    assert page.evaluate("""async()=>{
+        const {POWER_KEYS}=await import('./src/data/powers.js');
+        const {paintScenery}=await import('./src/render/arena-scenery.js');
+        const {gpuSceneryStats}=await import('./src/render/webgl-scenery.js');
+        const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;
+        const c=canvas.getContext('2d'),blank=canvas.toDataURL();
+        const before=gpuSceneryStats().draws;
+        for(const gpu of [false,true]){
+          const seen=new Set();
+          for(const key of [...POWER_KEYS,'cataclysm','block','return']){
+            c.clearRect(0,0,160,100);
+            paintScenery(c,160,100,{key,x:70,y:45},.43,{gpu,low:true});
+            const result=canvas.toDataURL();
+            if(result===blank||seen.has(result))return false;seen.add(result);
+          }
+        }
+        const stats=gpuSceneryStats();
+        return stats.available&&stats.draws-before===33&&stats.pixels<=256*256;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')
