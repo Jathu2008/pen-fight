@@ -225,8 +225,8 @@ body.reduced *{animation:none!important;transition:none!important}
 :root .account-profile-hero{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:32px 20px 32px 20px}
 :root .account-avatar-wrap{border-radius:36%}
 :root #solo-grid :is(.setup-rules,.pen-card,.arena-card){border-radius:28px;background:var(--surface);border:0}
-:root #solo-grid :is(.mode-cards,.difficulty-cards,#seat-options,#team-order) button,:root .pen-card #editions button{border:0;border-radius:14px;background:var(--m3-low);color:var(--text)}
-:root #solo-grid :is(.mode-cards,.difficulty-cards,#seat-options,#team-order) button[aria-pressed=true],:root .pen-card #editions button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border-radius:28px}
+:root #solo-grid :is(.difficulty-cards,#seat-options,#team-order) button,:root .pen-card #editions button{border:0;border-radius:14px;background:var(--m3-low);color:var(--text)}
+:root #solo-grid :is(.difficulty-cards,#seat-options,#team-order) button[aria-pressed=true],:root .pen-card #editions button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border-radius:28px}
 :root #overlay-dice .start-tray{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border:0;border-radius:24px}
 :root #overlay-dice .setup-heading h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.06em}
 :root body:not(.lobby) .arena-hud .turn-island{border-radius:22px;background:var(--m3-low)}

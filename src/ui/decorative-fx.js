@@ -138,7 +138,7 @@ export function converge(host){
 export function setResultUnlocks(labels,levelUp=false){
  const result=document.getElementById('overlay-result'),host=document.getElementById('result-progression');
  if(!result||!host||!labels.length)return;
- const note=document.createElement('span');note.className='pf-unlock-note';note.textContent=' ✦ '+labels.join(' · ');host.append(note);
+ const note=document.createElement('span');note.className='pf-unlock-note';note.setAttribute('aria-label','New rewards');for(const label of labels){const item=document.createElement('span');item.className='pf-reward-item';item.textContent=label;note.append(item);}host.append(note);
  result.dataset.levelUp=String(!!levelUp);result.dataset.unlockRarity=labels.some(s=>/\bMythic\b/.test(s))?'mythic':labels.some(s=>/\bEpic\b/.test(s))?'epic':'standard';result.dataset.unlockPending='true';
 }
 export function clearResultUnlocks(){

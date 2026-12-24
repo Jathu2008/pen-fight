@@ -28,3 +28,6 @@ Source implementation: shared timing, finite GSAP panel and preview effects, can
 
 ### Batch 2 interaction correction
 All three mode cards share one hover reveal, icon motion, press and focus treatment, with semantic color tokens and consistent rounded corners. Removed overlapping legacy per-mode backgrounds and pointer glow. Added selected/unselected interaction checks for both themes. Remains v3.7.3, not a new batch.
+
+### Batch 3 — v3.7.4
+Addresses #41–43, #50–52, #54–67 (20). #63 partial: team-mode explanation and visual grouping, actual teams assigned only at match start; no fake pre-match team assignment. #55 extends reward display and retains existing particle effect. #51 preserves inspector layout and finalizes in-flight transition when motion is disabled. #64 shows measured ping only on valid pong. #65 preserves recovery behavior with clearer surfaces, not a protocol rewrite. #66 separates Graphics from Appearance; #67 updates control styling. Cross-screen polish, real-device verification, prior batch residuals, Howler.js and subsequent batches remain. No changes to mechanics or server. Default camera 60° for new settings; existing user-selected elevations preserved. Thinner decorative table edge.

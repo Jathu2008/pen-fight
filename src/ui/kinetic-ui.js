@@ -55,7 +55,7 @@ function drawInspection(animate=false,finishFrom=null){
  const canvas=$('ki-model'),duration=motionDuration(850);
  const draw=t=>paint(canvas,p.id,p.tier,p.capless,-.18,0,43,1,{lightAngle:235,finishFrom,finishMix:t});
  if(!animate||view.reduced||!duration){draw(1);return;}
- const start=performance.now();function frame(now){inspectFrame=0;if(!inspector.open||document.hidden)return;const t=Math.min(1,(now-start)/duration),u=t*t*(3-2*t);draw(u);if(t<1)inspectFrame=requestMotionFrame(frame);}
+ const start=performance.now();function frame(now){inspectFrame=0;if(!inspector.open)return;if(document.hidden||view.reduced||!motionDuration(850)){draw(1);return;}const t=Math.min(1,(now-start)/duration),u=t*t*(3-2*t);draw(u);if(t<1)inspectFrame=requestMotionFrame(frame);}
  inspectFrame=requestMotionFrame(frame);
 }
 function localPref(key,fallback){try{return localStorage.getItem('pf.kinetic.'+key)??fallback;}catch{return fallback;}}
@@ -66,7 +66,7 @@ function settings(){
  function apply(){const m=Object.hasOwn(MOTION,speed.value)?speed.value:'balanced',s=boundedScale(scale.value),b=backgroundLevel(bg.value);root.dataset.motionSpeed=m;root.dataset.backgroundIntensity=b;root.style.setProperty('--kinetic-motion',String(MOTION[m]));root.style.setProperty('--kinetic-ui',String(s/100));for(const [k,v] of [['motion',m],['scale',s],['background',b]])savePref(k,v);}
  speed.value=localPref('motion','balanced');scale.value=String(boundedScale(localPref('scale',100)));bg.value=backgroundLevel(localPref('background','normal'));speed.onchange=scale.onchange=bg.onchange=apply;apply();
  const nav=$('settings-nav');for(const b of nav.querySelectorAll('button'))b.onclick=()=>{for(const k of nav.querySelectorAll('button'))k.setAttribute('aria-pressed',String(k===b));for(const section of dialog.querySelectorAll('.settings-group'))section.hidden=b.dataset.section!=='all'&&section.id!==b.dataset.section;preview();};
- function preview(){if(!dialog.open)return;paint($('settings-pen-preview'),'nova','mythic',false,-.22,0,view.elevation||45,1,{lightAngle:view.lighting==='classic'?235:190});}
+ function preview(){if(!dialog.open)return;paint($('settings-pen-preview'),'nova','mythic',false,-.22,0,view.elevation||60,1,{lightAngle:view.lighting==='classic'?235:190});}
  dialog.addEventListener('change',preview);new MutationObserver(preview).observe(dialog,{attributes:true,attributeFilter:['open']});
 }
 function initLabPreview(){

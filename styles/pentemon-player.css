@@ -1,0 +1,118 @@
+/* Batch 3: player-facing UI only. Collection Pens, mastery trees and inspector layouts are protected. */
+:root #solo-grid .power-choice{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px 12px;align-items:center;background:var(--m3-low);padding:14px;border:1px solid var(--border);border-radius:20px}
+:root #solo-grid .power-choice label{grid-column:1/-1;font-weight:750;font-size:14px}
+:root #solo-grid .power-choice .choice-trigger{grid-column:2;grid-row:2;min-height:46px;border-radius:14px;background:var(--surface)!important}
+:root #solo-grid #power-preview-icon{grid-column:1;grid-row:2/4;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--m3-primary-container);color:var(--m3-on-primary-container)}
+:root #solo-grid #power-preview-icon svg{width:28px;height:28px}
+:root #solo-grid #power-kind{grid-column:2;font-size:12px;color:var(--secondary)}
+:root #solo-grid #power-note,:root #solo-grid #power-change-signature{grid-column:1/-1}
+:root #solo-grid #power-note{font-size:13px;line-height:1.5;margin:0}
+:root #choice-dialog[data-choice-type=starting-power] .choice-item{border:1px solid var(--border);border-radius:16px;padding:12px;gap:12px;align-items:center;min-height:66px;background:var(--m3-low)}
+:root #choice-dialog[data-choice-type=starting-power] .choice-item[aria-pressed=true]{border-color:var(--action)}
+:root #choice-dialog[data-choice-type=starting-power] .choice-copy{gap:4px}
+:root #choice-dialog[data-choice-type=starting-power] .choice-copy small{line-height:1.4}
+:root #choice-dialog[data-choice-type=starting-power] .choice-copy .kinetic-kind{font-size:11px;color:var(--secondary)}
+:root #solo-grid .arena-preview{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0;min-width:0}
+:root #overlay-dice #desk-sample{display:block;width:100%;height:auto;aspect-ratio:8/5;max-height:clamp(120px,32dvh,280px);object-fit:contain;background:var(--m3-low);border-radius:18px;padding:7px;box-sizing:border-box}
+:root #solo-grid .arena-caption{display:grid;gap:7px}
+:root #solo-grid .arena-caption select{min-height:44px;border-radius:14px}
+:root #overlay-dice .start-tray{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:root #overlay-dice .start-tray>div{flex:1 1 180px;min-width:0}
+:root #overlay-dice #btn-roll-dice{min-height:48px;font-weight:800;background:var(--action)!important;color:var(--on-action)!important}
+:root #overlay-dice .start-tray small{line-height:1.4}
+:root #progress-content .compact-hero{padding:16px;border-radius:26px;gap:10px}
+:root #progress-content .compact-hero-head{display:flex;align-items:center;justify-content:flex-start;gap:14px;flex-wrap:nowrap}
+.progress-rank{flex:none;display:grid;gap:1px;min-width:72px;padding-right:14px;border-right:1px solid currentColor}
+.progress-rank small{font-size:12px}.progress-rank strong{font:850 clamp(36px,7vw,54px)/.95 var(--pf-font);font-variant-numeric:tabular-nums;letter-spacing:-.065em}
+.progress-rank-copy{display:grid;min-width:0;gap:4px}
+:root #progress-content .progress-rank-copy h2{font:800 clamp(19px,3.2vw,26px)/1.1 var(--pf-font);overflow-wrap:anywhere}
+:root #progress-content :is(.compact-hero,[data-section=overview]) .compact-metric{border-radius:14px;padding:10px;gap:5px}
+:root #progress-content :is(.compact-hero,[data-section=overview]) .compact-metric strong{font-family:var(--pf-font);font-weight:800;font-variant-numeric:tabular-nums}
+:root #progress-content [data-section=overview] .signature-summary{border-radius:20px;padding:14px}
+:root #progress-content [data-section=overview] .progress-card{border-radius:18px}
+.progress-history-entry{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--border);padding:10px 2px}
+.progress-history-rank{font:800 19px/1 var(--pf-font);color:var(--secondary);font-variant-numeric:tabular-nums}
+.progress-history-rank[data-win=true]{color:var(--pf-energy,var(--action))}
+.progress-history-copy,.progress-history-value{display:grid;gap:3px;min-width:0}
+.progress-history-copy strong,.progress-history-value strong{font-size:13px}
+.progress-history-copy small,.progress-history-value small{color:var(--secondary);font-size:11px;line-height:1.4}
+.progress-history-value{text-align:right;font-variant-numeric:tabular-nums}
+:root #progress-content [data-section=achievements] .compact-achievement{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:start;gap:8px;border-radius:16px}
+:root #progress-content [data-section=achievements] .compact-achievement[hidden]{display:none!important}
+.achievement-emblem{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:var(--m3-low);color:var(--secondary)}
+.achievement-emblem svg{width:21px;height:21px}
+[data-unlocked=true]>.achievement-emblem{background:var(--m3-primary-container);color:var(--m3-on-primary-container)}
+[data-rarity=rare][data-unlocked=true]>.achievement-emblem{background:var(--m3-tertiary-container);color:var(--m3-on-tertiary-container)}
+.achievement-title{min-width:0;display:grid;gap:4px}.achievement-title h3{font-size:13px!important}.achievement-title p{font-size:11px!important}
+.compact-achievement>.mastery-details{grid-column:1/-1}
+.pf-unlock-note{display:flex!important;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pf-reward-item{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--action);border-radius:12px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);font-weight:700;font-size:12px}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) .pf-reward-item{animation:pf-reward-in var(--pf-motion-panel) var(--pf-motion-smooth) both}body:not(.reduced) .pf-reward-item:nth-child(2){animation-delay:70ms}body:not(.reduced) .pf-reward-item:nth-child(3){animation-delay:140ms}}
+@keyframes pf-reward-in{from{opacity:.5;translate:0 5px}to{opacity:1;translate:0 0}}
+:root[data-motion-speed=instant] .pf-reward-item{animation:none!important}
+:root #kinetic-inspector[data-edition=mythic] #ki-name{font-family:var(--pf-display);font-style:italic;font-weight:700;letter-spacing:-.025em;line-height:1.1}
+:root #account-dialog{width:min(560px,calc(100% - 24px))}
+:root #account-dialog .account-profile-hero{padding:18px;gap:14px}
+:root #account-dialog .account-avatar-wrap{border-radius:24px;width:76px;height:76px;flex-basis:76px}
+:root #account-dialog #account-profile-name{font:800 clamp(20px,5vw,30px)/1.1 var(--pf-font);overflow-wrap:anywhere}
+:root #account-dialog .account-field label{font-weight:700}
+:root #account-dialog .account-photo-field{padding:12px;border-radius:16px;background:var(--m3-low)}
+:root #account-dialog .account-welcome{padding:18px;border-radius:24px;text-align:left;justify-items:start}
+:root #rooms-dialog{width:min(660px,calc(100vw - 24px))}
+:root #rooms-dialog .rooms-panel{gap:14px;padding:clamp(14px,3vw,24px)}
+:root #rooms-dialog .kinetic-room-intro{padding:0;background:none;color:var(--secondary);margin:0}
+:root #rooms-dialog .kinetic-room-intro p{font-size:13px;line-height:1.4}
+:root #rooms-dialog:has(#rooms-lobby:not([hidden])) .kinetic-room-intro{display:none}
+:root #rooms-dialog #rooms-connection{display:flex;align-items:center;gap:7px;color:var(--secondary);font-size:12px}
+#rooms-connection::before{content:"";height:8px;width:8px;border-radius:50%;background:currentColor;flex:none}
+:root #rooms-dialog #rooms-connection[data-connected=true]{color:var(--pf-energy,var(--action))}
+:root #rooms-dialog #rooms-form{padding:14px;background:var(--m3-low);border-radius:20px;gap:10px}
+:root #rooms-dialog #rooms-form :is(input,button){min-height:46px;border-radius:14px}
+:root #rooms-dialog #rooms-create,:root #rooms-dialog #rooms-start{background:var(--action)!important;color:var(--on-action)!important;font-weight:800}
+:root #rooms-dialog .room-invite-card{background:var(--m3-primary-container);color:var(--m3-on-primary-container);padding:16px;display:grid;gap:9px;border-radius:22px}
+:root #rooms-dialog #rooms-current-code{font:850 clamp(28px,7vw,42px)/1.1 var(--pf-font);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+:root #rooms-dialog #rooms-copy{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:14px}
+#rooms-copy svg{width:20px;height:20px}
+#rooms-copy[data-copied=true] svg{transform:scale(.86);color:var(--pf-energy,var(--action))}
+#rooms-copy svg{transition:transform var(--pf-motion-icon) var(--pf-motion-smooth)}
+.room-roster-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#rooms-ready-count{font-size:12px;font-weight:700;color:var(--secondary)}
+:root #rooms-dialog #rooms-members{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+:root #rooms-dialog #rooms-members li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:8px;padding:11px;border-radius:16px;background:var(--m3-low);border:1px solid var(--border)}
+:root #rooms-dialog #rooms-members li:not(:has(canvas)){grid-template-columns:minmax(0,1fr) auto}
+:root #rooms-dialog #rooms-members li[data-host=true]{border-color:var(--action)}
+.room-member-name{display:grid;min-width:0;font-weight:750;font-size:14px;gap:4px}
+.room-member-status{font-weight:700;white-space:normal!important;text-align:right}
+:root #rooms-dialog li[data-online=true][data-ready=true][data-spectator=false] .room-member-status{color:var(--pf-energy,var(--action))}
+:root #rooms-dialog li[data-online=false] .room-member-status{color:var(--pf-damage,var(--secondary))}
+:root #rooms-dialog #rooms-members .member-actions{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+:root #rooms-dialog #rooms-team-info{padding:10px 12px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);border-radius:12px;line-height:1.45}
+:root #rooms-dialog #rooms-host-settings{padding:14px;border-radius:20px}
+:root #rooms-dialog #rooms-host-settings select{min-height:44px}
+:root #rooms-dialog #rooms-ready,:root #rooms-dialog #rooms-reconnect{min-height:46px;border-radius:14px}
+:root #rooms-dialog #rooms-status:not(:empty){padding:10px 12px;background:var(--m3-low);border-radius:12px;overflow-wrap:anywhere}
+:root #settings{width:min(650px,calc(100vw - 24px))}
+:root #settings-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+:root #settings-nav button{font-size:12px;min-height:44px;border-radius:16px}
+:root #settings .settings-group{padding:14px;border-radius:22px;gap:8px}
+:root #settings .settings-group h3{font-weight:800;font-size:17px}
+:root #settings .settings-group label{font-weight:600}
+:root #settings .settings-group select{min-height:44px;border-radius:14px}
+:root #settings .settings-group input[type=range]{accent-color:var(--action)}
+:root #settings .settings-group input[type=checkbox]{accent-color:var(--action);width:22px;height:22px;flex:none}
+@media(max-width:440px){
+ :root #settings-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root #settings-nav button{font-size:11px}
+ :root #settings .settings-group{padding:10px}
+ :root #progress-content .compact-hero{padding:10px;gap:7px}
+ :root #progress-content [data-section=overview] .compact-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :root #progress-content .compact-hero .compact-metric{padding:6px}
+ .progress-history-entry{grid-template-columns:35px minmax(0,1fr) auto;gap:5px}
+ :root #progress-content [data-section=achievements] .compact-achievement{grid-template-columns:26px minmax(0,1fr);gap:5px}
+ .achievement-emblem{width:26px;height:26px}.achievement-emblem svg{width:17px;height:17px}
+ :root #rooms-dialog #rooms-members li{grid-template-columns:48px minmax(0,1fr) auto;gap:6px;padding:8px}
+ :root #rooms-dialog #rooms-members li:not(:has(canvas)){grid-template-columns:minmax(0,1fr) auto}
+ :root #rooms-dialog .kinetic-room-model{width:48px}
+}
+@media(max-height:520px){:root #progress-content .compact-hero{padding:7px;gap:4px}.progress-rank strong{font-size:28px}.progress-rank{min-width:52px}}
+@media(prefers-reduced-motion:reduce){#rooms-copy svg{transition:none!important}}

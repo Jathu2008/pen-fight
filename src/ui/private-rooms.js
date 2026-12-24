@@ -52,7 +52,7 @@ export function initPrivateRooms(){
     form.hidden=true;lobby.hidden=false;$("rooms-current-code").textContent=r.code;
     const players=r.members.filter(m=>!m.spectator),spectators=r.members.filter(m=>m.spectator);
     $("rooms-count").textContent=players.length+" / "+r.capacity+" players · "+spectators.length+" watching";
-    $("rooms-summary").textContent=players.filter(m=>m.ready&&m.online).length+" ready · "+(r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-players.length))+" CPU seats";
+    const readyCount=players.filter(m=>m.ready&&m.online).length;$("rooms-ready-count").textContent=readyCount+" ready";$("rooms-summary").textContent=(r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-players.length))+" CPU seats";lobby.dataset.teamMode=String(teamMode(r.settings.mode));
     const me=r.members.find(m=>m.id===session.id);$("rooms-role").hidden=!!r.match||r.hostId===session.id;$("rooms-role").textContent=me.spectator?"Join as player":"Switch to spectator";
     $("rooms-role").disabled=socket?.readyState!==WebSocket.OPEN;
     $("rooms-expiry").textContent="Expires at "+new Date(r.expiresAt).toLocaleTimeString()+". Offline seats are held for up to 2 minutes.";
@@ -63,7 +63,7 @@ export function initPrivateRooms(){
       const li=document.createElement("li"), label=document.createElement("span"), badge=document.createElement("small");
       label.textContent=member.name+(member.id===session.id?" (you)":"");
       badge.textContent=(member.id===r.hostId?"Host · ":"")+(member.online?(member.spectator?"Watching":member.ready?"Ready":"Not ready"):"Reconnecting");
-      li.dataset.ready=String(!!member.ready);li.dataset.online=String(!!member.online);const artifact=document.createElement('small');artifact.className='kinetic-room-artifact';artifact.textContent=member.spectator?'Spectator':(member.tier==='mythic'?artifacts[member.model]?.name:PEN_TYPES[member.model]?.name||'Pen')+' · '+(member.tier||'standard');label.append(artifact);if(!member.spectator&&PEN_TYPES[member.model]){const preview=document.createElement('canvas');preview.className='kinetic-room-model';preview.width=156;preview.height=42;preview.setAttribute('aria-hidden','true');preview.getContext('2d').drawImage(thumbnail(member),0,0);li.append(preview);}li.append(label,badge);
+      li.dataset.ready=String(!!member.ready);li.dataset.online=String(!!member.online);li.dataset.spectator=String(!!member.spectator);li.dataset.host=String(member.id===r.hostId);label.className="room-member-name";badge.className="room-member-status";const artifact=document.createElement('small');artifact.className='kinetic-room-artifact';artifact.textContent=member.spectator?'Spectator':(member.tier==='mythic'?artifacts[member.model]?.name:PEN_TYPES[member.model]?.name||'Pen')+' · '+(member.tier||'standard');label.append(artifact);if(!member.spectator&&PEN_TYPES[member.model]){const preview=document.createElement('canvas');preview.className='kinetic-room-model';preview.width=156;preview.height=42;preview.setAttribute('aria-hidden','true');preview.getContext('2d').drawImage(thumbnail(member),0,0);li.append(preview);}li.append(label,badge);
       if(!r.match&&r.hostId===session.id&&member.id!==session.id){
         const actions=document.createElement('div');actions.className='member-actions';
         for(const [type,title] of [['transfer-host','Make host'],['kick','Remove']]){
@@ -85,7 +85,7 @@ export function initPrivateRooms(){
     ws.onopen=()=>{if(socket!==ws||epoch!==attempt)return;lastMessage=Date.now();lastPing=0;awaiting=false;heartbeat=setInterval(()=>{if(socket!==ws||document.hidden)return;const now=Date.now(),decision=heartbeatDecision(now,lastMessage,lastPing,awaiting);if(decision==="close"){ws.close(4000,"Heartbeat timeout");return;}if(decision==="ping"){lastPing=now;awaiting=true;try{ws.send(JSON.stringify({type:"ping",nonce:now}));}catch{ws.close();}}},5000);};
     ws.onmessage=e=>{
       if(socket!==ws||epoch!==attempt)return;
-      try{const data=unpackReplay(JSON.parse(e.data));if(!data){onlineMatch.offline();ws.close(4000,'Invalid replay encoding');return;}lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws){tell('Connected.');if(!lastPing){lastPing=Date.now();try{ws.send(JSON.stringify({type:'ping',nonce:lastPing}));}catch{ws.close();}}}}else if(data.type==="lobby-delta"){const next=applyRoomDelta(room,data);if(next)display(next);else{onlineMatch.offline();ws.close(4000,"Snapshot baseline lost");}}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong")onlineMatch.pong(data.nonce);}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
+      try{const data=unpackReplay(JSON.parse(e.data));if(!data){onlineMatch.offline();ws.close(4000,'Invalid replay encoding');return;}lastMessage=Date.now();awaiting=false;if(data.type==="lobby"){clearTimeout(handshake);handshake=null;recoverUntil=0;retries=0;reconnect.hidden=true;display(data.room);if(session&&socket===ws){tell('Connected.');if(!lastPing){lastPing=Date.now();try{ws.send(JSON.stringify({type:'ping',nonce:lastPing}));}catch{ws.close();}}}}else if(data.type==="lobby-delta"){const next=applyRoomDelta(room,data);if(next)display(next);else{onlineMatch.offline();ws.close(4000,"Snapshot baseline lost");}}else if(data.type==="error"){tell(data.message);onlineMatch.error(data.message);}else if(data.type==="pong"){onlineMatch.pong(data.nonce);const ms=Date.now()-Number(data.nonce);if(Number.isFinite(ms)&&ms>=0&&ms<30000&&dialog.open&&socket===ws){const el=$("rooms-connection");el.textContent="Connected · "+Math.round(ms)+" ms";}}}catch(e){console.error("Room update failed",e);tell("Invalid lobby response. Resync if the match is open.");onlineMatch.renderError();}
     };
     ws.onclose=e=>{
       if(socket!==ws||epoch!==attempt)return;
@@ -141,7 +141,7 @@ export function initPrivateRooms(){
   leave.addEventListener("click",()=>leaveRoom(false));
   copy.addEventListener("click",async()=>{
     if(!session)return;const link=new URL(location.origin+"/");link.searchParams.set("room",session.code);
-    try{await navigator.clipboard.writeText(link.href);tell("Invitation link copied.");}catch{tell(link.href);}
+    try{await navigator.clipboard.writeText(link.href);tell("Invitation link copied.");copy.dataset.copied="true";copy.querySelector("span").textContent="Link copied";clearTimeout(copy._resetTimer);copy._resetTimer=setTimeout(()=>{delete copy.dataset.copied;copy.querySelector("span").textContent="Copy invitation link";},1800);}catch{tell(link.href);}
   });
   reconnect.onclick=()=>{if(session&&(dialog.open||inMatch))connect();};
   $("rooms-role").onclick=()=>{const me=room?.members.find(m=>m.id===session?.id);if(me&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"role",spectator:!me.spectator}));};

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.7.3-r1" />
+  <meta name="pf-build" content="beta-3.7.4" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -63,6 +63,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/kinetic.css">
 <link rel="stylesheet" href="./styles/pentemon-home.css">
 <link rel="stylesheet" href="./styles/pentemon-motion.css">
+<link rel="stylesheet" href="./styles/pentemon-player.css">
 <script defer src="./src/vendor/gsap.min.js"></script>
 </head>
 <body class="lobby">
@@ -164,7 +165,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open" data-home-collection="true"><span class="pf-roll-label" data-roll="Collection">Collection</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.7.3 Beta">v3.7.3 Beta</span></div></footer>
+        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open" data-home-collection="true"><span class="pf-roll-label" data-roll="Collection">Collection</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.7.4 Beta">v3.7.4 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -195,7 +196,7 @@ SOFTWARE. -->
           </div>
           <section class="choices arena-card" id="setup-arena-panel" aria-label="Arena and CPU difficulty">
             <h2 class="solo-section-heading">Arena</h2>
-            <div class="arena-preview"><canvas id="desk-sample" width="960" height="920" aria-hidden="true"></canvas><div class="arena-caption"><label for="venue">Desk surface</label><select id="venue"></select><p id="desk-friction" class="rooms-note"></p></div></div>
+            <div class="arena-preview"><canvas id="desk-sample" width="960" height="600" role="img" aria-label="Selected desk surface"></canvas><div class="arena-caption"><label for="venue">Desk surface</label><select id="venue"></select><p id="desk-friction" class="rooms-note"></p></div></div>
             <div id="ai-diff-section"><h3>CPU difficulty</h3><div class="difficulty-cards" role="group" aria-label="CPU difficulty"><button type="button" data-difficulty="hard" aria-pressed="false">Easy</button><button type="button" data-difficulty="expert" aria-pressed="true">Medium</button><button type="button" data-difficulty="grandmaster" aria-pressed="false">Hard</button></div><div class="native-model"><select id="difficulty" aria-label="CPU difficulty" tabindex="-1"><option value="hard">Easy</option><option value="expert">Medium</option><option value="grandmaster">Hard</option></select></div></div>
             
           </section>
@@ -250,7 +251,7 @@ SOFTWARE. -->
   <div class="account-sheet">
     <div class="account-heading"><div class="account-brand"><img src="./assets/pentemon.svg" alt="" width="30" height="30"><span>Pentemon <small>ACCOUNT</small></span></div><button id="account-close" class="account-icon-button" type="button" aria-label="Close account" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <section id="account-guest">
-      <div class="account-welcome"><span class="account-emblem" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><h2 id="account-title">Make it yours.</h2><p>One player identity, wherever you play.</p></div>
+      <div class="account-welcome"><span class="account-emblem" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><h2 id="account-title">Sign in to Pentemon</h2><p>Save your profile and access your online progression.</p></div>
       <div class="account-benefits" id="account-benefits">
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><span><strong>Your own identity</strong><small>Choose a username and profile picture.</small></span></div>
         <div><span class="account-benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18H6a4 4 0 0 1-.6-8A7 7 0 0 1 19 9a4.5 4.5 0 0 1-.5 9H17"/><path d="m9 15 3-3 3 3m-3-3v9"/></svg></span><span><strong>Keep your setup</strong><small>Save your favorite solo match configuration.</small></span></div>
@@ -274,7 +275,7 @@ SOFTWARE. -->
       <p class="account-footnote">No account required to play. Sign in whenever you're ready.</p>
     </section>
     <section id="account-profile" hidden aria-label="Your player profile">
-      <div class="account-profile-hero"><div class="account-avatar-wrap"><span id="account-avatar-fallback" aria-hidden="true">P</span><img id="account-avatar-preview" alt="Profile picture" hidden></div><div class="account-profile-summary"><p class="account-eyebrow">YOUR PLAYER PROFILE</p><h2 id="account-profile-name">Player</h2><p id="account-profile-handle">Choose your username</p></div><span class="account-signed-in" id="account-verified">Signed in</span></div>
+      <div class="account-profile-hero"><div class="account-avatar-wrap"><span id="account-avatar-fallback" aria-hidden="true">P</span><img id="account-avatar-preview" alt="Profile picture" hidden></div><div class="account-profile-summary"><h2 id="account-profile-name">Player</h2><p id="account-profile-handle">Choose your username</p></div><span class="account-signed-in" id="account-verified">Signed in</span></div>
       <p id="account-member-since" class="account-footnote"></p><div class="account-id-row"><div><span>Player ID</span><output id="account-player-id"></output></div><button id="account-copy-id" class="account-icon-button" type="button" aria-label="Copy player ID" title="Copy player ID"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
       <div class="account-tabs" role="tablist" aria-label="Account sections"><button id="account-tab-profile" role="tab" aria-selected="true" aria-controls="account-panel-profile" type="button">Profile</button><button id="account-tab-cloud" role="tab" aria-selected="false" aria-controls="account-panel-cloud" tabindex="-1" type="button">Cloud saves</button><button id="account-tab-manage" role="tab" aria-selected="false" aria-controls="account-panel-manage" tabindex="-1" type="button">Account</button></div>
       <div id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile"><button id="account-admin-open" type="button" class="account-primary" hidden>Owner admin dashboard</button>
@@ -299,27 +300,27 @@ SOFTWARE. -->
   <dialog id="kinetic-lab" class="kinetic-inspector" aria-labelledby="kl-title"><div class="ki-head"><h2 id="kl-title">Visual laboratory</h2><button id="kl-close" type="button">Close</button></div><div class="ki-stage"><canvas id="kl-model" width="640" height="240" aria-label="Visual effect preview"></canvas></div><div class="ki-controls"><label>Artifact <select id="kl-model-select"></select></label><label>Edition <select id="kl-edition"><option value="standard">Standard</option><option value="epic">Epic</option><option value="mythic">Mythic</option></select></label><label>Light <input id="kl-light" type="range" min="0" max="360" value="235"></label><label>Capless <input id="kl-cap" type="checkbox"></label><label>Ground effect <select id="kl-effect"></select></label><label>Effect phase <input id="kl-phase" type="range" min="0" max="100" value="50"></label></div><p id="kl-detail"></p><small>Visual preview only. Does not activate powers or change match state.</small></dialog>
 <dialog id="settings" aria-labelledby="settings-title">
     <div class="settings-sheet">
-      <div class="settings-heading"><h2 id="settings-title">Settings</h2><p>Make Pentemon yours.</p></div>
-      <nav id="settings-nav" class="kinetic-tabs" aria-label="Settings categories"><button type="button" data-section="all" aria-pressed="true">All</button><button type="button" data-section="settings-appearance" aria-pressed="false">Appearance</button><button type="button" data-section="settings-motion" aria-pressed="false">Motion</button><button type="button" data-section="settings-sound" aria-pressed="false">Audio</button></nav><section id="settings-appearance" class="settings-group" aria-labelledby="appearance-heading"><h3 id="appearance-heading">Appearance</h3>
+      <div class="settings-heading"><h2 id="settings-title">Settings</h2></div>
+      <nav id="settings-nav" class="kinetic-tabs" aria-label="Settings categories"><button type="button" data-section="all" aria-pressed="true">All</button><button type="button" data-section="settings-appearance" aria-pressed="false">Appearance</button><button type="button" data-section="settings-graphics" aria-pressed="false">Graphics</button><button type="button" data-section="settings-motion" aria-pressed="false">Motion</button><button type="button" data-section="settings-sound" aria-pressed="false">Audio</button></nav><section id="settings-appearance" class="settings-group" aria-labelledby="appearance-heading"><h3 id="appearance-heading">Appearance</h3>
       <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>Arena renderer <select id="renderer"><option value="2d">Classic 2D</option><option value="25d">2.5D — WebGL 2 (recommended)</option><option value="25d-cpu">2.5D — Canvas compatibility</option></select></label><p class="rooms-note">WebGL accelerates 3D pen models; Canvas 2.5D is used automatically when unavailable. Classic 2D is always available.</p>
-      <label>Camera elevation <select id="camera-elevation"><option value="35">35° — cinematic</option><option value="45">45° — balanced</option><option value="60">60° — elevated</option><option value="75">75° — tactical</option><option value="90">90° — overhead</option></select></label><p class="rooms-note">Applies to 2.5D renderers. Classic remains top-down.</p>
+      <label>Interface scale <select id="ui-scale"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="120">120%</option></select></label></section><section id="settings-graphics" class="settings-group" aria-labelledby="graphics-heading"><h3 id="graphics-heading">Graphics</h3><label>Arena renderer <select id="renderer"><option value="2d">Classic 2D</option><option value="25d">2.5D — WebGL 2 (recommended)</option><option value="25d-cpu">2.5D — Canvas compatibility</option></select></label><p class="rooms-note">WebGL accelerates 3D pen models; Canvas 2.5D is used automatically when unavailable. Classic 2D is always available.</p>
+      <label>Camera elevation <select id="camera-elevation"><option value="35">35° — cinematic</option><option value="45">45° — low angle</option><option value="60" selected>60° — balanced</option><option value="75">75° — tactical</option><option value="90">90° — overhead</option></select></label><p class="rooms-note">Applies to 2.5D renderers. Classic remains top-down.</p>
       <label>Replay camera <select id="replay-camera"><option value="cinematic">Cinematic full-board dolly</option><option value="fixed">Fixed gameplay camera</option></select></label>
       <label>Scene lighting <select id="scene-lighting"><option value="dynamic">Dynamic environment</option><option value="classic">Classic studio lighting</option></select></label>
       <label>Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
-      <canvas id="settings-pen-preview" width="480" height="105" aria-label="Current camera preview"></canvas><label>Interface scale <select id="ui-scale"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="120">120%</option></select></label>
+      <canvas id="settings-pen-preview" width="480" height="105" aria-label="Current camera preview"></canvas>
       </section><section id="settings-motion" class="settings-group"><h3>Motion</h3><label>Animation speed <select id="motion-speed"><option value="instant">Instant</option><option value="fast">Fast</option><option value="balanced" selected>Balanced</option><option value="cinematic">Cinematic</option></select></label><label>Background intensity <select id="background-intensity"><option value="off">Off</option><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option></select></label>
       <label>Power cinematics <select id="cinematics"><option value="hybrid">Anime + arena effects</option><option value="arena">Arena effects only</option></select></label><p class="rooms-note">Large anime cinematics blend into arena effects. Active aiming and timed reactions take priority; reduced motion overrides decorative effects.</p>
       <label>Reduce motion<input type="checkbox" id="reduce"></label>
       </section>
-      <section id="settings-sound" class="settings-group" aria-labelledby="sound-heading"><h3 id="sound-heading">Sound</h3>
+      <section id="settings-sound" class="settings-group" aria-labelledby="sound-heading"><h3 id="sound-heading">Audio</h3>
       <label>Sound effects<input type="checkbox" id="effects-on"></label>
       <label>Master volume<input type="range" min="0" max="100" value="80" id="volume"><output for="volume" id="level"></output></label>
       <label>Gameplay<input id="volume-gameplay" type="range" min="0" max="100" value="100"><output id="level-gameplay"></output></label>
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentemon <span class="app-version">v3.7.3 Beta</span></p>
+      <p class="settings-version">Pentemon <span class="app-version">v3.7.4 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>
@@ -333,7 +334,7 @@ SOFTWARE. -->
 <dialog id="rooms-dialog" aria-labelledby="rooms-title">
   <div class="rooms-panel">
     <div class="rooms-header"><h2 id="rooms-title">Private Rooms</h2><button id="rooms-close" type="button" aria-label="Close private rooms"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <div class="kinetic-room-intro"><small>ONLINE ARENA</small><strong>Bring your rivals.</strong><p>Create a private match or join friends with a room code.</p></div><p id="rooms-connection" role="status" class="kinetic-kind">Not connected</p>
+    <div class="kinetic-room-intro"><p>Create a private match or join with a room code.</p></div><p id="rooms-connection" role="status" class="kinetic-kind">Not connected</p>
     <form id="rooms-form">
       <label for="rooms-name">Guest name</label><input id="rooms-name" required maxlength="48" autocomplete="nickname" placeholder="Your name">
       <button type="submit" id="rooms-create" class="primary">Create room</button>
@@ -342,8 +343,8 @@ SOFTWARE. -->
     </form>
     <section id="rooms-lobby" hidden>
       <div class="room-invite-card"><p class="rooms-note">Invitation code</p><output id="rooms-current-code"></output>
-      <button type="button" id="rooms-copy">Copy invitation link</button></div>
-      <h3 id="rooms-count">Players</h3><p id="rooms-team-info" class="rooms-note" hidden></p><p id="rooms-summary" class="rooms-note"></p><p id="rooms-mode-note" class="rooms-note"></p><ul id="rooms-members"></ul><button id="rooms-role" type="button" hidden>Switch to spectator</button>
+      <button type="button" id="rooms-copy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy invitation link</span></button></div>
+      <div class="room-roster-heading"><h3 id="rooms-count">Players</h3><span id="rooms-ready-count" aria-live="polite"></span></div><p id="rooms-team-info" class="rooms-note" hidden></p><p id="rooms-summary" class="rooms-note"></p><p id="rooms-mode-note" class="rooms-note"></p><ul id="rooms-members"></ul><button id="rooms-role" type="button" hidden>Switch to spectator</button>
       <div id="rooms-setup">
         <div id="rooms-pen-selection"></div><button id="rooms-select" type="button">Save pen selection</button>
         <div id="rooms-host-settings"><h3>Match rules</h3><label for="rooms-mode">Game mode</label><select id="rooms-mode"><option value="classic">Battle Royale</option><option value="team-paired">Team Battle — Consecutive turns</option><option value="team-random">Team Battle — Random turns</option><option value="chaos">Chaos</option></select><label for="rooms-difficulty">CPU difficulty</label><select id="rooms-difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>

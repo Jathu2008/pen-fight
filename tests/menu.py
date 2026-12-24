@@ -178,6 +178,30 @@ def v37_home_worker(browser, url):
     page.close()
 
 
+def batch3_player_ui(browser, url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
+    page.goto(url)
+    page.locator("#single").click()
+    page.locator('[data-setup-step=arena]').click()
+    assert page.locator("#desk-sample").evaluate("el=>Math.abs(el.width/el.height-1.6)<.01")
+    assert page.locator("#btn-roll-dice").is_enabled()
+    page.locator("#back-home").click()
+    page.locator("#progress-open").click()
+    assert page.locator(".progress-rank").is_visible()
+    page.locator("#progress-tab-achievements").click()
+    assert page.locator(".achievement-emblem").count()==62
+    page.locator("#progress-close").click()
+    page.locator("#open-config").click()
+    assert page.input_value("#camera-elevation")=="60"
+    page.locator('[data-section=settings-graphics]').click()
+    assert page.locator("#settings-graphics").is_visible()
+    assert not page.locator("#settings-motion").is_visible()
+    page.locator("#btn-close-setup").click()
+    page.locator("#private-rooms").click()
+    assert page.locator("#rooms-create").is_visible()
+    assert page.locator("#rooms-code").is_visible()
+    page.close()
+
 def mode_hover_consistency(browser, url):
     page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
     page.goto(url)
@@ -281,7 +305,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.3 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.4 Beta"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -326,9 +350,9 @@ def menu(browser, url):
     assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
     page.tap("#progress-close")
     page.tap("#open-config")
-    assert page.locator(".settings-group").count() == 3
+    assert page.locator(".settings-group").count() == 4
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.3 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.4 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -526,6 +550,10 @@ def kinetic_features(browser, url):
     page.locator("#ki-close").click()
     page.locator("#back-home").click()
     page.locator("#open-config").click()
+    page.locator('[data-section="settings-graphics"]').click()
+    assert page.locator("#settings-graphics").is_visible()
+    assert not page.locator("#settings-appearance").is_visible()
+    assert page.locator("#camera-elevation").is_visible()
     page.locator('[data-section="settings-motion"]').click()
     page.locator("#motion-speed").select_option("instant")
     assert page.locator("html").get_attribute("data-motion-speed")=="instant"
@@ -559,6 +587,7 @@ if __name__ == "__main__":
             worker_touch_and_fallback(browser, f"http://127.0.0.1:{server.server_port}/")
             batch2_setup_navigation(browser, f"http://127.0.0.1:{server.server_port}/")
             mode_hover_consistency(browser, f"http://127.0.0.1:{server.server_port}/")
+            batch3_player_ui(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
