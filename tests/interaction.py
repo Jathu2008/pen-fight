@@ -138,7 +138,13 @@ def interact(browser,url):
         const before=gpuSceneStats(),legacy=gpuPenStats().draws;
         render();const after=gpuSceneStats();
         const surface=document.getElementById('gpu-arena');
-        const ok=surface?.style.display==='block'&&after.frames>before.frames&&after.penDraws-before.penDraws===4&&gpuPenStats().draws===legacy&&after.bytes<=16*1024*1024;
+        const ok=surface?.style.display==='block'&&after.frames>before.frames&&after.penDraws-before.penDraws===4&&after.shadowDraws-before.shadowDraws===4&&after.litFrames>before.litFrames&&gpuPenStats().draws===legacy&&after.bytes<=16*1024*1024;
+        const originalClock=game.clock;game.state.casts=[{key:'freezer',x:300,y:300,start:originalClock-600,duration:2100}];
+        render();const powerLit=gpuSceneStats().activeLights===1;
+        game.state.casts=[];
+        const originalElevation=view.elevation;
+        let cameras=true;for(const angle of [35,60,90]){view.elevation=angle;resizeCanvas();freeze();render();cameras&&=Math.abs(view.tilt-Math.sin(angle*Math.PI/180))<1e-9;}
+        view.elevation=originalElevation;resizeCanvas();freeze();
         // All thirty original illustrations, plus public outcome variants,
         // must take the native arena path without a Canvas anime upload.
         const {POWER_KEYS}=await import('./src/data/powers.js');
@@ -159,7 +165,7 @@ def interact(browser,url):
         nativeOk&&=gpuSceneStats().nativeAnimeDraws-animeBefore.nativeAnimeDraws===33;
         view.renderer='2d';render();const fallback=surface?.style.display==='none';
         view.renderer='25d';Object.assign(config,saved);startNewMatch();resizeCanvas();
-        return ok&&nativeOk&&fallback;
+        return ok&&powerLit&&cameras&&nativeOk&&fallback;
     }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):

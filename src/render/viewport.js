@@ -43,7 +43,7 @@ function adapt(ms) {
 }
 function resizeCanvas() {
   const previous=[view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt];
-  view.tilt=projectionY(view.renderer);
+  view.tilt=projectionY(view.renderer,view.elevation);
   game.lastStatic = '';
   // Keep large static desk textures within the old high-quality pixel budget.
   view.deskRatio=view.economy?1:Math.min(2,Math.sqrt(5600000/((view.DESK_W+20)*(view.DESK_H+20))));

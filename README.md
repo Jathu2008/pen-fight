@@ -374,6 +374,14 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.3.0 Beta — Scene lighting and camera controls
+
+- Shared dynamic lighting profiles for all 12 desks. Up to two public power casts illuminate desk and pen materials with the same distance attenuation (one in economy mode). Reduced motion suppresses transient light; classic studio lighting is selectable.
+- GPU pen geometry projects actual silhouettes onto the desk plane, with a bounded soft-shadow mask and no repeated CPU shadow rasters in the main scene. This is planar shadow projection, not general-purpose shadow mapping.
+- Metallic materials sample the desk environment texture for directional color reflections; transparent materials retain scene framebuffer refraction with subtle high-detail chromatic dispersion. No ray tracing or full environment cubemap.
+- Five orthographic elevation presets (35/45/60/75/90 degrees) share the original input inverse projection. Classic remains top-down; the world camera stays fixed during gameplay. Preferences stored locally. Native anime choreography is preserved.
+- Regression coverage for dynamic lights, shadows and camera mapping. No physical statistics or protocol changes.
+
 ### v3.2.5 Beta — Native GPU anime vector artwork
 
 - Render the original thirty illustrated cinematics in the direct arena GPU scene without generating or uploading an animated Canvas texture. Native triangle geometry, nonzero stencil fills, nested masks, rounded strokes, shader gradients, and geometric title glyphs reuse the existing individual art and animation choreography.

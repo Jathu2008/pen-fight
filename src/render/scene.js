@@ -134,7 +134,7 @@ function renderFrame(direct=true) {
   }
 
   paintDesk();
-  if(direct)beginGpuScene(view.ctx,view);else hideGpuScene();
+  if(direct)beginGpuScene(view.ctx,view,game.state,game.clock);else hideGpuScene();
   arena();
   flushGpuOverlay(view.ctx);
 

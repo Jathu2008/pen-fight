@@ -1,6 +1,8 @@
 // Presentation-only orthographic projection. No simulation or network state.
 export const PREVIEW_ELEVATION=45;
-export const projectionY=mode=>mode==='25d'||mode==='25d-cpu'?Math.sin(PREVIEW_ELEVATION*Math.PI/180):1;
+export const CAMERA_ELEVATIONS=Object.freeze([35,45,60,75,90]);
+export const cameraElevation=n=>CAMERA_ELEVATIONS.includes(Number(n))?Number(n):PREVIEW_ELEVATION;
+export const projectionY=(mode,elevation=PREVIEW_ELEVATION)=>mode==='25d'||mode==='25d-cpu'?Math.sin(cameraElevation(elevation)*Math.PI/180):1;
 export function screenPoint(v,x,y){
  return {x:(v.vertical?v.DESK_H-y:x)*v.scale,y:(v.vertical?x:y)*v.scale*(v.tilt??1)};
 }

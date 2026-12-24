@@ -2,6 +2,7 @@ import { flourish } from '../render/mythic.js';
 import { model } from './models.js';
 import { drawPenMesh } from './pen-mesh-renderer.js';
 import { PREVIEW_ELEVATION, screenAnchor } from './projection.js';
+import {nativeShadows} from './gpu-scene.js';
 import { game, view } from '../runtime.js';
 import { bodyOffset, moving, sizeOf } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
@@ -125,7 +126,7 @@ function drawPen(pen) {
     c.restore();
   }
 
-  if (!pen.eliminated || u < 0.38) {
+  if ((!pen.eliminated || u < 0.38) && !nativeShadows(view.ctx)) {
     view.ctx.save();
     view.ctx.globalAlpha *= Math.max(0, 1 - (u / 0.38) ** 0.7) * Math.max(0, Math.cos(pen.tip?.pitch || 0));
     if (!inside(pen)) {
@@ -182,9 +183,11 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
   screenAnchor(c, view, x, y);
   const scale = view.scale * size / (1 + drop / 270);
   c.scale(scale, scale);
-  c.translate(0, drop * Math.SQRT1_2);
+  c.translate(0, drop * view.tilt);
   const options = {
-    yaw, elevation: PREVIEW_ELEVATION, roll,
+    yaw, elevation: view.elevation||PREVIEW_ELEVATION, roll,
+    shadowStrength:pen.eliminated?Math.max(0,1-(pen.fallProgress/.38)**.7):1,
+    shadowDrop:drop*view.tilt,
     height: pen.spec.width * 0.45 + lift,
     pitch: tip ? tip.pitch + tip.rate * t : t * 0.024,
     charge,

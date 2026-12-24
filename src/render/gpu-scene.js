@@ -3,6 +3,7 @@ import {VS,FS,triangulateMesh} from './webgl-pen.js';
 import {vertex,fragment,manifestVertex,manifestFragment,animeFragment} from './webgl-scenery.js';
 import {manifestationFamily} from './power-sequence.js';
 import {createVectorRenderer} from './gpu-vector.js';
+import {lightingFrame,penLighting} from './scene-lighting.js';
 const MAX_BYTES=16*1024*1024,MAX_MESHES=48,STRIDE=22;
 const quadVS=`#version 300 es
 precision highp float;
@@ -20,8 +21,56 @@ precision highp float;
 in vec2 uv;out vec4 color;
 uniform sampler2D tex;uniform float opacity;
 void main(){color=texture(tex,uv)*opacity;}`;
+let illumination,sceneView,boardRect;
+const deskFS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 color;
+uniform sampler2D tex;uniform vec3 tint;
+uniform float ambient,reflectivity;
+uniform vec4 lights[2];uniform vec3 hues[2];
+void main(){
+ vec4 s=texture(tex,uv);vec2 p=vec2(uv.x,1.-uv.y);
+ vec3 power=vec3(0.);
+ for(int i=0;i<2;i++){vec2 d=p-lights[i].xy;power+=hues[i]*lights[i].z/(1.+14.*dot(d,d));}
+ float key=.86+.14*(1.-p.y);
+ vec3 lit=s.rgb*(ambient*key+.17)*mix(vec3(1.),tint,.20);
+ lit+=power*(.19+.28*s.rgb);
+ float streak=exp(-pow((p.x+p.y*.32-.3)*7.,2.));
+ lit+=tint*streak*reflectivity*.06;
+ color=vec4(clamp(lit,0.,1.),s.a);
+}`;
+// Mesh vertices are projected onto the actual desk plane along the light
+// direction. Rendering their union into a mask avoids face overdraw darkening.
+const shadowVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPosition;
+uniform vec3 uX,uY,uZ,uOrigin;
+uniform vec2 screen,offset,scale,lightSlope,elevation;
+out vec2 pixel;
+void main(){
+ vec3 p=vec3(dot(uX,aPosition),dot(uY,aPosition),dot(uZ,aPosition))+uOrigin;
+ float up=max(0.,-elevation.y*p.y+elevation.x*p.z);
+ vec2 flat=vec2(p.x,p.y+elevation.y*up)-up*lightSlope;
+ pixel=offset+scale*flat;
+ gl_Position=vec4(pixel.x/screen.x*2.-1.,1.-pixel.y/screen.y*2.,0.,1.);
+}`;
+const shadowFS=`#version 300 es
+precision highp float;
+in vec2 pixel;out vec4 color;
+uniform vec4 board;uniform float strength;
+void main(){if(pixel.x<board.x||pixel.y<board.y||pixel.x>board.z||pixel.y>board.w)discard;color=vec4(0.,0.,0.,strength);}`;
+const softShadowFS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 color;
+uniform sampler2D tex;uniform vec2 stepUV,uvScale;
+void main(){
+ float a=0.;
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 p=clamp(uv+vec2(float(x),float(y))*stepUV,vec2(0.),uvScale);a+=texture(tex,p).a;}
+ color=vec4(0.,0.,0.,a/9.);
+}`;
 let gl,canvas,programs,quadVAO,triVAO,penVAO,framebuffer,depth,scratch,deskTex,overlayTex,artTex,backTex,coreTex;
 let scratchW=0,scratchH=0,deskSource=null,active=false,failed=false,lost=false,queue=null,owner=null,w=0,h=0;
+let shadowDraws=0,litFrames=0;
 let frames=0,penDraws=0,sceneryDraws=0,animeDraws=0,uploads=0,refractions=0,bytes=0,nativeAnimeDraws=0,vectorFallbacks=0,vectorRenderer;
 const meshes=new Map(),rgb=s=>{const n=typeof s==='number'?s:parseInt(s.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
@@ -39,7 +88,16 @@ function texture(){
 function init(){
  programs={
   quad:makeProgram(quadVS,quadFS,['screen','origin','axisX','axisY','uvScale','tex','opacity']),
-  pen:makeProgram(VS,FS.replace('scene.rgb*scene.a','scene.rgb'),['uX','uY','uZ','uOrigin','uSeat','uBounds','uCharge','uLow','uPass','uScene','uOpaque','uOpticalSize']),
+  desk:makeProgram(quadVS,deskFS,['screen','origin','axisX','axisY','uvScale','tex','tint','ambient','reflectivity','lights[0]','hues[0]']),
+  shadow:makeProgram(shadowVS,shadowFS,['uX','uY','uZ','uOrigin','screen','offset','scale','lightSlope','elevation','board','strength']),
+  softShadow:makeProgram(quadVS,softShadowFS,['screen','origin','axisX','axisY','uvScale','tex','stepUV']),
+  pen:makeProgram(VS,FS.replace('scene.rgb*scene.a','scene.rgb')
+    .replace('uniform float uLow;','uniform float uLow; uniform vec3 uKey,uTint,uPower; uniform float uAmbient,uReflect; uniform vec2 uDeskUV; uniform sampler2D uEnvironment;')
+    .replace('normalize(vec3(-.45,-.61,.65))','normalize(uKey)')
+    .replace('normalize(vec3(-.25,-.38,.89))','normalize(uKey+vec3(0.,0.,1.))')
+    .replace('lit+=base*vEmission','vec3 env=texture(uEnvironment,clamp(vec2(uDeskUV.x,1.-uDeskUV.y)+n.xy*.26,vec2(.01),vec2(.99))).rgb; lit=lit*(.55+.45*uAmbient)*mix(vec3(1.),uTint,.24)+uPower*(.12+.28*base)*(.5+.5*n.z); lit+=env*spec*metal*uReflect*(1.-rough)*.32; lit+=base*vEmission')
+    .replace('vec4 scene=texture(uScene,sampleUV),core=texture(uOpaque,sampleUV);','vec4 scene=texture(uScene,sampleUV),core=texture(uOpaque,sampleUV); if(uLow<.5){vec2 spread=shift*.12; scene.rgb=mix(scene.rgb,vec3(texture(uScene,clamp(sampleUV+spread,vec2(.001),vec2(.999))).r,scene.g,texture(uScene,clamp(sampleUV-spread,vec2(.001),vec2(.999))).b),.35); }'),
+    ['uX','uY','uZ','uOrigin','uSeat','uBounds','uCharge','uLow','uPass','uScene','uOpaque','uOpticalSize','uKey','uTint','uPower','uAmbient','uReflect','uDeskUV','uEnvironment']),
   ground:makeProgram(vertex,fragment,['origin','aspect','base','light','t','opacity','travel','mode'],true),
   manifest:makeProgram(manifestVertex,manifestFragment,['origin','board','t','mode','family','alpha','count','height','vertical','ratio','light']),
   anime:makeProgram(vertex,animeFragment,['artTex','accent','texel','progress'],true)
@@ -84,7 +142,17 @@ function quad(tex,t,x,y,width,height,alpha=1,uvX=1,uvY=1){
  gl.uniform2f(u.axisX,t.a*width,t.b*width);gl.uniform2f(u.axisY,t.c*height,t.d*height);gl.uniform2f(u.uvScale,uvX,uvY);
  gl.drawArrays(gl.TRIANGLES,0,6);
 }
-export function beginGpuScene(c,v){
+function drawLitDesk(c,v){
+ const t=c.getTransform(),ww=v.DESK_W,hh=v.DESK_H;
+ const u=use('desk',quadVAO);bindTex(0,deskTex);gl.uniform1i(u.tex,0);
+ gl.uniform2f(u.screen,w,h);gl.uniform2f(u.origin,t.e,t.f);
+ gl.uniform2f(u.axisX,t.a*ww,t.b*ww);gl.uniform2f(u.axisY,t.c*hh,t.d*hh);gl.uniform2f(u.uvScale,1,1);
+ gl.uniform3fv(u.tint,illumination.tint);gl.uniform1f(u.ambient,illumination.ambient);gl.uniform1f(u.reflectivity,illumination.reflect);
+ const lights=[],hues=[];for(let i=0;i<2;i++){const l=illumination.lights[i];lights.push(l?.x||0,l?.y||0,l?.strength||0,0);hues.push(...(l?.color||[0,0,0]));}
+ gl.uniform4fv(u['lights[0]'],lights);gl.uniform3fv(u['hues[0]'],hues);
+ gl.drawArrays(gl.TRIANGLES,0,6);litFrames++;
+}
+export function beginGpuScene(c,v,state=null,clock=0){
  if(v.renderer!=='25d'||!ready(c)||!v.cache){hideGpuScene();return false;}
  w=c.canvas.width;h=c.canvas.height;
  if(!w||!h||Math.max(w,h)>gl.getParameter(gl.MAX_TEXTURE_SIZE)){hideGpuScene();return false;}
@@ -92,17 +160,20 @@ export function beginGpuScene(c,v){
   if(canvas.nextSibling!==c.canvas)c.canvas.before(canvas);
   if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
   canvas.style.width=c.canvas.style.width;canvas.style.height=c.canvas.style.height;canvas.style.display='block';
-  owner=c;active=true;queue=null;
+  owner=c;active=true;queue=null;sceneView=v;illumination=lightingFrame(state,clock,v);
+  const d=v.pixelRatio||1,ww=(v.vertical?v.DESK_H:v.DESK_W)*v.scale,hh=(v.vertical?v.DESK_W:v.DESK_H)*v.scale*v.tilt;
+  boardRect=[v.offsetX*d,v.offsetY*d,(v.offsetX+ww)*d,(v.offsetY+hh)*d];
   mainTarget();gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   if(deskSource!==v.cache){upload(deskTex,v.cache);deskSource=v.cache;}
-  quad(deskTex,c.getTransform(),0,0,v.DESK_W,v.DESK_H);frames++;
+  if(illumination.disabled)quad(deskTex,c.getTransform(),0,0,v.DESK_W,v.DESK_H);else drawLitDesk(c,v);
+  frames++;
   return true;
  }catch{hideGpuScene();return false;}
 }
 export function isGpuScene(c){return active&&owner===c;}
 export function hideGpuScene(){active=false;owner=null;queue=null;if(canvas)canvas.style.display='none';}
 export function finishGpuScene(){if(active&&(lost||gl.isContextLost()))throw Error('Arena WebGL context lost');active=false;owner=null;queue=null;}
-export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,nativeAnimeDraws,vectorFallbacks,vectorTriangles:vectorRenderer?.stats()||0,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
+export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,shadowDraws,litFrames,activeLights:illumination?.lights.length||0,nativeAnimeDraws,vectorFallbacks,vectorTriangles:vectorRenderer?.stats()||0,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
 export function flushGpuOverlay(c){
  if(!isGpuScene(c))return;
  if(lost||gl.isContextLost())throw Error('Arena WebGL context lost');
@@ -199,9 +270,32 @@ function pen(cmd){
  for(const [i,name] of ['uX','uY','uZ'].entries())gl.uniform3fv(u[name],projection.rows[i]);
  gl.uniform3fv(u.uOrigin,projection.origin);gl.uniform3fv(u.uSeat,rgb(pose.seat));gl.uniform4fv(u.uBounds,bounds);gl.uniform1f(u.uCharge,pose.charge||0);gl.uniform1f(u.uLow,pose.low?1:0);
  gl.uniform1i(u.uScene,0);gl.uniform1i(u.uOpaque,1);gl.uniform3f(u.uOpticalSize,pw,ph,mesh.W*t.a*.8);
+ const lighting=penLighting(illumination,sceneView,t);
+ gl.uniform3f(u.uKey,illumination.key[0],illumination.key[1],.82);gl.uniform3fv(u.uTint,illumination.tint);gl.uniform3fv(u.uPower,lighting.power);
+ gl.uniform1f(u.uAmbient,illumination.ambient);gl.uniform1f(u.uReflect,illumination.reflect);gl.uniform2fv(u.uDeskUV,lighting.uv);gl.uniform1i(u.uEnvironment,2);bindTex(2,deskTex);
  bindTex(0,backTex);bindTex(1,coreTex);gl.uniform1i(u.uPass,0);gl.drawArrays(gl.TRIANGLES,0,e.count);
  if(e.transparent){bindTex(1,coreTex);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,pw,ph,0);gl.uniform1i(u.uPass,1);gl.drawArrays(gl.TRIANGLES,0,e.count);refractions++;}
  quad(scratch,identity,x,y,pw,ph,alpha,pw/scratchW,ph/scratchH);penDraws++;
+}
+export function nativeShadows(c){return isGpuScene(c)&&queue!==null&&!illumination.disabled;}
+function shadowBatch(batch){
+ if(illumination.disabled||!batch.length)return;
+ const [pw,ph]=dimensions(w,h,illumination.low?384:768);target(pw,ph);
+ const u=use('shadow',penVAO);gl.uniform2f(u.screen,w,h);gl.uniform4fv(u.board,boardRect);
+ gl.uniform2f(u.lightSlope,illumination.key[0]*.85,illumination.key[1]*.65*sceneView.tilt);
+ for(const cmd of batch){
+  const {mesh,pose,projection,materials,t,alpha}=cmd;
+  const strength=(pose.shadowStrength??1)*alpha*.34;if(strength<=.01)continue;
+  const e=meshBuffer(mesh,materials);gl.bindBuffer(gl.ARRAY_BUFFER,e.buffer);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE*4,0);
+  for(const [i,name] of ['uX','uY','uZ'].entries())gl.uniform3fv(u[name],projection.rows[i]);
+  gl.uniform3fv(u.uOrigin,projection.origin);
+  const a=(pose.elevation??45)*Math.PI/180;gl.uniform2f(u.elevation,Math.sin(a),Math.cos(a));
+  gl.uniform2f(u.offset,t.e,t.f-(pose.shadowDrop||0)*t.d);gl.uniform2f(u.scale,t.a,t.d);gl.uniform1f(u.strength,strength);
+  gl.drawArrays(gl.TRIANGLES,0,e.count);shadowDraws++;
+ }
+ mainTarget();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ const q=use('softShadow',quadVAO);bindTex(0,scratch);gl.uniform1i(q.tex,0);gl.uniform2f(q.screen,w,h);gl.uniform2f(q.origin,0,0);gl.uniform2f(q.axisX,w,0);gl.uniform2f(q.axisY,0,h);gl.uniform2f(q.uvScale,pw/scratchW,ph/scratchH);gl.uniform2f(q.stepUV,1/scratchW,1/scratchH);gl.drawArrays(gl.TRIANGLES,0,6);
 }
 export function beginPenBatch(c){if(isGpuScene(c))queue=[];}
 export function queueScenePen(c,mesh,pose,projection,materials){
@@ -212,6 +306,6 @@ export function queueScenePen(c,mesh,pose,projection,materials){
 export function finishPenBatch(c){
  if(!isGpuScene(c)||!queue)return;
  const batch=queue;queue=null;
- flushGpuOverlay(c);for(const cmd of batch)pen(cmd);
+ flushGpuOverlay(c);shadowBatch(batch);for(const cmd of batch)pen(cmd);
  if(gl.isContextLost())throw Error('Arena WebGL context lost');
 }

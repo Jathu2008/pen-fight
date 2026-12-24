@@ -47,6 +47,8 @@ const view = {
   reduced: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
 
   renderer: '25d',
+  elevation: 45,
+  lighting: 'dynamic',
   cinematics: 'hybrid',
   tilt: 1,
   quality: 'auto',
