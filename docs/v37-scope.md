@@ -17,3 +17,6 @@ Do not change physics, balance, game rules, AI behavior, networking protocols, a
 - Batch 4: #68–87 (20).
 - Batch 5: #88–90, #92–100 (12).
 No prior exclusions are reversed. Selective Howler.js remains pending. Batch target numbers are not certified complete until validated.
+
+### Batch 1 visual correction
+Remove ornamental artwork labels, empty plus symbol, framing, redundant hero and footer copy. Keep Pentemon wordmark, original artwork, functional navigation and release information. Do not add fake section numbering, decorative metadata, or generic marketing filler to subsequent batches. This is a correction within v3.7.2, not a new numbered batch.

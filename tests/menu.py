@@ -137,6 +137,9 @@ def v37_home_worker(browser, url):
     page.goto(url)
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
     assert page.locator("#wordmark").inner_text().strip()=="Pentemon"
+    assert page.locator(".home-art > #cover svg").count()==1
+    assert page.locator(".home-art-index, .home-art-caption").count()==0
+    assert page.locator(".home-art").evaluate("el=>el.textContent.trim()") == ""
     assert page.locator("#pf-home-lattice").get_attribute("data-lattice-backend") == "worker"
     for width,height in [(320,568),(390,844),(430,932),(844,390),(1280,720),(1440,900),(1920,1080)]:
         page.set_viewport_size({"width":width,"height":height})
