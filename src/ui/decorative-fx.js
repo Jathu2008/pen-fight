@@ -127,10 +127,11 @@ export function converge(host){
  if(!host||!motion()||!host.animate||!host.getClientRects().length)return;
  host.querySelector('.pf-unlock-burst')?.remove();
  const layer=document.createElement('span');layer.className='pf-unlock-burst';layer.setAttribute('aria-hidden','true');host.append(layer);
- const colors=['var(--action)','#e3ab51','var(--m3-on-secondary-container)'];
- for(let i=0;i<15;i++){
+ const rarity=host.closest('#overlay-result')?.dataset.unlockRarity||'standard',count=rarity==='mythic'?27:rarity==='epic'?21:15;
+ const colors=rarity==='mythic'?['#fff3b0','#e3ab51','var(--action)']:rarity==='epic'?['#c4a8ff','var(--action)','#e3ab51']:['var(--action)','#e3ab51','var(--m3-on-secondary-container)'];
+ for(let i=0;i<count;i++){
   const p=document.createElement('span');p.className='pf-unlock-particle';p.style.background=colors[i%colors.length];layer.append(p);
-  const angle=i*2*Math.PI/15,rx=32+(i%3)*22,ry=18+(i%3)*10,x=Math.cos(angle)*rx,y=Math.sin(angle)*ry;
+  const angle=i*2*Math.PI/count,rx=32+(i%3)*22,ry=18+(i%3)*10,x=Math.cos(angle)*rx,y=Math.sin(angle)*ry;
   const anim=p.animate([{transform:'translate('+x+'px,'+y+'px) scale(.35)',opacity:0},{transform:'translate('+x*.48+'px,'+y*.48+'px) scale(1)',opacity:.9,offset:.34},{transform:'translate(0,0) scale(.15)',opacity:0}],{duration:motionDuration(1100+(i%3)*100),easing:'cubic-bezier(.16,1,.3,1)'});
   anim.onfinish=()=>{p.remove();if(!layer.childElementCount)layer.remove();};
  }
@@ -139,8 +140,8 @@ export function setResultUnlocks(labels,levelUp=false){
  const result=document.getElementById('overlay-result'),host=document.getElementById('result-progression');
  if(!result||!host||!labels.length)return;
  const note=document.createElement('span');note.className='pf-unlock-note';note.textContent=' ✦ '+labels.join(' · ');host.append(note);
- result.dataset.levelUp=String(!!levelUp);result.dataset.unlockPending='true';
+ result.dataset.levelUp=String(!!levelUp);result.dataset.unlockRarity=labels.some(s=>/\bMythic\b/.test(s))?'mythic':labels.some(s=>/\bEpic\b/.test(s))?'epic':'standard';result.dataset.unlockPending='true';
 }
 export function clearResultUnlocks(){
- const result=document.getElementById('overlay-result');if(result){delete result.dataset.levelUp;delete result.dataset.unlockPending;}
+ const result=document.getElementById('overlay-result');if(result){delete result.dataset.levelUp;delete result.dataset.unlockPending;delete result.dataset.unlockRarity;}
 }

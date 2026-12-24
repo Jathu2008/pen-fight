@@ -92,7 +92,7 @@ function playFrame(t) {
     game.state = live;
     game.clock = now;
   }
-  wake();
+  if(!film.paused)wake();
 }
 function endPlayback(show) {
   if (!film.playing) return;

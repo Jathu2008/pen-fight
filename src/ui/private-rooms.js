@@ -19,7 +19,7 @@ export function initPrivateRooms(){
     button.disabled=true;button.querySelector("small").textContent="Internet version only";return;
   }
   let session=null,socket=null,retry=null,retries=0,busy=false,epoch=0,room=null,inMatch=false,closingForMatch=false,handshake=null,heartbeat=null,recoverUntil=0,lastMessage=0,lastPing=0,awaiting=false;
-  const tell=value=>{status.textContent=value;};
+  const tell=value=>{status.textContent=value;const connection=$('rooms-connection');if(connection){connection.textContent=socket?.readyState===WebSocket.OPEN?'Connected':session?'Connecting / reconnecting':'Not connected';connection.dataset.connected=String(socket?.readyState===WebSocket.OPEN);}};
   function clearTransport(){clearTimeout(handshake);clearInterval(heartbeat);handshake=heartbeat=null;awaiting=false;}
   const onlineMatch=initOnlineMatch(cmd=>{if(socket?.readyState!==WebSocket.OPEN){tell("Reconnect before sending actions.");return false;}try{socket.send(JSON.stringify(cmd));return true;}catch{socket.close();return false;}},{
     onLeave:()=>leaveRoom(true),
