@@ -75,7 +75,7 @@ function openSettings() {
   game.paused = true;
   freeze();
   const playing = game.state.phase !== 'dice_roll';
-  $('exit-game').hidden = !playing;$('open-cheat-codes').hidden=playing||!!game.network;
+  $('exit-game').hidden = !playing;
   $('btn-close-setup').textContent = playing ? 'Resume' : 'Done';
   settings.showModal();
 }
@@ -150,7 +150,6 @@ function initSettings() {
     e.preventDefault();
     closeSettings();
   };
-  const cheat=$('cheat-dialog');$('open-cheat-codes').onclick=()=>{if(game.network||game.state.phase!=='dice_roll'){return;} $('cheat-code').value='';$('cheat-status').textContent='No cheat codes are available yet.';cheat.showModal();};$('cheat-close').onclick=()=>cheat.close();$('cheat-form').onsubmit=e=>{e.preventDefault();$('cheat-status').textContent='Code not recognized. No cheats are enabled in this build.';};cheat.addEventListener('keydown',e=>e.stopPropagation());
   $('exit-game').onclick = () => {
     closeSettings();
     if(game.network){game.network.leave();return;}

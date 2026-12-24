@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.1"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.3"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -127,13 +127,8 @@ def menu(browser, url):
     page.tap("#progress-close")
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
-    page.tap("#open-cheat-codes")
-    page.locator("#cheat-code").fill("TEST")
-    page.locator("#cheat-form button[type=submit]").click()
-    assert "not recognized" in page.locator("#cheat-status").inner_text()
-    assert page.locator("#cheat-close svg").bounding_box()["width"]>=22
-    page.tap("#cheat-close")
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.1"
+    assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.3"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -192,9 +187,14 @@ def menu(browser, url):
     page.tap("#btn-close-setup")
     assert page.evaluate("!game.paused")
     page.tap("#practice-exit")
+    before=page.evaluate("Object.entries(localStorage).filter(([k])=>k.startsWith('pf.progress.'))")
     page.tap("#practice")
     assert page.evaluate("""async()=>{const {config}=await import('./src/runtime.js');return game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty==='hard';}""")
+    assert page.evaluate("game.state.practice && !game.state.progressTracking")
+    page.tap("#practice-reset")
+    assert page.evaluate("game.state.pens.length===10 && !game.state.progressTracking")
     page.tap("#practice-exit")
+    assert page.evaluate("Object.entries(localStorage).filter(([k])=>k.startsWith('pf.progress.'))")==before
     page.tap("#single")
     assert page.locator("#difficulty option").all_text_contents() == ["Easy","Medium","Hard"]
     assert page.input_value("#difficulty") == "expert"

@@ -13,7 +13,7 @@ import { showToast } from '../ui/hud.js';
 import { sfx } from '../audio.js';
 
 export function practice(key) {
-  if (game.paused || film.playing || !POWER_KEYS.includes(key)) return;
+  if (game.network || game.paused || film.playing || !POWER_KEYS.includes(key)) return;
   const surface = game.state.surface;
   startNewMatch(false, true);
   sfx.init();
@@ -60,7 +60,7 @@ export function practice(key) {
   canvas.focus({ preventScroll: true });
 }
 export function experiment(key){
- if(game.paused||film.playing||!POWER_KEYS.includes(key))return;
+ if(game.network||game.paused||film.playing||!POWER_KEYS.includes(key))return;
  const old=game.state?.experimentPriorDifficulty||config.aiDifficulty;startNewMatch(false,true);config.aiDifficulty="hard";sfx.init();const s=game.state;s.experiment=true;s.experimentPriorDifficulty=old;s.bounds={...arenaFor(10)};view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;
  s.order=Array.from({length:10},(_,i)=>i+1);s.models=[config.p1Pen,...types.filter(k=>k!==config.p1Pen).slice(0,9)];s.hand=Object.fromEntries(s.order.map((id,i)=>[id,i===0?key:POWER_KEYS.filter(k=>k!==key)[(i-1)%29]]));s.turn=1;s.remaining=new Set(s.order);
  s.pens=s.order.map((id,i)=>{const p=createPen(id,center.x+(i%5-2)*250,center.y+(i<5?-180:180),Math.PI/2);p.isCPU=id!==1;return p;});

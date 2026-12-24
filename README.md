@@ -352,3 +352,6 @@ Fix compressed selection rows: non-shrinking, content-sized choice cards, readab
 
 ## v2.4.1 — public release
 Promotes beta commit 8b3fa9bc2195e59b589dd0ca21997407ff474d95 after model and browser regression success (run 51412925960). Public build marker stable-2.4.1, production Worker pentemon, existing production GameRoom binding and rate-limit namespaces, Testing Lab disabled. Account hosts and mock browser coverage include both environments. Verified progression and owner administration require a separately configured production SUPABASE_SECRET_KEY Worker secret; the beta secret is not copied by Git. No additional balancing changes or database migrations. Live production deployment and real authenticated flows require verification.
+
+### v2.4.3 public
+Removed the inactive cheat-code menu, dialog and handlers. Experimentation remains a ten-pen Easy CPU sandbox with no progression rewards. Public Worker configuration and account data unchanged.
