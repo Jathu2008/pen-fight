@@ -1,0 +1,102 @@
+/* Pentemon v3.7.3 — finite presentation motion and responsive match setup.
+   Existing game selectors and rounded artwork remain intact. */
+:root{
+ --pf-motion-press:calc(110ms * var(--kinetic-motion,1));
+ --pf-motion-icon:calc(240ms * var(--kinetic-motion,1));
+ --pf-motion-hover:calc(320ms * var(--kinetic-motion,1));
+ --pf-motion-tab:calc(440ms * var(--kinetic-motion,1));
+ --pf-motion-panel:calc(520ms * var(--kinetic-motion,1));
+ --pf-motion-smooth:cubic-bezier(.16,1,.3,1);
+ --pf-motion-spring:cubic-bezier(.2,.8,.25,1.06);
+}
+:root[data-theme] #home .game-menu>button,:root[data-theme] #home .links button{border-radius:16px!important;transition:background-color var(--pf-motion-hover) var(--pf-motion-smooth),border-color var(--pf-motion-hover) var(--pf-motion-smooth),scale var(--pf-motion-press) var(--pf-motion-smooth)}
+:root[data-theme] #home .game-menu>button#single{border-radius:24px 24px 16px 16px!important}
+:root[data-theme] #home .game-menu>button:enabled:active,:root[data-theme] #home .links button:enabled:active{scale:.98}
+#home .game-menu>button::before,#home .links button::before{transition:transform var(--pf-motion-hover) var(--pf-motion-smooth)}
+#home .game-menu>button>.menu-arrow{transition:translate var(--pf-motion-icon) var(--pf-motion-spring)}
+#home .menu-copy strong{white-space:nowrap;font-size:clamp(13px,1.35vw,18px)}
+/* The narrow viewport keeps long labels on one line; don't truncate the action. */
+@media(max-width:420px),(min-width:701px) and (max-width:1000px){
+ #home .game-menu{grid-template-columns:minmax(0,1fr)}
+ #home .game-menu>button{grid-column:1/-1}
+ #home .menu-copy strong{font-size:15px}
+}
+@media(max-width:700px){#home .menu-copy strong{font-size:14px}}
+@media(min-width:421px) and (max-width:700px){#home .menu-copy strong{font-size:clamp(12px,2.8vw,16px)}}
+#home .home-footer-links .pf-roll-label{display:inline-block;position:relative;line-height:1.35;clip-path:inset(0 -2px)}
+#home .pf-roll-label::after{content:attr(data-roll);position:absolute;inset:0;translate:0 100%;color:var(--action);pointer-events:none}
+@media(hover:hover) and (pointer:fine){
+ #home .home-footer-links a:is(:hover,:focus-visible) .pf-roll-label{color:transparent}
+ #home .home-footer-links a:is(:hover,:focus-visible) .pf-roll-label::after{translate:0 0}
+}
+#home .pf-roll-label::after{transition:translate calc(380ms * var(--kinetic-motion,1)) var(--pf-motion-smooth)}
+#home .home-footer-links a:focus-visible .pf-roll-label{color:transparent}
+#home .home-footer-links a:focus-visible .pf-roll-label::after{translate:0 0}
+#home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0)!important}
+:root #setup-tabs .pf-gooey-blob{transition:transform var(--pf-motion-tab) var(--pf-motion-spring),width var(--pf-motion-tab) var(--pf-motion-smooth),height var(--pf-motion-icon) var(--pf-motion-smooth),top var(--pf-motion-icon) var(--pf-motion-smooth)}
+/* No animation changes click targets, configuration or simulation timing. */
+:root #overlay-dice.paper-screen{padding:clamp(10px,2.6vw,32px)}
+:root #overlay-dice .solo-layout{max-width:1080px;gap:clamp(8px,1.5vw,16px)}
+:root #overlay-dice .setup-heading{gap:14px}
+:root #overlay-dice .setup-heading h1{font-family:var(--pf-font);font-weight:850;letter-spacing:-.055em;font-size:clamp(24px,4.2vw,42px)}
+:root #overlay-dice #back-home{min-height:44px;border:1px solid var(--border)!important;border-radius:16px;background:var(--surface)!important}
+:root #setup-tabs{padding:5px;gap:5px;border:1px solid var(--border);border-radius:24px}
+:root #setup-tabs button{font:700 14px/1.2 var(--pf-font);min-height:44px}
+:root #setup-tabs button[aria-current=step]{font-weight:800}
+:root #solo-grid>.setup-rules,:root #solo-grid>.pen-card,:root #solo-grid>.arena-card{border-radius:26px;border:1px solid var(--border);padding:clamp(14px,2.5vw,28px);gap:14px}
+:root #solo-grid .mode-cards{gap:10px}
+:root #solo-grid .mode-cards button{min-height:120px;padding:14px;gap:8px;border:1px solid var(--border);border-radius:20px;background:var(--m3-low)!important;color:var(--text)!important;position:relative;overflow:hidden;isolation:isolate}
+:root #solo-grid .mode-cards button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border:2px solid var(--action);border-radius:20px}
+:root #solo-grid .mode-cards button strong{font:760 16px/1.2 var(--pf-font)}
+:root #solo-grid .mode-cards button small{font:500 12px/1.3 var(--pf-font)}
+:root #solo-grid .mode-symbol{display:block;width:27px;height:27px;flex:none;transition:transform var(--pf-motion-icon) var(--pf-motion-spring)}
+:root #solo-grid .mode-cards button:enabled:is(:hover,:focus-visible) .mode-symbol{transform:translateY(-2px)}
+:root #solo-grid .mode-cards button[aria-pressed=true]::after{content:"";position:absolute;right:12px;top:12px;width:10px;height:10px;border:2px solid var(--action);border-radius:50%;background:var(--action)}
+:root #solo-grid .player-card{background:var(--m3-low);border-radius:20px;padding:16px}
+:root #solo-grid #seat-options{gap:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+:root #solo-grid #seat-options button{min-height:44px;border:1px solid var(--border);font:700 15px/1 var(--pf-font);font-variant-numeric:tabular-nums}
+:root #solo-grid :is(#team-order,.difficulty-cards,#seat-options) button[aria-pressed=true]{border:1px solid var(--action)}
+:root #solo-grid :is(.mode-cards button,#team-order button,#seat-options button,.difficulty-cards button),:root .pen-card :is(#editions button,.pen-carousel button,#pen-inspect){transition:background-color var(--pf-motion-hover) var(--pf-motion-smooth),border-color var(--pf-motion-hover) var(--pf-motion-smooth),scale var(--pf-motion-press) var(--pf-motion-smooth)}
+:root #solo-grid :is(.mode-cards button,#team-order button,#seat-options button,.difficulty-cards button):enabled:active,:root .pen-card :is(#editions button,.pen-carousel button,#pen-inspect):enabled:active{scale:.98}
+:root #solo-grid .pen-card{grid-auto-rows:max-content;row-gap:12px}
+:root #solo-grid .pen-preview-stage{border-radius:22px;max-height:clamp(90px,28dvh,250px);background:var(--m3-low);border:1px solid var(--border)}
+:root #solo-grid .pen-card #pen-inspect{background:var(--surface)!important;border:1px solid var(--border);border-radius:14px;min-height:44px}
+:root #solo-grid .pen-card #pen-inspect:enabled:is(:hover,:focus-visible){background:var(--raised)!important;border-color:var(--action)}
+:root #solo-grid .pen-carousel{gap:10px}
+:root #solo-grid .pen-carousel :is(button,.choice-trigger){min-height:48px}
+:root #solo-grid #pen-trait{text-align:left;background:var(--m3-low);padding:12px;border-radius:14px}
+:root #solo-grid #pen-mastery-note{text-align:left;margin:0}
+:root #solo-grid #editions{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:100px;--pf-edition-index:0}
+:root #solo-grid #editions:has([data-tier=epic][aria-pressed=true]){--pf-edition-index:1}
+:root #solo-grid #editions:has([data-tier=mythic][aria-pressed=true]){--pf-edition-index:2}
+:root #solo-grid #editions::before{content:"";position:absolute;z-index:0;pointer-events:none;left:4px;top:4px;bottom:4px;width:calc((100% - 16px)/3);border-radius:100px;background:var(--m3-primary-container);transform:translateX(calc(var(--pf-edition-index) * (100% + 4px)));transition:transform var(--pf-motion-tab) var(--pf-motion-spring)}
+:root #solo-grid #editions button,:root #solo-grid #editions button[aria-pressed=true]{position:relative;z-index:1;background:transparent!important;color:var(--text)!important;border-radius:100px}
+:root #solo-grid #editions button[aria-pressed=true]{font-weight:800}
+:root #overlay-dice .start-tray{border-radius:20px;padding:12px;background:var(--surface);border:1px solid var(--border);color:var(--text)}
+:root #overlay-dice .start-tray small{color:var(--secondary)!important}
+:root #overlay-dice .start-tray :is(#setup-prev,#setup-next){min-height:44px;border-radius:14px;background:var(--raised);color:var(--text);padding:8px 14px;flex:none}
+:root #overlay-dice .start-tray #btn-roll-dice{border-radius:16px}
+:root #overlay-dice .start-tray [hidden]{display:none!important}
+@media(max-width:560px){
+ :root #solo-grid>.setup-rules,:root #solo-grid>.pen-card,:root #solo-grid>.arena-card{padding:12px;gap:10px;border-radius:20px}
+ :root #solo-grid .mode-cards{grid-template-columns:minmax(0,1fr);gap:7px}
+ :root #solo-grid .mode-cards button{display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 10px;min-height:64px;padding:10px 30px 10px 12px}
+ :root #solo-grid .mode-symbol{grid-row:1/3;align-self:center}
+ :root #solo-grid .mode-cards button strong{font-size:14px}
+ :root #solo-grid .mode-cards button small{font-size:11px;grid-column:2}
+ :root #solo-grid .player-card{padding:10px}
+ :root #solo-grid .pen-preview-stage{max-height:clamp(65px,20dvh,150px)}
+ :root #overlay-dice .start-tray{gap:6px;padding:8px}
+ :root #overlay-dice .start-tray :is(#setup-prev,#setup-next){padding:8px 10px}
+ :root #overlay-dice .setup-heading h1{font-size:clamp(23px,6.4vw,32px)}
+}
+@media(max-height:560px) and (min-width:561px){
+ :root #solo-grid .mode-cards button{min-height:80px;padding:8px}
+ :root #overlay-dice .solo-layout{gap:6px}
+ :root #overlay-dice .setup-heading h1{font-size:24px}
+ :root #solo-grid>.setup-rules,:root #solo-grid>.pen-card,:root #solo-grid>.arena-card{padding:10px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ :root #home .pf-roll-label::after,:root #setup-tabs .pf-gooey-blob,:root #solo-grid #editions::before,:root #overlay-dice button{transition:none!important;animation:none!important}
+}
+body.reduced #home .pf-roll-label::after,body.reduced #setup-tabs .pf-gooey-blob,body.reduced #solo-grid #editions::before,body.reduced #overlay-dice button,:root[data-motion-speed=instant] #setup-tabs .pf-gooey-blob,:root[data-motion-speed=instant] #solo-grid #editions::before{transition:none!important;animation:none!important}

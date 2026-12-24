@@ -533,3 +533,8 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 - Opaque How to Play, Settings and Collection buttons with distinct hover, focus and touch states; regression now checks opacity and WCAG contrast instead of mandating transparency.
 - Pentemon brand mark, consistent line navigation icons, direct Collection shortcut, responsive art panel, width-capable self-hosted Mona Sans, semantic design tokens and more deliberate spacing.
 - Home OffscreenCanvas worker repaints only the disturbed region; fallback retained. Responsive and worker regression checks updated. See docs/v37-scope.md for numbered delivery batches and validation limits.
+
+### v3.7.3 Beta — Batch 2 (#21–40)
+- Coordinated presentation motion with GSAP for panel and preview feedback, bounded animation lifecycle, shared timing tokens, sliding edition selector, rollover links, rounded controls, and reduced-motion handling. Existing shared-element and spring interactions retained.
+- Reorganized match setup with responsive mode controls, step navigation, back button, player-count grid, larger separated pen preview, and consistent selection states. Existing mode counts, signature locks, pen models, power rules and room selection behavior unchanged.
+- Fixed narrow home menu title wrapping by switching to a single-column menu when needed. Added navigation and 12-player selection regression checks. Full graphical and live validation pending.

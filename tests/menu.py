@@ -178,6 +178,29 @@ def v37_home_worker(browser, url):
     page.close()
 
 
+def batch2_setup_navigation(browser, url):
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page.goto(url)
+    page.locator("#single").click()
+    assert page.locator('[data-setup-step=rules]').get_attribute("aria-current")=="step"
+    assert not page.locator("#setup-prev").is_visible()
+    page.locator('[data-mode=team-paired]').click()
+    page.locator('[data-count="12"]').click()
+    assert page.input_value("#solo-seats")=="12"
+    page.locator("#setup-next").click()
+    assert page.locator('[data-setup-step=pen]').get_attribute("aria-current")=="step"
+    page.locator('#editions [data-tier=mythic]').click()
+    assert page.locator('#editions [data-tier=mythic]').get_attribute("aria-pressed")=="true"
+    assert page.locator("#pen-inspect").is_visible()
+    page.locator("#setup-prev").click()
+    assert page.input_value("#solo-seats")=="12"
+    page.locator("#setup-next").click()
+    page.locator("#setup-next").click()
+    assert page.locator('[data-setup-step=arena]').get_attribute("aria-current")=="step"
+    assert not page.locator("#setup-next").is_visible()
+    assert page.locator("#btn-roll-dice").is_enabled()
+    page.close()
+
 def worker_touch_and_fallback(browser, url):
     page=browser.new_page(has_touch=True,is_mobile=True,viewport={"width":390,"height":844},reduced_motion="no-preference")
     page.goto(url)
@@ -238,7 +261,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.2 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.3 Beta"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -285,7 +308,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 3
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.2 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.3 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -514,6 +537,7 @@ if __name__ == "__main__":
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
             v37_home_worker(browser, f"http://127.0.0.1:{server.server_port}/")
             worker_touch_and_fallback(browser, f"http://127.0.0.1:{server.server_port}/")
+            batch2_setup_navigation(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")

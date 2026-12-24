@@ -1,11 +1,28 @@
 import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
-import {motionDuration} from './kinetic-tokens.js';
+import {motionDuration,timing} from './kinetic-tokens.js';
 // Presentation only. Reference: IJSO Jathu_Redesign/smooth-animations.css,
 // homepage-effects.js and Our-Team/gooeynav.js. No animation owns application state.
 export const EASE=Object.freeze({smooth:'cubic-bezier(.16,1,.3,1)',bounce:'cubic-bezier(.34,1.56,.64,1)',snappy:'cubic-bezier(.22,1,.36,1)',gentle:'cubic-bezier(.25,.46,.45,.94)'});
 const reduced=()=>document.documentElement.dataset.motionSpeed==='instant'||document.hidden||document.body.classList.contains('reduced')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const visible=el=>el?.isConnected&&el.getClientRects().length>0;
-const tabs=new WeakMap(),motions=new WeakMap();
+const tabs=new WeakMap(),motions=new WeakMap(),running=new Set();
+let surfaceMotion=null;
+function forget(record){running.delete(record);if(motions.get(record.el)===record)motions.delete(record.el);}
+export function cancelPresentation(el){if(!el)return;const record=motions.get(el);if(record){record.cancel();forget(record);}}
+function track(el,cancel){const record={el,cancel};motions.set(el,record);running.add(record);return record;}
+function play(el,frames,options,gsapFrom=null,gsapTo=null){
+ cancelPresentation(el);if(reduced()||!visible(el))return;
+ const duration=motionDuration(options.duration);if(!duration)return;
+ const gsap=globalThis.gsap;
+ if(gsap&&gsapFrom&&gsapTo){let tween;const cleanup=()=>{gsap.set(el,{clearProps:'opacity,transform,clipPath'});forget(record);};const record=track(el,()=>{tween?.kill();cleanup();});tween=gsap.fromTo(el,gsapFrom,{...gsapTo,duration:duration/1000,ease:'power3.out',overwrite:'auto',onComplete:cleanup});return;}
+ if(!el.animate)return;const a=el.animate(frames,{...options,duration});const record=track(el,()=>a.cancel());a.onfinish=a.oncancel=()=>forget(record);
+}
+export function animatePreview(el){play(el,[{opacity:.82},{opacity:1}],{duration:timing.hover,easing:EASE.smooth},{opacity:.82},{opacity:1});}
+export function initPresentationMotion(){
+ const mq=matchMedia('(prefers-reduced-motion: reduce)');const stop=()=>{for(const record of [...running])if(reduced()||!visible(record.el)){record.cancel();forget(record);}if(reduced()&&surfaceMotion)surfaceMotion.cancel();};
+ document.addEventListener('visibilitychange',stop);mq.addEventListener('change',stop);
+ const observer=new MutationObserver(stop);observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion-speed']});const grid=document.getElementById('solo-grid');if(grid)observer.observe(grid,{attributes:true,attributeFilter:['data-step']});const home=document.getElementById('home');if(home)observer.observe(home,{attributes:true,attributeFilter:['hidden']});const overlay=document.getElementById('overlay-dice');if(overlay)observer.observe(overlay,{attributes:true,attributeFilter:['class']});
+}
 function gooeyLayer(nav,info){if(info.layer?.isConnected)return info.layer;const layer=document.createElement('span');layer.className='pf-gooey-layer';layer.setAttribute('aria-hidden','true');const blob=document.createElement('span');blob.className='pf-gooey-blob';layer.append(blob);nav.append(layer);info.layer=layer;nav.setAttribute('data-gooey-ready','');return layer;}
 function gooeyBurst(layer,selected){
  for(const p of layer.querySelectorAll('.pf-gooey-dot'))p.remove();
@@ -39,19 +56,13 @@ export function observeSlidingTab(nav){
  return ()=>{resize.disconnect();const info=tabs.get(nav);if(info?.frame)cancelMotionFrame(info.frame);info?.layer?.remove();nav.removeAttribute('data-gooey-ready');tabs.delete(nav);};
 }
 export function directionalEnter(el,direction=1){
- if(!el)return;
- motions.get(el)?.cancel();
- if(reduced()||!visible(el)||!el.animate)return;
- const anim=el.animate([{opacity:.75,translate:(direction<0?-8:8)+'px 0'},{opacity:1,translate:'0 0'}],{duration:motionDuration(360),easing:EASE.smooth});
- motions.set(el,anim);
+ if(!el)return;const x=direction<0?-8:8;
+ // Match setup remains a short functional panel transition, never a cinematic.
+ play(el,[{opacity:.84,transform:'translateX('+x+'px)'},{opacity:1,transform:'none'}],{duration:timing.panel,easing:EASE.smooth},{opacity:.84,x},{opacity:1,x:0});
 }
 export function staggerCards(cards){
  for(const [i,el] of [...cards].entries()){
-  motions.get(el)?.cancel();
-  if(reduced()||!visible(el)||!el.animate)continue;
-  // Only the six currently shown cards are animated; cap total delay at 240ms.
-  const anim=el.animate([{opacity:.7,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:motionDuration(480),delay:Math.min(i*65,260),easing:EASE.smooth,fill:'backwards'});
-  motions.set(el,anim);
+  play(el,[{opacity:.78,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:timing.panel,delay:Math.min(i*45,180),easing:EASE.smooth,fill:'backwards'});
  }
 }
 export function captureSurface(el){
@@ -59,14 +70,14 @@ export function captureSurface(el){
  return {x:r.x,y:r.y,w:r.width,h:r.height,color:s.backgroundColor==='rgba(0, 0, 0, 0)'?'var(--action)':s.backgroundColor,radius:s.borderRadius};
 }
 export function connectSurface(from,to){
- if(surface){surface.remove();surface=null;}
+ if(surfaceMotion){surfaceMotion.cancel();surfaceMotion=null;}if(surface){surface.remove();surface=null;}
  const end=captureSurface(to);if(!from||!end||reduced()||!Element.prototype.animate||from.w<=0||from.h<=0||end.w<=0||end.h<=0)return;
  // A shared decorative surface, not a page snapshot. Navigation is synchronous.
  const node=document.createElement('div');node.className='pf-navigation-surface';node.setAttribute('aria-hidden','true');
  Object.assign(node.style,{left:end.x+'px',top:end.y+'px',width:end.w+'px',height:end.h+'px',background:from.color,borderRadius:end.radius});
  document.body.append(node);surface=node;
- const anim=node.animate([{opacity:.22,transform:'translate('+(from.x-end.x)+'px,'+(from.y-end.y)+'px) scale('+from.w/end.w+','+from.h/end.h+')',borderRadius:from.radius},{opacity:0,transform:'none',borderRadius:end.radius}],{duration:motionDuration(480),easing:EASE.smooth});
- const clean=()=>{node.remove();if(surface===node)surface=null;};anim.onfinish=anim.oncancel=clean;
+ const anim=node.animate([{opacity:.22,transform:'translate('+(from.x-end.x)+'px,'+(from.y-end.y)+'px) scale('+from.w/end.w+','+from.h/end.h+')',borderRadius:from.radius},{opacity:0,transform:'none',borderRadius:end.radius}],{duration:motionDuration(timing.screen),easing:EASE.smooth});
+ surfaceMotion=anim;const clean=()=>{node.remove();if(surface===node){surface=null;surfaceMotion=null;}};anim.onfinish=anim.oncancel=clean;
 }
 export function animateMetrics(root){
  if(!root)return;

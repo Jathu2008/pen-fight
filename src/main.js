@@ -2,6 +2,7 @@ import {initDecorativeFX,endBoot} from './ui/decorative-fx.js';
 import {initKineticUI} from './ui/kinetic-ui.js';
 import {initHomeMotion} from './ui/home-motion.js';
 import {initPentemonHome} from './ui/pentemon-home.js';
+import {initPresentationMotion} from './ui/expressive-motion.js';
 import { initPractice } from './game/practice.js';
 import { cover } from './render/cover.js';
 import { redirect } from './physics/motion.js';
@@ -275,7 +276,7 @@ $('cinematics').onchange=e=>{
 };
 startNewMatch();
 resizeCanvas();
-initProgression();initKineticUI();initAccount();endBoot();initPentemonHome();
+initProgression();initKineticUI();initAccount();endBoot();initPentemonHome();initPresentationMotion();
 // Optional feature modules load once, on demand. Account restoration stays eager.
 // Invite links and saved room sessions retain automatic startup recovery.
 function homeAvailable(){return document.body.classList.contains('lobby')&&!$('home').hidden&&!game.paused&&!document.querySelector('dialog[open]');}

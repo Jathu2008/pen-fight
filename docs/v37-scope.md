@@ -22,3 +22,6 @@ No prior exclusions are reversed. Selective Howler.js remains pending. Batch tar
 Remove ornamental artwork labels, empty plus symbol, framing, redundant hero and footer copy. Keep Pentemon wordmark, original artwork, functional navigation and release information. Do not add fake section numbering, decorative metadata, or generic marketing filler to subsequent batches. This is a correction within v3.7.2, not a new numbered batch.
 
 Restore the pre-v3.7 asymmetric rounded artwork treatment (60/32/72/40 px desktop, 32/20/36/24 px mobile). Keep all ornamental labels removed. This is a visual correction within batch 1, not another numbered batch.
+
+### Batch 2 — v3.7.3 (#21–40)
+Source implementation: shared timing, finite GSAP panel and preview effects, cancellation and reduced-motion handling, button/arrow/icon/rollover feedback, responsive setup and step navigation, original mode symbols, player-count controls, pen preview spacing and sliding edition selection. Existing springs and shared decorative navigation surfaces retained. General geometric-mask transitions (#31) and full cross-screen motion coverage remain partial; no excluded cinematic setup transitions, collection or inspector redesign. CI and actual visual/device validation pending. #41–43 and other later items remain in their scheduled batches. Howler.js remains pending.

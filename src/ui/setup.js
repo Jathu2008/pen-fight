@@ -1,4 +1,4 @@
-import {syncSlidingTab,observeSlidingTab,directionalEnter,captureSurface,connectSurface} from './expressive-motion.js';
+import {syncSlidingTab,observeSlidingTab,directionalEnter,captureSurface,connectSurface,animatePreview,cancelPresentation} from './expressive-motion.js';
 import { $, config, game, lean, view } from '../runtime.js';
 import { sfx } from '../audio.js';
 import { PEN_TYPES, traits } from '../data/pens.js';
@@ -31,10 +31,23 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
   previewMythic(c, p, progress => paintPenShowcase(c, p, progress));
   $('pen-trait').textContent = traits[spec.id].join(' · ');
   const notice=$('pen-mastery-note');if(notice)notice.textContent=localSkinUnlocked(spec.id,p.tier)?'Local mastery: edition unlocked':'Preview only · '+(p.tier==='epic'?'5,000':'10,000')+' pen XP required for solo play';
-  c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);
+  const key=spec.id+'/'+p.tier,previous=c.canvas.dataset.previewKey;
+  c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);c.canvas.dataset.previewKey=key;
+  if(previous&&previous!==key)animatePreview(c.canvas);
 }
 let roomSelection=null;
-function setStep(step){const grid=$('solo-grid'),prior=grid.dataset.step;grid.dataset.step=step;for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.setAttribute('aria-pressed',String(b.dataset.setupStep===step));$('setup-next').hidden=step==='arena';$('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';syncSlidingTab($('setup-tabs'));if(prior!==step){if(step==='pen')previewPen();const steps=['rules','pen','arena'],panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);directionalEnter(panel,steps.indexOf(step)-steps.indexOf(prior));}}
+const setupSteps=['rules','pen','arena'];
+function setStep(step){
+ if(!setupSteps.includes(step))return;
+ const grid=$('solo-grid'),prior=grid.dataset.step;
+ if(prior!==step){const old=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[prior]);cancelPresentation(old);}
+ grid.dataset.step=step;
+ for(const b of $('setup-tabs').querySelectorAll(':scope > button')){const selected=b.dataset.setupStep===step;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');}
+ $('setup-prev').hidden=step==='rules';$('setup-next').hidden=step==='arena';
+ $('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';
+ syncSlidingTab($('setup-tabs'));
+ if(prior!==step){if(step==='pen')previewPen();const panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);if(panel){panel.scrollTop=0;directionalEnter(panel,setupSteps.indexOf(step)-setupSteps.indexOf(prior));}}
+}
 function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
 function describe(key = config.humanPowers[1]) {
   $('power-kind').textContent=powerKind(key);$('power-preview-icon').innerHTML=iconHTML(key||'random');
@@ -178,7 +191,8 @@ function initSetup() {
   initSettings();
   observeSlidingTab($('setup-tabs'));
   for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.onclick=()=>setStep(b.dataset.setupStep);
-  $('setup-next').onclick=()=>setStep($('solo-grid').dataset.step==='rules'?'pen':'arena');
+  $('setup-next').onclick=()=>setStep(setupSteps[Math.min(2,setupSteps.indexOf($('solo-grid').dataset.step)+1)]);
+  $('setup-prev').onclick=()=>setStep(setupSteps[Math.max(0,setupSteps.indexOf($('solo-grid').dataset.step)-1)]);
   $('power-change-signature').onclick=()=>{$('progress-open').click();};
   $('progress-dialog').addEventListener('close',()=>{if(!roomSelection){refreshPowerChoices();}});
   const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));refreshPowerChoices();$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';syncSetupCards();};
@@ -213,7 +227,7 @@ function initSetup() {
   $('difficulty').onchange = (e) => {config.aiDifficulty=e.target.value;syncSetupCards();};
   for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>choose($('difficulty'),b.dataset.difficulty);
   $('single').onclick = singlePlayer;
-  $('back-home').onclick = () => {const from=captureSurface($('overlay-dice').querySelector('.setup-heading'));startNewMatch();connectSurface(from,$('single'));};
+  $('back-home').onclick = () => {const from=captureSurface($('overlay-dice').querySelector('.setup-heading'));for(const panel of $('solo-grid').querySelectorAll(':scope > section,:scope > .pen-card'))cancelPresentation(panel);startNewMatch();connectSurface(from,$('single'));};
   $('btn-open-setup-from-result').onclick = () => startNewMatch();
   $('btn-roll-dice').onclick = start;
 }
