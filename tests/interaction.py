@@ -6,6 +6,31 @@ def interact(browser,url):
     page.set_default_timeout(60000)
     page.goto(url)
     page.wait_for_timeout(550)
+    assert page.evaluate("""async()=>{
+        const {PEN_TYPES}=await import('./src/data/pens.js');
+        const {drawPenMesh}=await import('./src/render/pen-mesh-renderer.js');
+        const canvas=document.createElement('canvas');
+        canvas.width=320;canvas.height=120;
+        const c=canvas.getContext('2d');
+        function frame(p, options){
+            c.clearRect(0,0,320,120);c.save();c.translate(160,60);c.scale(1.8,1.8);
+            drawPenMesh(c,p,options);c.restore();
+            return canvas.toDataURL();
+        }
+        const blank=canvas.toDataURL();
+        for (const low of [false,true]){
+            const seen=new Set();
+            for(const spec of Object.values(PEN_TYPES)) for(const tier of ['standard','epic','mythic'])
+                for(const capless of [false,true]){
+                    const p={spec,tier,capless}, pose={yaw:-0.3,low};
+                    const image=frame(p,pose);
+                    if(image===blank||seen.has(image)||image===frame(p,{...pose,roll:1.35})||
+                        image===frame(p,{...pose,pitch:0.4,nx:1,ny:0,pivotX:25}))return false;
+                    seen.add(image);
+                }
+        }
+        return true;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')
@@ -18,9 +43,12 @@ def interact(browser,url):
     page.wait_for_timeout(520)
     snap('setup')
     assert page.evaluate('document.documentElement.dataset.theme')=='dark'
+    assert page.input_value('#renderer') == '25d'
+    page.select_option('#renderer','2d')
     page.select_option('#theme','light')
     page.reload()
     assert page.evaluate('document.documentElement.dataset.theme')=='light'
+    assert page.input_value('#renderer') == '2d'
     page.evaluate("""async()=>{
     const {game,view,config}=await import('./src/runtime.js');
     const {startPlacement}=await import('./src/game/placement.js');

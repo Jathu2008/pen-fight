@@ -2,7 +2,8 @@ import { $, config, game, view } from '../runtime.js';
 import { PEN_TYPES } from '../data/pens.js';
 import { createPen } from '../game/roster.js';
 import { prepareDesk } from '../render/desk.js';
-import { castShadow, finishBarrel } from '../render/pens.js';
+import { castShadow } from '../render/pens.js';
+import { displayPen } from '../render/pen-showcase.js';
 
 let paper, paperKey;
 function showDeskInfo() {
@@ -36,7 +37,7 @@ function showDeskInfo() {
   // Show the actual match material in both quality modes, cropped without stretching.
   const sw=Math.min(tex.width,tex.height*960/920),sh=sw*920/960;
   preview.drawImage(tex,(tex.width-sw)/2,(tex.height-sh)/2,sw,sh,0,0,960,920);
-  const key = config.p1Pen + '-' + game.state.editions.join() + (config.looks[1]?.tier || '') + ratio;
+  const key = [config.p1Pen, game.state.editions.join(), config.looks[1]?.tier, ratio, view.renderer].join('/');
   if (paperKey === key) {
     preview.drawImage(paper, 0, 0, 960, 920);
     return;
@@ -138,10 +139,12 @@ function showDeskInfo() {
     p.spec = PEN_TYPES[key];
     c.save();
     c.translate(x, y);
-    c.rotate(angle);
     c.scale(z, z);
-    castShadow(c, 145, 10, angle);
-    finishBarrel(p, 145, 10, c);
+    c.save();
+    c.rotate(angle);
+    castShadow(c, p.spec.length, p.spec.width, angle);
+    c.restore();
+    displayPen(c, p, { yaw: angle, elevation: 67 });
     c.restore();
   }
   hero(2, 'akuru', 304, 218, 0.31, 4.35);

@@ -9,7 +9,7 @@ import { film } from '../game/replay.js';
 import { createPen } from '../game/roster.js';
 import {validCount} from '../game/modes.js';
 import { previewMythic } from '../render/mythic.js';
-import { castShadow, finishBarrel } from '../render/pens.js';
+import { paintPenShowcase } from '../render/pen-showcase.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
 import { showDeskInfo } from './lobby.js';
 import {localSkinUnlocked,signaturePower,selectLocalSignature,unrestrictedPowers} from './progression.js';
@@ -26,20 +26,13 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
   for (const button of $('editions').children)
     button.setAttribute('aria-pressed', String(button.dataset.tier === p.tier));
   c.clearRect(0, 0, c.canvas.width, c.canvas.height);
-  previewMythic(c, p, () => {
-    c.save();
-    c.translate(660, 140);
-    c.scale(8, 8);
-    castShadow(c, spec.length, spec.width, 0);
-    finishBarrel(p, spec.length, spec.width, c);
-    c.restore();
-  });
+  previewMythic(c, p, progress => paintPenShowcase(c, p, progress));
   $('pen-trait').textContent = traits[spec.id].join(' · ');
   const notice=$('pen-mastery-note');if(notice)notice.textContent=localSkinUnlocked(spec.id,p.tier)?'Local mastery: edition unlocked':'Preview only · '+(p.tier==='epic'?'5,000':'10,000')+' pen XP required for solo play';
   c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);
 }
 let roomSelection=null;
-function setStep(step){const grid=$('solo-grid'),prior=grid.dataset.step;grid.dataset.step=step;for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.setAttribute('aria-pressed',String(b.dataset.setupStep===step));$('setup-next').hidden=step==='arena';$('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';syncSlidingTab($('setup-tabs'));if(prior!==step){const steps=['rules','pen','arena'],panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);directionalEnter(panel,steps.indexOf(step)-steps.indexOf(prior));}}
+function setStep(step){const grid=$('solo-grid'),prior=grid.dataset.step;grid.dataset.step=step;for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.setAttribute('aria-pressed',String(b.dataset.setupStep===step));$('setup-next').hidden=step==='arena';$('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';syncSlidingTab($('setup-tabs'));if(prior!==step){if(step==='pen')previewPen();const steps=['rules','pen','arena'],panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);directionalEnter(panel,steps.indexOf(step)-steps.indexOf(prior));}}
 function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
 function describe(key = config.humanPowers[1]) {
   $('power-note').textContent =

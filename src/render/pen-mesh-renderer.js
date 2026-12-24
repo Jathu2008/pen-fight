@@ -1,0 +1,173 @@
+import { penMesh } from './pen-meshes.js';
+
+const slices = new Map();
+const MAX_SLICES = 48;
+const SLICE_BUDGET = 8 * 1024 * 1024;
+let sliceBytes = 0;
+const DEG = Math.PI / 180;
+const ECONOMY_VIEWS = 16;
+
+function dot(a, x, y, z) { return a[0] * x + a[1] * y + a[2] * z; }
+
+// Model space is writing-axis X, cross-section Y, up Z. The edge hinge is in
+// the unrolled pen's desk plane. The third projected coordinate is camera depth.
+export function penProjection({
+  yaw = 0, elevation = 45, roll = 0, pitch = 0, nx = 1, ny = 0,
+  pivotX = 0, pivotY = 0, height = 0,
+} = {}) {
+  const ca = Math.cos(yaw), sa = Math.sin(yaw);
+  const ce = Math.cos(elevation * DEG), se = Math.sin(elevation * DEG);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  function point(x, y, z) {
+    const cross = y * cr - z * sr;
+    const up = y * sr + z * cr + height;
+    const out = (x - pivotX) * nx + (cross - pivotY) * ny;
+    const shift = (cp - 1) * out + sp * up;
+    const tx = x + nx * shift, ty = cross + ny * shift;
+    const tz = cp * up - sp * out;
+    const across = sa * tx + ca * ty;
+    return [ca * tx - sa * ty, se * across - ce * tz, ce * across + se * tz];
+  }
+  const origin = point(0, 0, 0), a = point(1, 0, 0), b = point(0, 1, 0), c = point(0, 0, 1);
+  const rows = origin.map((v, i) => [a[i] - v, b[i] - v, c[i] - v]);
+  return { origin, rows };
+}
+
+const litMaterials = {
+  trim: [0.34, 0.56, 0.41],
+  nib: [0.36, 0.57, 0.4],
+  body: [0.35, 0.68, 0.18],
+  glass: [0.55, 0.58, 0.24],
+  dark: [0.49, 0.69, 0.06],
+  grip: [0.43, 0.65, 0.08],
+  ink: [0.46, 0.58, 0.06],
+  accent: [0.43, 0.64, 0.2],
+  seat: [0.57, 0.57, 0.21],
+  rune: [0.65, 0.42, 0.1],
+  emit: [0.82, 0.22, 0.15],
+};
+
+function seatColor(p) {
+  const color = p.colorAccent;
+  return /^#[\da-f]{6}$/i.test(color) ? Number.parseInt(color.slice(1), 16) : 0xd6dcfb;
+}
+
+function shade(rgb, gain, white) {
+  const channel = n => Math.min(255, Math.round(n * gain + white * (255 - n)));
+  return 'rgb(' + channel(rgb >> 16) + ',' + channel((rgb >> 8) & 255) + ',' + channel(rgb & 255) + ')';
+}
+
+function project(mesh, pose) {
+  const { origin, rows: [sx, sy, depth] } = penProjection(pose);
+  const source = mesh.vertices, xy = new Float32Array(source.length / 3 * 2);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = 0, j = 0; i < source.length; i += 3, j += 2) {
+    const x = source[i], y = source[i + 1], z = source[i + 2];
+    const u = xy[j] = origin[0] + dot(sx, x, y, z);
+    const v = xy[j + 1] = origin[1] + dot(sy, x, y, z);
+    minX = Math.min(minX, u); minY = Math.min(minY, v);
+    maxX = Math.max(maxX, u); maxY = Math.max(maxY, v);
+  }
+  const visible = [];
+  for (const f of mesh.faces) {
+    const nz = dot(depth, f.nx, f.ny, f.nz);
+    if (nz <= 0.0001) continue;
+    const nx = dot(sx, f.nx, f.ny, f.nz), ny = dot(sy, f.nx, f.ny, f.nz);
+    const diffuse = Math.max(0, -0.45 * nx - 0.61 * ny + 0.65 * nz);
+    const glint = Math.max(0, -0.25 * nx - 0.38 * ny + 0.89 * nz) ** 9;
+    function pigment(part) {
+      const [ambient, spread, specular] = litMaterials[part.material];
+      const base = part.material === 'seat' ? pose.seat : mesh.palette[part.material];
+      const charge = part.material === 'emit' && pose.charge
+        ? pose.charge * (0.14 + 0.42 * (0.5 + 0.5 * Math.cos(part.x * 0.1 - pose.charge * 9))) : 0;
+      return { ids: part.ids, color: shade(base, ambient + diffuse * spread, glint * specular + charge) };
+    }
+    visible.push({ ...pigment(f), depth: dot(depth, f.x, f.y, f.z), decals: f.decals?.map(pigment) });
+  }
+  visible.sort((a, b) => a.depth - b.depth);
+  return { xy, visible, minX, minY, maxX, maxY };
+}
+
+function paint(c, { xy, visible }, low) {
+  c.save();
+  c.lineJoin = 'round';
+  c.lineWidth = low ? 0.19 : 0.14;
+  function polygon({ ids, color }, stroke) {
+    c.beginPath();
+    const start = ids[0] * 2;
+    c.moveTo(xy[start], xy[start + 1]);
+    for (let j = 1; j < ids.length; j++) {
+      const i = ids[j] * 2;
+      c.lineTo(xy[i], xy[i + 1]);
+    }
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    // Cover antialias seams between adjacent facets without a full outline.
+    if (stroke) {
+      c.strokeStyle = color;
+      c.stroke();
+    }
+  }
+  for (const f of visible) {
+    polygon(f, true);
+    if (f.decals) for (const decal of f.decals) polygon(decal, false);
+  }
+  c.restore();
+}
+
+// Reuse tight rasters for settled poses. Moving pens and animated showcases
+// always project their meshes at the actual pose, including axial roll.
+export function drawPenMesh(c, p, options = {}) {
+  const low = !!options.low;
+  const mesh = penMesh(p, low);
+  const pose = { height: mesh.W * 0.45, ...options, seat: seatColor(p) };
+  if (!options.cacheRatio || pose.pitch || pose.charge) {
+    paint(c, project(mesh, pose), low);
+    return;
+  }
+  const ratio = Math.min(low ? 2 : 4, Math.max(1, Math.ceil(options.cacheRatio)));
+  // Economy mode reuses neighboring views of the same mesh. Affine correction
+  // keeps the writing axis on the exact projected desk angle and avoids raster
+  // allocations for each small change in heading.
+  let correction = 0;
+  if (low) {
+    const yaw = pose.yaw || 0, step = 2 * Math.PI / ECONOMY_VIEWS;
+    const index = Math.round(yaw / step);
+    correction = yaw - index * step;
+    pose.yaw = (index % ECONOMY_VIEWS) * step;
+    if (!p.capless) pose.roll = Math.round((pose.roll || 0) * 4) / 4;
+  }
+  const key = [p.spec.id, p.tier, mesh.L, mesh.W, !!p.capless, low, ratio, pose.seat, pose.yaw, pose.elevation, pose.roll, pose.height].join('/');
+  let slice = slices.get(key);
+  if (!slice) {
+    const geo = project(mesh, pose);
+    const x = Math.floor(geo.minX) - 1, y = Math.floor(geo.minY) - 1;
+    const width = Math.ceil(geo.maxX) - x + 1, height = Math.ceil(geo.maxY) - y + 1;
+    const canvas = c.canvas.ownerDocument.createElement('canvas');
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const layer = canvas.getContext('2d');
+    layer.setTransform(ratio, 0, 0, ratio, -x * ratio, -y * ratio);
+    paint(layer, geo, low);
+    const bytes = canvas.width * canvas.height * 4;
+    slice = { canvas, x, y, width, height, bytes };
+    while (slices.size && (slices.size >= MAX_SLICES || sliceBytes + bytes > SLICE_BUDGET)) {
+      const oldest = slices.keys().next().value;
+      sliceBytes -= slices.get(oldest).bytes;
+      slices.delete(oldest);
+    }
+    sliceBytes += bytes;
+  }
+  slices.delete(key);
+  slices.set(key, slice);
+  if (correction) {
+    c.save();
+    const dx = Math.cos(correction), dy = Math.sin(correction);
+    const tilt = Math.sin((pose.elevation ?? 45) * DEG);
+    c.transform(dx, dy * tilt, -dy / tilt, dx, 0, 0);
+  }
+  c.drawImage(slice.canvas, slice.x, slice.y, slice.width, slice.height);
+  if (correction) c.restore();
+}

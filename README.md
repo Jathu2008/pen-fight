@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.1.0 Beta — Complete pen model overhaul
+
+- The 2.5D arena now renders 16 pen designs across Standard, Epic, and Mythic editions as faceted meshes, including clips, grips, layered barrels, and distinct exposed nibs when uncapped. Edition-specific engraving and emissive crests rotate with the model.
+- Existing match poses drive axial roll, collision reactions, edge tipping, relocation lift, and falling in local and online play. Setup, room selection, the guide, pen collections, and the victory stage use the same models.
+- New players start in 2.5D. Saved renderer choices are respected, and Classic 2D remains available in Settings. Lower graphics tiers use fewer facets, and bounded caches reuse meshes and stationary pen artwork.
+- This presentation update requires no changes to physics, traits, powers, progression, or the network protocol.
+
 ### v3.0.1 beta — More pronounced 2.5D camera
 
 - Lower the preview camera from 65° to 45° above the table, increasing the visible foreshortening.

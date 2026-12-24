@@ -249,7 +249,7 @@ window.addEventListener('resize', resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(container);
 // The arena reserves a stable control area; phase changes do not reposition touch targets.
 document.body.classList.toggle('reduced', view.reduced);
-try{view.renderer=localStorage.getItem('pf.renderer')==='25d'?'25d':'2d';}catch{}
+try{if(localStorage.getItem('pf.renderer')==='2d')view.renderer='2d';}catch{}
 $('renderer').value=view.renderer;
 $('renderer').onchange=e=>{
  view.renderer=e.target.value==='25d'?'25d':'2d';

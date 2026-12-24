@@ -46,7 +46,7 @@ const view = {
   offsetY: 0,
   reduced: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
 
-  renderer: '2d',
+  renderer: '25d',
   tilt: 1,
   quality: 'auto',
   sensitivity: 1,

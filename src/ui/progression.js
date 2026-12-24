@@ -3,6 +3,7 @@ import {syncSlidingTab,observeSlidingTab,directionalEnter,staggerCards,animateMe
 import {$} from '../runtime.js';
 import {attachPicker} from './choice-picker.js';
 import {PEN_TYPES} from '../data/pens.js';
+import {paintPenShowcase} from '../render/pen-showcase.js';
 import {POWER_KEYS,POWER_META} from '../data/powers.js';
 import {POWER_CAP,POWER_CHALLENGES,powerLevel,powerEmblem,masteredCount,freeChoice,switchSignature,allowedStartingPower,unlockAchievement,awardPower} from '../game/mastery-rules.js';
 import {finishMastery} from '../game/mastery-events.js';
@@ -92,11 +93,31 @@ function overview(panel,p,verified,canEdit){
 function collection(panel,p,key){
  const toolbar=make('div','progress-tools'),search=make('input');search.type='search';search.placeholder='Search '+key;search.setAttribute('aria-label','Search '+key);const filter=make('select');filter.setAttribute('aria-label','Filter '+key);
  for(const [v,l] of (key==='achievements'?[['all','All'],['unlocked','Unlocked'],['locked','Locked']]:[['all','All'],['started','In progress'],['mastered','Mastered']]))filter.add(new Option(l,v));toolbar.append(search,filter);panel.append(toolbar);
- const list=make('div','collection-grid');panel.append(list);if(key==='pens')for(const [k,spec] of Object.entries(PEN_TYPES)){const xp=p.pens[k]?.xp||0;masteryCard(list,spec.name,xp,10000,'Lv '+penLevel(xp)+' · '+displayNumber(xp)+'/10,000 XP'+(xp>=10000?' · Mythic':xp>=5000?' · Epic':''),'Epic at 5,000 XP · Mythic at 10,000 XP');}
+ const list=make('div','collection-grid'), penArt=new Map();
+ panel.append(list);
+ if(key==='pens') for(const [id,spec] of Object.entries(PEN_TYPES)){
+  const xp=p.pens[id]?.xp||0;
+  const tier=skinUnlocked(xp,'mythic')?'mythic':skinUnlocked(xp,'epic')?'epic':'standard';
+  const detail='Lv '+penLevel(xp)+' · '+displayNumber(xp)+'/10,000 XP'+(tier==='standard'?'':' · '+(tier==='mythic'?'Mythic':'Epic'));
+  const card=masteryCard(list,spec.name,xp,10000,detail,'Epic at 5,000 XP · Mythic at 10,000 XP');
+  penArt.set(card,{spec,tier});
+ }
  if(key==='powers')for(const k of POWER_KEYS){const xp=p.powers[k]?.xp||0,c=POWER_CHALLENGES[k];masteryCard(list,POWER_META[k].name,xp,5000,'Lv '+powerLevel(xp)+' · '+displayNumber(xp)+'/5,000 XP · '+powerEmblem(xp),'+'+c.bonus+' XP: '+c.condition);}
  if(key==='achievements')for(const a of [...ACHIEVEMENTS,...powerAchievements]){const card=make('article','progress-card compact-achievement');const unlocked=!!p.achievements[a.id];card.dataset.unlocked=String(unlocked);card.append(make('h3','',a.name),make('p','',a.group+' · '+(unlocked?'Unlocked':'Locked')+(a.token?' · 1 token':'')));const details=make('details','mastery-details');details.append(make('summary','','Requirement'),make('p','',a.description));card.append(details);list.append(card);}
  const cards=[...list.children],footer=make('div','collection-footer'),label=make('span',''),prev=action('‹ Previous',()=>{page--;update();}),next=action('Next ›',()=>{page++;update();});footer.append(prev,label,next);panel.append(footer);let page=0;
- function update(){const q=search.value.trim().toLowerCase(),size=6,cap=key==='pens'?10000:5000;const found=cards.filter(card=>{const xp=Number(card.dataset.masteryXp||0);return card.textContent.toLowerCase().includes(q)&&(filter.value==='all'||filter.value==='unlocked'&&card.dataset.unlocked==='true'||filter.value==='locked'&&card.dataset.unlocked==='false'||filter.value==='started'&&xp>0&&xp<cap||filter.value==='mastered'&&xp>=cap);});const pages=Math.max(1,Math.ceil(found.length/size));page=Math.max(0,Math.min(page,pages-1));const shown=new Set(found.slice(page*size,(page+1)*size));for(const card of cards)card.hidden=!shown.has(card);label.textContent=found.length?((page*size+1)+'–'+Math.min(found.length,(page+1)*size)+' / '+found.length):'No matches';prev.disabled=page===0;next.disabled=page>=pages-1;panel.scrollTop=0;staggerCards(shown);}
+ function update(){const q=search.value.trim().toLowerCase(),size=6,cap=key==='pens'?10000:5000;const found=cards.filter(card=>{const xp=Number(card.dataset.masteryXp||0);return card.textContent.toLowerCase().includes(q)&&(filter.value==='all'||filter.value==='unlocked'&&card.dataset.unlocked==='true'||filter.value==='locked'&&card.dataset.unlocked==='false'||filter.value==='started'&&xp>0&&xp<cap||filter.value==='mastered'&&xp>=cap);});const pages=Math.max(1,Math.ceil(found.length/size));page=Math.max(0,Math.min(page,pages-1));const shown=new Set(found.slice(page*size,(page+1)*size));for(const card of cards)card.hidden=!shown.has(card);
+  for(const card of shown){
+   const pen=penArt.get(card);
+   if(!pen)continue;
+   const canvas=make('canvas','collection-pen-model');
+   canvas.width=288;
+   canvas.height=52;
+   canvas.setAttribute('aria-hidden','true');
+   paintPenShowcase(canvas.getContext('2d'),pen,1,true);
+   card.firstElementChild.after(canvas);
+   penArt.delete(card);
+  }
+  label.textContent=found.length?((page*size+1)+'–'+Math.min(found.length,(page+1)*size)+' / '+found.length):'No matches';prev.disabled=page===0;next.disabled=page>=pages-1;panel.scrollTop=0;staggerCards(shown);}
  search.oninput=filter.onchange=()=>{page=0;update();};update();
 }
 async function paint(){

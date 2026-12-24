@@ -99,9 +99,11 @@ def feedback(browser,url,bundle=False):
         };silenceTest();
     }""")
     def target(i):
-        x,y=page.evaluate("""i=>{
+        x,y=page.evaluate("""async i=>{
+            const {screenPoint}=await import('./src/render/projection.js');
             const p=game.state.pens[i],b=document.getElementById('game-canvas').getBoundingClientRect();
-            return [b.left+view.offsetX+view.scale*(view.vertical?view.DESK_H-p.y:p.x), b.top+view.offsetY+view.scale*(view.vertical?p.x:p.y)]
+            const point=screenPoint(view,p.x,p.y);
+            return [b.left+view.offsetX+point.x,b.top+view.offsetY+point.y];
         }""",i)
         page.touchscreen.tap(x,y)
     page.tap('#active-power-btn')
@@ -230,6 +232,7 @@ def feedback(browser,url,bundle=False):
         result();
     }""")
     page.wait_for_selector('#overlay-result.victory .victory-wings')
+    page.wait_for_selector('#victory-pen:visible')
     page.wait_for_timeout(1800)
     for w,h in [(390,844),(844,390),(575,505),(1440,900)]:
         page.set_viewport_size(dict(width=w,height=h))

@@ -1,5 +1,7 @@
 import { flourish } from '../render/mythic.js';
 import { model } from './models.js';
+import { drawPenMesh } from './pen-mesh-renderer.js';
+import { PREVIEW_ELEVATION, screenAnchor } from './projection.js';
 import { game, view } from '../runtime.js';
 import { bodyOffset, moving, sizeOf } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
@@ -138,29 +140,67 @@ function drawPen(pen) {
     castShadow(view.ctx, L, W, pen.angle, pen.capless, pen);
     view.ctx.restore();
   }
-  // A slight camera-facing lift, separate from the grounded shadow.
-  if(lift){view.ctx.translate(0,-lift);view.ctx.scale(1+lift*.005,1+lift*.005);}
-  // Keep the removable end on the same physics axis for every model.
-  if (pen.spec.rear) view.ctx.rotate(Math.PI);
-  if (!view.reduced && !pen.eliminated && pen.entrance != null && game.clock - pen.entrance < 1350)
-    flourish(view.ctx, pen.spec.index, (game.clock - pen.entrance) / 1350);
-  // Preview-only shallow extrusion underneath the unchanged pen artwork.
-  // The top face stays on the original collision/aim axis.
-  if(view.renderer==='25d'){
-    const c=view.ctx,angle=pen.angle+spin+(pen.spec.rear?Math.PI:0)+(view.vertical?Math.PI/2:0);
-    const depth=Math.min(6,W*.42);
-    c.save();
-    c.translate(Math.sin(angle)*depth,Math.cos(angle)*depth);
-    c.fillStyle=pen.colorDark||'#343243';
-    c.beginPath();c.roundRect(-L/2,-W*.44,L,W*.88,W*.42);c.fill();
-    c.restore();
+  if (view.renderer === '25d') {
+    drawArenaMesh(pen, t, drop, lift, spin, baseScale);
+  } else {
+    // A slight camera-facing lift, separate from the grounded shadow.
+    if (lift) {
+      view.ctx.translate(0, -lift);
+      view.ctx.scale(1 + lift * 0.005, 1 + lift * 0.005);
+    }
+    if (pen.spec.rear) view.ctx.rotate(Math.PI);
+    if (!view.reduced && !pen.eliminated && pen.entrance != null && game.clock - pen.entrance < 1350)
+      flourish(view.ctx, pen.spec.index, (game.clock - pen.entrance) / 1350);
+    drawBarrel(pen, L, W);
+    if (!view.economy || pen.capless || pen.flow || pen.compression) finishLight(pen, L, W);
   }
-  drawBarrel(pen, L, W);
-  if(!view.economy || pen.capless || pen.flow || pen.compression) finishLight(pen, L, W);
   // Player ID tag
   view.ctx.rotate(-pen.angle - (view.vertical ? Math.PI / 2 : 0));
   if (!pen.eliminated) labels.push(pen);
   view.ctx.restore();
+}
+
+function drawArenaMesh(pen, t, drop, lift, spin, size) {
+  const c = view.ctx;
+  const angle = pen.angle + spin + (pen.spec.rear ? Math.PI : 0);
+  const co = Math.cos(angle), si = Math.sin(angle);
+  const offset = bodyOffset(pen) * (pen.spec.rear ? -1 : 1);
+  const fall = pen.fall;
+  const x = pen.x + (fall?.vx || 0) * t + co * offset;
+  const y = pen.y + (fall?.vy || 0) * t + si * offset;
+  const yaw = angle + (view.vertical ? Math.PI / 2 : 0);
+  const tip = pen.tip;
+  const lateral = (pen.vy || 0) * co - (pen.vx || 0) * si;
+  const motion = view.reduced ? 0 : Math.atan(lateral * 0.065) * 0.54;
+  const roll = (pen.capless ? -(pen.rollAngle || 0) : -motion) - (view.reduced ? 0 : t * 0.055);
+  const entrance = !view.reduced && pen.tier === 'mythic' && !pen.eliminated && pen.entrance != null
+    ? clamp((game.clock - pen.entrance) / 1350, 0, 1) : 1;
+  const charge = Math.sin(Math.PI * entrance) * (entrance < 1 ? 0.98 : 0);
+  if (charge) flourish(c, pen.spec.index, entrance);
+
+  c.save();
+  screenAnchor(c, view, x, y);
+  const scale = view.scale * size / (1 + drop / 270);
+  c.scale(scale, scale);
+  c.translate(0, drop * Math.SQRT1_2);
+  const options = {
+    yaw, elevation: PREVIEW_ELEVATION, roll,
+    height: pen.spec.width * 0.45 + lift,
+    pitch: tip ? tip.pitch + tip.rate * t : t * 0.024,
+    charge,
+    low: view.economy || scale * view.pixelRatio < 0.64,
+  };
+  if (tip) {
+    options.nx = tip.nx * co + tip.ny * si;
+    options.ny = tip.ny * co - tip.nx * si;
+    const dx = tip.x - pen.x, dy = tip.y - pen.y;
+    options.pivotX = dx * co + dy * si - offset;
+    options.pivotY = dy * co - dx * si;
+  }
+  if ((!moving(pen) || (options.low && !pen.capless)) && !lift && !pen.eliminated)
+    options.cacheRatio = scale * view.pixelRatio;
+  drawPenMesh(c, pen, options);
+  c.restore();
 }
 
 // A damped axial ink displacement reacts to accelerations, not absolute speed.

@@ -10,7 +10,8 @@ import { practice as startPractice } from '../game/practice.js';
 import { createPen, types } from '../game/roster.js';
 import { moving } from '../physics/body.js';
 import { integrate, launch } from '../physics/motion.js';
-import { castShadow, finishBarrel } from '../render/pens.js';
+import { castShadow } from '../render/pens.js';
+import { displayPen, paintPenShowcase } from '../render/pen-showcase.js';
 import { iconHTML } from './status.js';
 
 function initGuide() {
@@ -277,15 +278,9 @@ function initGuide() {
       tips[model] +
       '</p>';
     const c = $('sample').getContext('2d');
-    c.translate(330, 60);
-    c.scale(4, 4);
-    castShadow(c, 145, 10, 0);
-    finishBarrel(
-      { ...createPen(1, 0, 0, 0, true), spec, tier: config.looks[1]?.tier || 'standard' },
-      spec.length,
-      spec.width,
-      c,
-    );
+    paintPenShowcase(c, {
+      ...createPen(1, 0, 0, 0, true), spec, tier: config.looks[1]?.tier || 'standard',
+    });
   }
   function showPower(el) {
     sfx.stopPreview();
@@ -395,9 +390,11 @@ function initGuide() {
           c.font = 'bold 40px system-ui';
           c.textAlign = 'center';
           c.fillText(a === p ? 'YOU' : 'RIVAL', 0, -119);
+          c.save();
           c.rotate(a.angle);
-          castShadow(c, 145, 16, a.angle);
-          finishBarrel(a, a.spec.length, a.spec.width, c);
+          castShadow(c, a.spec.length, a.spec.width, a.angle);
+          c.restore();
+          displayPen(c, a, { yaw: a.angle, elevation: 90, small: true });
           c.restore();
         }
       if (drag) {

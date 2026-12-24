@@ -17,6 +17,7 @@ import {
   gold,
 } from './ultimates/ink.js';
 import { light } from './models.js';
+import { paintPenShowcase } from './pen-showcase.js';
 
 // A local 180-unit stage on placement and a wide trophy stage on victory.
 // No match RNG, input locks or callbacks into turn processing.
@@ -225,7 +226,7 @@ export function flourish(c, i, t, win = false) {
 let previewFrame;
 export function previewMythic(c, p, paint) {
   cancelAnimationFrame(previewFrame);
-  paint();
+  paint(1);
   if (view.reduced || p.tier !== 'mythic') return;
   const start = performance.now();
   function step(now) {
@@ -235,7 +236,7 @@ export function previewMythic(c, p, paint) {
     at(c, 660, 136, 0, 7);
     flourish(c, p.spec.index, t);
     c.restore();
-    paint();
+    paint(t);
     if (t < 1) previewFrame = requestAnimationFrame(step);
   }
   previewFrame = requestAnimationFrame(step);
@@ -249,14 +250,30 @@ export function intro(p) {
 let finaleFrame;
 export function finale(winner) {
   const el = document.getElementById('mythic-finale');
-  if (!el?.getContext) return;
+  const model = document.getElementById('victory-pen');
+  if (!el?.getContext || !model?.getContext) return;
   cancelAnimationFrame(finaleFrame);
-  el.hidden = winner?.tier !== 'mythic' || view.reduced;
-  if (el.hidden) return;
-  const c = el.getContext('2d'),
-    start = performance.now();
+  model.hidden = !winner;
+  const sparkles = winner?.tier === 'mythic' && !view.reduced;
+  el.hidden = !sparkles;
+  if (!winner) return;
+  const portrait = model.getContext('2d');
+  function paint(progress) {
+    portrait.clearRect(0, 0, model.width, model.height);
+    paintPenShowcase(portrait, winner, progress);
+  }
+  paint(1);
+  if (!sparkles) return;
+
+  const c = el.getContext('2d'), start = performance.now();
+  let settled = false;
   function draw(now) {
-    if (!el.offsetWidth || view.reduced) return;
+    if (view.reduced) {
+      el.hidden = true;
+      paint(1);
+      return;
+    }
+    if (!el.offsetWidth) return;
     const w = Math.round(el.offsetWidth * (view.economy ? 1 : 1.5)),
       h = Math.round(el.offsetHeight * (view.economy ? 1 : 1.5));
     if (el.width !== w || el.height !== h) {
@@ -268,6 +285,11 @@ export function finale(winner) {
     at(c, w / 2, h * 0.38, 0, w / 193, h / 143);
     flourish(c, winner.spec.index, t, true);
     c.restore();
+    if (!settled) {
+      const pose = unit(t / 0.55);
+      paint(pose);
+      settled = pose === 1;
+    }
     if (t < 1) finaleFrame = requestAnimationFrame(draw);
   }
   finaleFrame = requestAnimationFrame(draw);

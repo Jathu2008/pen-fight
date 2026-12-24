@@ -18,3 +18,16 @@ body.lobby > header {
   position: relative;
   z-index: 1;
 }
+
+.collection-pen-model {
+  display: block;
+  width: min(100%, 240px);
+  height: auto;
+  margin-inline: auto;
+  pointer-events: none;
+}
+#victory-pen {
+  width: min(78vw, 38vh, 320px);
+  height: auto;
+  filter: drop-shadow(0 3px 3px #170c26);
+}
