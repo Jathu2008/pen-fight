@@ -306,7 +306,7 @@ function updateHUD() {
   if(!followKey&&follow)bar.scrollLeft=0;
   const style = game.state.practice || game.network ? null : minds.get(game.state.turn);
   $('hint-bar').textContent = [
-    game.state.experiment ? (game.state.pens.some(q=>q.isCPU)?'Experimentation · No XP':'Hotseat · No XP') : game.state.practice ? 'You control every pen' : game.state.surface.name,
+    game.state.experiment ? 'Experimentation · No XP' : game.state.practice ? 'You control every pen' : game.state.surface.name,
     (game.state.edit?.p||p)?.spec?.name,
     phase==='placement'?null:style?.name,
     phase === 'aim'

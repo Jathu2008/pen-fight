@@ -9,7 +9,7 @@ const KEY='pf.progress.v22.local.';
 const finalized=new WeakSet(),scopes=new WeakMap(),volatile=new Map();
 let scope='guest',accountClient=null;
 export function setProgressScope(id,client=null){accountClient=client;scope=typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)?id:'guest';paintSummary();}
-export function startProgress(state){scopes.set(state,scope);state.progressTracking=!state.practice&&!state.network&&!state.experiment&&!state.sandboxCodes?.length;const p=load(scope);state.localMastered=POWER_KEYS.filter(k=>p.powers[k]?.xp>=POWER_CAP);}
+export function startProgress(state){scopes.set(state,scope);state.progressTracking=!state.practice&&!state.network&&!state.experiment;const p=load(scope);state.localMastered=POWER_KEYS.filter(k=>p.powers[k]?.xp>=POWER_CAP);}
 function blank(){return {xp:0,matches:0,wins:0,seconds:0,thirds:0,eliminations:0,rankSum:0,ranked:0,streak:0,bestStreak:0,lastWinDay:'',pens:{},powers:{},modes:{},signature:null,tokens:2,achievements:{},telesoulStreak:0,masteryTitle:null};}
 function load(owner=scope){let raw;try{raw=JSON.parse(localStorage.getItem(KEY+owner)||'null');}catch{}raw??=volatile.get(owner);const p=blank();if(!raw||typeof raw!=='object')return p;
  for(const key of ['xp','matches','wins','seconds','thirds','eliminations','rankSum','ranked','streak','bestStreak'])p[key]=count(raw[key]);
@@ -23,10 +23,10 @@ export function signaturePower(){return load().signature;}
 export function selectLocalSignature(key){const p=load();if(!switchSignature(p,key))return false;save(p,scope);return true;}
 export function unrestrictedPowers(){return freeChoice(load());}
 export function localSkinUnlocked(model,tier){return skinUnlocked(load().pens[model]?.xp||0,tier);}
-export function progressCast(state,actor,key){if(!state||state.practice||state.network||state.experiment||state.sandboxCodes?.length||actor!==1||!POWER_KEYS.includes(key))return;const casts=(state.progressCasts??=Object.create(null));casts[key]=count((casts[key]||0)+1,1000);}
+export function progressCast(state,actor,key){if(!state||state.practice||state.network||state.experiment||actor!==1||!POWER_KEYS.includes(key))return;const casts=(state.progressCasts??=Object.create(null));casts[key]=count((casts[key]||0)+1,1000);}
 function dayUTC(){return new Date().toISOString().slice(0,10);}
 export function finishLocalProgress(state,winner){
- if(!state||state.practice||state.network||state.experiment||state.sandboxCodes?.length||finalized.has(state))return;
+ if(!state||state.practice||state.network||state.experiment||finalized.has(state))return;
  finalized.add(state);const row=resultRows(state,winner).find(r=>r.player===1);
  if(!row||!PEN_TYPES[row.model]||state.pens.length<2)return;
  const owner=scopes.get(state)||'guest',p=load(owner),day=dayUTC();

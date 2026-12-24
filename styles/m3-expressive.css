@@ -213,13 +213,13 @@ html,body{overscroll-behavior:none}
 :root .pen-carousel .choice-trigger{width:100%;font:700 15px/1.2 system-ui;border-radius:16px;justify-content:center;gap:10px}
 :root .choice-trigger:disabled{opacity:1;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;cursor:default}
 #power-change-signature{min-height:40px;background:transparent;color:var(--m3-on-tertiary-container);border:1px solid currentColor;border-radius:16px;font-size:12px}
-:root :is(#choice-dialog,#cheat-dialog){width:min(560px,calc(100% - 24px));max-height:90dvh;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0;overflow:hidden}
-:root :is(#choice-dialog,#cheat-dialog)::backdrop{background:var(--scrim)}
+:root #choice-dialog{width:min(560px,calc(100% - 24px));max-height:90dvh;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0;overflow:hidden}
+:root #choice-dialog::backdrop{background:var(--scrim)}
 .choice-sheet{display:flex;flex-direction:column;gap:10px;padding:18px;max-height:88dvh;min-height:0}
 .choice-sheet .choice-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:transparent;flex:none}
 .choice-sheet h2{font-size:23px;letter-spacing:-.04em;margin:0}
 #choice-close{min-width:44px;min-height:44px;border-radius:100px;border:0;background:var(--m3-low);color:var(--text)}
-#choice-search,#cheat-code{min-height:48px;border-radius:16px;background:var(--m3-low);color:var(--text);border:1px solid var(--border);padding:10px 14px;width:100%}
+#choice-search{min-height:48px;border-radius:16px;background:var(--m3-low);color:var(--text);border:1px solid var(--border);padding:10px 14px;width:100%}
 #choice-items{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 4px 8px;scrollbar-gutter:stable;scroll-padding:8px}
 :root #choice-items .choice-item{box-sizing:border-box;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--m3-low);color:var(--text);border:0;border-radius:18px;min-height:56px;height:auto;max-height:none;width:100%;padding:12px 14px;white-space:normal;line-height:1.35;letter-spacing:normal;overflow-wrap:anywhere;transform:none}
 :root #choice-items .choice-item[aria-pressed=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:24px}
@@ -253,14 +253,12 @@ html,body{overscroll-behavior:none}
 @media(max-height:560px){:root #overlay-dice .setup-heading h1{font-size:22px}:root #overlay-dice .setup-heading .subtitle{display:none}:root #overlay-dice .setup-heading #back-home{min-height:40px}#setup-tabs button{min-height:36px}#progress-dialog .account-sheet>.account-footnote,#progress-content .progress-hero .account-eyebrow{display:none}}
 
 /* 2.3.3: compact progression workspace and consistent close affordances. */
-:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close){
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close){
  display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--m3-low)!important;color:var(--text)!important;box-shadow:none!important;
 }
-:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close) svg{display:block!important;width:23px!important;height:23px!important;min-width:23px!important;flex:none;stroke:currentColor!important;pointer-events:none}
-:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close):hover{background:var(--raised)!important;color:var(--text)!important}
-:root :is(#account-close,#progress-close,#cheat-close,#choice-close,#rooms-close,#lab-close):focus-visible{outline:2px solid var(--action);outline-offset:3px}
-:root #cheat-dialog .account-sheet{display:grid;gap:12px;padding:20px}
-:root #cheat-dialog .account-primary{background:var(--action)!important;color:var(--on-action)!important;border:0;border-radius:100px;min-height:48px}
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close) svg{display:block!important;width:23px!important;height:23px!important;min-width:23px!important;flex:none;stroke:currentColor!important;pointer-events:none}
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close):hover{background:var(--raised)!important;color:var(--text)!important}
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close):focus-visible{outline:2px solid var(--action);outline-offset:3px}
 :root #progress-dialog{width:min(850px,calc(100% - 24px));height:min(88dvh,760px)}
 :root #progress-dialog .account-sheet{padding:16px;gap:8px}
 #progress-dialog .progress-privacy{display:none}
@@ -327,12 +325,3 @@ html,body{overscroll-behavior:none}
 #admin-dialog #admin-audit article{background:var(--m3-low);border-radius:14px;padding:10px;overflow-wrap:anywhere}
 #admin-dialog #admin-audit :is(h3,p){margin:3px 0}
 
-:root #cheat-dialog{overflow-y:auto;overscroll-behavior:contain}
-#cheat-dialog .cheat-active{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);padding:10px 12px;border-radius:14px;font:700 12px/1.4 system-ui;overflow-wrap:anywhere;margin:0}
-#cheat-dialog #cheat-reset{border:0;background:var(--m3-low);color:var(--text);border-radius:100px;min-height:44px;font-weight:700}
-#cheat-dialog .cheat-reference{background:var(--m3-low);border-radius:16px;padding:12px}
-#cheat-dialog .cheat-reference summary{cursor:pointer;font-weight:700}
-#cheat-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
-#cheat-catalog button{display:grid;gap:4px;min-height:60px;height:auto;text-align:left;padding:10px;background:var(--surface);color:var(--text);border:0;border-radius:14px;white-space:normal}
-#cheat-catalog strong{font:750 12px/1.3 system-ui;color:var(--action)}#cheat-catalog small{font:400 11px/1.4 system-ui}
-@media(max-width:360px){#cheat-catalog{grid-template-columns:1fr}}
