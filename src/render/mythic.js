@@ -249,48 +249,28 @@ export function intro(p) {
 }
 let finaleFrame;
 export function finale(winner) {
-  const el = document.getElementById('mythic-finale');
-  const model = document.getElementById('victory-pen');
-  if (!el?.getContext || !model?.getContext) return;
-  cancelAnimationFrame(finaleFrame);
-  model.hidden = !winner;
-  const sparkles = winner?.tier === 'mythic' && !view.reduced;
-  el.hidden = !sparkles;
-  if (!winner) return;
-  const portrait = model.getContext('2d');
-  function paint(progress) {
-    portrait.clearRect(0, 0, model.width, model.height);
-    paintPenShowcase(portrait, winner, progress);
+  const el=document.getElementById('mythic-finale'),model=document.getElementById('victory-pen');
+  if(!el?.getContext||!model?.getContext)return;
+  cancelAnimationFrame(finaleFrame);model.hidden=!winner;
+  const animated=!!winner&&!view.reduced,sparkles=animated&&winner.tier==='mythic';
+  el.hidden=!sparkles;if(!winner)return;
+  const portrait=model.getContext('2d'),c=el.getContext('2d');
+  function paint(progress){portrait.clearRect(0,0,model.width,model.height);paintPenShowcase(portrait,winner,progress);}
+  if(!animated){paint(1);return;}
+  paint(0);const start=performance.now(),duration=sparkles?3100:1450;
+  let settled=false,last=-Infinity;
+  function draw(now){
+    if(!model.isConnected||!model.offsetWidth||document.getElementById('overlay-result')?.classList.contains('hidden'))return;
+    if(view.reduced){el.hidden=true;paint(1);return;}
+    const t=unit((now-start)/duration);
+    if(now-last<(view.economy?33:15)&&t<1){finaleFrame=requestAnimationFrame(draw);return;}last=now;
+    if(!settled){const pose=unit((now-start)/(sparkles?1700:1300));paint(pose);settled=pose===1;}
+    if(sparkles){
+      const w=Math.max(1,Math.round(el.offsetWidth*(view.economy?1:1.5))),h=Math.max(1,Math.round(el.offsetHeight*(view.economy?1:1.5)));
+      if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+      c.clearRect(0,0,w,h);at(c,w/2,h*.38,0,w/193,h/143);flourish(c,winner.spec.index,t,true);c.restore();
+    }
+    if(t<1)finaleFrame=requestAnimationFrame(draw);else if(!settled)paint(1);
   }
-  paint(1);
-  if (!sparkles) return;
-
-  const c = el.getContext('2d'), start = performance.now();
-  let settled = false;
-  function draw(now) {
-    if (view.reduced) {
-      el.hidden = true;
-      paint(1);
-      return;
-    }
-    if (!el.offsetWidth) return;
-    const w = Math.round(el.offsetWidth * (view.economy ? 1 : 1.5)),
-      h = Math.round(el.offsetHeight * (view.economy ? 1 : 1.5));
-    if (el.width !== w || el.height !== h) {
-      el.width = w;
-      el.height = h;
-    }
-    const t = unit((now - start) / 3100);
-    c.clearRect(0, 0, w, h);
-    at(c, w / 2, h * 0.38, 0, w / 193, h / 143);
-    flourish(c, winner.spec.index, t, true);
-    c.restore();
-    if (!settled) {
-      const pose = unit(t / 0.55);
-      paint(pose);
-      settled = pose === 1;
-    }
-    if (t < 1) finaleFrame = requestAnimationFrame(draw);
-  }
-  finaleFrame = requestAnimationFrame(draw);
+  finaleFrame=requestAnimationFrame(draw);
 }

@@ -147,6 +147,8 @@ export function relocate(p, pt) {
   }
   relocated(p);
   Object.assign(p, pt, { vx: 0, vy: 0, omega: 0, tip: null });
+  // Confirmed destination only; no animation delay or private target preview.
+  spawnSparks(p.x,p.y,8,p.colorAccent);
 }
 function commitEdit() {
   if (!game.state.edit || game.paused || !legal(draftPen())) return;

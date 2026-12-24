@@ -1,4 +1,5 @@
 import {scenery} from './power-scenery.js';
+import {sceneImpactParticles} from './gpu-scene.js';
 import { nib, milk, ink, at, unit, path } from './ultimates/ink.js';
 import { active } from '../game/roster.js';
 import { lengthOf } from '../physics/body.js';
@@ -55,6 +56,8 @@ export function spawnSparks(x, y, count, color) {
 }
 export function drawParticles() {
   const c = view.ctx;
+  if(view.reduced)return;
+  if(sceneImpactParticles(c,game.state.particles,view.reduced))return;
   c.save();
   for (const p of game.state.particles) {
     c.globalAlpha = Math.max(0, p.life) ** 0.65;

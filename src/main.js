@@ -259,6 +259,9 @@ $('renderer').onchange=e=>{
 try{const angle=Number(localStorage.getItem('pf.elevation'));if([35,45,60,75,90].includes(angle))view.elevation=angle;if(localStorage.getItem('pf.lighting')==='classic')view.lighting='classic';}catch{}
 $('camera-elevation').value=String(view.elevation);
 $('camera-elevation').onchange=e=>{const n=Number(e.target.value);if(![35,45,60,75,90].includes(n))return;view.elevation=n;try{localStorage.setItem('pf.elevation',String(n));}catch{}resizeCanvas();};
+try{if(localStorage.getItem('pf.replayCamera')==='fixed')view.replayCamera='fixed';}catch{}
+$('replay-camera').value=view.replayCamera;
+$('replay-camera').onchange=e=>{view.replayCamera=e.target.value==='fixed'?'fixed':'cinematic';try{localStorage.setItem('pf.replayCamera',view.replayCamera);}catch{}};
 $('scene-lighting').value=view.lighting;
 $('scene-lighting').onchange=e=>{view.lighting=e.target.value==='classic'?'classic':'dynamic';try{localStorage.setItem('pf.lighting',view.lighting);}catch{}game.lastStatic='';wake();};
 try{if(localStorage.getItem('pf.cinematics')==='arena')view.cinematics='arena';}catch{}

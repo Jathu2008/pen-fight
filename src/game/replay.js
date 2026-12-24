@@ -3,6 +3,7 @@ import { $, game, view } from '../runtime.js';
 import { wake } from './loop.js';
 
 import { render } from '../render/scene.js';
+import {interpolatePose,poseSnapshot,replayCamera} from '../render/motion-pose.js';
 
 // One bounded clip of the current action, with no screenshots or second simulation.
 const film = { frames: [], playing: false, load: 0, slow: 0, fast: 0 };
@@ -19,7 +20,7 @@ function startClip() {
 function captureFrame(final = false) {
   if (!game.state.pens.length || film.playing) return;
   if (!final && view.economy && film.frames.length && game.clock - film.frames.at(-1).time < 31) return;
-  const pens = game.state.pens.map((p) => ({ ...p, hitBy: null, bank: p.bank.slice() }));
+  const pens = game.state.pens.map((p) => ({ ...p,tip:p.tip?{...p.tip}:null,fall:p.fall?{...p.fall}:null, hitBy: null, bank: p.bank.slice() }));
   film.frames.push({
     pens,
     melter: game.state.melter,
@@ -57,9 +58,10 @@ function playFrame(t) {
     const next=film.frames[index+1],fraction=next&&!extra?Math.max(0,Math.min(1,(at-f.time)/Math.max(1,next.time-f.time))):0;
     const pens = f.pens.map((p) => {
       const q=next?.pens.find(q=>q.player===p.player);
-      // Never interpolate a teleport, elimination, or visibility transition.
-      if(!q||!fraction||q.eliminated!==p.eliminated||q.invisibleTurns!==p.invisibleTurns||Math.hypot(q.x-p.x,q.y-p.y)>90)return {...p};
-      return {...p,x:p.x+(q.x-p.x)*fraction,y:p.y+(q.y-p.y)*fraction,angle:p.angle+Math.atan2(Math.sin(q.angle-p.angle),Math.cos(q.angle-p.angle))*fraction,fallProgress:p.fallProgress+(q.fallProgress-p.fallProgress)*fraction};
+      // Interpolate previous -> next without leaking future gameplay/status values.
+      if(!q||!fraction||q.eliminated!==p.eliminated||q.invisibleTurns!==p.invisibleTurns||!!q.capless!==!!p.capless||!!q.tip!==!!p.tip||Math.hypot(q.x-p.x,q.y-p.y)>90)return {...p};
+      const pose=interpolatePose(poseSnapshot(p),q,fraction);
+      return {...p,x:pose.x,y:pose.y,angle:pose.angle,rollAngle:pose.rollAngle,fallProgress:pose.fallProgress,tip:pose.tip};
     });
     if (extra > 0 && !view.reduced)
       for (const p of pens)
@@ -79,7 +81,12 @@ function playFrame(t) {
       edit: null,
     };
 
-    render();
+    const camera=view.renderer!=='2d'&&!view.reduced&&view.replayCamera==='cinematic'&&!view.economy;
+    if(camera){
+      const old={elevation:view.elevation,tilt:view.tilt,scale:view.scale,offsetX:view.offsetX,offsetY:view.offsetY};
+      const progress=Math.max(0,Math.min(1,(at-film.frames[0].time)/Math.max(1,film.frames.at(-1).time-film.frames[0].time)));
+      try{Object.assign(view,replayCamera(view,progress));render();}finally{Object.assign(view,old);}
+    }else render();
   } finally {
     game.state = live;
     game.clock = now;

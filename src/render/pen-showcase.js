@@ -11,14 +11,14 @@ export function displayPen(c, p, { yaw = -0.12, elevation = 43, progress = 1, sm
     return;
   }
   const reveal = progress < 1 && !view.reduced;
-  const ease = progress * progress * (3 - 2 * progress);
+  const ease = progress * progress * progress * (10 + progress * (-15 + 6 * progress));
   const arc = reveal ? Math.sin(Math.PI * progress) : 0;
   drawPenMesh(c, p, {
     yaw: yaw + (p.spec.rear ? Math.PI : 0),
     elevation,
     roll: -0.22 + (reveal ? 2 * Math.PI * (ease - 1) : -(p.rollAngle || 0)),
-    height: 1.5 * arc,
-    pitch: -0.14 * arc,
+    height: 4.5 * arc,
+    pitch: -0.23 * arc,
     charge: arc,
     low: small || (view.economy && reveal),
   });

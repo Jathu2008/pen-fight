@@ -9,6 +9,7 @@ import { physics, shoot } from '../physics/motion.js';
 import { render } from '../render/scene.js';
 import { adapt } from '../render/viewport.js';
 import { cancelDrag } from '../ui/input.js';
+import {captureMotion} from '../render/motion-pose.js';
 
 function effects() {
   for (const p of game.state.pens) {
@@ -98,6 +99,7 @@ function loop(t) {
   game.lastFrame = t;
   while (game.accumulator >= DT) {
     game.accumulator -= DT;
+    if(!game.network&&!view.reduced&&game.state.phase==='moving')captureMotion(game.state,game.clock);
     step(false);
   }
   // Online motion is presentation-only; interpolate once per display frame.

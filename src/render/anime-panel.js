@@ -21,7 +21,7 @@ export function paintAnimePanel(c,event,progress,v,busy=false){
  const render=(target,w,h)=>cutIn(target,event.key,progress*sceneMs,w,h,v.economy,event.heads??event.stolen,false,event.weak);
  let gpu=false;
  if(v.renderer==='25d'){
-  if(sceneNativeAnime(c,panel,render,v.economy)){c.restore();return true;}
+  if(sceneNativeAnime(c,panel,render,v.economy,scenery[sceneryKey(event)]?.[2]||'#ffe0ad',progress)){c.restore();return true;}
   const limit=v.economy?512:1024,ratio=Math.min(d,limit/Math.max(panel.w,panel.h));
   const pw=Math.max(1,Math.round(panel.w*ratio)),ph=Math.max(1,Math.round(panel.h*ratio));
   if(!source)source=c.canvas.ownerDocument.createElement('canvas');

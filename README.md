@@ -374,6 +374,15 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.4.0 Beta — Motion and cinematic polish
+
+- Repair the v3.3 shadow GLSL reserved identifier, restoring native scene initialization; keep the previous GPU regression assertions.
+- Offline moving pens interpolate the two most recent fixed simulation poses, including wrapped axial rotation and compatible tipping. No interpolation across teleports, cap changes, visibility, elimination or input phases. Network prediction remains authoritative to its existing presentation path.
+- Relocation arcs follow committed destinations, with decorative lift/roll and landing sparks; Mythic entrances gain model-specific elevation and rotation. Capped motion, capless rolling, falling and tipping keep the existing physics.
+- Confirmed impact particles batch directly in the arena GPU; Canvas compatibility remains. Native vector cinematics use energy sweep and dissolve without raster uploads.
+- Replay snapshots preserve independent tip/fall data, interpolate roll and tilt, and offer a bounded full-board cinematic dolly (fixed in economy/reduced-motion mode). Victory model reveal applies to all editions; Mythic retains individual flourishes. Animations remain finite and interruptible.
+- New pure motion tests and browser GPU particle coverage. No balance or multiplayer protocol changes.
+
 ### v3.3.0 Beta — Scene lighting and camera controls
 
 - Shared dynamic lighting profiles for all 12 desks. Up to two public power casts illuminate desk and pen materials with the same distance attenuation (one in economy mode). Reduced motion suppresses transient light; classic studio lighting is selectable.

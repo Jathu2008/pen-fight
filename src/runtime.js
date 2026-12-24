@@ -50,6 +50,7 @@ const view = {
   elevation: 45,
   lighting: 'dynamic',
   cinematics: 'hybrid',
+  replayCamera: 'cinematic',
   tilt: 1,
   quality: 'auto',
   sensitivity: 1,

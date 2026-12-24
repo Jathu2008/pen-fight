@@ -6,7 +6,8 @@ import {actionBusy,animeBlocked,powerSequence} from './power-sequence.js';
 import {paintPowerTitle} from './power-manifest.js';
 import {paintAnimePanel} from './anime-panel.js';
 import { arena, frostPens } from './arena.js';
-import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
+import { DT, MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
+import {liveMotionPose,relocationPose} from './motion-pose.js';
 import { draftPen, legal } from '../game/placement.js';
 
 import { lengthOf, moving, sizeOf, visible } from '../physics/body.js';
@@ -152,19 +153,14 @@ function renderFrame(direct=true) {
   for (const pen of game.state.pens) {
     const shift=game.state.shift?.p===pen?game.state.shift:game.state.shifts?.find(a=>a.p===pen);
     if (shift) {
-      const { x, y, angle, start } = shift;
-      const t = view.reduced ? 1 : clamp((game.clock - start) / 620, 0, 1),
-        u = t * t * t * (10 + t * (-15 + 6 * t));
-      if (!view.reduced) ribbon(pen, { x, y }, u, '#83ffe5');
-      const d = angle - pen.angle;
-      drawPen({
-        ...pen,
-        x: pen.x + (x - pen.x) * u,
-        y: pen.y + (y - pen.y) * u - 12 * Math.sin(Math.PI * u),
-        angle: pen.angle + Math.atan2(Math.sin(d), Math.cos(d)) * u,
-        visualLift: 9*Math.sin(Math.PI*u),
-      });
-    } else {const pose=game.network?.visualPose?.(pen);drawPen(pose?{...pen,...pose}:pen);}
+      const t=view.reduced?1:clamp((game.clock-shift.start)/620,0,1);
+      const pose=relocationPose(pen,shift,t);
+      if(!view.reduced)ribbon(pen,{x:shift.x,y:shift.y},t,'#83ffe5');
+      drawPen(pose);
+    } else {
+      const pose=game.network?.visualPose?.(pen);
+      drawPen(pose?{...pen,...pose}:!game.network&&!view.reduced?liveMotionPose(pen,s,game.clock,DT,game.accumulator):pen);
+    }
   }
   finishPenBatch(view.ctx);
   if (game.state.plan && visible(game.state.plan.p)) {

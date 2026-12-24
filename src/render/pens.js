@@ -3,6 +3,7 @@ import { model } from './models.js';
 import { drawPenMesh } from './pen-mesh-renderer.js';
 import { PREVIEW_ELEVATION, screenAnchor } from './projection.js';
 import {nativeShadows} from './gpu-scene.js';
+import {entrancePose,impactPose} from './motion-pose.js';
 import { game, view } from '../runtime.js';
 import { bodyOffset, moving, sizeOf } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
@@ -171,12 +172,12 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
   const y = pen.y + (fall?.vy || 0) * t + si * offset;
   const yaw = angle + (view.vertical ? Math.PI / 2 : 0);
   const tip = pen.tip;
-  const lateral = (pen.vy || 0) * co - (pen.vx || 0) * si;
-  const motion = view.reduced ? 0 : Math.atan(lateral * 0.065) * 0.54;
-  const roll = (pen.capless ? -(pen.rollAngle || 0) : -motion) - (view.reduced ? 0 : t * 0.055);
+  const impact=impactPose(pen,view.reduced);
+  const roll = (pen.capless ? -(pen.rollAngle || 0) : -impact.roll) - (view.reduced ? 0 : t * 0.055);
   const entrance = !view.reduced && pen.tier === 'mythic' && !pen.eliminated && pen.entrance != null
     ? clamp((game.clock - pen.entrance) / 1350, 0, 1) : 1;
-  const charge = Math.sin(Math.PI * entrance) * (entrance < 1 ? 0.98 : 0);
+  const intro=entrancePose(entrance,pen.spec.index);
+  const charge=entrance<1?intro.charge*.98:0;
   if (charge) flourish(c, pen.spec.index, entrance);
 
   c.save();
@@ -185,11 +186,11 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
   c.scale(scale, scale);
   c.translate(0, drop * view.tilt);
   const options = {
-    yaw, elevation: view.elevation||PREVIEW_ELEVATION, roll,
+    yaw, elevation: view.elevation||PREVIEW_ELEVATION, roll:roll+intro.roll+(pen.visualRoll||0),
     shadowStrength:pen.eliminated?Math.max(0,1-(pen.fallProgress/.38)**.7):1,
     shadowDrop:drop*view.tilt,
-    height: pen.spec.width * 0.45 + lift,
-    pitch: tip ? tip.pitch + tip.rate * t : t * 0.024,
+    height: pen.spec.width * 0.45 + lift + intro.lift,
+    pitch: tip ? tip.pitch + tip.rate * t : t * 0.024+intro.pitch+impact.pitch+(pen.visualPitch||0),
     charge,
     low: view.economy || scale * view.pixelRatio < 0.64,
   };
@@ -200,7 +201,7 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
     options.pivotX = dx * co + dy * si - offset;
     options.pivotY = dy * co - dx * si;
   }
-  if ((!moving(pen) || (options.low && !pen.capless)) && !lift && !pen.eliminated)
+  if ((!moving(pen) || (options.low && !pen.capless)) && !lift && !charge && entrance===1 && !pen.eliminated)
     options.cacheRatio = scale * view.pixelRatio;
   drawPenMesh(c, pen, options);
   c.restore();

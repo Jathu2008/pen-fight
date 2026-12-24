@@ -50,8 +50,8 @@ out vec2 pixel;
 void main(){
  vec3 p=vec3(dot(uX,aPosition),dot(uY,aPosition),dot(uZ,aPosition))+uOrigin;
  float up=max(0.,-elevation.y*p.y+elevation.x*p.z);
- vec2 flat=vec2(p.x,p.y+elevation.y*up)-up*lightSlope;
- pixel=offset+scale*flat;
+ vec2 groundPoint=vec2(p.x,p.y+elevation.y*up)-up*lightSlope;
+ pixel=offset+scale*groundPoint;
  gl_Position=vec4(pixel.x/screen.x*2.-1.,1.-pixel.y/screen.y*2.,0.,1.);
 }`;
 const shadowFS=`#version 300 es
@@ -68,6 +68,24 @@ void main(){
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 p=clamp(uv+vec2(float(x),float(y))*stepUV,vec2(0.),uvScale);a+=texture(tex,p).a;}
  color=vec4(0.,0.,0.,a/9.);
 }`;
+const impactVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPosition;
+layout(location=1) in vec2 aShape;
+layout(location=2) in vec4 aColor;
+uniform vec2 screen;
+out float angle;out vec4 tint;
+void main(){gl_Position=vec4(aPosition.x/screen.x*2.-1.,1.-aPosition.y/screen.y*2.,0.,1.);gl_PointSize=clamp(aShape.x,2.,48.);angle=aShape.y;tint=aColor;}`;
+const impactFS=`#version 300 es
+precision highp float;
+in float angle;in vec4 tint;out vec4 color;
+void main(){vec2 p=gl_PointCoord*2.-1.;float a=cos(angle),b=sin(angle);p=vec2(a*p.x-b*p.y,b*p.x+a*p.y);float r=abs(p.x)+2.2*abs(p.y);float alpha=(1.-smoothstep(.55,1.,r))*tint.a;vec3 c=mix(tint.rgb,vec3(1.),.55*(1.-clamp(r,0.,1.)));color=vec4(c*alpha,alpha);}`;
+const nativeExitFS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 color;
+uniform sampler2D tex;uniform vec2 uvScale;uniform vec3 accent;uniform float progress,opacity;
+void main(){vec4 s=texture(tex,uv);vec2 p=uv/uvScale;float tail=smoothstep(.73,1.,progress);float sweep=exp(-pow((p.x+p.y*.35-progress*1.5)/.12,2.));float grain=fract(sin(dot(floor(p*170.),vec2(12.9898,78.233)))*43758.5453);float keep=1.-smoothstep(grain-.14,grain+.14,tail);s.rgb=min(vec3(s.a),s.rgb+accent*sweep*.13*s.a);color=s*(opacity*mix(1.,keep,tail));}`;
+let impactVAO,impactBuffer,impactDraws=0;
 let gl,canvas,programs,quadVAO,triVAO,penVAO,framebuffer,depth,scratch,deskTex,overlayTex,artTex,backTex,coreTex;
 let scratchW=0,scratchH=0,deskSource=null,active=false,failed=false,lost=false,queue=null,owner=null,w=0,h=0;
 let shadowDraws=0,litFrames=0;
@@ -88,6 +106,8 @@ function texture(){
 function init(){
  programs={
   quad:makeProgram(quadVS,quadFS,['screen','origin','axisX','axisY','uvScale','tex','opacity']),
+  impact:makeProgram(impactVS,impactFS,['screen']),
+  nativeExit:makeProgram(quadVS,nativeExitFS,['screen','origin','axisX','axisY','uvScale','tex','accent','progress','opacity']),
   desk:makeProgram(quadVS,deskFS,['screen','origin','axisX','axisY','uvScale','tex','tint','ambient','reflectivity','lights[0]','hues[0]']),
   shadow:makeProgram(shadowVS,shadowFS,['uX','uY','uZ','uOrigin','screen','offset','scale','lightSlope','elevation','board','strength']),
   softShadow:makeProgram(quadVS,softShadowFS,['screen','origin','axisX','axisY','uvScale','tex','stepUV']),
@@ -104,6 +124,8 @@ function init(){
  };
  quadVAO=gl.createVertexArray();penVAO=gl.createVertexArray();triVAO=gl.createVertexArray();
  gl.bindVertexArray(triVAO);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ impactVAO=gl.createVertexArray();impactBuffer=gl.createBuffer();gl.bindVertexArray(impactVAO);gl.bindBuffer(gl.ARRAY_BUFFER,impactBuffer);
+ for(const [i,n,o] of [[0,2,0],[1,2,2],[2,4,4]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,o*4);}
  framebuffer=gl.createFramebuffer();depth=gl.createRenderbuffer();scratch=texture();deskTex=texture();overlayTex=texture();artTex=texture();backTex=texture();coreTex=texture();
  scratchW=scratchH=0;deskSource=null;meshes.clear();bytes=0;
  vectorRenderer=null;try{vectorRenderer=createVectorRenderer(gl);}catch(error){console.warn('Native illustration renderer unavailable',error);}
@@ -173,7 +195,7 @@ export function beginGpuScene(c,v,state=null,clock=0){
 export function isGpuScene(c){return active&&owner===c;}
 export function hideGpuScene(){active=false;owner=null;queue=null;if(canvas)canvas.style.display='none';}
 export function finishGpuScene(){if(active&&(lost||gl.isContextLost()))throw Error('Arena WebGL context lost');active=false;owner=null;queue=null;}
-export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,shadowDraws,litFrames,activeLights:illumination?.lights.length||0,nativeAnimeDraws,vectorFallbacks,vectorTriangles:vectorRenderer?.stats()||0,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
+export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,shadowDraws,litFrames,impactDraws,activeLights:illumination?.lights.length||0,nativeAnimeDraws,vectorFallbacks,vectorTriangles:vectorRenderer?.stats()||0,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
 export function flushGpuOverlay(c){
  if(!isGpuScene(c))return;
  if(lost||gl.isContextLost())throw Error('Arena WebGL context lost');
@@ -217,7 +239,7 @@ export function sceneManifest(c,ww,hh,e,t,p,alpha,v,count){
 }
 // Direct vector art, with no per-frame anime texture upload. Preserve the
 // existing timing, artwork, public results and fallback on unsupported devices.
-export function sceneNativeAnime(c,panel,render,low){
+export function sceneNativeAnime(c,panel,render,low,accent='#ffffff',progress=0){
  if(!isGpuScene(c)||!vectorRenderer)return false;
  const [pw,ph]=dimensions(panel.w,panel.h,low?512:1024);
  let ctx;
@@ -225,7 +247,11 @@ export function sceneNativeAnime(c,panel,render,low){
   target(pw,ph);ctx=vectorRenderer.context(panel.w,panel.h);
   render(ctx,panel.w,panel.h);ctx.finish();ctx=null;
   if(gl.isContextLost())throw Error('Context lost');
-  composite(c,pw,ph,panel.x,panel.y,panel.w,panel.h);
+  const t=c.getTransform();mainTarget();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const u=use('nativeExit',quadVAO);bindTex(0,scratch);gl.uniform1i(u.tex,0);gl.uniform2f(u.screen,w,h);
+  gl.uniform2f(u.origin,t.a*panel.x+t.c*panel.y+t.e,t.b*panel.x+t.d*panel.y+t.f);
+  gl.uniform2f(u.axisX,t.a*panel.w,t.b*panel.w);gl.uniform2f(u.axisY,t.c*panel.h,t.d*panel.h);gl.uniform2f(u.uvScale,pw/scratchW,ph/scratchH);
+  gl.uniform3fv(u.accent,rgb(accent));gl.uniform1f(u.progress,progress);gl.uniform1f(u.opacity,c.globalAlpha);gl.drawArrays(gl.TRIANGLES,0,6);
   animeDraws++;nativeAnimeDraws++;return true;
  }catch(error){
   ctx?.finish();gl.disable(gl.STENCIL_TEST);gl.colorMask(true,true,true,true);mainTarget();
@@ -308,4 +334,19 @@ export function finishPenBatch(c){
  const batch=queue;queue=null;
  flushGpuOverlay(c);shadowBatch(batch);for(const cmd of batch)pen(cmd);
  if(gl.isContextLost())throw Error('Arena WebGL context lost');
+}
+
+export function sceneImpactParticles(c,particles,reduced=false){
+ if(!isGpuScene(c)||reduced||!particles.length)return false;
+ const t=c.getTransform(),scale=Math.max(.1,Math.hypot(t.a,t.b),Math.hypot(t.c,t.d)),data=[];
+ for(const p of particles.slice(0,45)){
+  if(!(p.life>0))continue;
+  const a=Math.max(0,p.life),angle=p.angle+1-a+Math.atan2(t.b,t.a);
+  const col=/^#[0-9a-f]{6}$/i.test(p.color)?rgb(p.color):[1,.88,.65];
+  data.push(t.a*p.x+t.c*p.y+t.e,t.b*p.x+t.d*p.y+t.f,2.8*p.size*Math.sqrt(a)*scale,angle,...col,a**.65);
+ }
+ if(!data.length)return true;
+ mainTarget();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ const u=use('impact',impactVAO);gl.uniform2f(u.screen,w,h);gl.bindBuffer(gl.ARRAY_BUFFER,impactBuffer);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STREAM_DRAW);gl.drawArrays(gl.POINTS,0,data.length/8);impactDraws++;return true;
 }

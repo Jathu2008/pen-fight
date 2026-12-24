@@ -142,6 +142,9 @@ def interact(browser,url):
         const originalClock=game.clock;game.state.casts=[{key:'freezer',x:300,y:300,start:originalClock-600,duration:2100}];
         render();const powerLit=gpuSceneStats().activeLights===1;
         game.state.casts=[];
+        const beforeImpact=gpuSceneStats().impactDraws;
+        game.state.particles=[{x:300,y:300,size:5,angle:.5,life:.8,color:'#ffcc88',vx:0,vy:0,decay:.05}];
+        render();const impactOk=gpuSceneStats().impactDraws-beforeImpact===1;game.state.particles=[];
         const originalElevation=view.elevation;
         let cameras=true;for(const angle of [35,60,90]){view.elevation=angle;resizeCanvas();freeze();render();cameras&&=Math.abs(view.tilt-Math.sin(angle*Math.PI/180))<1e-9;}
         view.elevation=originalElevation;resizeCanvas();freeze();
@@ -165,7 +168,7 @@ def interact(browser,url):
         nativeOk&&=gpuSceneStats().nativeAnimeDraws-animeBefore.nativeAnimeDraws===33;
         view.renderer='2d';render();const fallback=surface?.style.display==='none';
         view.renderer='25d';Object.assign(config,saved);startNewMatch();resizeCanvas();
-        return ok&&powerLit&&cameras&&nativeOk&&fallback;
+        return ok&&powerLit&&impactOk&&cameras&&nativeOk&&fallback;
     }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
