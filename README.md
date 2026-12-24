@@ -370,3 +370,6 @@ Adapted 404-effects.js and Our-Team/dotgrid.js / gooeynav.js from the uploaded I
 
 ### v2.4.8 beta — Denser interactive lattice
 Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stronger contrast. Experimentation controls and picker use 17–18px spacing with bounded counts. Skip spring calculation for settled points outside the interaction radius. Scope ambiguous desk-option browser test to the open picker. No gameplay changes.
+
+### v2.4.9 beta — Touch-responsive lattice
+Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.

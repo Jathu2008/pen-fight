@@ -108,6 +108,31 @@ def home_motion(browser, url):
     page.close()
 
 
+def touch_lattice(browser, url):
+    page = browser.new_page(has_touch=True, is_mobile=True, viewport={"width":390,"height":844}, reduced_motion="no-preference")
+    page.goto(url)
+    page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
+    page.wait_for_function("!document.querySelector('#pf-boot')")
+    canvas = page.locator("#pf-home-lattice")
+    baseline = canvas.evaluate("el=>el.toDataURL()")
+    session = page.context.new_cdp_session(page)
+    session.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[{"x":12,"y":120}]})
+    page.wait_for_function("(baseline)=>document.querySelector('#pf-home-lattice').toDataURL()!==baseline",arg=baseline)
+    session.send("Input.dispatchTouchEvent", {"type":"touchMove","touchPoints":[{"x":30,"y":125}]})
+    session.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+    page.wait_for_function("!document.querySelector('#pf-home-lattice').hasAttribute('data-lattice-active')")
+    assert canvas.evaluate("el=>el.toDataURL()")==baseline
+    # Touch remains available to native buttons, and reduced motion disables repulsion.
+    page.emulate_media(reduced_motion="reduce")
+    page.touchscreen.tap(12,120)
+    assert canvas.evaluate("el=>el.toDataURL()")==baseline
+    page.locator("#practice").tap()
+    assert page.locator("#practice-tools").is_visible()
+    page.locator("#practice-exit").tap()
+    assert page.locator("#single").is_visible()
+    page.close()
+
+
 def menu(browser, url):
     page = browser.new_page(has_touch=True, color_scheme="dark",
                             viewport={"width": 390, "height": 844})
@@ -122,7 +147,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.8 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.9 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -165,7 +190,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.8 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.9 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -352,6 +377,7 @@ if __name__ == "__main__":
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
+            touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()
