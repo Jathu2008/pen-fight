@@ -178,6 +178,26 @@ def v37_home_worker(browser, url):
     page.close()
 
 
+def mode_hover_consistency(browser, url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
+    page.goto(url)
+    page.locator("#single").click()
+    modes=["classic","team-paired","chaos"]
+    for theme in ["dark","light"]:
+        page.evaluate("(t)=>document.documentElement.dataset.theme=t",theme)
+        for selected in modes:
+            page.locator(f'[data-mode="{selected}"]').click()
+            for mode in modes:
+                card=page.locator(f'[data-mode="{mode}"]')
+                page.mouse.move(0,0)
+                normal=card.evaluate("el=>getComputedStyle(el).backgroundColor")
+                card.hover()
+                page.wait_for_function("""sel=>getComputedStyle(document.querySelector(sel),'::before').transform==='matrix(1, 0, 0, 1, 0, 0)'""",arg=f'[data-mode="{mode}"]')
+                assert card.evaluate("""el=>{const s=getComputedStyle(el);return s.borderRadius==='20px' && s.backgroundImage==='none'}"""),(theme,selected,mode)
+                assert card.evaluate("el=>getComputedStyle(el).backgroundColor")!=normal,(theme,selected,mode)
+                assert card.get_attribute("aria-pressed")==str(mode==selected).lower()
+    page.close()
+
 def batch2_setup_navigation(browser, url):
     page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
     page.goto(url)
@@ -538,6 +558,7 @@ if __name__ == "__main__":
             v37_home_worker(browser, f"http://127.0.0.1:{server.server_port}/")
             worker_touch_and_fallback(browser, f"http://127.0.0.1:{server.server_port}/")
             batch2_setup_navigation(browser, f"http://127.0.0.1:{server.server_port}/")
+            mode_hover_consistency(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")

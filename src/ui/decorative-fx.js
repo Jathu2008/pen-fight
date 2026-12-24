@@ -107,7 +107,7 @@ export function initDecorativeFX(){
  const clear=()=>{if(frame)cancelMotionFrame(frame);frame=0;if(target){target.removeAttribute('data-pf-select-glow');target.style.removeProperty('--pf-glow-x');target.style.removeProperty('--pf-glow-y');}target=null;point=null;};
  document.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse'||!motion()||!mouse()){clear();return;}
-  const el=e.target.closest?.('#choice-dialog[open] .choice-item,#overlay-dice:not(.hidden) .mode-cards button,#overlay-dice:not(.hidden) .difficulty-cards button,#practice-tools:not([hidden]) .choice-trigger');
+  const el=e.target.closest?.('#choice-dialog[open] .choice-item,#overlay-dice:not(.hidden) .difficulty-cards button,#practice-tools:not([hidden]) .choice-trigger');
   if(el!==target){clear();target=el;}if(!el)return;point={x:e.clientX,y:e.clientY};
   if(!frame)frame=requestMotionFrame(()=>{frame=0;if(!target||!target.isConnected||!motion())return clear();const r=target.getBoundingClientRect();target.style.setProperty('--pf-glow-x',point.x-r.left+'px');target.style.setProperty('--pf-glow-y',point.y-r.top+'px');target.setAttribute('data-pf-select-glow','');});
  },{passive:true});

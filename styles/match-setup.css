@@ -30,9 +30,9 @@
 #solo-grid h3{font:720 15px/1.2 "Mona Sans",system-ui;color:var(--text)}
 .mode-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 :root #solo-grid .mode-cards button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;min-width:0;min-height:112px;padding:12px;border:2px solid transparent;border-radius:22px;background:var(--m3-low)!important;color:var(--text)!important}
-:root #solo-grid .mode-cards button[data-mode=team-paired]{background:var(--m3-secondary-container)!important;color:var(--m3-on-secondary-container)!important}
-:root #solo-grid .mode-cards button[data-mode=chaos]{background:var(--m3-tertiary-container)!important;color:var(--m3-on-tertiary-container)!important}
-:root #solo-grid .mode-cards button[aria-pressed=true]{background:var(--action)!important;color:var(--on-action)!important;border-color:var(--on-action);border-radius:30px 30px 15px 15px}
+/* Game-mode colors and interaction states are owned by pentemon-motion.css. */
+
+
 .mode-symbol{font:800 23px/1 system-ui;min-height:25px}
 .mode-cards strong{font:750 14px/1.15 system-ui}
 :root #solo-grid .mode-cards small{font:500 11px/1.35 system-ui;color:inherit!important;opacity:1;overflow-wrap:anywhere}

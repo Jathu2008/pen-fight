@@ -25,3 +25,6 @@ Restore the pre-v3.7 asymmetric rounded artwork treatment (60/32/72/40 px deskto
 
 ### Batch 2 — v3.7.3 (#21–40)
 Source implementation: shared timing, finite GSAP panel and preview effects, cancellation and reduced-motion handling, button/arrow/icon/rollover feedback, responsive setup and step navigation, original mode symbols, player-count controls, pen preview spacing and sliding edition selection. Existing springs and shared decorative navigation surfaces retained. General geometric-mask transitions (#31) and full cross-screen motion coverage remain partial; no excluded cinematic setup transitions, collection or inspector redesign. CI and actual visual/device validation pending. #41–43 and other later items remain in their scheduled batches. Howler.js remains pending.
+
+### Batch 2 interaction correction
+All three mode cards share one hover reveal, icon motion, press and focus treatment, with semantic color tokens and consistent rounded corners. Removed overlapping legacy per-mode backgrounds and pointer glow. Added selected/unselected interaction checks for both themes. Remains v3.7.3, not a new batch.
