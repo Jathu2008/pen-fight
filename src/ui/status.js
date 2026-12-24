@@ -5,7 +5,8 @@ import { traits, PEN_TYPES } from '../data/pens.js';
 import { POWER_META, passive } from '../data/powers.js';
 import { tag } from '../game/roster.js';
 import { dimensionOpen, massOf, lengthOf, visible } from '../physics/body.js';
-import { clamp, inside } from '../physics/geometry.js';
+import { inside } from '../physics/geometry.js';
+import { chooseLabelPosition } from './label-layout.js';
 import { roundRect } from '../render/scene.js';
 const labelWidths = new Map();
 
@@ -160,7 +161,7 @@ function badgeMarkup(v) {
 // Score several positions around each barrel in screen pixels, keeping
 // chips clear of other labels and avoiding pen shafts on crowded boards.
 const labels = [];
-const labelDirections=[[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]];
+
 function paintLabels() {
   const w = (view.vertical ? view.DESK_H : view.DESK_W) * view.scale,
     h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale;
@@ -189,34 +190,7 @@ function paintLabels() {
       label = view.scale<.48&&game.network?(p.ownerId&&!p.isCPU?'You':'P'+p.player):tag(p.player);
     if (!labelWidths.has(label)) {if(labelWidths.size>=128)labelWidths.delete(labelWidths.keys().next().value);labelWidths.set(label,view.ctx.measureText(label).width);}
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
-    const bias = Math.abs(dy) > Math.abs(dx) ? -1 : 1;
-    let best;
-    for (const gap of [17, 39, 61, 83]) {
-      for (const [i, j] of labelDirections) {
-        const l = clamp(
-          x + i * (width / 2 + gap - 5) - width / 2,
-          4 - view.offsetX,
-          Math.max(4-view.offsetX,(view.sceneWidth||w)-view.offsetX-width-4),
-        );
-        const cy = clamp(y + j * gap, 10, Math.max(10,h - 10));
-        let score = gap + (i ? bias * 2 : 0) + (j > 0 ? 1 : 0);
-        for (const b of shown)
-          if (l < b.end + 2 && l + width > b.l - 2 && Math.abs(cy - b.cy) < 20) score += 1000;
-        for (const b of points) {
-          // Exact conservative rejection of impossible contacts before sampling.
-          if(b.right<=l-4||b.left>=l+width+4||b.bottom<=cy-13||b.top>=cy+13)continue;
-          for (let k = -4; k <= 4; k++) {
-            const sx = b.x + (b.dx * k) / 4;
-            if (sx > l - 4 && sx < l + width + 4 && Math.abs(cy - b.y - (b.dy * k) / 4) < 13) {
-              score += 120;
-              break;
-            }
-          }
-        }
-        if (!best || score < best.score) best = { l, cy, score, end: l + width };
-      }
-      if (best.score < 100) break;
-    }
+    const best=chooseLabelPosition(x,y,dx,dy,width,w,h,view.offsetX,view.sceneWidth,shown,points);
     if(view.scale<.48&&best.score>=1000&&priority(p)>0)continue;
     shown.push(best);
     const { l, cy } = best;

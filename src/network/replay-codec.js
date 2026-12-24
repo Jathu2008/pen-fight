@@ -7,7 +7,14 @@ function withLast(p,last){
 export function packReplay(packet){
  const last=lastOf(packet),frames=last?.frames;
  if(!Array.isArray(frames)||frames.length<2||frames.length>49||frames.some(f=>!Array.isArray(f)||f.length!==frames[0].length||f.some(p=>!Array.isArray(p))))return packet;
- const encoded=frames.map((f,i)=>i===0?f:f.map((p,j)=>JSON.stringify(p)===JSON.stringify(frames[i-1][j])?null:p));
+ // Serialize each pose once, not twice for every pair of adjacent frames.
+ let previous=frames[0].map(p=>JSON.stringify(p));
+ const encoded=[frames[0]];
+ for(let i=1;i<frames.length;i++){
+  const f=frames[i],next=f.map(p=>JSON.stringify(p));
+  encoded.push(f.map((p,j)=>next[j]===previous[j]?null:p));
+  previous=next;
+ }
  const compact={...last,frames:encoded,replayEncoding:'repeat-v1'};
  return JSON.stringify(compact).length<JSON.stringify(last).length?withLast(packet,compact):packet;
 }

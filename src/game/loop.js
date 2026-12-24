@@ -24,12 +24,14 @@ function effects() {
     p.life -= p.decay;
   }
   for (const fx of game.state.fxBolts) fx.life -= view.reduced ? 0.08 : 0.028;
-  if (game.state.casts.length)
-    game.state.casts = game.state.casts.filter(
-      (f) => game.clock - f.start < f.duration || game.clock < f.showUntil,
-    );
-  for (const k of ['particles', 'fxBolts'])
-    if (game.state[k].length) game.state[k] = game.state[k].filter((f) => f.life > 0);
+  // Avoid creating replacement arrays on every effects tick when nothing expired.
+  const casts=game.state.casts;
+  if(casts.some(f=>!(game.clock-f.start<f.duration||game.clock<f.showUntil)))
+    game.state.casts=casts.filter(f=>game.clock-f.start<f.duration||game.clock<f.showUntil);
+  for(const k of ['particles','fxBolts']){
+    const list=game.state[k];
+    if(list.some(f=>!(f.life>0)))game.state[k]=list.filter(f=>f.life>0);
+  }
 }
 function step(networkFrame=true) {
   game.clock += DT;

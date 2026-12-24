@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v2.5.2 beta — Crowded-board and multiplayer efficiency
+
+- Prune label placement candidates that cannot beat the current score; preserve the exact original layout and tie-breaking.
+- Serialize each replay pose once during repeat-v1 encoding, preserving the existing wire format.
+- Avoid allocating replacement FX arrays when nothing has expired.
+- Add exact label-layout and replay-wire parity regression coverage. No changes to gameplay balance, physics, or networking protocol.
+
 ### v2.5.1 beta — Focused performance and stability patch
 
 - Share analytic spring coefficients across lattice dots without changing trajectories, dot density or motion timing.

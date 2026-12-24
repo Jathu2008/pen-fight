@@ -19,3 +19,17 @@ assert.deepEqual(packReplay({type:'pong',nonce:1}),{type:'pong',nonce:1});
 console.log('Lossless replay compression, invisible poses, delta and malformed-frame recovery passed.');
 
 const twelve={type:'lobby',room:{match:{last:{frames:Array.from({length:4},()=>Array.from({length:12},()=>pose))}}}};assert.deepEqual(unpackReplay(packReplay(twelve)),twelve);console.log('Twelve-pen replay round trip passed.');
+
+// Verify exact wire-format parity, including repeat markers and invisible poses.
+const oldPack=packet=>{
+ const last=packet.room.match.last,frames=last.frames;
+ const compact={...last,frames:frames.map((f,i)=>i===0?f:f.map((p,j)=>JSON.stringify(p)===JSON.stringify(frames[i-1][j])?null:p)),replayEncoding:'repeat-v1'};
+ return JSON.stringify(compact).length<JSON.stringify(last).length?{...packet,room:{...packet.room,match:{...packet.room.match,last:compact}}}:packet;
+};
+for(const count of [2,4,8,10,12])for(const length of [2,3,17,49]){
+ const frames=Array.from({length},(_,i)=>Array.from({length:count},(_,j)=>i%7===0&&j%2===0?hidden:[100+(j%3===0?i:0),200,j,0,0,0,0,0,0,null,0]));
+ const packet={type:'lobby',room:{match:{last:{frames}}}};
+ assert.deepEqual(packReplay(packet),oldPack(packet));
+ assert.deepEqual(unpackReplay(packReplay(packet)),packet);
+}
+console.log('Replay wire format parity across 20 frame/seat configurations');
