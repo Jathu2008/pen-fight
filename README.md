@@ -374,6 +374,12 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.5.0 Beta — Kinetic approved-scope foundation
+
+- Exact checked scope recorded in docs/kinetic-scope.md. Excluded features are not implemented.
+- Consolidated final UI cascade, Obsidian/Porcelain palettes, motion tokens, featured interactive Mythic showcase, reusable artifact inspection, material/optical metadata, power type labels, collection sorting and completion summaries, local bounded match history, room artifact labels, experiment-only model/edition choices, categorized settings, camera preview, appearance preferences, collapsible roster and flick meter.
+- Existing mode cards, static desk previews, native anime gameplay, simulation and network rules remain. This is a partial approved-scope implementation, not completion of all 82 entries.
+
 ### v3.4.0 Beta — Motion and cinematic polish
 
 - Repair the v3.3 shadow GLSL reserved identifier, restoring native scene initialization; keep the previous GPU regression assertions.

@@ -1,4 +1,6 @@
 import {roomAccountToken} from './account.js';
+import {PEN_TYPES} from '../data/pens.js';
+import {artifacts} from '../render/pen-artifacts.js';
 import {applyRoomDelta} from '../network/delta.js';
 import {unpackReplay} from '../network/replay-codec.js';
 import { initOnlineMatch } from './online-match.js';
@@ -55,7 +57,7 @@ export function initPrivateRooms(){
       const li=document.createElement("li"), label=document.createElement("span"), badge=document.createElement("small");
       label.textContent=member.name+(member.id===session.id?" (you)":"");
       badge.textContent=(member.id===r.hostId?"Host · ":"")+(member.online?(member.spectator?"Watching":member.ready?"Ready":"Not ready"):"Reconnecting");
-      li.append(label,badge);
+      li.dataset.ready=String(!!member.ready);li.dataset.online=String(!!member.online);const artifact=document.createElement('small');artifact.className='kinetic-room-artifact';artifact.textContent=member.spectator?'Spectator':(member.tier==='mythic'?artifacts[member.model]?.name:PEN_TYPES[member.model]?.name||'Pen')+' · '+(member.tier||'standard');label.append(artifact);li.append(label,badge);
       if(!r.match&&r.hostId===session.id&&member.id!==session.id){
         const actions=document.createElement('div');actions.className='member-actions';
         for(const [type,title] of [['transfer-host','Make host'],['kick','Remove']]){

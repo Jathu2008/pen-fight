@@ -1,9 +1,10 @@
 import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
 import {springFrame,springRest} from './spring.js';
+import {motionDuration} from './kinetic-tokens.js';
 // Decorative only. No gameplay state, storage, network requests or input interception.
 const reducedQuery=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const mouseQuery=globalThis.matchMedia?.('(hover:hover) and (pointer:fine)');
-const motion=()=>!document.hidden&&!document.body.classList.contains('reduced')&&!reducedQuery?.matches;
+const motion=()=>document.documentElement.dataset.motionSpeed!=='instant'&&!document.hidden&&!document.body.classList.contains('reduced')&&!reducedQuery?.matches;
 const mouse=()=>!!mouseQuery?.matches;
 export function latticeTarget(dx,dy,radius=150,max=22){
  const d=Math.hypot(dx,dy);if(d<.01||d>=radius)return {x:0,y:0};
@@ -50,7 +51,7 @@ function installLattice(canvas,host,options={}){
   points=dotLayout(w,h,spacing,cap).map(p=>({...p,sx:{x:0,v:0},sy:{x:0,v:0}}));canvas.dataset.dotCount=String(points.length);paint();repaintPending=false;
  }
  function tick(now){
-  frame=0;if(!shown()||!motion()){reset();return;}
+  frame=0;if(!shown()||!motion()||document.documentElement.dataset.backgroundIntensity==='off'){reset();return;}
   const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;const advance=springFrame(dt,1.9,.78);
   for(const p of points){
    const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
@@ -61,7 +62,7 @@ function installLattice(canvas,host,options={}){
   }
   paint(!moving);if(moving){slowFrames=performance.now()-started>7?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>=5&&dpr>1){setResolution(1);paint();slowFrames=0;}frame=requestMotionFrame(tick);}else{last=0;canvas.removeAttribute('data-lattice-active');}
  }
- function wake(){if(!frame&&shown()&&motion()){canvas.setAttribute('data-lattice-active','');frame=requestMotionFrame(tick);}}
+ function wake(){if(!frame&&shown()&&motion()&&document.documentElement.dataset.backgroundIntensity!=='off'){canvas.setAttribute('data-lattice-active','');frame=requestMotionFrame(tick);}}
 
  // Touch interaction is passive: no pointer capture, preventDefault, or touch-action override.
  // Native scrolling and buttons retain priority, and pointercancel springs the grid home.
@@ -86,7 +87,7 @@ function installLattice(canvas,host,options={}){
  const refresh=()=>{if(!shown()||!motion())reset();resize();};
  const ro=new ResizeObserver(resize);ro.observe(host);
  const mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','open','data-mode','data-sandbox']});
- mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-background-intensity','data-motion-speed']});
  reducedQuery?.addEventListener('change',refresh);mouseQuery?.addEventListener('change',refresh);
  window.addEventListener('blur',reset);document.addEventListener('visibilitychange',refresh);resize();
 }
@@ -116,7 +117,7 @@ export function initDecorativeFX(){
 export function endBoot(){
  const boot=document.getElementById('pf-boot');if(!boot)return;
  // Never impose a minimum loading duration. Boot is noninteractive from the outset.
- boot.classList.add('pf-boot-ready');setTimeout(()=>boot.remove(),motion()?180:0);
+ const progress=boot.querySelector('progress');if(progress)progress.value=4;const stage=boot.querySelector('#boot-stage');if(stage)stage.textContent='Arena ready';boot.classList.add('pf-boot-ready');setTimeout(()=>boot.remove(),motion()?motionDuration(180):0);
 }
 export function converge(host){
  if(!host||!motion()||!host.animate||!host.getClientRects().length)return;
@@ -126,7 +127,7 @@ export function converge(host){
  for(let i=0;i<15;i++){
   const p=document.createElement('span');p.className='pf-unlock-particle';p.style.background=colors[i%colors.length];layer.append(p);
   const angle=i*2*Math.PI/15,rx=32+(i%3)*22,ry=18+(i%3)*10,x=Math.cos(angle)*rx,y=Math.sin(angle)*ry;
-  const anim=p.animate([{transform:'translate('+x+'px,'+y+'px) scale(.35)',opacity:0},{transform:'translate('+x*.48+'px,'+y*.48+'px) scale(1)',opacity:.9,offset:.34},{transform:'translate(0,0) scale(.15)',opacity:0}],{duration:620+(i%3)*60,easing:'cubic-bezier(.16,1,.3,1)'});
+  const anim=p.animate([{transform:'translate('+x+'px,'+y+'px) scale(.35)',opacity:0},{transform:'translate('+x*.48+'px,'+y*.48+'px) scale(1)',opacity:.9,offset:.34},{transform:'translate(0,0) scale(.15)',opacity:0}],{duration:motionDuration(1100+(i%3)*100),easing:'cubic-bezier(.16,1,.3,1)'});
   anim.onfinish=()=>{p.remove();if(!layer.childElementCount)layer.remove();};
  }
 }

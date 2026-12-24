@@ -1,4 +1,5 @@
 import {initDecorativeFX,endBoot} from './ui/decorative-fx.js';
+import {initKineticUI} from './ui/kinetic-ui.js';
 import {initHomeMotion} from './ui/home-motion.js';
 import { initPractice } from './game/practice.js';
 import { cover } from './render/cover.js';
@@ -273,7 +274,7 @@ $('cinematics').onchange=e=>{
 };
 startNewMatch();
 resizeCanvas();
-initProgression();initAccount();endBoot();
+initProgression();initKineticUI();initAccount();endBoot();
 // Optional feature modules load once, on demand. Account restoration stays eager.
 // Invite links and saved room sessions retain automatic startup recovery.
 function homeAvailable(){return document.body.classList.contains('lobby')&&!$('home').hidden&&!game.paused&&!document.querySelector('dialog[open]');}

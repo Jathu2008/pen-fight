@@ -1,0 +1,711 @@
+/* Unified opaque Material Expressive visual system — interface, HUD and FX. */
+:root{--ui-spatial:cubic-bezier(.2,.85,.25,1);--ui-effects:cubic-bezier(.25,.75,.25,1);--ui-fast:160ms;--ui-mid:260ms;--ui-slow:380ms;--visual-edge:var(--m3-low)}
+:root :is(#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect){border:0;box-shadow:0 12px 32px #13152930;border-radius:32px;background:var(--surface)}
+:root :is(#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect) :is(select,input:not([type=checkbox]):not([type=range])){border:0!important;background:var(--m3-low)!important;color:var(--text)!important;border-radius:18px}
+:root #settings .settings-group{border:0;background:var(--m3-low);border-radius:24px}
+:root #settings .settings-group label+label{border-color:var(--border)}
+:root #rooms-dialog :is(.room-invite-card,#rooms-host-settings,#rooms-pen-selection){border:0;border-radius:25px}
+:root #rooms-dialog #rooms-host-settings{background:var(--m3-low)}
+:root #rooms-dialog #rooms-host-settings select{background:var(--surface)!important}
+:root #academy .ga-menu button{border:0;border-radius:18px}
+:root #academy .ga-info{border-radius:26px}
+:root #academy .testfx canvas{background:#252940;border-radius:18px}
+:root #academy .testfx{background:var(--m3-low);border:0;border-radius:20px;color:var(--text)}
+:root #home #cover{border-radius:44px 70px 44px 70px}
+:root #home .game-menu>button{border:0!important}
+:root #home .links button{background:transparent!important;color:var(--text)!important}
+:root body:not(.lobby) header.arena-hud{background:var(--page)!important}
+:root body:not(.lobby) .arena-hud .initiative-strip{background:var(--surface);border:0;box-shadow:none}
+:root body:not(.lobby) .arena-hud #roster-bar>span{border-color:transparent;background:var(--m3-low)!important;border-radius:17px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{background:var(--m3-primary-container)!important;border-color:var(--action)!important;border-radius:24px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-team]{border-bottom-color:var(--team-accent,#888)}
+:root body:not(.lobby) .arena-hud .turn-island{border:0;background:var(--surface)}
+:root body:not(.lobby) .arena-hud .turn-island[data-state=your-turn]{background:var(--m3-primary-container)}
+:root body:not(.lobby) .arena-hud .match-utilities{border:0;background:var(--surface)}
+:root body:not(.lobby) #power-dock{border:0;background:var(--surface)!important;box-shadow:none}
+:root #power-dock .move-actions{background:var(--m3-low)}
+:root #power-dock #power-bar{background:var(--m3-low)!important}
+:root #power-dock #active-power-btn{border-radius:16px}
+:root :is(#power-toast,#action-banner,#touch-aim){background:var(--surface);color:var(--text);border:0;border-radius:20px;box-shadow:0 3px 0 var(--raised)}
+:root #action-banner #cast-one:not([hidden]){background:var(--m3-secondary-container)!important;color:var(--m3-on-secondary-container)!important}
+:root #touch-aim[data-safe=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+:root #overlay-result #result-panel button{border-radius:100px}
+:root #overlay-result:not(.victory) #result-panel{border:0;background:var(--surface)}
+:root .mark svg{flex:none;vertical-align:middle}
+:root #roster-bar .mark svg{width:17px;height:17px}
+:root #active-power-icon .mark svg{width:27px;height:27px}
+:root #roster-bar .mark.power-spent::after{width:17px}
+:root body:not(.lobby) #arena-container{background:var(--page)!important}
+@media(max-width:860px){:root #roster-bar .mark svg{width:15px;height:15px}:root body:not(.lobby) .arena-hud #roster-bar>span{min-height:37px}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) :is(.game-menu>button,.mode-cards button,.difficulty-cards button,#seat-options button,.pen-carousel button,#power-dock button){transition:scale var(--ui-fast) var(--ui-spatial),border-radius var(--ui-mid) var(--ui-spatial),background-color var(--ui-fast) var(--ui-effects)}
+ body:not(.reduced) :is(.game-menu>button,.mode-cards button,.difficulty-cards button,#seat-options button,.pen-carousel button,#power-dock button):enabled:active{scale:.97}
+ body:not(.reduced) :is(#power-dock #active-power-icon svg,#roster-bar .mark,#roster-bar>span){animation:none!important}
+ body:not(.reduced) :is(#power-dock #move-mode,#power-dock #ability-row,#power-dock #edit-box){animation:none}
+}
+@media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+body.reduced *{animation:none!important;transition:none!important}
+
+/* Readable icons without a second tile inside every player chip. */
+:root body:not(.lobby) header.arena-hud{gap:4px;padding-bottom:4px}
+:root body:not(.lobby) .arena-hud .initiative-strip{padding:2px 4px;gap:6px;border-radius:16px}
+:root body:not(.lobby) .arena-hud #roster-bar{padding:1px 2px;gap:4px;scrollbar-width:none}
+:root body:not(.lobby) .arena-hud #roster-bar>span{
+ flex:1 0 auto;min-width:64px;max-width:none;min-height:36px; height:36px;
+ flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:3px 8px;border-radius:14px;
+}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{border-radius:19px}
+:root body:not(.lobby) .arena-hud #roster-bar .who{font-size:12px;line-height:1.2;flex:none;align-items:center}
+:root body:not(.lobby) .arena-hud #roster-bar .badges{min-height:0;overflow:visible;display:inline-flex;align-items:center;gap:4px;flex:none}
+:root body:not(.lobby) .arena-hud #roster-bar .badges:empty{display:none}
+:root body:not(.lobby) .arena-hud #roster-bar .mark{font-size:11px;gap:2px;color:var(--text)!important}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true] .mark{color:var(--m3-on-primary-container)!important}
+:root body:not(.lobby) .arena-hud #roster-bar .mark svg{width:20px;height:20px;flex:none}
+:root body:not(.lobby) .arena-hud #roster-bar .mark.power-spent::after{width:20px;left:0}
+:root #active-power-icon .mark svg{width:30px;height:30px}
+:root #material{border-radius:3px;overflow:visible;filter:none!important;box-shadow:0 var(--table-depth,5px) 0 var(--table-edge,#444),0 calc(var(--table-depth,5px) + 5px) 13px #0005}
+:root #material>canvas{border-radius:3px;display:block}
+:root[data-theme=dark] #desk-sample{filter:none}
+@media(max-width:860px){:root body:not(.lobby) .arena-hud #roster-bar>span{min-width:58px;gap:4px;padding:3px 6px}:root body:not(.lobby) .arena-hud #roster-bar .who{font-size:11px}:root body:not(.lobby) .arena-hud #roster-bar .mark svg{width:18px;height:18px}}
+
+/* Material depth: distinct front edge and grounded contact shadow, not a flat colored card. */
+:root #material{box-shadow:0 1px 0 #ffffff20,0 var(--table-depth,7px) 0 var(--table-edge,#444),0 calc(var(--table-depth,7px) + 2px) 0 #14152166,0 calc(var(--table-depth,7px) + 9px) 16px #0005}
+
+/* Account surfaces share the game's Material Expressive tokens. No external art. */
+#account-entry{grid-column:1/-1;min-width:0}
+:root #home #account-open{width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 13px;border:1px solid var(--border)!important;border-radius:22px;background:var(--surface)!important;color:var(--text)!important;text-align:left;box-shadow:none!important}
+:root #home #account-open:hover{background:var(--m3-low)!important}
+.account-entry-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;position:relative;border-radius:15px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);overflow:hidden}
+.account-entry-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.account-entry-copy{display:grid;gap:2px;flex:1;min-width:0}
+.account-entry-copy strong,.account-entry-copy small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.3}
+.account-entry-copy strong{font-size:14px;font-weight:750;color:var(--text)}
+#home .account-entry-copy small{font:500 12px/1.3 system-ui;color:var(--secondary)!important}
+#account-entry-cta{display:flex;align-items:center;gap:3px;white-space:nowrap;color:var(--action);font-size:13px;font-weight:750}
+#account-entry-cta svg{width:15px;height:15px}
+:root #account-dialog{width:min(480px,calc(100% - 24px));max-width:100%;max-height:calc(100dvh - 24px);margin:auto;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:32px;background:var(--surface);color:var(--text);box-shadow:0 16px 56px #080a243d}
+#account-dialog::backdrop{background:var(--scrim)}
+.account-sheet{display:grid;gap:16px;padding:22px 24px 24px;min-width:0}
+.account-heading,.account-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.account-heading{justify-content:space-between}
+.account-brand span{display:grid;gap:1px;font-size:15px;font-weight:800;line-height:1.1;letter-spacing:-.035em}
+.account-brand small,.account-eyebrow{font:700 10px/1.3 system-ui;letter-spacing:.12em;color:var(--secondary)}
+#account-dialog :is(button,.account-upload){font:650 13px/1.3 Montserrat,system-ui;display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;border:0;border-radius:100px;padding:10px 16px;box-shadow:none;cursor:pointer;text-align:center;white-space:normal}
+#account-dialog :is(button,.account-upload):focus-visible,#account-dialog input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#account-dialog button:disabled{opacity:.55;cursor:wait}
+#account-dialog .account-icon-button{width:44px;min-width:44px;padding:0;background:var(--m3-low)!important;color:var(--text)!important}
+#account-dialog svg{flex:none;width:21px;height:21px}
+#account-guest,#account-profile,#account-form,#account-dialog [role=tabpanel]{display:grid;gap:12px;min-width:0}
+.account-welcome{text-align:center;padding:18px 12px 16px;display:grid;justify-items:center;gap:9px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:26px 26px 40px 26px}
+.account-emblem{display:grid;place-items:center;width:56px;height:56px;background:var(--surface);color:var(--action);border-radius:22px 22px 30px 22px;transform:rotate(-8deg)}
+.account-emblem svg{transform:rotate(8deg);width:30px!important;height:30px!important}
+.account-welcome h2{font-size:clamp(26px,6vw,34px);letter-spacing:-.055em}
+.account-welcome p{font:500 14px/1.45 system-ui;color:inherit}
+.account-benefits{display:grid;gap:3px;padding:0 3px}
+.account-benefits>div,.account-info-card{display:flex;align-items:center;gap:12px;padding:9px 0;min-width:0}
+.account-benefit-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:15px;background:var(--m3-low);color:var(--action)}
+.account-benefits>div:nth-child(2) .account-benefit-icon{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+.account-benefits>div:nth-child(3) .account-benefit-icon{background:var(--m3-tertiary-container);color:var(--m3-on-tertiary-container)}
+.account-benefits strong,.account-photo-field strong{display:block;font-size:13px;font-weight:750}
+.account-benefits small,.account-photo-field small,.account-field small{display:block;font:500 12px/1.45 system-ui;color:var(--secondary);margin-top:3px}
+:root #account-dialog #account-google{min-height:52px;background:#fff!important;color:#202124!important;border:1px solid #747775!important;font:600 14px/1.3 system-ui;gap:12px}
+#account-google svg{width:20px!important;height:20px!important}
+:root #account-dialog .account-quiet{background:transparent!important;color:var(--action)!important}
+.account-footnote{text-align:center;font:500 11.5px/1.5 system-ui;color:var(--secondary)}
+.account-profile-hero{display:flex;align-items:center;gap:13px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:24px 32px 24px 24px;padding:16px;position:relative;min-width:0}
+.account-avatar-wrap{width:70px;height:70px;flex:0 0 70px;border-radius:24px;position:relative;overflow:hidden;background:var(--surface);color:var(--action);display:grid;place-items:center;font-size:30px;font-weight:800}
+.account-avatar-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.account-profile-summary{min-width:0;flex:1}
+.account-profile-summary .account-eyebrow{color:inherit;font-size:9px}
+.account-profile-summary h2{font-size:clamp(18px,5vw,24px);overflow-wrap:anywhere;margin:4px 0;line-height:1.13}
+#account-profile-handle{font:500 12px/1.4 system-ui;overflow-wrap:anywhere}
+.account-signed-in{align-self:flex-start;white-space:nowrap;font:650 10px/1.3 system-ui;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);padding:5px 8px;border-radius:100px}
+.account-id-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px}
+.account-id-row>div{min-width:0}
+.account-id-row span{display:block;font:650 11px/1.4 system-ui;color:var(--secondary)}
+.account-id-row output{display:block;font:500 11.5px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;color:var(--text)}
+.account-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--m3-low);padding:4px;border-radius:100px}
+:root #account-dialog .account-tabs button{min-height:42px;padding:8px 6px;background:transparent!important;color:var(--secondary)!important;font-size:12px}
+:root #account-dialog .account-tabs button[aria-selected=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important}
+.account-field{display:grid;gap:5px}
+.account-field label{font-size:12px;font-weight:750}
+#account-dialog input:not([type=file]){border:1px solid var(--border)!important;background:var(--m3-low)!important;color:var(--text)!important;min-height:48px;border-radius:14px;padding:10px 13px;width:100%;min-width:0;font-size:14px}
+#account-dialog input::placeholder{color:var(--secondary);opacity:.8}
+.account-input-with-prefix{position:relative}
+.account-input-with-prefix>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--secondary)}
+#account-dialog #account-username{padding-left:34px}
+.account-photo-field{display:grid;gap:8px;padding:12px;border-radius:18px;background:var(--m3-low)}
+.account-photo-actions{display:flex;gap:8px;flex-wrap:wrap}
+#account-dialog .account-upload{background:var(--surface);color:var(--text);position:relative}
+.account-upload input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.account-upload:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.account-upload:has(input:disabled){opacity:.55;cursor:wait}
+:root #account-dialog .account-primary{background:var(--action)!important;color:var(--on-action)!important;min-height:48px}
+:root #account-dialog .account-secondary{background:var(--m3-low)!important;color:var(--text)!important;border:1px solid var(--border);min-height:48px}
+.account-info-card{align-items:flex-start;padding:14px;border-radius:20px;background:var(--m3-low)}
+.account-info-card .account-benefit-icon{background:var(--surface)}
+.account-info-card h3,.account-danger h3{font-size:14px;font-weight:750;margin:1px 0 5px}
+.account-info-card p,.account-danger p{font:500 12.5px/1.5 system-ui;color:var(--secondary)}
+.account-danger{margin-top:5px;padding:14px;border:1px solid var(--warning);border-radius:20px}
+.account-danger h3{color:var(--warning)}
+:root #account-dialog #account-delete{margin-top:12px;width:100%;color:var(--warning)!important;background:transparent!important;border:1px solid var(--warning)}
+#account-status{font:550 12.5px/1.5 system-ui;padding:11px 13px;border-radius:14px;background:var(--m3-low);color:var(--text);overflow-wrap:anywhere}
+#account-status[data-tone=success]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#account-status[data-tone=error]{color:var(--warning);border:1px solid var(--warning)}
+@media(max-width:440px){#account-dialog{border-radius:26px}.account-sheet{padding:16px;gap:12px}.account-profile-hero{padding:12px;gap:10px}.account-avatar-wrap{width:58px;height:58px;flex-basis:58px}.account-signed-in{position:absolute;right:9px;top:8px;font-size:9px;padding:3px 6px}.account-profile-summary{padding-top:12px}.account-profile-summary .account-eyebrow{font-size:8px}#account-entry-cta{font-size:12px}#home .account-entry-copy small{font-size:11px}}
+@media(max-width:350px){.account-sheet{padding:12px}.account-entry-avatar{width:36px;height:36px;flex-basis:36px}#home #account-open{gap:8px;padding:8px}.account-entry-copy strong{font-size:12px}.account-benefits>div{gap:8px}.account-tabs{gap:2px}}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #account-dialog[open]{animation:account-enter .22s var(--ui-spatial) both}@keyframes account-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}}
+
+#account-email-entry,#account-email-form,#account-change-email-form{display:grid;gap:10px;min-width:0}
+#account-email-entry button,#account-email-form>button{width:100%}
+.account-auth-divider{text-align:center;color:var(--secondary);font:600 12px/1.4 system-ui}
+.account-auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+#account-dialog .account-auth-links button{font-size:12px;padding:7px 10px}
+.account-password-wrap{position:relative;min-width:0}
+#account-dialog .account-password-wrap input{padding-right:76px}
+#account-dialog .account-password-wrap button{position:absolute;right:3px;top:2px;min-height:44px;padding:8px 12px}
+#account-captcha{display:flex;justify-content:center;min-width:0;max-width:100%;overflow:hidden}
+#account-dialog .account-tabs button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important}
+#account-auth-tabs{grid-template-columns:1fr 1fr}
+
+#account-password-meter{display:grid;gap:4px}#account-password-strength{width:100%;height:10px;accent-color:var(--action)}.account-preset-box,#account-preset-form,#account-preset-list{display:grid;gap:9px;min-width:0}.account-preset-box{background:var(--m3-low);padding:14px;border-radius:20px}.account-preset-box h3{font-size:14px}.account-preset-box label{font-size:12px;font-weight:700}#account-dialog select{min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:8px;max-width:100%}.account-preset-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center}.account-preset-row span{overflow-wrap:anywhere}#account-dialog .account-preset-row button{padding:8px 10px;font-size:11px}.account-footnote a{color:var(--action)}#account-conflict button{margin-top:8px;width:100%}
+
+#progress-dialog{width:min(480px,calc(100% - 24px));max-height:88dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:26px;padding:0}#progress-content{display:grid;gap:8px}#progress-content h2,#progress-content h3{margin:8px 0}.progress-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font:500 12px/1.5 system-ui}.progress-row strong{text-align:right;overflow-wrap:anywhere}#result-progression{font:600 12px/1.5 system-ui;max-width:100%;overflow-wrap:anywhere}
+
+#progress-dialog select{min-height:44px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:8px}#progress-dialog button{min-height:44px}
+
+/* Pentémon 2.3 — M3 Expressive-inspired web components.
+  Semantic tonal roles, optical hierarchy, shape families, spatial/effects motion.
+  No transforms on canvas, board, layout measurements or game simulation. */
+:root{
+ --page:#f7f5fa;--surface:#fff;--raised:#e8e4f0;--text:#22212e;--secondary:#5d586b;--border:#d8d2e4;--action:#6250a4;--on-action:#fff;
+ --focus:#5945a3;--m3-low:#f0ecfa;--m3-primary-container:#e6ddff;--m3-on-primary-container:#28175e;--m3-secondary-container:#d1eee5;--m3-on-secondary-container:#123d34;--m3-tertiary-container:#ffdfd5;--m3-on-tertiary-container:#612e20;
+ --m3-outline:#8d829d;--m3-halo:#e5dcff;--m3-halo2:#d4eee5;--scrim:#2015348c;
+ --m3-quick:calc(120ms * var(--kinetic-motion,1));--m3-standard:calc(360ms * var(--kinetic-motion,1));--m3-long:calc(480ms * var(--kinetic-motion,1));--m3-spatial:cubic-bezier(.22,.88,.25,1.12);--m3-effects:cubic-bezier(.2,0,0,1);
+ --ui-spatial:var(--m3-spatial);--ui-effects:var(--m3-effects);--ui-fast:var(--m3-quick);--ui-mid:var(--m3-standard);--ui-slow:var(--m3-long);
+ --m3-small:12px;--m3-medium:20px;--m3-large:30px;--m3-xl:44px;
+ color-scheme:light;
+}
+:root[data-theme=dark]{
+ --page:#101016;--surface:#1d1d29;--raised:#2c2b3b;--text:#f0edf7;--secondary:#c9c3d8;--border:#4e455f;--action:#b9a5f5;--on-action:#21163b;
+ --focus:#d0bdff;--m3-low:#292536;--m3-primary-container:#473380;--m3-on-primary-container:#eee4ff;--m3-secondary-container:#214c42;--m3-on-secondary-container:#bbf0de;--m3-tertiary-container:#603c34;--m3-on-tertiary-container:#ffded3;
+ --m3-outline:#9486a8;--m3-halo:#30264d;--m3-halo2:#193a33;--scrim:#080610b8;color-scheme:dark;
+}
+:root body{font-family:Montserrat,system-ui,sans-serif;letter-spacing:-.012em}
+:root :is(button,select,input,summary){font-family:inherit}
+:root :is(button,select,input):focus-visible,:root [role=tab]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+:root body.lobby #home,:root body #overlay-dice.paper-screen{background:var(--page)!important}
+:root #home #wordmark{font-size:clamp(49px,7.5vw,96px);letter-spacing:-.075em;line-height:.98}
+:root #home .home-kicker{color:var(--action);font-weight:800;letter-spacing:.1em}
+:root #home #cover{background:var(--m3-primary-container)!important;border-radius:60px 32px 72px 40px;box-shadow:none;border:0}
+:root #home .game-menu{gap:8px}
+:root #home .game-menu>button{min-height:66px;border-radius:var(--m3-medium)!important;box-shadow:none!important}
+:root #home .game-menu>button#single{min-height:86px;border-radius:32px 32px 20px 20px!important;background:var(--action)!important;color:var(--on-action)!important}
+:root #home .game-menu>button#single :is(strong,small,.menu-arrow,svg){color:var(--on-action)!important}
+:root #home .game-menu>button#private-rooms{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important}
+:root #home .game-menu>button#practice{background:var(--m3-secondary-container)!important;color:var(--m3-on-secondary-container)!important}
+:root #home .game-menu>button#progress-open{background:var(--m3-tertiary-container)!important;color:var(--m3-on-tertiary-container)!important;display:flex;align-items:center;text-align:left;gap:14px;padding:12px 20px}
+:root #home .game-menu>button#progress-open>span:first-child{font-size:26px;line-height:1;width:28px;text-align:center;flex:none}
+:root[data-theme] #home .game-menu>button:is(#private-rooms,#practice,#progress-open) :is(strong,small,.menu-arrow,svg){color:inherit!important}
+:root #home .menu-copy strong{font-size:clamp(17px,2vw,23px);font-weight:780;letter-spacing:-.035em}
+:root #home .menu-copy small{font-size:12px;opacity:.86}
+:root #home .links{gap:6px}
+:root #home .links button{border-radius:100px;background:var(--m3-low)!important;min-height:44px}
+:root #home #account-open{background:var(--surface);border:0;border-radius:24px}
+:root :is(#account-dialog,#progress-dialog,#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect){background:var(--surface)!important;color:var(--text);border:0;border-radius:32px;box-shadow:0 16px 45px #09061726}
+:root :is(#account-dialog,#progress-dialog,#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect)::backdrop{background:var(--scrim)}
+:root :is(.settings-heading h2,.rooms-header h2,.account-welcome h2,.account-profile-summary h2,#progress-content h2){font-size:clamp(23px,4vw,34px);line-height:1.12;letter-spacing:-.055em;font-weight:800}
+:root :is(.settings-group,.account-info-card,.account-benefits>div,.account-preset-box,.room-invite-card,#rooms-host-settings,#rooms-members li,.ga-info,.rule-check){background:var(--m3-low);border:0;border-radius:22px}
+:root :is(#settings,#account-dialog,#progress-dialog,#rooms-dialog,#network-lab-dialog,#academy) :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select){background:var(--m3-low);color:var(--text);border-radius:14px;border:1px solid var(--border);min-height:48px}
+:root :is(#account-dialog,#settings,#rooms-dialog,#academy,#progress-dialog,#network-lab-dialog) button{min-height:44px;border-radius:18px}
+:root :is(#account-dialog .account-primary,#rooms-create,#rooms-start,#btn-roll-dice,#btn-play-again,#apply-place,#advance){background:var(--action)!important;color:var(--on-action)!important;border:0!important;border-radius:100px!important;box-shadow:none}
+:root #account-dialog .account-tabs{background:var(--m3-low);gap:4px;border-radius:24px;padding:4px}
+:root #account-dialog .account-tabs button{border-radius:18px}
+:root #account-dialog .account-tabs button[aria-selected=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:100px}
+:root .account-profile-hero{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:32px 20px 32px 20px}
+:root .account-avatar-wrap{border-radius:36%}
+:root #solo-grid :is(.setup-rules,.pen-card,.arena-card){border-radius:28px;background:var(--surface);border:0}
+:root #solo-grid :is(.mode-cards,.difficulty-cards,#seat-options,#team-order) button,:root .pen-card #editions button{border:0;border-radius:14px;background:var(--m3-low);color:var(--text)}
+:root #solo-grid :is(.mode-cards,.difficulty-cards,#seat-options,#team-order) button[aria-pressed=true],:root .pen-card #editions button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border-radius:28px}
+:root #overlay-dice .start-tray{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border:0;border-radius:24px}
+:root #overlay-dice .setup-heading h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.06em}
+:root body:not(.lobby) .arena-hud .turn-island{border-radius:22px;background:var(--m3-low)}
+:root body:not(.lobby) .arena-hud .turn-island[data-state=your-turn]{border-radius:100px;background:var(--m3-primary-container)}
+:root body:not(.lobby) .arena-hud #roster-bar>span{border-radius:12px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{border-radius:100px}
+:root body:not(.lobby) #power-dock{border-radius:28px}
+:root #power-dock :is(#move-mode,#power-bar,.move-actions){border-radius:20px}
+:root #power-dock button{border-radius:16px}
+:root #power-dock button[aria-pressed=true],:root #power-dock #active-power-btn:not(:disabled){border-radius:26px}
+:root :is(#power-toast,#action-banner,#touch-aim){border-radius:24px}
+:root #network-actions{border-radius:24px}
+:root #overlay-result:not(.victory) #result-panel{border-radius:40px;background:var(--surface);color:var(--text)}
+:root #result-progression:not([hidden]){background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:20px;padding:12px 16px}
+:root #progress-dialog{width:min(740px,calc(100% - 24px));max-height:90dvh;overscroll-behavior:contain}
+#progress-dialog .account-sheet{gap:12px}
+#progress-content{display:grid;gap:10px}
+#progress-content .progress-hero{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:32px 20px 32px 20px;padding:20px;display:grid;gap:12px}
+#progress-content .progress-hero h2{margin:0}
+#progress-content .progress-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#progress-content .progress-metric{padding:12px;background:var(--surface);color:var(--text);border-radius:18px;display:grid;gap:3px;min-width:0}
+.progress-metric strong{font-size:clamp(17px,4vw,26px);font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.progress-metric small{font-size:11px;color:var(--secondary)}
+#progress-content .progress-tabs{display:flex;gap:4px;background:var(--m3-low);padding:4px;border-radius:24px;overflow:auto;scrollbar-width:thin}
+#progress-content .progress-tabs button{flex:1 0 auto;min-height:44px;border:0;padding:8px 12px;font-size:12px;background:transparent;border-radius:18px}
+#progress-content .progress-tabs button[aria-selected=true]{background:var(--action);color:var(--on-action);border-radius:100px}
+#progress-content .progress-panel{display:grid;gap:8px;min-width:0}
+#progress-content .progress-card{padding:14px;border-radius:22px;background:var(--m3-low);display:grid;gap:7px}
+#progress-content .progress-card h3{margin:0;font-size:16px;letter-spacing:-.03em}
+#progress-content .progress-card p{font-size:12px;line-height:1.45;color:var(--secondary)}
+#progress-content .progress-card progress{width:100%;height:8px;appearance:none;border:0;border-radius:100px;overflow:hidden;background:var(--raised);accent-color:var(--action)}
+#progress-content .progress-card progress::-webkit-progress-bar{background:var(--raised)}
+#progress-content .progress-card progress::-webkit-progress-value{background:var(--action);border-radius:100px}
+#progress-content .progress-card progress::-moz-progress-bar{background:var(--action);border-radius:100px}
+#progress-content .progress-card[data-unlocked=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#progress-content .progress-card[data-unlocked=true] p{color:inherit}
+#progress-content .progress-row{padding:8px 12px;border:0;border-radius:14px;background:var(--m3-low)}
+#progress-content .progress-panel[hidden]{display:none!important}
+@keyframes m3-enter{0%{opacity:0;translate:0 14px;scale:.98}100%{opacity:1;translate:0 0;scale:1}}
+@keyframes m3-content{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) :is(#home .game-menu>button,#home .links button,#solo-grid button,#power-dock button,#account-dialog button,#progress-dialog button,#settings button,#rooms-dialog button,#academy button,#inspect button,#network-lab-dialog button){transition:background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}
+ body:not(.reduced) :is(#home .game-menu>button,#home .links button,#solo-grid button,#power-dock button,#account-dialog button,#progress-dialog button,#settings button,#rooms-dialog button,#academy button,#inspect button,#network-lab-dialog button):enabled:active{scale:.96;border-radius:12px!important}
+ body:not(.reduced) dialog[open]{animation:m3-enter var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) .progress-panel:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
+ body:not(.reduced) .turn-island{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial)}
+}
+@media(max-width:600px){:root #home #wordmark{font-size:clamp(43px,11vw,68px)}:root #home .game-menu>button{min-height:58px}:root #home .game-menu>button#single{min-height:70px}:root #home #cover{border-radius:32px 20px 36px 24px}:root #progress-dialog{max-height:92dvh;border-radius:28px}#progress-content .progress-hero{padding:14px}.progress-metric{padding:9px}}
+@media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+body.reduced *{animation:none!important;transition:none!important}
+
+/* Intrinsic sizing: prevent two-column menu text from forcing the viewport wider. */
+:root #home .home-layout,:root #home .word,:root #home .game-menu,:root #home .home-footer{min-width:0;max-width:100%}
+:root #home .game-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+:root #home .game-menu>button{min-width:0;max-width:100%}
+:root #home .game-menu>button#progress-open{grid-column:1/-1}
+:root #home .game-menu .menu-copy{min-width:0;overflow-wrap:anywhere}
+:root #home .menu-copy small{opacity:1}
+#home #private-rooms{--card-fill:var(--m3-primary-container);--card-ink:var(--m3-on-primary-container)}
+#home #practice{--card-fill:var(--m3-secondary-container);--card-ink:var(--m3-on-secondary-container)}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice){background:var(--card-fill)!important;color:var(--card-ink)!important}
+@media(hover:hover){:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:hover{background:color-mix(in srgb,var(--card-fill) 94%,var(--card-ink) 6%)!important;color:var(--card-ink)!important}}
+:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:active{background:color-mix(in srgb,var(--card-fill) 88%,var(--card-ink) 12%)!important;color:var(--card-ink)!important}
+:root[data-theme] #home .links button,:root[data-theme] #home .links button:is(:hover,:focus,:active){background:transparent!important;color:var(--text)!important}
+@media(max-width:380px){
+ :root body.lobby #home{padding-inline:12px}
+ :root #home #wordmark{font-size:clamp(36px,12vw,45px);max-width:100%}
+ :root #home .game-menu>button:not(#single){padding-inline:9px;gap:7px}
+ :root #home .menu-copy strong{font-size:14px}
+ :root #home .menu-copy small{font-size:11px}
+ :root #home .game-menu>button#progress-open>span:first-child{width:20px;font-size:20px}
+ :root #home .links{gap:4px;min-width:0}
+ :root #home .links button{min-width:0;padding-inline:5px;font-size:12px}
+ #progress-content .progress-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #progress-content .progress-metric{padding:8px}
+ #progress-content .progress-metric small{overflow-wrap:anywhere}
+}
+@media(max-height:550px) and (min-width:611px){:root #home .game-menu>button,:root #home .game-menu>button#single{min-height:48px;padding-block:7px}}
+
+/* Screen transitions apply to UI content only, not the geometry of the arena. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #home:not([hidden]) .home-layout,
+ body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout{animation:m3-content var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) :is(#account-dialog,#progress-dialog) [role=tabpanel]:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
+ body:not(.reduced) #result-progression:not([hidden]){animation:m3-content var(--m3-standard) var(--m3-effects)}
+ body:not(.reduced) :is(#rooms-dialog,#account-dialog,#progress-dialog,#settings) button{transition-timing-function:var(--m3-spatial)}
+}
+
+/* A short display has less room for the trophy and the new XP summary.
+   Keep the trophy width and 44px touch targets; trim decorative whitespace. */
+:root body #overlay-result.victory #result-progression:not([hidden]){width:min(100%,560px);margin:4px auto 10px;padding:8px 12px;font:650 12px/1.35 system-ui,sans-serif}
+@media(max-height:540px){
+ :root body div#overlay-result.victory #result-panel{padding:0!important;gap:4px}
+ :root body #overlay-result.victory #result-subtitle{margin:3px auto 5px}
+ :root body #overlay-result.victory #result-badge{margin-bottom:2px}
+ :root body #overlay-result.victory #result-progression:not([hidden]){margin:3px auto 6px;padding:5px 9px;font-size:11px}
+ :root body #overlay-result.victory #result-panel button{min-height:44px;padding-block:6px}
+ :root body #overlay-result.victory .victory-cup{margin-bottom:2px}
+}
+@media(max-height:430px) and (min-width:640px){
+ :root body div#overlay-result.victory #result-panel{grid-template-columns:40% minmax(0,60%);grid-template-rows:repeat(5,auto);align-items:center;align-content:center;column-gap:8px}
+ :root body #overlay-result.victory .champion-emblem{grid-column:1;grid-row:1/6}
+ :root body #overlay-result.victory :is(#result-badge,#result-title,#result-subtitle,#result-progression,.glass-panel>div:last-child){grid-column:2;min-width:0}
+}
+
+/* 2.3.1 — keep action names intact at every actual menu width, not just
+   viewport breakpoints (the desktop illustration shares the viewport). */
+:root #home .game-menu{container-type:inline-size}
+:root #home .game-menu>button{grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box}
+:root #home .game-menu>button .menu-copy{overflow-wrap:normal;word-break:normal;text-align:left;margin-left:0}
+:root #home .game-menu>button .menu-copy strong{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:clamp(15px,5cqi,21px);line-height:1.2}
+:root #home .game-menu>button .menu-copy small{white-space:normal;overflow-wrap:break-word;word-break:normal}
+:root #home .game-menu>button:not(#single){padding:10px 14px;gap:10px;min-height:56px}
+:root #home .game-menu>button>.menu-arrow{display:block;font-size:20px}
+@container (min-width:480px){
+ :root #home .game-menu>button:is(#private-rooms,#practice){grid-column:auto;padding:12px;gap:9px}
+ :root #home .game-menu>button:is(#private-rooms,#practice) .menu-copy strong{font-size:clamp(16px,3.3cqi,19px)}
+ :root #home .game-menu>button:is(#private-rooms,#practice)>.menu-arrow{display:none}
+}
+@container (max-width:350px){
+ :root #home .game-menu>button>.menu-arrow{display:none}
+ :root #home .game-menu>button .menu-copy strong{font-size:clamp(14px,5.3cqi,18px)}
+ :root #home .game-menu>button .menu-copy small{font-size:11px}
+}
+@media(max-width:610px) and (max-height:650px){
+ :root #home #cover{height:clamp(76px,15dvh,120px)}
+ :root #home .home-layout{gap:8px}
+ :root #home .game-menu>button:not(#single){min-height:52px;padding-block:8px}
+ :root #home .game-menu>button#single{min-height:58px}
+}
+@media(max-height:550px) and (min-width:611px){
+ :root #home .game-menu>button:not(#single){min-height:48px;padding-block:7px}
+ :root #home .game-menu>button>.menu-arrow{display:none}
+}
+
+/* 2.3.2: viewport-contained setup, searchable choice sheets, progression workspace. */
+html,body{overscroll-behavior:none}
+:root body #overlay-dice.paper-screen{overflow:hidden;align-items:stretch;padding:clamp(8px,2vw,24px)}
+:root #overlay-dice .solo-layout{height:100%;max-height:100%;display:flex;flex-direction:column;gap:8px;min-height:0;max-width:1000px}
+:root #overlay-dice .setup-heading{flex:none;margin:0;align-items:center;gap:10px}
+:root #overlay-dice .setup-heading h1{font-size:clamp(24px,4vw,36px);margin:0}
+:root #overlay-dice .setup-heading .subtitle{font-size:12px}
+#setup-tabs{display:flex;gap:4px;background:var(--m3-low);border-radius:24px;padding:4px;flex:none}
+#setup-tabs button{flex:1;min-width:0;min-height:44px;padding:6px;border:0;border-radius:18px;background:transparent;color:var(--text);font:700 13px/1.2 system-ui}
+#setup-tabs button[aria-pressed=true]{background:var(--action);color:var(--on-action);border-radius:100px}
+:root #solo-grid:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'step' 'start';grid-template-rows:minmax(0,1fr) auto;min-height:0;flex:1;gap:8px}
+:root #solo-grid>.setup-rules,:root #solo-grid>.pen-card,:root #solo-grid>.arena-card{grid-area:step;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;align-self:stretch;align-content:start;padding:clamp(10px,2vw,20px)}
+#solo-grid[data-step=rules]>:is(.pen-card,.arena-card),#solo-grid[data-step=pen]>:is(.setup-rules,.arena-card),#solo-grid[data-step=arena]>:is(.setup-rules,.pen-card){display:none!important}
+:root #overlay-dice:has(#solo-grid[hidden]) #setup-tabs{display:none}
+:root #overlay-dice #desk-sample{max-height:clamp(90px,28dvh,260px);object-fit:cover}
+:root #solo-grid .pen-card #pen-preview{max-height:clamp(70px,22dvh,170px)}
+:root #solo-grid .mode-cards button{min-height:78px}
+:root #overlay-dice .start-tray{flex-wrap:nowrap;flex:none;gap:7px;padding:8px 12px}
+:root #overlay-dice .start-tray #btn-roll-dice{flex:0 1 auto;min-width:0;min-height:44px;padding:10px 14px;font-size:14px;width:auto}
+#setup-next{min-height:44px;border:0;background:var(--surface);color:var(--text);border-radius:100px;padding:8px 14px;white-space:nowrap}
+#setup-next[hidden],#power-change-signature[hidden]{display:none!important}
+#setup-step-note{display:none}
+.picker-native{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important;clip-path:inset(50%)}
+:root .choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;min-height:48px;border:0!important;border-radius:18px;background:var(--m3-low)!important;color:var(--text)!important;text-align:left;font:700 15px/1.2 system-ui;padding:10px 14px}
+:root .pen-carousel .choice-trigger{width:100%;font:700 15px/1.2 system-ui;border-radius:16px;justify-content:center;gap:10px}
+:root .choice-trigger:disabled{opacity:1;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;cursor:default}
+#power-change-signature{min-height:40px;background:transparent;color:var(--m3-on-tertiary-container);border:1px solid currentColor;border-radius:16px;font-size:12px}
+:root #choice-dialog{width:min(560px,calc(100% - 24px));max-height:90dvh;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0;overflow:hidden}
+:root #choice-dialog::backdrop{background:var(--scrim)}
+.choice-sheet{display:flex;flex-direction:column;gap:10px;padding:18px;max-height:88dvh;min-height:0}
+.choice-sheet .choice-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:transparent;flex:none}
+.choice-sheet h2{font-size:23px;letter-spacing:-.04em;margin:0}
+#choice-close{min-width:44px;min-height:44px;border-radius:100px;border:0;background:var(--m3-low);color:var(--text)}
+#choice-search{min-height:48px;border-radius:16px;background:var(--m3-low);color:var(--text);border:1px solid var(--border);padding:10px 14px;width:100%}
+#choice-items{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 4px 8px;scrollbar-gutter:stable;scroll-padding:8px}
+:root #choice-items .choice-item{box-sizing:border-box;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--m3-low);color:var(--text);border:0;border-radius:18px;min-height:56px;height:auto;max-height:none;width:100%;padding:12px 14px;white-space:normal;line-height:1.35;letter-spacing:normal;overflow-wrap:anywhere;transform:none}
+:root #choice-items .choice-item[aria-pressed=true]{background:var(--m3-primary-container);color:var(--m3-on-primary-container);border-radius:24px}
+@media(hover:hover){:root #choice-items .choice-item:not([aria-pressed=true]):hover{background:var(--raised);color:var(--text)}}
+:root #choice-items .choice-item:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+:root #choice-items .choice-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1 1 auto;min-width:0;white-space:normal}
+#choice-items .choice-copy strong{display:block;font:700 15px/1.35 system-ui;white-space:normal}
+#choice-items .choice-copy small{display:block;font:400 13px/1.5 system-ui;color:var(--secondary);white-space:normal}
+#choice-items .choice-item[aria-pressed=true] small{color:inherit}
+#choice-items .choice-mark{flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center}
+#choice-items .choice-mark svg{width:20px;height:20px}
+#choice-search{flex:0 0 auto}
+#choice-empty{flex:none;text-align:center;font-size:13px;color:var(--secondary)}
+#choice-empty[hidden]{display:none}
+@media(max-height:500px){.choice-sheet{padding:10px;gap:6px}.choice-sheet h2{font-size:20px}#choice-search{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #choice-items .choice-item{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}body:not(.reduced) #choice-items .choice-item:active{scale:.99;border-radius:12px}}
+#progress-dialog{height:min(90dvh,900px);overflow:hidden}
+#progress-dialog .account-sheet{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;gap:8px}
+#progress-dialog .account-sheet>.account-footnote{margin:0;font-size:10px}
+#progress-content{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#progress-content .progress-hero,#progress-content .progress-tabs{flex:none}
+#progress-content .progress-panel{flex:1;overflow:auto;overscroll-behavior:contain;align-content:start;min-height:0}
+#progress-content .progress-hero{padding:12px;gap:6px}
+#progress-content .progress-metric{padding:8px}
+.player-level-bar{width:100%;height:8px;accent-color:var(--action)}
+.progress-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);gap:6px;position:sticky;top:0;z-index:1;background:var(--surface);padding:6px 0}
+.progress-tools small{grid-column:1/-1;color:var(--secondary);font-size:11px}
+#progress-content .progress-card[hidden]{display:none!important}
+.mastery-details summary{cursor:pointer;color:var(--action);font-size:12px;font-weight:700}
+@media(max-width:480px){:root #overlay-dice .start-tray{padding:8px;flex-wrap:wrap}:root #overlay-dice .start-tray>div{flex:1 1 100%;font-size:12px}:root #overlay-dice .start-tray #btn-roll-dice{flex:1}:root #overlay-dice .setup-heading .subtitle{display:none}#progress-dialog .account-sheet{padding:12px}#progress-content .progress-hero h2{font-size:22px}}
+@media(max-height:560px){:root #overlay-dice .setup-heading h1{font-size:22px}:root #overlay-dice .setup-heading .subtitle{display:none}:root #overlay-dice .setup-heading #back-home{min-height:40px}#setup-tabs button{min-height:36px}#progress-dialog .account-sheet>.account-footnote,#progress-content .progress-hero .account-eyebrow{display:none}}
+
+/* 2.3.3: compact progression workspace and consistent close affordances. */
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close){
+ display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--m3-low)!important;color:var(--text)!important;box-shadow:none!important;
+}
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close) svg{display:block!important;width:23px!important;height:23px!important;min-width:23px!important;flex:none;stroke:currentColor!important;pointer-events:none}
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close):hover{background:var(--raised)!important;color:var(--text)!important}
+:root :is(#account-close,#progress-close,#choice-close,#rooms-close,#lab-close):focus-visible{outline:2px solid var(--action);outline-offset:3px}
+:root #progress-dialog{width:min(850px,calc(100% - 24px));height:min(88dvh,760px)}
+:root #progress-dialog .account-sheet{padding:16px;gap:8px}
+#progress-dialog .progress-privacy{display:none}
+#progress-content{gap:7px}
+.progress-scope{display:flex;gap:4px;padding:3px;border-radius:100px;background:var(--m3-low);flex:none}
+:root #progress-content .progress-scope button{flex:1;min-height:36px;border:0;border-radius:100px;background:transparent;color:var(--text);font:700 13px/1.2 system-ui;padding:6px}
+:root #progress-content .progress-scope button[aria-pressed=true]{background:var(--action)!important;color:var(--on-action)!important}
+.scope-caption{color:var(--secondary);font-size:12px}
+#progress-content .compact-hero{padding:12px;gap:7px;border-radius:24px}
+.compact-hero-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#progress-content .compact-hero-head h2{font-size:clamp(19px,3vw,26px);margin:0}
+.compact-hero-head small{font:600 11px/1.25 system-ui}
+.compact-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.compact-hero .compact-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compact-metric{display:grid;gap:2px;min-width:0;padding:8px;background:var(--m3-low);color:var(--text);border-radius:14px}
+.compact-hero .compact-metric{background:var(--surface)}
+.compact-metric strong{font:750 clamp(16px,3.2vw,23px)/1.1 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.compact-metric small{font:500 10px/1.25 system-ui;color:var(--secondary)}
+#progress-content .progress-tabs{padding:3px;gap:3px}
+#progress-content .progress-tabs button{min-height:38px;padding:5px 9px;font:700 12px/1.2 system-ui}
+.signature-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container);border-radius:20px}
+.signature-copy{min-width:0}.signature-copy h3{margin:3px 0!important;font-size:17px}.signature-copy small,.signature-copy p{font-size:11px;margin:0;color:inherit}
+:root #progress-content .signature-action{background:var(--action)!important;color:var(--on-action)!important;border:0;border-radius:100px;padding:8px 16px;min-height:44px;flex:none}
+.signature-editor{display:grid;gap:8px;padding:10px;background:var(--m3-low);border-radius:18px}
+.signature-editor[hidden]{display:none!important}
+.signature-note{font-size:12px;color:var(--secondary);margin:0}
+#progress-content .compact-detail{padding:9px 12px}
+#progress-content .compact-detail summary{font:700 13px/1.4 system-ui;cursor:pointer}
+#progress-content .progress-tools{position:static;flex:none;padding:0;grid-template-columns:minmax(0,1fr) minmax(95px,.45fr)}
+#progress-content .progress-tools :is(input,select){min-height:40px;font-size:13px}
+.collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;min-width:0}
+#progress-content .collection-grid .progress-card{padding:10px 12px;border-radius:18px;gap:4px;min-width:0}
+#progress-content .collection-grid .progress-card h3{font-size:14px;overflow-wrap:break-word}
+#progress-content .collection-grid .progress-card p{font-size:11px;margin:0;line-height:1.3}
+#progress-content .collection-grid .progress-card progress{height:6px}
+#progress-content .mastery-details{background:transparent;border:0;padding:0;margin:0}
+#progress-content .mastery-details summary{padding:4px 0;font-size:11px}
+.collection-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--secondary);font:600 12px/1.25 system-ui;padding:3px 0}
+:root #progress-content .collection-footer button{min-height:40px;padding:6px 12px;background:var(--m3-low);color:var(--text);border:0;border-radius:100px}
+@media(max-width:440px){:root #progress-dialog .account-sheet{padding:10px}#progress-content .compact-hero{padding:9px}#progress-content .progress-tabs button{padding:6px;font-size:11px}.compact-metric{padding:6px}.compact-metric small{font-size:9px}.collection-grid{gap:4px}#progress-content .collection-grid .progress-card{padding:8px}.collection-footer{font-size:11px}.signature-summary{padding:9px 10px}}
+@media(max-height:520px){:root #progress-dialog{height:94dvh}:root #progress-dialog .account-sheet{padding:8px;gap:4px}#progress-content .compact-hero{gap:4px;padding:7px}#progress-content .compact-hero .compact-metrics{display:none}#progress-content .compact-hero-head h2{font-size:18px}#progress-content .progress-tabs button{min-height:34px}#progress-content .progress-scope button{min-height:32px}}
+
+/* Private owner console: same tonal surface and shape system. */
+:root #admin-dialog{width:min(720px,calc(100% - 24px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:28px;background:var(--surface);color:var(--text);padding:0}
+#admin-dialog::backdrop{background:var(--scrim)}
+#admin-dialog .admin-sheet{display:grid;gap:12px;padding:18px}
+#admin-dialog .account-heading h2{margin:3px 0;font-size:24px;letter-spacing:-.04em}
+#admin-dialog .account-heading small{font:700 10px system-ui;letter-spacing:.08em;color:var(--secondary)}
+#admin-dialog #admin-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:var(--m3-low);color:var(--text);padding:0}
+#admin-close svg{width:23px;height:23px}
+#admin-dialog form,#admin-dialog section{display:grid;gap:8px;min-width:0}
+#admin-dialog [hidden],#account-admin-open[hidden]{display:none!important}
+#admin-dialog label{font:700 13px system-ui}
+#admin-dialog :is(input,select){min-width:0;min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:14px;color:var(--text);background:var(--m3-low);font:500 14px system-ui}
+#admin-dialog button{min-height:44px;border:0;border-radius:100px;padding:8px 16px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);font:700 13px system-ui}
+#admin-dialog button:disabled{opacity:.55}
+#admin-dialog #admin-apply,#admin-dialog #admin-find{background:var(--action);color:var(--on-action)}
+#admin-dialog .admin-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#admin-dialog .admin-profile{padding:12px;border-radius:18px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#admin-dialog .admin-profile :is(h3,p){margin:3px 0}
+#admin-dialog .admin-profile small{overflow-wrap:anywhere}
+#admin-dialog .admin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#admin-dialog :is(#admin-status,#admin-action-hint){font:500 12px/1.4 system-ui;color:var(--secondary);margin:0}
+#admin-dialog #admin-audit article{background:var(--m3-low);border-radius:14px;padding:10px;overflow-wrap:anywhere}
+#admin-dialog #admin-audit :is(h3,p){margin:3px 0}
+
+
+/* Sandbox toolbar uses the same tonal roles and motion as the match controls.
+   No overlays over the board; the arena flexes into the remaining viewport. */
+:root #practice-tools[hidden]{display:none!important}
+:root #practice-tools:not([hidden]){
+ display:grid;grid-template-columns:minmax(130px,1fr) minmax(160px,1.25fr) auto;align-items:center;
+ flex:0 0 auto;min-width:0;gap:10px;padding:7px clamp(10px,2vw,24px);
+ background:var(--surface);color:var(--text);border-bottom:1px solid var(--border);
+}
+#practice-tools .sandbox-heading{display:flex;align-items:center;gap:9px;min-width:0}
+#practice-tools .sandbox-symbol{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:15px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#practice-tools[data-mode=drill] .sandbox-symbol{background:var(--m3-primary-container);color:var(--m3-on-primary-container)}
+#practice-tools .sandbox-symbol svg{width:22px;height:22px}
+#practice-tools .sandbox-copy{display:grid;gap:3px;min-width:0}
+#practice-tools .sandbox-copy strong{font:750 clamp(14px,1.7vw,18px)/1.15 system-ui;letter-spacing:-.03em;white-space:nowrap}
+#practice-tools .sandbox-copy small{font:500 11px/1.25 system-ui;color:var(--secondary);white-space:normal}
+#practice-tools .sandbox-selection{position:relative;display:grid;min-width:0;gap:3px}
+:root #practice-tools .sandbox-selection label{display:block;color:var(--secondary);font:650 10px/1.2 system-ui}
+:root #practice-tools #practice-power-picker{
+ min-width:0;width:100%;height:auto;min-height:44px;max-height:none;display:flex;align-items:center;justify-content:space-between;gap:6px;
+ border:0!important;border-radius:18px;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;
+ padding:7px 12px;font:700 14px/1.25 system-ui;text-align:left;white-space:normal;
+}
+#practice-tools #practice-power-picker span:first-child{min-width:0;overflow-wrap:anywhere}
+#practice-tools #practice-power-picker span:last-child{flex:none}
+#practice-tools .sandbox-actions{display:flex;align-items:center;gap:4px;min-width:0}
+:root #practice-tools .sandbox-actions button{
+ display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-height:44px;min-width:44px;height:auto;padding:8px 12px;
+ border:0;border-radius:16px;background:var(--m3-low);color:var(--text);box-shadow:none;font:700 12px/1.2 system-ui;white-space:nowrap
+}
+:root #practice-tools .sandbox-actions button svg{flex:none;width:19px;height:19px}
+:root #practice-tools #practice-pass{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+:root #practice-tools #practice-exit{border-radius:100px}
+:root #practice-tools .sandbox-actions button:disabled{opacity:.5;cursor:default}
+@media(hover:hover){:root #practice-tools .sandbox-actions button:enabled:hover{background:var(--raised);color:var(--text)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #practice-tools button{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}
+ body:not(.reduced) #practice-tools button:enabled:active{scale:.95;border-radius:12px}
+}
+@media(max-width:850px){
+ :root #practice-tools:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:6px 9px}
+ :root #practice-tools .sandbox-actions button{padding:8px;width:44px}
+ #practice-tools .sandbox-actions button span{display:none}
+ #practice-tools .sandbox-symbol{display:none}
+}
+@media(max-width:540px){
+ :root #practice-tools:not([hidden]){grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+ #practice-tools .sandbox-heading{grid-column:1/-1}
+ #practice-tools .sandbox-copy{display:flex;justify-content:space-between;align-items:baseline;gap:5px;width:100%}
+ #practice-tools .sandbox-copy strong{font-size:13px}
+ #practice-tools .sandbox-copy small{font-size:10px;text-align:right}
+ :root #practice-tools .sandbox-selection label{display:none}
+ :root #practice-tools #practice-power-picker{font-size:12px;padding-inline:10px;min-height:44px}
+}
+@media(max-height:480px) and (min-width:541px){
+ #practice-tools .sandbox-symbol,:root #practice-tools .sandbox-selection label{display:none}
+ :root #practice-tools:not([hidden]){padding-block:4px}
+}
+
+/* Unified UI motion: spring position and monotonic opacity are separate.
+   Spatial easing sampled from the analytic damped oscillator; fallback remains CSS-only. */
+:root{--pf-spring:cubic-bezier(.2,.8,.25,1.09);--pf-spatial-time:calc(480ms * var(--kinetic-motion,1));--pf-fade-time:calc(280ms * var(--kinetic-motion,1))}
+@supports(animation-timing-function:linear(0,1)){:root{--pf-spring:linear(0.0000, 0.0645, 0.2113, 0.3873, 0.5591, 0.7082, 0.8269, 0.9145, 0.9741, 1.0108, 1.0303, 1.0378, 1.0376, 1.0330, 1.0265, 1.0197, 1.0136, 1.0085, 1.0046, 1.0019, 1.0001, 0.9991, 0.9986, 0.9985, 1);--m3-spatial:var(--pf-spring)}}
+@keyframes pf-panel-spatial{from{translate:0 9px;scale:.985}to{translate:0 0;scale:1}}
+@keyframes pf-panel-opacity{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #home:not([hidden]) .home-layout{animation:none}
+ body:not(.reduced) #home:not([hidden]) :is(.word,#cover){animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
+ body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout,
+ body:not(.reduced) dialog[open]{animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
+ :root body:not(.reduced) #home .game-menu>button{
+  transform:none;transition:scale 340ms var(--pf-spring),border-radius 420ms var(--pf-spring),background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects);
+ }
+ :root body:not(.reduced) #home .game-menu>button:enabled:active{scale:.975}
+ :root body:not(.reduced) #home .game-menu>button>.menu-arrow{transition:translate 420ms var(--pf-spring)}
+ @media(hover:hover){:root body:not(.reduced) #home .game-menu>button:enabled:hover>.menu-arrow{translate:3px 0}}
+}
+#cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
+#cover .pf-depth-front{translate:calc(var(--pf-parallax-x,0)*10px) calc(var(--pf-parallax-y,0)*10px)}
+#cover .pf-depth-near{translate:calc(var(--pf-parallax-x,0)*18px) calc(var(--pf-parallax-y,0)*18px)}
+#cover[data-motion-active] .pf-depth-front,#cover[data-motion-active] .pf-depth-near,#cover[data-motion-active] .pf-depth-mid{will-change:translate}
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){#cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}}
+body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}
+
+/* Reference motion vocabulary (IJSO Jathu_Redesign). No page scroll hijacking. */
+:root{--pf-smooth:cubic-bezier(.16,1,.3,1);--pf-bounce:cubic-bezier(.34,1.56,.64,1);--pf-snappy:cubic-bezier(.22,1,.36,1);--pf-gentle:cubic-bezier(.25,.46,.45,.94)}
+:root :is(#setup-tabs,#progress-content .progress-tabs){position:relative;isolation:isolate}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{
+ content:'';position:absolute;z-index:0;pointer-events:none;left:0;top:var(--pf-tab-y,3px);
+ width:var(--pf-tab-w,0px);height:var(--pf-tab-h,0px);
+ transform:translateX(var(--pf-tab-x,0px));border-radius:100px;background:var(--m3-primary-container);
+}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]>button{position:relative;z-index:1;background:transparent!important;color:var(--text)!important}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]>button:is([aria-selected=true],[aria-pressed=true]){color:var(--text)!important;font-weight:800}
+.pf-navigation-surface{position:fixed;z-index:20;pointer-events:none;transform-origin:top left;contain:layout paint}
+:root #home .game-menu>button{position:relative;isolation:isolate}
+:root #home .game-menu>button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:0;background:radial-gradient(ellipse 130px 100px at var(--pf-glow-x,50%) var(--pf-glow-y,50%),color-mix(in srgb,currentColor 12%,transparent),transparent 100%)}
+:root #home .game-menu>button>*{position:relative;z-index:1}
+@keyframes pf-stagger-decoration{from{opacity:.4;translate:0 7px}to{opacity:1;translate:0 0}}
+@keyframes pf-meter-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{transition:transform 500ms var(--pf-spring),width 500ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
+ body:not(.reduced) #home:not([hidden]) .game-menu>button>.menu-copy{animation:pf-stagger-decoration 450ms var(--pf-smooth) both;animation-delay:var(--pf-delay,0ms)}
+ body:not(.reduced) #home #single{--pf-delay:0ms}
+ body:not(.reduced) #home #private-rooms{--pf-delay:80ms}
+ body:not(.reduced) #home #practice{--pf-delay:160ms}
+ body:not(.reduced) #home #progress-open{--pf-delay:240ms}
+ body:not(.reduced) #progress-content .pf-animated-meter::-webkit-progress-value{transform-origin:left;animation:pf-meter-fill 1000ms var(--pf-smooth)}
+ body:not(.reduced) #progress-content .pf-animated-meter::-moz-progress-bar{transform-origin:left;animation:pf-meter-fill 1000ms var(--pf-smooth)}
+ @media(hover:hover) and (pointer:fine){
+  body:not(.reduced) #home .game-menu>button::after{transition:opacity 180ms var(--pf-gentle)}
+  body:not(.reduced) #home .game-menu>button[data-pf-hover]::after{opacity:1}
+  body:not(.reduced) #home .game-menu>button>:is(svg,span[aria-hidden=true]):first-child{translate:var(--pf-icon-x,0px) var(--pf-icon-y,0px);transition:translate 380ms var(--pf-smooth)}
+ }
+}
+@media(prefers-reduced-motion:reduce){.pf-navigation-surface{display:none!important}}
+body.reduced .pf-navigation-surface{display:none!important}
+
+/* 404 lattice / Members dot-grid / gooey nav: all layers are decorative. */
+#home,#practice-tools,#choice-dialog{isolation:isolate}
+:root #home .pf-lattice,:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.28}
+:root #home .home-layout{position:relative;z-index:1}
+:root #practice-tools{position:relative;overflow:hidden}
+:root #practice-tools>.sandbox-heading,:root #practice-tools>.sandbox-selection,:root #practice-tools>.sandbox-actions{position:relative;z-index:1}
+:root #practice-tools:not([data-mode=experiment]) .pf-lattice,:root #choice-dialog:not([data-sandbox=true]) .pf-lattice{display:none}
+:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{opacity:.26}
+:root #choice-dialog .choice-sheet{position:relative;z-index:1}
+:root :is(#setup-tabs,#progress-content .progress-tabs)[data-gooey-ready]::before{content:none}
+.pf-gooey-layer{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.pf-gooey-blob{position:absolute;left:0;top:var(--pf-tab-y,3px);width:var(--pf-tab-w,0px);height:var(--pf-tab-h,0px);transform:translateX(var(--pf-tab-x,0px));border-radius:100px;background:var(--m3-primary-container)}
+.pf-gooey-dot{position:absolute;border-radius:50%;background:var(--m3-primary-container);pointer-events:none}
+.pf-gooey-layer[data-burst]{filter:url(#pf-gooey-filter)}
+:root :is(#choice-items .choice-item,#overlay-dice .mode-cards button,#overlay-dice .difficulty-cards button,#practice-tools .choice-trigger)[data-pf-select-glow]{background-image:radial-gradient(ellipse 115px 80px at var(--pf-glow-x,50%) var(--pf-glow-y,50%),color-mix(in srgb,currentColor 11%,transparent),transparent)!important}
+#pf-boot{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--page);color:var(--text);pointer-events:none;transition:opacity 180ms var(--m3-effects);animation:pf-boot-timeout 6s linear both}
+#pf-boot.pf-boot-ready{opacity:0;animation:none}
+#pf-boot .pf-boot-logo{width:clamp(80px,22vw,128px);height:auto}
+#pf-boot strong{font:800 28px/1.2 Montserrat,system-ui;letter-spacing:-.045em}
+#pf-boot small{font:500 12px/1.3 system-ui;color:var(--secondary)}
+@keyframes pf-boot-timeout{0%,96%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes pf-logo-breathe{0%,100%{scale:.97;opacity:.7}50%{scale:1.03;opacity:1}}
+#pf-victory-pulse{display:none;position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 45%,#ffd17738,transparent 60%);transform-origin:center;opacity:.5}
+#overlay-result[data-level-up=true] #pf-victory-pulse{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--action) 40%,transparent),transparent 65%)}
+#overlay-result:not(.hidden):is(.victory,[data-level-up=true]) #pf-victory-pulse{display:block}
+#overlay-result #result-panel{position:relative;z-index:1}
+#result-progression{position:relative}
+.pf-unlock-note{font-weight:800;color:inherit}
+.pf-unlock-burst{position:absolute;inset:0;display:block;pointer-events:none;overflow:hidden;border-radius:inherit}
+.pf-unlock-particle{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;pointer-events:none}
+@keyframes pf-celebration-pulse{0%,100%{scale:1;opacity:.34}50%{scale:1.09;opacity:.8}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) .pf-gooey-blob{transition:transform 500ms var(--pf-spring),width 500ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
+ body:not(.reduced) #pf-boot .pf-boot-logo{animation:pf-logo-breathe 1.3s ease-in-out 4}
+ body:not(.reduced) #overlay-result:not(.hidden):is(.victory,[data-level-up=true]) #pf-victory-pulse{animation:pf-celebration-pulse 1.8s ease-in-out 3}
+}
+@media(prefers-reduced-motion:reduce){#pf-boot{display:none!important}.pf-gooey-dot,.pf-unlock-burst{display:none!important}.pf-gooey-layer[data-burst]{filter:none}}
+body.reduced .pf-gooey-dot,body.reduced .pf-unlock-burst{display:none!important}
+body.reduced .pf-gooey-layer[data-burst]{filter:none}
+
+/* v2.5 UI: keep navigation immediately actionable, with gentle spatial settling. */
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #home .game-menu>button:enabled:active{transition-duration:110ms,160ms,var(--m3-quick),var(--m3-quick)}}
+
+/* Kinetic: opaque surfaces, restrained type, artifact-led visual hierarchy. */
+:root{--kinetic-motion:1;--kinetic-ui:1;--kinetic-accent:#397d73;--kinetic-success:#77c9a2;--kinetic-warning:#f0bf70;--kinetic-danger:#f08289;--kinetic-magic:#a69af4;--kinetic-radius:18px;--kinetic-space:calc(12px * var(--kinetic-ui))}
+:root[data-theme=dark]{--kinetic-accent:#9bd8cc}
+:root #home #wordmark{letter-spacing:-.065em;transform:none}
+:root #home #wordmark:after{display:none}
+:root #home .home-kicker{letter-spacing:.16em}
+:root #home #cover{position:relative;isolation:isolate;overflow:hidden;pointer-events:auto;background:var(--surface)!important;border:1px solid var(--border);border-radius:var(--kinetic-radius);min-width:0}
+:root #home #cover>svg{opacity:.15;pointer-events:none}
+.kinetic-feature{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:clamp(8px,2vw,24px);background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--artifact-color,#b9a5f5) 24%,transparent),transparent 74%);color:var(--text)}
+.kf-head,.kf-foot,.ki-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.kf-head small,.ki-head small{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--secondary)}
+.kf-foot div{display:grid;min-width:0;gap:4px}.kf-foot strong{font-size:clamp(13px,2vw,24px);line-height:1.15}.kf-foot small{font-size:11px;color:var(--secondary)}
+#kf-model,#ki-model{width:100%;height:100%;min-height:0;object-fit:contain;touch-action:pan-y;cursor:grab}
+#kf-model:active,#ki-model:active{cursor:grabbing}
+#kf-next,#kf-inspect,.kinetic-inspect-button{min-height:36px;border:1px solid var(--border);background:var(--raised);color:var(--text);border-radius:12px;font-weight:700}
+#kf-inspect{white-space:nowrap;padding:8px 12px}
+#boot-progress{width:min(180px,70vw);height:5px;accent-color:var(--action)}
+.kinetic-inspector{width:min(680px,94vw);max-height:90dvh;padding:var(--kinetic-space);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:24px;overflow:auto}
+.ki-head h2{margin:4px 0 0;font-size:clamp(19px,4vw,28px)}
+.ki-stage{height:clamp(125px,25vh,250px);margin:12px 0;border:1px solid var(--border);border-radius:18px;background:radial-gradient(ellipse,color-mix(in srgb,var(--artifact-color,#b9a5f5) 28%,var(--surface)),var(--page))}
+.ki-editions,.kinetic-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.ki-editions button,.kinetic-tabs button{flex:1;min-height:38px;border-radius:12px;background:var(--raised);color:var(--text);border:0}
+.ki-editions button[aria-pressed=true],.kinetic-tabs button[aria-pressed=true]{background:var(--action);color:var(--on-action)}
+.ki-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.ki-controls label{display:grid;gap:4px;font-size:12px}.ki-controls input{width:100%;min-width:0;accent-color:var(--action)}.ki-controls input[type=checkbox]{width:auto;justify-self:start}
+.ki-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}.ki-metrics div{display:grid;gap:4px;background:var(--raised);padding:10px;border-radius:12px}.ki-metrics small{color:var(--secondary);font-size:10px}.ki-metrics strong{text-transform:capitalize;font-size:13px}
+#settings-nav{position:sticky;top:0;background:var(--surface);z-index:1;padding:6px 0}
+#settings .settings-group[hidden]{display:none!important}
+#settings-pen-preview{display:block;width:100%;height:clamp(42px,9vh,84px);object-fit:contain;background:var(--surface);border-radius:12px}
+:root #settings .settings-group label{font-size:calc(13px * var(--kinetic-ui));padding-block:calc(8px * var(--kinetic-ui))}
+:root #settings .settings-group :is(select,button){font-size:calc(13px * var(--kinetic-ui))}
+.kinetic-kind{display:inline-block;color:var(--kinetic-accent);font-size:11px;font-weight:800;letter-spacing:.04em;margin-top:6px}
+#pen-inspect{display:block;width:100%;margin:0 0 6px}
+:root #progress-content .collection-grid .progress-card{border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.kinetic-gallery-summary{font-size:12px;color:var(--secondary);padding:8px 0}
+.kinetic-artifact-link{width:100%;margin:6px 0;background:var(--raised);color:var(--text);border:0;border-radius:12px;min-height:34px}
+.kinetic-history{display:grid;gap:6px}.kinetic-history .progress-row{background:var(--raised);padding:10px;border-radius:10px}
+#rooms-members li[data-ready=true] small{color:var(--kinetic-accent);font-weight:750}#rooms-members li[data-online=false]{opacity:.65}.kinetic-room-artifact{display:block;font-size:11px;color:var(--secondary)}
+#roster-toggle{font:inherit;font-size:10px;background:transparent;color:var(--secondary);border:0;padding:4px 6px}
+.initiative-strip.kinetic-collapsed #roster-bar{display:none!important}
+:root body:not(.lobby) #power-dock{border:1px solid var(--border);border-radius:18px;box-shadow:none!important}
+#sandbox-model-tools:not([hidden]){display:flex;gap:5px;flex-wrap:wrap}#sandbox-model-tools label{display:grid;font-size:10px;gap:2px}#sandbox-model-tools select{max-width:120px;min-height:30px}
+#replay-progress{width:clamp(50px,18vw,180px);accent-color:var(--action)}
+:root[data-background-intensity=off] .pf-lattice{opacity:0!important}:root[data-background-intensity=low] .pf-lattice{opacity:.35!important}:root[data-background-intensity=high] .pf-lattice{opacity:.85!important}
+#home .kinetic-touch{background-image:radial-gradient(circle at var(--pf-glow-x) var(--pf-glow-y),#ffffff33,transparent 70%)!important}
+@media(max-height:550px),(max-width:600px){.kinetic-feature{padding:8px}.kf-foot small{display:none}.kf-head small{font-size:8px}.kf-foot strong{font-size:12px}#kf-next,#kf-inspect{min-height:26px;padding:3px 7px;font-size:11px}.ki-controls{gap:5px}}
+@media(max-width:370px){.kf-foot strong{font-size:10px}.ki-controls{grid-template-columns:1fr}}
+:root[data-motion-speed=instant] #home :is(.word,#cover),:root[data-motion-speed=instant] dialog[open]{animation:none!important}

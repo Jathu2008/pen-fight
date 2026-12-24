@@ -1,0 +1,23 @@
+# Kinetic — approved checkbox scope (24 December 2026)
+
+82 of 102 checkbox entries approved. The following 20 entries are explicitly excluded; retain existing behavior, do not introduce new versions of them:
+- Selective Liquid Glass effects on floating controls.
+- New interactive Classic/Team/Chaos mode cards.
+- Live 3D desk previews.
+- Material/lighting previews for every desk in match setup.
+- On-demand anime previews for all 30 powers.
+- Cinematic transition from setup into arena.
+- Animated mastery progression paths.
+- All 13 standalone v3.5.7 items: full keyboard navigation overhaul, touch-first overhaul, screen reader compatibility overhaul, reduced-motion alternatives audit, contrast verification audit, color-blind indicator overhaul, touch-target audit, portrait/landscape audit, safe-area overhaul, theme consistency audit, obsolete-element removal audit, every-screen visual consistency audit, all-feature accessibility audit.
+Existing accessibility and gameplay functionality must not be removed. The unchecklisted v3.5.6 table is not independent authorization; implement only effects directly required by checked items.
+
+## Approved scope
+- Foundation: unified design system, Obsidian/Porcelain, typography/spacing/borders/shadows/radii, controls/dialogs, icons, M3 interactions, responsive layouts, CSS consolidation, motion tokens, loading/empty/error states.
+- Home: redesign, dot logo, dense lattice, mouse/touch elasticity, particle morphing, cursor/touch light, featured rotating Mythic, artifact ambient color, gooey nav, magnetic primary actions, screen transitions, real boot progress, suspend hidden backgrounds.
+- Setup: mode selection, pen carousel, 360 inspection, capless preview, edition switching, material morph, passive comparison, power cards, active/passive/reactive categories, player/CPU configuration.
+- Collection/progression: gallery, 16 showcase environments, editions, light/material inspection, lore, power mastery trees, reward convergence, achievements, rarity unlocks, completion stats, search/sort/filter, stats, history, profile customization.
+- Multiplayer/settings/lab: multiplayer landing, lobby, readiness, artifact player cards, connection status, invitations, team assignment presentation, reconnect/error, settings categories, graphics/camera preview, motion speed, UI scale, background intensity, experimentation, powers/traits, material/light/FX controls.
+- HUD: redesign, arena space, contextual controls, collapsible roster, order, effects, power controls, flick meter, targeting, rotation/relocation, touch cancellation, pause, elimination notices, knockout typography, round transitions, victory, winning model, replay controls, tutorial.
+
+## Release tracking
+This first implementation is a foundation and partial feature pass, not completion of every approved item. Subsequent changes must remain inside this scope. No physics/balance/network rules or database changes.

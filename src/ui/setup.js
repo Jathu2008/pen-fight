@@ -14,6 +14,7 @@ import { resizeCanvas, setTier } from '../render/viewport.js';
 import { showDeskInfo } from './lobby.js';
 import {localSkinUnlocked,signaturePower,selectLocalSignature,unrestrictedPowers} from './progression.js';
 import {attachPicker,syncPicker} from './choice-picker.js';
+import {powerKind} from './kinetic-ui.js';
 
 const settings = $('settings'),
   sound = $('btn-sound');
@@ -35,6 +36,7 @@ let roomSelection=null;
 function setStep(step){const grid=$('solo-grid'),prior=grid.dataset.step;grid.dataset.step=step;for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.setAttribute('aria-pressed',String(b.dataset.setupStep===step));$('setup-next').hidden=step==='arena';$('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';syncSlidingTab($('setup-tabs'));if(prior!==step){if(step==='pen')previewPen();const steps=['rules','pen','arena'],panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);directionalEnter(panel,steps.indexOf(step)-steps.indexOf(prior));}}
 function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
 function describe(key = config.humanPowers[1]) {
+  $('power-kind').textContent=powerKind(key);
   $('power-note').textContent =
     (POWER_META[key]?.desc || ($('solo-mode').value==='chaos'?'A new random ability each round.':'Choose your starting power before the match.'))+( $('power-1').disabled&&key!=='random'?' · Your signature is locked.':'');
 }

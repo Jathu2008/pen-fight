@@ -99,6 +99,7 @@ function drawAimGuide() {
     (powerRatio * (launchMultiplier(game.state.drag.pen) * 100)).toFixed(game.state.drag.gain < 1 ? 1 : 0) +
     '%';
   c.fillText(pct, 0, -31);
+  c.fillStyle='#ffffff30';roundRect(c,-23,-26,46,3,1.5);c.fill();c.fillStyle=powerRatio>1?'#f0bf70':'#9bd8cc';roundRect(c,-23,-26,Math.max(.1,46*Math.min(1,powerRatio/Math.max(1,game.state.limit))),3,1.5);c.fill();
   view.ctx.restore();
 }
 
