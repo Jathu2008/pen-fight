@@ -41,10 +41,10 @@ function showResult() {
 }
 function playFrame(t) {
   if (!film.playing) return;
-  film.elapsed += film.last ? Math.min(60, t - film.last) : 0;
+  if(!film.paused)film.elapsed += film.last ? Math.min(60, t - film.last) : 0;
   film.last = t;
   const at = film.frames[0].time + film.elapsed;
-  const progress=$('replay-progress');if(progress)progress.value=Math.min(100,100*film.elapsed/Math.max(1,film.frames.at(-1).time-film.frames[0].time+880));
+  const progress=$('replay-progress');if(progress&&document.activeElement!==progress)progress.value=Math.min(100,100*film.elapsed/Math.max(1,film.frames.at(-1).time-film.frames[0].time));
   let index = 0;
   while (index + 1 < film.frames.length && film.frames[index + 1].time <= at) index++;
   const extra = Math.max(0, Math.floor((at - film.frames.at(-1).time) * 0.06));
@@ -96,7 +96,7 @@ function playFrame(t) {
 }
 function endPlayback(show) {
   if (!film.playing) return;
-  film.playing = false;
+  film.playing = false;film.paused=false;$('replay-pause').textContent='Pause';$('replay-pause').setAttribute('aria-pressed','false');
   $('practice-tools').inert = false;
   film.last = 0;
   game.lastFrame = null;
@@ -108,4 +108,6 @@ function endPlayback(show) {
     wake();
   }
 }
+if(typeof document!=='undefined'&&$('replay-pause')){$('replay-pause').onclick=()=>{if(!film.playing)return;film.paused=!film.paused;film.last=0;$('replay-pause').textContent=film.paused?'Resume':'Pause';$('replay-pause').setAttribute('aria-pressed',String(film.paused));wake();};
+$('replay-progress').oninput=e=>{if(!film.playing||!film.frames.length)return;film.elapsed=Number(e.target.value)/100*Math.max(0,film.frames.at(-1).time-film.frames[0].time);film.last=0;wake();};}
 export { advanceFall, captureFrame, endPlayback, film, playFrame, resetFilm, showResult, startClip };

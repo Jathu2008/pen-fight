@@ -164,7 +164,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v3.5.0 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v3.5.1 Beta"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -211,7 +211,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 3
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v3.5.0 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v3.5.1 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -389,6 +389,36 @@ def menu(browser, url):
     invite.close()
 
 
+def kinetic_features(browser, url):
+    page = browser.new_page(viewport={"width":1280,"height":800}, reduced_motion="reduce")
+    page.goto(url)
+    page.wait_for_selector("#kf-inspect")
+    page.locator("#kf-inspect").click()
+    assert page.locator("#kinetic-inspector").is_visible()
+    page.locator("#ki-cap").check()
+    page.locator("#ki-compare").select_option("heavy")
+    assert "Titan" in page.locator("#ki-comparison").inner_text()
+    page.locator("#ki-close").click()
+    page.locator("#open-config").click()
+    page.locator('[data-section="settings-motion"]').click()
+    page.locator("#motion-speed").select_option("instant")
+    assert page.locator("html").get_attribute("data-motion-speed")=="instant"
+    page.locator("#background-intensity").select_option("off")
+    assert page.locator("html").get_attribute("data-background-intensity")=="off"
+    page.locator("#btn-close-setup").click()
+    page.locator("#progress-open").click()
+    page.locator("#progress-tab-powers").click()
+    assert page.locator(".kinetic-mastery-tree").count()==30
+    page.locator("#progress-close").click()
+    page.locator("#practice").click()
+    page.locator("#practice-visuals").click()
+    assert page.locator("#kinetic-lab").is_visible()
+    page.locator("#kl-effect").select_option("blackhole")
+    page.locator("#kl-close").click()
+    page.locator("#practice-exit").click()
+    page.close()
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server, sync_playwright() as pw:
@@ -399,6 +429,7 @@ if __name__ == "__main__":
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
+            kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:

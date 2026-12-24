@@ -713,3 +713,26 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 #power-toast[data-kind=knockout]{font-weight:900;letter-spacing:.045em;text-transform:uppercase;border-inline-start:4px solid var(--kinetic-danger)}
 #power-toast[data-kind=round]{font-weight:800;border-inline-start:4px solid var(--kinetic-accent)}
 :root #home .game-menu>button#single:active .menu-arrow{translate:5px 0;transition:translate var(--m3-quick) var(--m3-spatial)}
+
+/* Consolidated Kinetic feature pass. */
+#kl-model{width:100%;height:100%;object-fit:contain}
+.kinetic-room-intro{padding:20px;border-radius:18px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);display:grid;gap:6px;margin:10px 0}.kinetic-room-intro small{font-size:10px;letter-spacing:.15em;font-weight:800}.kinetic-room-intro strong{font-size:clamp(19px,4vw,31px);letter-spacing:-.05em}.kinetic-room-intro p{margin:0;font-size:12px}
+#rooms-connection[data-connected=true]{color:var(--kinetic-accent)}
+.kinetic-room-model{width:78px;height:22px;object-fit:contain;flex:none}
+#rooms-members li[data-ready=true]{border-inline-start:3px solid var(--kinetic-accent)}
+#rooms-members li[data-online=false]{border-inline-start:3px solid var(--kinetic-warning)}
+.kinetic-power-icon{display:grid;place-items:center;background:var(--raised);width:42px;height:42px;border-radius:13px;flex:none}.kinetic-power-icon svg{width:29px;height:29px}
+.kinetic-mastery-tree{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:8px 0}.mastery-node{position:relative;display:grid;place-items:center;height:24px;border:1px solid var(--border);border-radius:7px;font-size:10px;color:var(--secondary);background:var(--raised)}.mastery-node[data-earned=true]{background:var(--action);color:var(--on-action);border-color:transparent}
+.compact-achievement[data-unlocked=true]{border-inline-start:3px solid var(--kinetic-accent)!important}.compact-achievement[data-rarity=rare][data-unlocked=true]{border-inline-start-color:var(--kinetic-warning)!important}
+#guide-steps{display:flex;gap:4px;flex:1;max-width:120px}#guide-steps span{height:4px;background:var(--raised);border-radius:4px;flex:1}#guide-steps span[data-done=true]{background:var(--action)}
+#academy #lesson{font-size:clamp(20px,4vw,32px);letter-spacing:-.04em}#academy .ga-info{padding:var(--kinetic-space)}
+#home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--m3-standard) var(--m3-spatial)}
+#replay-pause{min-height:34px;white-space:nowrap}
+#practice-visuals{min-width:44px;min-height:44px;white-space:nowrap}
+#sandbox-model-tools:not([hidden]){align-items:end}
+@media(max-width:850px),(max-height:560px){#sandbox-model-tools:not([hidden]){gap:3px}#sandbox-model-tools select{max-width:90px}#practice-visuals{font-size:10px;padding:4px 6px}#sandbox-model-tools label{font-size:9px}.kinetic-room-model{width:56px}}
+:root body:not(.lobby) .turn-island[data-state=your-turn]{border-inline-start:3px solid var(--action)}
+:root body:not(.lobby) #power-dock[data-mode=waiting]{background:var(--page)!important}
+:root #overlay-result #result-panel{border-radius:24px}
+:root #overlay-result #result-panel #victory-pen{max-width:100%}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #power-toast[data-kind=knockout]:not(.hidden){animation:kinetic-ko var(--m3-standard) var(--m3-spatial)}@keyframes kinetic-ko{from{opacity:.45;translate:0 -5px}to{opacity:1;translate:0 0}}}

@@ -161,7 +161,7 @@ function initGuide() {
     sfx.stopPreview();
     cancelAnimationFrame(animation);
     back.disabled = !step;
-    $('progress').textContent = step + 1 + ' / ' + chapters.length;
+    $('progress').textContent = step + 1 + ' / ' + chapters.length;const track=$('guide-steps');track.replaceChildren(...chapters.map((_,i)=>{const e=document.createElement('span');e.dataset.done=String(i<=step);return e;}));
     next.textContent = ['Pens', 'Powers', 'Range', 'First turn', 'Rounds', 'Winning', 'Single Player →'][
       step
     ];
@@ -171,7 +171,7 @@ function initGuide() {
     else if (step === 4)
       quiz(
         [
-          'You face seven CPUs. Turn order is shuffled.',
+          'Choose the number of opponents. Turn order is shuffled.',
           'Tap a clear spot to place your pen. Twist with two fingers or use the rotation buttons. Confirm to lock it in.',
           'On your turn, flick or relocate. Moving to a new spot uses your turn.',
           'Pull from the middle for a straight shot. Pull near a tip for spin. Lower the slider for a softer flick.',

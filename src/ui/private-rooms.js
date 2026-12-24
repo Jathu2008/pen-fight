@@ -1,6 +1,8 @@
 import {roomAccountToken} from './account.js';
 import {PEN_TYPES} from '../data/pens.js';
 import {artifacts} from '../render/pen-artifacts.js';
+import {paintPenShowcase} from '../render/pen-showcase.js';
+import {teamMode} from '../game/modes.js';
 import {applyRoomDelta} from '../network/delta.js';
 import {unpackReplay} from '../network/replay-codec.js';
 import { initOnlineMatch } from './online-match.js';
@@ -52,12 +54,14 @@ export function initPrivateRooms(){
     const me=r.members.find(m=>m.id===session.id);$("rooms-role").hidden=!!r.match||r.hostId===session.id;$("rooms-role").textContent=me.spectator?"Join as player":"Switch to spectator";
     $("rooms-role").disabled=socket?.readyState!==WebSocket.OPEN;
     $("rooms-expiry").textContent="Expires at "+new Date(r.expiresAt).toLocaleTimeString()+". Offline seats are held for up to 2 minutes.";
+    const teamInfo=$('rooms-team-info');teamInfo.hidden=!teamMode(r.settings.mode);teamInfo.textContent='Teams of two · pairs assigned when the match starts. '+(r.settings.mode==='team-paired'?'Consecutive team turns.':'Randomized initiative for the match.');
+    $('rooms-connection').textContent=socket?.readyState===WebSocket.OPEN?'Connected':'Reconnecting';$('rooms-connection').dataset.connected=String(socket?.readyState===WebSocket.OPEN);
     const list=$("rooms-members");list.replaceChildren();
     for(const member of r.members){
       const li=document.createElement("li"), label=document.createElement("span"), badge=document.createElement("small");
       label.textContent=member.name+(member.id===session.id?" (you)":"");
       badge.textContent=(member.id===r.hostId?"Host · ":"")+(member.online?(member.spectator?"Watching":member.ready?"Ready":"Not ready"):"Reconnecting");
-      li.dataset.ready=String(!!member.ready);li.dataset.online=String(!!member.online);const artifact=document.createElement('small');artifact.className='kinetic-room-artifact';artifact.textContent=member.spectator?'Spectator':(member.tier==='mythic'?artifacts[member.model]?.name:PEN_TYPES[member.model]?.name||'Pen')+' · '+(member.tier||'standard');label.append(artifact);li.append(label,badge);
+      li.dataset.ready=String(!!member.ready);li.dataset.online=String(!!member.online);const artifact=document.createElement('small');artifact.className='kinetic-room-artifact';artifact.textContent=member.spectator?'Spectator':(member.tier==='mythic'?artifacts[member.model]?.name:PEN_TYPES[member.model]?.name||'Pen')+' · '+(member.tier||'standard');label.append(artifact);if(!member.spectator&&PEN_TYPES[member.model]){const preview=document.createElement('canvas');preview.className='kinetic-room-model';preview.width=156;preview.height=42;preview.setAttribute('aria-hidden','true');paintPenShowcase(preview.getContext('2d'),{spec:PEN_TYPES[member.model],tier:member.tier||'standard',colorAccent:'#b9a5f5',player:1},1,true);li.append(preview);}li.append(label,badge);
       if(!r.match&&r.hostId===session.id&&member.id!==session.id){
         const actions=document.createElement('div');actions.className='member-actions';
         for(const [type,title] of [['transfer-host','Make host'],['kick','Remove']]){

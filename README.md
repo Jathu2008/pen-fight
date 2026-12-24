@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.5.1 Beta — Consolidated Kinetic feature pass
+
+- Interactive studio lighting and edition roughness/metallicity interpolation in artifact inspection, passive comparisons, individual environment titles, silhouette/sigil particle formations and magnetic primary content. Original geometry remains unchanged.
+- Icon-led power cards and static ten-level mastery trees based on existing thresholds. Lobby model thumbnails, connection and team-mode descriptions, tutorial step tracker, visual lab ground-effect scrubber, replay pause and seeking.
+- All features use existing local/account data and public room selections. Team assignment remains automatic; online historical match records are not fabricated. No excluded scope is introduced.
+- Some approved items are incremental treatments of existing interfaces, not comprehensive redesigns. See docs/kinetic-scope.md for remaining limitations.
+
 ### v3.5.0 Beta — Kinetic approved-scope foundation
 
 - Exact checked scope recorded in docs/kinetic-scope.md. Excluded features are not implemented.

@@ -21,3 +21,8 @@ Existing accessibility and gameplay functionality must not be removed. The unche
 
 ## Release tracking
 This first implementation is a foundation and partial feature pass, not completion of every approved item. Subsequent changes must remain inside this scope. No physics/balance/network rules or database changes.
+
+## v3.5.1 status
+Added studio lighting and finish interpolation, comparison, static power mastery trees, particle silhouette/sigil formations, magnetic content, power icon cards, lobby model previews, connection/team-mode presentation, visual laboratory, replay pause/seek and tutorial step track. Existing profile editing, mode selection, ability controls, victory presentation and seven interactive lessons remain functional rather than being replaced wholesale.
+
+Limitations: environment backgrounds use shared procedural styling and individual colors/titles, not 16 fully authored 3D worlds. Material transition interpolates roughness and metallicity of the target model, not mesh topology. Local history is bounded to 30 newly recorded matches; verified historical match rows are not added without backend work. Team selection follows existing automatic assignment; no new assignment protocol. Not all 82 entries should be considered complete: comprehensive new navigation and HUD layouts, detailed rarity-specific animation, expanded profile customization and full mobile visual validation remain incomplete. Exclusions remain binding.
