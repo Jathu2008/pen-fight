@@ -6,6 +6,7 @@ import { POWER_META, passive } from '../data/powers.js';
 import { tag } from '../game/roster.js';
 import { dimensionOpen, massOf, lengthOf, visible } from '../physics/body.js';
 import { inside } from '../physics/geometry.js';
+import { screenPoint } from '../render/projection.js';
 import { chooseLabelPosition } from './label-layout.js';
 import { roundRect } from '../render/scene.js';
 const labelWidths = new Map();
@@ -164,22 +165,18 @@ const labels = [];
 
 function paintLabels() {
   const w = (view.vertical ? view.DESK_H : view.DESK_W) * view.scale,
-    h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale;
+    h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale*view.tilt;
   const shown = [];
   view.ctx.save();
-  if (view.vertical) {
-    view.ctx.rotate(-Math.PI / 2);
-    view.ctx.translate(-view.DESK_H, 0);
-  }
-  view.ctx.scale(1 / view.scale, 1 / view.scale);
+  const d=view.pixelRatio;
+  view.ctx.setTransform(d,0,0,d,d*view.offsetX,d*view.offsetY);
   view.ctx.font = 'bold 11px system-ui';
   view.ctx.textBaseline = 'middle';
   const points = labels.map((p) => {
-    const x = (view.vertical ? view.DESK_H - p.y : p.x) * view.scale,
-      y = (view.vertical ? p.x : p.y) * view.scale;
+    const {x,y}=screenPoint(view,p.x,p.y);
     const angle = p.angle + (view.vertical ? Math.PI / 2 : 0),
       len = lengthOf(p) * view.scale * 0.5;
-    const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len;
+    const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len*view.tilt;
     return {p,x,y,dx,dy,left:x-Math.abs(dx),right:x+Math.abs(dx),top:y-Math.abs(dy),bottom:y+Math.abs(dy)};
   });
   const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;

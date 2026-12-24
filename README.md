@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.0.0 beta — Dual-renderer 2.5D preview
+
+- Opt-in fixed 65° orthographic Canvas projection with shallow pen and desk extrusion.
+- Classic 2D remains the default; local renderer preference persists.
+- Inverse pointer projection, screen-space touch cancellation and HUD labels preserve gameplay geometry.
+- No new assets, network schema, physics changes or dependency. Full 3D meshes, lighting and cinematic camera controls are future milestones.
+
 ### v2.5.2 beta — Crowded-board and multiplayer efficiency
 
 - Prune label placement candidates that cannot beat the current score; preserve the exact original layout and tie-breaking.

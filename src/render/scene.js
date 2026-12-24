@@ -1,3 +1,4 @@
+import { screenAnchor,screenPoint } from './projection.js';
 import { launchMultiplier } from '../physics/kernel.js';
 import { scenes, cutIn, sceneMs } from './cinematic.js';
 import { arena, frostPens } from './arena.js';
@@ -78,14 +79,12 @@ function drawAimGuide() {
   }
   vector(gx, gy, Math.atan2(dirY, dirX), arrowLen, powerRatio);
   contactMark(gx, gy);
-  c.translate(gx, gy);
-  if (view.vertical) c.rotate(-Math.PI / 2);
-  c.scale(1 / view.scale, 1 / view.scale);
+  screenAnchor(c,view,gx,gy);
   c.font = '700 12px system-ui';
   c.textAlign = 'center';
   c.fillStyle = '#1c2c42f2';
   if (drag.touch) {
-    const top = view.offsetY + (view.vertical ? gx : gy) * view.scale;
+    const top = view.offsetY + screenPoint(view,gx,gy).y;
     c.translate(0, top < 128 ? 98 : -32);
   }
   roundRect(c, -26, -46, 52, 22, 10);
@@ -125,7 +124,7 @@ function render() {
   view.ctx.clearRect(0, 0, w, h);
 
   view.ctx.translate(view.offsetX, view.offsetY);
-  view.ctx.scale(view.scale, view.scale);
+  view.ctx.scale(view.scale, view.scale*view.tilt);
 
   if (view.vertical) {
     view.ctx.translate(view.DESK_H, 0);

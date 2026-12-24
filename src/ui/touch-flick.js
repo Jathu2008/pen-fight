@@ -1,10 +1,11 @@
 // Work in CSS pixels so a desk shrink, display density or sensitivity change
 // never changes how far the player has to return to cancel.
+import {view} from '../runtime.js';
+import {screenAnchor} from '../render/projection.js';
 const radius = 28;
 const buffer = 6;
 
-export function touchPull(drag, dx, dy, scale, minimum) {
-  const pixels = Math.hypot(dx, dy) * scale;
+export function touchPull(drag, dx, dy, scale, minimum, pixels = Math.hypot(dx, dy) * scale) {
   // A small outward buffer prevents finger jitter from rearming a cancelled shot.
   const threshold = radius + (drag.cancel ? buffer : 0);
   const gain = drag.gain ?? 1;
@@ -15,8 +16,7 @@ export function touchPull(drag, dx, dy, scale, minimum) {
 
 export function drawCancelZone(c, drag, scale) {
   c.save();
-  c.translate(drag.start.x, drag.start.y);
-  c.scale(1 / scale, 1 / scale);
+  screenAnchor(c,view,drag.start.x,drag.start.y);
   c.beginPath();
   c.arc(0, 0, drag.cancel ? radius + buffer : radius, 0, 2 * Math.PI);
   c.fillStyle = drag.cancel ? '#15332980' : '#1e24394a';

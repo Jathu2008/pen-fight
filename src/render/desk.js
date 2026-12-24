@@ -215,12 +215,12 @@ function paintDesk(){
  if(!layer?.isConnected){layer=materialLayer=document.getElementById('material')||document.createElement('div');layer.id='material';layer.setAttribute('aria-hidden','true');if(!layer.isConnected)canvas.before(layer);}
  if(layer.firstChild!==face){layer.replaceChildren(face);layer.positionKey=null;}
  const {vertical,offsetX,offsetY,scale,DESK_W:w,DESK_H:h}=view;
- const key=[vertical,offsetX,offsetY,scale,w,h,view.cacheRound].join('/');
+ const key=[vertical,offsetX,offsetY,scale,w,h,view.cacheRound,view.tilt].join('/');
  if(layer.positionKey===key)return;layer.positionKey=key;
  // Screen-space extrusion stays downward in portrait AND landscape. The top
  // face is exactly aligned with world coordinates; the thickness is decorative.
- const dw=(vertical?h:w)*scale,dh=(vertical?w:h)*scale,m=materials[game.state.surface.kind]||materials.formica;
- layer.style.cssText='width:'+dw+'px;height:'+dh+'px;transform:translate('+offsetX+'px,'+offsetY+'px);--table-edge:'+m.edge+';--table-depth:'+Math.max(5,Math.min(13,dw*.022))+'px';
- face.style.cssText='position:absolute;left:0;top:0;width:'+w*scale+'px;height:'+h*scale+'px;max-width:none;max-height:none;transform-origin:0 0;transform:'+(vertical?'translateX('+h*scale+'px) rotate(90deg)':'none');
+ const dw=(vertical?h:w)*scale,dh=(vertical?w:h)*scale*view.tilt,m=materials[game.state.surface.kind]||materials.formica;
+ layer.style.cssText='width:'+dw+'px;height:'+dh+'px;transform:translate('+offsetX+'px,'+offsetY+'px);--table-edge:'+m.edge+';--table-depth:'+Math.max(5,Math.min(view.renderer==='25d'?20:13,dw*(view.renderer==='25d'?.035:.022)))+'px';
+ face.style.cssText='position:absolute;left:0;top:0;width:'+w*scale+'px;height:'+h*scale+'px;max-width:none;max-height:none;transform-origin:0 0;transform:'+('scaleY('+view.tilt+') '+(vertical?'translateX('+h*scale+'px) rotate(90deg)':''));
 }
 export {paintDesk,prepareDesk,drawDesk,texture,deskCacheStats};

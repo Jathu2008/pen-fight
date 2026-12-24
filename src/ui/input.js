@@ -1,3 +1,4 @@
+import { deskPoint, projectedLength, screenAnchor } from '../render/projection.js';
 import { touchPull } from './touch-flick.js';
 import { $, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { sfx } from '../audio.js';
@@ -13,9 +14,7 @@ import { banner, showToast, updateBar } from './hud.js';
 
 function toDesk(e) {
   const b = canvas.getBoundingClientRect();
-  const x = (e.clientX - b.left - view.offsetX) / view.scale,
-    y = (e.clientY - b.top - view.offsetY) / view.scale;
-  return view.vertical ? { x: y, y: view.DESK_H - x } : { x, y };
+  return deskPoint(view,e.clientX-b.left-view.offsetX,e.clientY-b.top-view.offsetY);
 }
 function selectable(p) {
   if (!p || !visible(p) || (game.network && !game.network.selectable(p))) return false;
@@ -65,8 +64,7 @@ function strikePoint(p, pt) {
 }
 function contactMark(x, y) {
   view.ctx.save();
-  view.ctx.translate(x, y);
-  view.ctx.scale(1 / view.scale, 1 / view.scale);
+  screenAnchor(view.ctx,view,x,y);
   for (const [r, color] of [
     [7, '#23334ac9'],
     [5, '#f8fbff'],
@@ -154,7 +152,7 @@ function dragTo(pt, id) {
   const dx = pt.x - d.start.x,
     dy = pt.y - d.start.y;
   const wasSafe = d.cancel;
-  const gain = d.touch ? touchPull(d, dx, dy, view.scale, MIN_PULL) : d.gain;
+  const gain = d.touch ? touchPull(d, dx, dy, view.scale, MIN_PULL, projectedLength(view,dx,dy)) : d.gain;
   if (d.touch && wasSafe !== d.cancel) touchCue(d);
   d.currX = d.grabWorldX + dx * gain;
   d.currY = d.grabWorldY + dy * gain;
@@ -179,7 +177,7 @@ function finishDrag() {
   if (!d.active) return;
   cancelDrag();
   if (d.touch && d.cancel) return;
-  if (d.aim && d.id !== 'keys' && dist(d.origin, d.point) * view.scale < 3) return;
+  if (d.aim && d.id !== 'keys' && projectedLength(view,d.point.x-d.origin.x,d.point.y-d.origin.y) < 3) return;
   if (d.aim)
     return shoot(d.pen, { x: d.grabWorldX, y: d.grabWorldY }, d.grabWorldX - d.currX, d.grabWorldY - d.currY);
   if (dist(d.point, d.origin) < 3) return;

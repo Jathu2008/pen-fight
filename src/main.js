@@ -172,8 +172,8 @@ canvas.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 32 : e.altKey ? 1 : 6;
     const x = step * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'));
     const y = step * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp'));
-    game.keyboard.x = clamp(game.keyboard.x + (view.vertical ? y : x), -140, view.DESK_W + 140);
-    game.keyboard.y = clamp(game.keyboard.y + (view.vertical ? -x : y), -140, view.DESK_H + 140);
+    game.keyboard.x = clamp(game.keyboard.x + (view.vertical ? y/view.tilt : x), -140, view.DESK_W + 140);
+    game.keyboard.y = clamp(game.keyboard.y + (view.vertical ? -x : y/view.tilt), -140, view.DESK_H + 140);
     dragTo(game.keyboard, 'keys');
   }
   wake();
@@ -249,6 +249,13 @@ window.addEventListener('resize', resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(container);
 // The arena reserves a stable control area; phase changes do not reposition touch targets.
 document.body.classList.toggle('reduced', view.reduced);
+try{view.renderer=localStorage.getItem('pf.renderer')==='25d'?'25d':'2d';}catch{}
+$('renderer').value=view.renderer;
+$('renderer').onchange=e=>{
+ view.renderer=e.target.value==='25d'?'25d':'2d';
+ try{localStorage.setItem('pf.renderer',view.renderer);}catch{}
+ resizeCanvas();
+};
 startNewMatch();
 resizeCanvas();
 initProgression();initAccount();endBoot();

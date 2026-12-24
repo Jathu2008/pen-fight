@@ -144,6 +144,17 @@ function drawPen(pen) {
   if (pen.spec.rear) view.ctx.rotate(Math.PI);
   if (!view.reduced && !pen.eliminated && pen.entrance != null && game.clock - pen.entrance < 1350)
     flourish(view.ctx, pen.spec.index, (game.clock - pen.entrance) / 1350);
+  // Preview-only shallow extrusion underneath the unchanged pen artwork.
+  // The top face stays on the original collision/aim axis.
+  if(view.renderer==='25d'){
+    const c=view.ctx,angle=pen.angle+spin+(pen.spec.rear?Math.PI:0)+(view.vertical?Math.PI/2:0);
+    const depth=Math.min(3.4,W*.22);
+    c.save();
+    c.translate(Math.sin(angle)*depth,Math.cos(angle)*depth);
+    c.fillStyle=pen.colorDark||'#343243';
+    c.beginPath();c.roundRect(-L/2,-W*.44,L,W*.88,W*.42);c.fill();
+    c.restore();
+  }
   drawBarrel(pen, L, W);
   if(!view.economy || pen.capless || pen.flow || pen.compression) finishLight(pen, L, W);
   // Player ID tag
