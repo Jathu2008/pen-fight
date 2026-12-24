@@ -358,3 +358,6 @@ Removed cheat codes completely. Experimentation retains its ten-pen Easy CPU, un
 
 ### v2.4.4 beta — Sandbox interface polish
 Experimentation and tutorial drills share a compact Material-inspired toolbar, searchable power picker, clear mode/reward labels and adaptive icon controls. Existing sandbox mechanics are unchanged; proposed new submodes are not included. Regression checks cover the picker and viewport sizing. No reward, physics or database changes.
+
+### v2.4.5 beta — UI motion
+Consolidates conflicting home-menu transforms; adds shared sampled spring easing, separate spatial/fade entrances, and event-driven analytic damped-spring pointer parallax on the decorative SVG cover only. Reduced motion and touch disable parallax; no perpetual animation loop, layout/physics changes, or new dependencies. The requested IJSO branch was inaccessible; this is an independent implementation. Unit tests cover frame-rate independence and browser tests cover motion/reduced motion.

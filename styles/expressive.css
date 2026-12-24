@@ -62,8 +62,8 @@
 #home .links{grid-column:1/-1;margin:3px 0 0;gap:8px;justify-content:flex-start}
 #home .links button{min-height:44px;flex:1;justify-content:center;border-radius:100px;font-size:14px;text-decoration:none!important}
 #home .links button svg{width:19px;height:19px}
-@media(hover:hover){#home .game-menu>button:enabled:hover{transform:translateY(-2px);filter:brightness(1.035);border-radius:28px}}
-#home .game-menu>button:enabled:active{transform:scale(.98);border-radius:20px}
+@media(hover:hover){#home .game-menu>button:enabled:hover{filter:brightness(1.035);border-radius:28px}}
+#home .game-menu>button:enabled:active{border-radius:20px}
 .home-footer{grid-area:foot;display:flex;justify-content:space-between;align-items:center;gap:10px;
   border-top:1px solid var(--border);padding-top:12px;color:var(--secondary);font:500 11px/1.4 system-ui,sans-serif}
 .app-version{font-variant-numeric:tabular-nums;letter-spacing:.02em}

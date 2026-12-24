@@ -22,11 +22,11 @@ export function cover() {
  <path d="M-295 -113Q-133 -150 -32 -101Q-219 -145 -284 -46L-214 -66Q-198 -76 -174 -65Q-338 37 -135 177Q-330 105 -278 -47L-314 -21Z" fill="#4289db"/>
  <path d="M-185 194Q38 246 213 74L177 85Q282 11 225 -106Q302 -22 250 55L298 28Q157 222 -91 219Z" fill="#ed6f55"/>
  <path d="M-214 197Q-59 267 118 196M-303 92Q-257 177 -150 196" stroke="var(--sketch)" stroke-width="3"/>
- <g class="burst">
+ <g class="pf-depth-mid"><g class="burst">
  <path d="M-25 -87L30 -243L43 -96L117 -161L88 -55L278 -77L133 -11L242 46L88 43L146 181L48 84L-7 253L-34 83L-117 162L-91 60L-271 79L-116 1L-215 -52L-73 -40L-126 -177Z" fill="#ffcf59" stroke="#1c2d50" stroke-width="4"/>
  <path d="M8 -81L32 -192L31 -47L91 -114L62 -27L220 -65L84 0L168 29L46 18L95 102L28 49L-6 183L-20 43L-69 105L-59 33L-190 58L-78 -3L-128 -32L-34 -24L-78 -113Z" fill="#fff9e5"/>
- </g>
- <g transform="rotate(39) translate(13 4)" stroke="#1b2946" stroke-width="5">
+ </g></g>
+ <g class="pf-depth-front"><g transform="rotate(39) translate(13 4)" stroke="#1b2946" stroke-width="5">
  <g class="red-pen">
  <use href="#nib"/>
  <path fill="#f3805b" d="M-255 -23H248Q265 -21 265 0Q265 21 248 23H-255Z"/>
@@ -38,11 +38,11 @@ export function cover() {
  <path d="M72 -22V22M88 -22V22M225 -22V22"/>
  <path d="M218 -21V-38H97Q85 -37 85 -25H198V-21Z" fill="#fdaf78"/>
  <path d="M268 -12H282V12H268" fill="#c0cede"/>
- </g></g>
+ </g></g></g>
  <g transform="rotate(-42) translate(0 14)">
  <path d="M-260 45H260L290 14H-225Z" fill="#162346" opacity=".22"/>
  </g>
- <g transform="rotate(-42)" stroke="#182a4b" stroke-width="5">
+ <g class="pf-depth-near"><g transform="rotate(-42)" stroke="#182a4b" stroke-width="5">
  <g class="blue-pen">
  <path d="M-296 -17H-253V17H-296Q-302 -3 -296 -17Z" fill="#3959ac"/>
  <path d="M-269 -24H127V24H-269Z" fill="#b3e4ed"/>
@@ -59,7 +59,7 @@ export function cover() {
  <path d="M90 -29V29M102 -29V29M279 -28V28"/>
  <path d="M212 29H262V-28H212Z" fill="url(#hatch)" stroke="none"/>
  <path d="M-261 -52H-83M-306 -41H-212M-211 47H-138M162 55H290" stroke="var(--sketch)" stroke-width="3"/>
- </g></g>
+ </g></g></g>
  <g fill="#fff9dc" stroke="#192b4c" stroke-width="3">
  <path d="M-54 -42L-91 -103L-38 -68L-28 -113L-9 -50Z"/>
  <path d="M23 50L75 79L51 94L80 128L18 95Z"/>

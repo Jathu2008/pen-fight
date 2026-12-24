@@ -172,20 +172,11 @@ body:not(.lobby) #home {
   box-shadow: 0 4px 0 #1b3778 !important;
 }
 @media (hover: hover) {
-  #home .game-menu > button:enabled:hover {
-    transform: translateY(-3px);
-  }
-  #home .game-menu > button:hover span {
-    translate: 4px 0;
-  }
   #home .links button:hover,
   #overlay-dice .quiet:hover {
     text-decoration: underline;
     text-underline-offset: 5px;
   }
-}
-#home .game-menu > button:enabled:active {
-  transform: translateY(3px);
 }
 @media (prefers-reduced-motion: no-preference) {
   body:not(.reduced) #home .blue-pen {
@@ -197,7 +188,7 @@ body:not(.lobby) #home {
   body:not(.reduced) #home .burst {
     animation: pop 0.52s 0.18s both;
   }
-  body:not(.reduced) :is(.game-menu, .solo-layout, .settings-sheet) {
+  body:not(.reduced) .settings-sheet {
     animation: lift 0.34s ease-out both;
   }
 }

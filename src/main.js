@@ -1,3 +1,4 @@
+import {initHomeMotion} from './ui/home-motion.js';
 import { initPrivateRooms } from './ui/private-rooms.js';
 import { initPractice } from './game/practice.js';
 import { cover } from './render/cover.js';
@@ -31,6 +32,7 @@ initControls();
 initPreferences();
 initPractice();
 cover();
+initHomeMotion();
 $('bend').oninput = () => {
   const degrees = +$('bend').value;
   if (redirect(game.state.redirect?.caster, degrees)) {

@@ -383,3 +383,28 @@ html,body{overscroll-behavior:none}
  #practice-tools .sandbox-symbol,:root #practice-tools .sandbox-selection label{display:none}
  :root #practice-tools:not([hidden]){padding-block:4px}
 }
+
+/* Unified UI motion: spring position and monotonic opacity are separate.
+   Spatial easing sampled from the analytic damped oscillator; fallback remains CSS-only. */
+:root{--pf-spring:cubic-bezier(.2,.8,.25,1.09);--pf-spatial-time:420ms;--pf-fade-time:180ms}
+@supports(animation-timing-function:linear(0,1)){:root{--pf-spring:linear(0.0000, 0.0645, 0.2113, 0.3873, 0.5591, 0.7082, 0.8269, 0.9145, 0.9741, 1.0108, 1.0303, 1.0378, 1.0376, 1.0330, 1.0265, 1.0197, 1.0136, 1.0085, 1.0046, 1.0019, 1.0001, 0.9991, 0.9986, 0.9985, 1);--m3-spatial:var(--pf-spring)}}
+@keyframes pf-panel-spatial{from{translate:0 9px;scale:.985}to{translate:0 0;scale:1}}
+@keyframes pf-panel-opacity{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #home:not([hidden]) .home-layout{animation:none}
+ body:not(.reduced) #home:not([hidden]) :is(.word,#cover){animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
+ body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout,
+ body:not(.reduced) dialog[open]{animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
+ :root body:not(.reduced) #home .game-menu>button{
+  transform:none;transition:scale 260ms var(--pf-spring),border-radius 320ms var(--pf-spring),background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects);
+ }
+ :root body:not(.reduced) #home .game-menu>button:enabled:active{scale:.975}
+ :root body:not(.reduced) #home .game-menu>button>.menu-arrow{transition:translate 300ms var(--pf-spring)}
+ @media(hover:hover){:root body:not(.reduced) #home .game-menu>button:enabled:hover>.menu-arrow{translate:3px 0}}
+}
+#cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
+#cover .pf-depth-front{translate:calc(var(--pf-parallax-x,0)*10px) calc(var(--pf-parallax-y,0)*10px)}
+#cover .pf-depth-near{translate:calc(var(--pf-parallax-x,0)*18px) calc(var(--pf-parallax-y,0)*18px)}
+#cover[data-motion-active] .pf-depth-front,#cover[data-motion-active] .pf-depth-near,#cover[data-motion-active] .pf-depth-mid{will-change:translate}
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){#cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}}
+body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}
