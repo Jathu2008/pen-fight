@@ -325,3 +325,61 @@ html,body{overscroll-behavior:none}
 #admin-dialog #admin-audit article{background:var(--m3-low);border-radius:14px;padding:10px;overflow-wrap:anywhere}
 #admin-dialog #admin-audit :is(h3,p){margin:3px 0}
 
+
+/* Sandbox toolbar uses the same tonal roles and motion as the match controls.
+   No overlays over the board; the arena flexes into the remaining viewport. */
+:root #practice-tools[hidden]{display:none!important}
+:root #practice-tools:not([hidden]){
+ display:grid;grid-template-columns:minmax(130px,1fr) minmax(160px,1.25fr) auto;align-items:center;
+ flex:0 0 auto;min-width:0;gap:10px;padding:7px clamp(10px,2vw,24px);
+ background:var(--surface);color:var(--text);border-bottom:1px solid var(--border);
+}
+#practice-tools .sandbox-heading{display:flex;align-items:center;gap:9px;min-width:0}
+#practice-tools .sandbox-symbol{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:15px;background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+#practice-tools[data-mode=drill] .sandbox-symbol{background:var(--m3-primary-container);color:var(--m3-on-primary-container)}
+#practice-tools .sandbox-symbol svg{width:22px;height:22px}
+#practice-tools .sandbox-copy{display:grid;gap:3px;min-width:0}
+#practice-tools .sandbox-copy strong{font:750 clamp(14px,1.7vw,18px)/1.15 system-ui;letter-spacing:-.03em;white-space:nowrap}
+#practice-tools .sandbox-copy small{font:500 11px/1.25 system-ui;color:var(--secondary);white-space:normal}
+#practice-tools .sandbox-selection{position:relative;display:grid;min-width:0;gap:3px}
+:root #practice-tools .sandbox-selection label{display:block;color:var(--secondary);font:650 10px/1.2 system-ui}
+:root #practice-tools #practice-power-picker{
+ min-width:0;width:100%;height:auto;min-height:44px;max-height:none;display:flex;align-items:center;justify-content:space-between;gap:6px;
+ border:0!important;border-radius:18px;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;
+ padding:7px 12px;font:700 14px/1.25 system-ui;text-align:left;white-space:normal;
+}
+#practice-tools #practice-power-picker span:first-child{min-width:0;overflow-wrap:anywhere}
+#practice-tools #practice-power-picker span:last-child{flex:none}
+#practice-tools .sandbox-actions{display:flex;align-items:center;gap:4px;min-width:0}
+:root #practice-tools .sandbox-actions button{
+ display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-height:44px;min-width:44px;height:auto;padding:8px 12px;
+ border:0;border-radius:16px;background:var(--m3-low);color:var(--text);box-shadow:none;font:700 12px/1.2 system-ui;white-space:nowrap
+}
+:root #practice-tools .sandbox-actions button svg{flex:none;width:19px;height:19px}
+:root #practice-tools #practice-pass{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+:root #practice-tools #practice-exit{border-radius:100px}
+:root #practice-tools .sandbox-actions button:disabled{opacity:.5;cursor:default}
+@media(hover:hover){:root #practice-tools .sandbox-actions button:enabled:hover{background:var(--raised);color:var(--text)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced) #practice-tools button{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial),scale var(--m3-standard) var(--m3-spatial)}
+ body:not(.reduced) #practice-tools button:enabled:active{scale:.95;border-radius:12px}
+}
+@media(max-width:850px){
+ :root #practice-tools:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:6px 9px}
+ :root #practice-tools .sandbox-actions button{padding:8px;width:44px}
+ #practice-tools .sandbox-actions button span{display:none}
+ #practice-tools .sandbox-symbol{display:none}
+}
+@media(max-width:540px){
+ :root #practice-tools:not([hidden]){grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+ #practice-tools .sandbox-heading{grid-column:1/-1}
+ #practice-tools .sandbox-copy{display:flex;justify-content:space-between;align-items:baseline;gap:5px;width:100%}
+ #practice-tools .sandbox-copy strong{font-size:13px}
+ #practice-tools .sandbox-copy small{font-size:10px;text-align:right}
+ :root #practice-tools .sandbox-selection label{display:none}
+ :root #practice-tools #practice-power-picker{font-size:12px;padding-inline:10px;min-height:44px}
+}
+@media(max-height:480px) and (min-width:541px){
+ #practice-tools .sandbox-symbol,:root #practice-tools .sandbox-selection label{display:none}
+ :root #practice-tools:not([hidden]){padding-block:4px}
+}

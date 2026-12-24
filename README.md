@@ -355,3 +355,6 @@ Superseded by v2.4.3.
 
 ### v2.4.3 beta
 Removed cheat codes completely. Experimentation retains its ten-pen Easy CPU, unrestricted power selection and no rewards. No balance or account changes.
+
+### v2.4.4 beta — Sandbox interface polish
+Experimentation and tutorial drills share a compact Material-inspired toolbar, searchable power picker, clear mode/reward labels and adaptive icon controls. Existing sandbox mechanics are unchanged; proposed new submodes are not included. Regression checks cover the picker and viewport sizing. No reward, physics or database changes.

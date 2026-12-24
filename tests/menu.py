@@ -87,7 +87,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.3 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.4 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -128,7 +128,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.3 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.4 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -160,6 +160,8 @@ def menu(browser, url):
     page.tap("#try-power")
     assert page.evaluate("game.state.models[0]==='speed'")
     assert page.input_value("#practice-power") == "freezer"
+    assert page.locator("#sandbox-title").inner_text()=="Power drill"
+    assert page.locator("#practice-power-picker").is_visible()
     page.tap("#active-power-btn")
     assert page.evaluate("game.state.pens[0].freezerShotsLeft===2")
     page.tap("#practice-reset")
@@ -168,7 +170,7 @@ def menu(browser, url):
     powers = page.locator("#practice-power option").evaluate_all("options=>options.map(o=>o.value)")
     assert len(powers) == 30
     for power in powers:
-        page.select_option("#practice-power", power)
+        page.locator("#practice-power").evaluate("(el,key)=>{el.value=key;el.dispatchEvent(new Event('change',{bubbles:true}));}",power)
         assert page.evaluate("""key=>{
           const s=game.state;
           return s.practice && s.pens.length===4 && s.round===2 && s.turn===1 &&
@@ -176,7 +178,9 @@ def menu(browser, url):
             s.phase==='aim' && new Set(Object.values(s.hand)).size===4;
         }""", power), power
         assert page.is_enabled("#active-power-btn") == (power not in {"phoenix","shield","timeturner","dimension"}), power
-    page.select_option("#practice-power", "shield")
+    page.tap("#practice-power-picker")
+    page.locator("#choice-search").fill("Iron Shield")
+    page.locator("#choice-items button").filter(has_text="Iron Shield").first.click()
     page.tap("#practice-pass")
     page.tap("#active-power-btn")
     assert page.evaluate("game.state.pens[0].shieldRounds===2")
@@ -191,6 +195,16 @@ def menu(browser, url):
     page.tap("#practice")
     assert page.evaluate("""async()=>{const {config}=await import('./src/runtime.js');return game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty==='hard';}""")
     assert page.evaluate("game.state.practice && !game.state.progressTracking")
+    assert page.locator("#sandbox-title").inner_text()=="Experimentation"
+    for w,h in [(320,568),(390,844),(844,390),(1280,800)]:
+        page.set_viewport_size({"width":w,"height":h})
+        assert page.evaluate("""()=>{const bar=document.querySelector("#practice-tools"),r=bar.getBoundingClientRect(),arena=document.querySelector("#arena-container").getBoundingClientRect();const buttons=[...bar.querySelectorAll("button")];return bar.scrollWidth<=bar.clientWidth+1&&r.left>=-1&&r.right<=innerWidth+1&&arena.height>80&&buttons.every(b=>{const x=b.getBoundingClientRect();return x.width>=43&&x.height>=43&&x.left>=r.left-1&&x.right<=r.right+1&&x.top>=r.top-1&&x.bottom<=r.bottom+1;});}"""),(w,h)
+    page.set_viewport_size({"width":844,"height":390})
+    page.tap("#practice-power-picker")
+    assert page.locator("#choice-items button").count()==30
+    page.locator("#choice-search").fill("Freezer")
+    page.locator("#choice-items button").filter(has_text="Freezer").first.click()
+    assert page.evaluate("game.state.experiment && game.state.pens[0].assignedPower==='freezer'")
     page.tap("#practice-reset")
     assert page.evaluate("game.state.pens.length===10 && !game.state.progressTracking")
     page.tap("#practice-exit")

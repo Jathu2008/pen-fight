@@ -1,7 +1,8 @@
 // A local, repeatable four-pen drill. Every turn uses the match engine.
 // The selected pen can reach two targets. A third sits near the short edge.
 import { $, canvas, config, game } from '../runtime.js';
-import { POWER_KEYS } from '../data/powers.js';
+import { POWER_KEYS, POWER_META } from '../data/powers.js';
+import {attachPicker,syncPicker} from '../ui/choice-picker.js';
 import {arenaFor} from '../data/desks.js';
 import {center,view} from '../runtime.js';
 import { beginTurn, finishTurn, startNewMatch } from './match.js';
@@ -12,6 +13,13 @@ import { film } from './replay.js';
 import { showToast } from '../ui/hud.js';
 import { sfx } from '../audio.js';
 
+function syncSandboxUI(experiment,key){
+ const tools=$('practice-tools'),choice=$('practice-power');
+ tools.dataset.mode=experiment?'experiment':'drill';
+ $('sandbox-title').textContent=experiment?'Experimentation':'Power drill';
+ $('sandbox-meta').textContent=experiment?'10 pens · Easy CPU · No XP':'4 pens · Manual control · No XP';
+ choice.value=key;syncPicker(choice);
+}
 export function practice(key) {
   if (game.network || game.paused || film.playing || !POWER_KEYS.includes(key)) return;
   const surface = game.state.surface;
@@ -43,7 +51,7 @@ export function practice(key) {
   recordRound(s);
   s.pens.forEach((p, i) => Object.assign(p, layout[i]));
   s.round = 2;
-  $('practice-power').value = key;
+  syncSandboxUI(false,key);
   resizeCanvas();
   beginTurn();
   const hints = {
@@ -64,10 +72,12 @@ export function experiment(key){
  const old=game.state?.experimentPriorDifficulty||config.aiDifficulty;startNewMatch(false,true);config.aiDifficulty="hard";sfx.init();const s=game.state;s.experiment=true;s.experimentPriorDifficulty=old;s.bounds={...arenaFor(10)};view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;
  s.order=Array.from({length:10},(_,i)=>i+1);s.models=[config.p1Pen,...types.filter(k=>k!==config.p1Pen).slice(0,9)];s.hand=Object.fromEntries(s.order.map((id,i)=>[id,i===0?key:POWER_KEYS.filter(k=>k!==key)[(i-1)%29]]));s.turn=1;s.remaining=new Set(s.order);
  s.pens=s.order.map((id,i)=>{const p=createPen(id,center.x+(i%5-2)*250,center.y+(i<5?-180:180),Math.PI/2);p.isCPU=id!==1;return p;});
- recordRound(s);s.round=2;$('practice-power').value=key;resizeCanvas();beginTurn();showToast('Experimentation · 10 pens · Easy CPU · No XP');canvas.focus({preventScroll:true});
+ recordRound(s);s.round=2;syncSandboxUI(true,key);resizeCanvas();beginTurn();showToast('Experimentation · 10 pens · Easy CPU · No XP');canvas.focus({preventScroll:true});
 }
 export function initPractice() {
   const choice = $('practice-power');
+  attachPicker(choice,'Choose sandbox power',key=>POWER_META[key]?.desc||'');
+  choice._choicePicker.button.title='Choose a power and restart this scenario';
   $('practice').onclick = () =>
     experiment(POWER_KEYS.includes(config.humanPowers[1]) ? config.humanPowers[1] : 'freezer');
   choice.onchange = $('practice-reset').onclick = () => (game.state.experiment?experiment:practice)(choice.value);
