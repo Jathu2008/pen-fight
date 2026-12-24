@@ -94,7 +94,37 @@ void main(){
  vec3 col=mix(light,vec3(1.),(1.-r)*.65);
  color=vec4(col*a,a);
 }`;
-let gl,canvas,program,uniforms,vao,manifestProgram,manifestUniforms,attempted=false,lost=false,draws=0,manifests=0;
+// Anime is authored with the existing vector artwork, then uploaded as a
+// premultiplied RGBA texture. All grading, edge lighting and exit dissolve are GPU.
+const animeFragment=`#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 color;
+uniform sampler2D artTex;
+uniform vec3 accent;
+uniform vec2 texel;
+uniform float progress;
+void main(){
+ vec4 s=texture(artTex,uv);
+ float alpha=s.a;
+ if(alpha<.001){color=vec4(0.);return;}
+ vec3 src=s.rgb/max(alpha,.001);
+ float l=dot(src,vec3(.2126,.7152,.0722));
+ vec3 graded=mix(vec3(l),src,1.08);
+ graded=clamp(graded*1.04+accent*(.035+.065*sin(progress*3.14159))*l,0.,1.);
+ float nearby=max(max(texture(artTex,uv+vec2(texel.x,0.)).a,texture(artTex,uv-vec2(texel.x,0.)).a),
+ max(texture(artTex,uv+vec2(0.,texel.y)).a,texture(artTex,uv-vec2(0.,texel.y)).a));
+ graded=mix(graded,accent,clamp(nearby-alpha,0.,1.)*.55);
+ float sweep=exp(-pow((uv.x+uv.y*.35-progress*1.5)/.12,2.))*.13;
+ graded=clamp(graded+accent*sweep*l,0.,1.);
+ // Stable spatial dissolve at the tail (no strobe or global flash).
+ float noise=fract(sin(dot(floor(uv/texel/4.),vec2(12.9898,78.233)))*43758.5453);
+ float exit=smoothstep(.72,1.,progress);
+ float keep=1.-smoothstep(noise-.14,noise+.14,exit);
+ alpha*=mix(1.,keep,exit);
+ color=vec4(graded*alpha,alpha);
+}`;
+let gl,canvas,program,uniforms,vao,manifestProgram,manifestUniforms,animeProgram,animeUniforms,animeTexture,attempted=false,lost=false,draws=0,manifests=0,animeDraws=0;
 function compile(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function setup(){
  const v=compile(gl.VERTEX_SHADER,vertex),f=compile(gl.FRAGMENT_SHADER,fragment);
@@ -108,6 +138,13 @@ function setup(){
  manifestProgram=gl.createProgram();gl.attachShader(manifestProgram,mv);gl.attachShader(manifestProgram,mf);gl.linkProgram(manifestProgram);gl.deleteShader(mv);gl.deleteShader(mf);
  if(!gl.getProgramParameter(manifestProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(manifestProgram));
  manifestUniforms=Object.fromEntries(['origin','board','t','mode','family','alpha','count','height','vertical','ratio','light'].map(n=>[n,gl.getUniformLocation(manifestProgram,n)]));
+ const av=compile(gl.VERTEX_SHADER,vertex),af=compile(gl.FRAGMENT_SHADER,animeFragment);
+ animeProgram=gl.createProgram();gl.attachShader(animeProgram,av);gl.attachShader(animeProgram,af);gl.bindAttribLocation(animeProgram,loc,'a');gl.linkProgram(animeProgram);gl.deleteShader(av);gl.deleteShader(af);
+ if(!gl.getProgramParameter(animeProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(animeProgram));
+ animeUniforms=Object.fromEntries(['artTex','accent','texel','progress'].map(n=>[n,gl.getUniformLocation(animeProgram,n)]));
+ animeTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,animeTexture);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 }
 function ready(){
  if(!attempted){attempted=true;try{
@@ -121,7 +158,7 @@ function ready(){
  return !!gl&&!lost&&!gl.isContextLost()&&!!program;
 }
 const rgb=h=>{const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
-export function gpuSceneryStats(){return {draws,manifests,available:!!gl&&!lost&&!gl.isContextLost(),pixels:canvas?canvas.width*canvas.height:0};}
+export function gpuSceneryStats(){return {draws,manifests,animeDraws,available:!!gl&&!lost&&!gl.isContextLost(),pixels:canvas?canvas.width*canvas.height:0};}
 export function drawGpuScenery(c,w,h,event,t,profile,opacity,low){
  if(!ready())return false;
  try{
@@ -156,5 +193,25 @@ export function drawGpuManifest(c,w,h,event,t,profile,alpha,view,count){
   gl.uniform3fv(u.light,rgb(profile[2]));gl.drawArrays(gl.POINTS,0,count);gl.disable(gl.BLEND);
   if(gl.isContextLost())return false;
   c.drawImage(canvas,0,0,w,h);manifests++;return true;
+ }catch{return false;}
+}
+
+export function drawGpuAnime(c,source,panel,accent,progress){
+ if(!ready()||!animeProgram)return false;
+ try{
+  const w=source.width,h=source.height;
+  if(!w||!h||Math.max(w,h)>1024)return false;
+  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+  gl.viewport(0,0,w,h);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(animeProgram);gl.bindVertexArray(vao);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,animeTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.uniform1i(animeUniforms.artTex,0);gl.uniform3fv(animeUniforms.accent,rgb(accent));
+  gl.uniform2f(animeUniforms.texel,1/w,1/h);gl.uniform1f(animeUniforms.progress,progress);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  if(gl.isContextLost())return false;
+  c.drawImage(canvas,panel.x,panel.y,panel.w,panel.h);animeDraws++;return true;
  }catch{return false;}
 }

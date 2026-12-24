@@ -1,7 +1,7 @@
 import { screenAnchor,screenPoint } from './projection.js';
 import { launchMultiplier } from '../physics/kernel.js';
 import {publicScenery} from './power-scenery.js';
-import {actionBusy,powerSequence} from './power-sequence.js';
+import {actionBusy,animeBlocked,powerSequence} from './power-sequence.js';
 import {paintPowerTitle} from './power-manifest.js';
 import {paintAnimePanel} from './anime-panel.js';
 import { arena, frostPens } from './arena.js';
@@ -136,11 +136,13 @@ function render() {
   arena();
 
   const s = game.state;
-  // The illustrated panel is rendered before pens, never over controls or hit cues.
-  const busy=actionBusy(s,game.keyboard);
+  const busy=actionBusy(s,game.keyboard),blocked=animeBlocked(s,game.keyboard);
   const titleEvent=publicScenery(s.casts,game.clock).at(-1);
   const seq=titleEvent&&powerSequence(titleEvent,game.clock,busy,view.cinematics==='hybrid');
-  const illustrated=!!(seq&&paintAnimePanel(view.ctx,titleEvent,seq.anime,view,busy));
+  // Reintroduce the classic foreground cinematic when stationary. During motion
+  // it is behind pens; during active input and timed reactions it is suppressed.
+  const canIllustrate=!!(seq&&seq.anime!==null&&!blocked&&!view.reduced);
+  let illustrated=canIllustrate&&busy&&paintAnimePanel(view.ctx,titleEvent,seq.anime,view,true);
   drawPowerPreviewsAndFX();
   labels.length = 0;
   for (const pen of game.state.pens) {
@@ -204,6 +206,7 @@ function render() {
     view.ctx.stroke();
   }
   view.ctx.restore();
+  if(canIllustrate&&!busy)illustrated=paintAnimePanel(view.ctx,titleEvent,seq.anime,view,false);
   if(!view.reduced&&!illustrated&&titleEvent&&seq?.title)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
 }
 function ghost(p, valid) {

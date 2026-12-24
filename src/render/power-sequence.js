@@ -3,17 +3,24 @@
 export function powerSequence(event,clock,busy=false,anime=false){
  const age=clock-event.start,duration=event.duration;
  if(!(duration>0)||age<0||age>=duration)return null;
- const animeMs=anime?Math.min(1050,duration*.5):0;
- const offset=anime&&!busy?Math.min(650,duration*.31):0;
- const intro=Math.min(360,duration*.24);
+ // Restore a large cinematic, but reserve at least 34% of the cast for
+ // unobstructed environmental effects. Start the ground effect during its exit.
+ const animeMs=anime?Math.min(1400,duration*.66):0;
+ const offset=anime?animeMs*.48:0;
+ const intro=Math.min(anime?520:360,duration*.25);
  const lead=Math.max(0,Math.min(1,(age-offset)/intro));
- const groundStart=busy?0:offset+intro*.56;
- const release=Math.max(0,Math.min(1,(age-(anime?groundStart:intro))/(duration-(anime?groundStart:intro))));
+ const groundStart=anime?animeMs*.54:intro;
+ const release=Math.max(0,Math.min(1,(age-groundStart)/(duration-groundStart)));
+ const immediate=Math.max(0,Math.min(1,age/duration));
  return {intro:lead,arena:release,manifest:age>=offset&&age<offset+intro&&!busy,
   anime:animeMs>0&&age<animeMs?age/animeMs:null,
-  // If an immediate input interrupts the reveal, let scenery show immediately.
-  scenery:busy?Math.max(release,Math.min(.24,age/duration)):release,
+  scenery:busy?Math.max(release,immediate*.75):release,
   title:age<Math.min(1000,duration)*.92&&!busy};
+}
+// Input or a time-sensitive reaction always takes priority over illustrations.
+// Moving/AI pens may still have an illustration BEHIND their collision cues.
+export function animeBlocked(s,keyboard=false){
+ return !!(s.drag?.active||s.edit||keyboard||['melter_escape','select_target','gravity_pick','collab_move','redirect','placement'].includes(s.phase));
 }
 export function actionBusy(s,keyboard=false){
  return !!(s.drag?.active||s.edit||keyboard||['moving','ai_move','ai_lineup','melter_escape','select_target','gravity_pick','collab_move','redirect','placement'].includes(s.phase));

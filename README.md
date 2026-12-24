@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.2.3 Beta — Full-size GPU-composited anime cinematics
+
+- Restore the original large central cut-in using the original vector artwork as a bounded RGBA texture in Enhanced 2.5D. Shared WebGL context applies color grading, energy sweep, edge highlights and dissolve. Canvas modes and failed GPU initialization retain the artwork.
+- Up to 1.4 seconds of illustrated reveal, spatial manifestation starts around 0.67 seconds, and desk transformation starts around 0.75 seconds and continues until the original cast expires. At least 34% of the cast is free of the anime panel.
+- Stationary casts use the foreground panel; moving pens and hit indicators are drawn above a translucent panel. Active aiming, target selection and timed reactions suppress it. No gameplay clocks are altered.
+- Repair settings persistence test after reload; add GPU illustration coverage for all 30 powers.
+
 ### v3.2.2 Beta — Anime + arena choreography
 
 - Restore all original illustrated power cinematics in compact responsive panels, preferentially in unused space outside the desk. On constrained displays the panel occupies a small portion of the board and is drawn beneath pens and gameplay indicators; busy gameplay suppresses in-board panels.

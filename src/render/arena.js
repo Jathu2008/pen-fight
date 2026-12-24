@@ -3,7 +3,7 @@ import { nib, at, path, milk, ink, unit } from './ultimates/ink.js';
 import { game, view } from '../runtime.js';
 import { art } from './ultimate.js';
 import {publicScenery} from './power-scenery.js';
-import {powerSequence,actionBusy} from './power-sequence.js';
+import {powerSequence,actionBusy,animeBlocked} from './power-sequence.js';
 import {paintManifest} from './power-manifest.js';
 import {paintScenery,paintStatusScenery} from './arena-scenery.js';
 import { lengthOf, bodyOffset, visible } from '../physics/body.js';
@@ -215,7 +215,7 @@ export function arena() {
   if (caster || frost)
     ice(c, w, h, frost || caster, frost ? Math.min(1, (game.clock - frost.start) / 530) : 1);
   for (const f of active) {
-    const busy=actionBusy(s,game.keyboard),seq=powerSequence(f,game.clock,busy,view.cinematics==='hybrid');
+    const busy=actionBusy(s,game.keyboard),seq=powerSequence(f,game.clock,busy,view.cinematics==='hybrid'&&!animeBlocked(s,game.keyboard));
     if(!seq)continue;
     c.save();
     if(seq.manifest)paintManifest(c,f,seq.intro,view);
