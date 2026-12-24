@@ -1,6 +1,8 @@
 import { screenAnchor,screenPoint } from './projection.js';
 import { launchMultiplier } from '../physics/kernel.js';
-import { scenes, cutIn, sceneMs } from './cinematic.js';
+import {publicScenery} from './power-scenery.js';
+import {actionBusy,powerSequence} from './power-sequence.js';
+import {paintPowerTitle} from './power-manifest.js';
 import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
@@ -111,8 +113,6 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
-// Once aiming interrupts a sequence, do not bring it back over the shot.
-const interrupted = new WeakSet();
 function render() {
   const dpr = view.pixelRatio;
   view.ctx.save();
@@ -135,55 +135,10 @@ function render() {
   arena();
 
   const s = game.state;
-  // An attack and its automatic counters can resolve on the same tick.
-  // Divide one visual window between their distinct scenes. Never delay a turn.
-  const latest =
-    !view.reduced && s.casts.findLast((f) => !f.to && scenes[f.key] && game.clock - f.start < sceneMs);
-  const busy =
-    s.drag.active ||
-    s.edit ||
-    game.keyboard ||
-    ['select_target', 'gravity_pick', 'collab_move', 'ai_lineup', 'redirect'].includes(s.phase);
-  if (latest && busy) for(const f of s.casts)if(f.start===latest.start)interrupted.add(f);
-  let fx = null,
-    elapsed = 0;
-  if (latest && !interrupted.has(latest)) {
-    const shots = s.casts.filter((f) => !f.to && f.start === latest.start && scenes[f.key]);
-    const sequence = [...new Map(shots.map((f) => [f.key, f])).values()];
-    // If this cast ended the match, fit its panel into the existing fall window.
-    const duration =
-      s.phase === 'match_over' && s.due !== null
-        ? Math.min(sceneMs, Math.max(1, s.due - latest.start))
-        : sceneMs;
-    const time = ((game.clock - latest.start) * sequence.length * sceneMs) / duration;
-    fx = sequence[Math.floor(time / sceneMs)];
-    elapsed = time % sceneMs;
-  }
-  // Never obscure a moving board or timed escape. Stationary casts peel
-  // away first to leave a clear, unobstructed view of the contact receipts.
-  const behindDesk =
-    fx &&
-    (s.drag.active || s.edit || s.phase === 'melter_escape' ||
-      s.phase === 'ai_move' ||
-      s.phase === 'moving' ||
-      (s.phase === 'match_over' && fx.stolen !== 'cataclysm'));
-  function playIllustration(behind) {
-    view.ctx.save();
-    view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cutIn(
-      view.ctx,
-      fx.key,
-      elapsed,
-      view.sceneWidth ?? w,
-      view.sceneHeight ?? h,
-      view.economy,
-      fx.heads ?? fx.stolen,
-      behind,
-      fx.weak,
-    );
-    view.ctx.restore();
-  }
-  if (behindDesk) playIllustration(true);
+  // No opaque anime cut-ins in live matches or replays. The original
+  // illustrations remain available in the guide and ability previews.
+  const busy=actionBusy(s,game.keyboard);
+  const titleEvent=publicScenery(s.casts,game.clock).at(-1);
   drawPowerPreviewsAndFX();
   labels.length = 0;
   for (const pen of game.state.pens) {
@@ -247,7 +202,7 @@ function render() {
     view.ctx.stroke();
   }
   view.ctx.restore();
-  if (fx && !behindDesk) playIllustration(false);
+  if(titleEvent&&powerSequence(titleEvent,game.clock,busy)?.title)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
 }
 function ghost(p, valid) {
   view.ctx.save();

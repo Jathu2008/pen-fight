@@ -3,6 +3,8 @@ import { nib, at, path, milk, ink, unit } from './ultimates/ink.js';
 import { game, view } from '../runtime.js';
 import { art } from './ultimate.js';
 import {publicScenery} from './power-scenery.js';
+import {powerSequence,actionBusy} from './power-sequence.js';
+import {paintManifest} from './power-manifest.js';
 import {paintScenery,paintStatusScenery} from './arena-scenery.js';
 import { lengthOf, bodyOffset, visible } from '../physics/body.js';
 const tau = 2 * Math.PI;
@@ -213,11 +215,14 @@ export function arena() {
   if (caster || frost)
     ice(c, w, h, frost || caster, frost ? Math.min(1, (game.clock - frost.start) / 530) : 1);
   for (const f of active) {
-    const t = unit((game.clock - f.start) / f.duration);
+    const busy=actionBusy(s,game.keyboard),seq=powerSequence(f,game.clock,busy);
+    if(!seq)continue;
     c.save();
-    const busy=s.drag.active||s.edit||['gravity_pick','select_target','redirect','melter_escape'].includes(s.phase);
+    if(seq.manifest)paintManifest(c,f,seq.intro,view);
+    // The ground transformation follows the reveal; immediate hits and ice remain live.
+    const t=seq.scenery;
     paintScenery(c,w,h,f,t,{gpu:view.renderer==='25d',low:view.economy,busy});
-    c.globalAlpha *= Math.sin(Math.PI*t) ** 0.65 * (busy ? 0.36 : 0.72);
+    c.globalAlpha *= Math.sin(Math.PI*t) ** 0.65 * (busy ? 0.40 : 0.85);
     if(f.key!=='freezer'&&art[f.key])field(c,w,h,f,t);
     c.restore();
   }

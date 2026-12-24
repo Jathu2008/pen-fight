@@ -86,6 +86,20 @@ def interact(browser,url):
         const stats=gpuSceneryStats();
         return stats.available&&stats.draws-before===33&&stats.pixels<=256*256;
     }""")
+    # Every power has a visible world-anchored GPU reveal, independent of old illustrations.
+    assert page.evaluate("""async()=>{
+        const {POWER_KEYS}=await import('./src/data/powers.js');
+        const {paintManifest}=await import('./src/render/power-manifest.js');
+        const {gpuSceneryStats}=await import('./src/render/webgl-scenery.js');
+        const cv=document.createElement('canvas');cv.width=320;cv.height=200;
+        const c=cv.getContext('2d'),blank=cv.toDataURL(),before=gpuSceneryStats().manifests;
+        const v={DESK_W:320,DESK_H:200,renderer:'25d',tilt:Math.SQRT1_2,vertical:false,economy:true};
+        for(const key of [...POWER_KEYS,'cataclysm','block','return']){
+            c.clearRect(0,0,320,200);paintManifest(c,{key,x:160,y:120},.5,v);
+            if(cv.toDataURL()===blank)return false;
+        }
+        return gpuSceneryStats().manifests-before===33;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')

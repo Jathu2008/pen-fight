@@ -17,7 +17,7 @@ function cpuLayer(c,w,h,event,t,profile,opacity,low){
   const v=motif(key,(x/pw*w-event.x)/m,(y/ph*h-event.y)/m,t,profile[3],profile[4]);
   const edge=Math.max(0,Math.min(1,(v-.52)/.42)),blend=.22+.72*edge;
   for(let k=0;k<3;k++)im.data[i+k]=a[k]+(b[k]-a[k])*blend;
-  im.data[i+3]=255*opacity*(.11+.23*edge+.04*(1+v));
+  im.data[i+3]=255*opacity*(.16+.32*edge+.06*(1+v));
  }
  ctx.putImageData(im,0,0);c.drawImage(layer,0,0,w,h);
 }

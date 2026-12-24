@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.2.1 Beta — Arena-first power choreography
+
+- Replace opaque in-match anime cut-ins with short world-anchored spatial particle manifestations (GPU projected XYZ points in Enhanced 2.5D, Canvas fallback in other modes), followed by the full desk motif and fade. Existing artwork remains in ability previews.
+- Up to 360 ms reveal; no gameplay delay. Motion, aiming and timed reactions suppress the reveal/title and retain unobstructed environmental/contact feedback. Small power-name caption sits above the desk.
+- Increase scenery contrast and retain immediate range previews, ice and public contact receipts. Same deterministic presentation clock in replay and live play.
+- No gameplay, power, physics or network changes.
+
 ### v3.2.0 Beta — Power scenery
 
 - Every one of the 30 powers has its own procedural desk-local visual motif, including passive triggers, weakened casts, and Pandora's Cataclysm; retains existing illustrated cinematics, ice, lava, actual range previews and contact receipts.
