@@ -28,5 +28,6 @@ export function drawCancelZone(c, drag, scale) {
   c.strokeStyle = drag.cancel ? '#95ffdb' : '#fffdf6';
   if (!drag.cancel) c.setLineDash([5, 4]);
   c.stroke();
+  c.setLineDash([]);c.font='700 10px system-ui';c.textAlign='center';c.fillStyle=drag.cancel?'#b5ffe6':'#fffdf6';c.fillText(drag.cancel?'CANCEL':'PULL',0,3);
   c.restore();
 }

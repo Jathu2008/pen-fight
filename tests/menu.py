@@ -209,7 +209,7 @@ def menu(browser, url):
     assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
     page.tap("#progress-close")
     page.tap("#open-config")
-    assert page.locator(".settings-group").count() == 2
+    assert page.locator(".settings-group").count() == 3
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
     assert page.locator(".settings-version .app-version").inner_text() == "v3.5.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:

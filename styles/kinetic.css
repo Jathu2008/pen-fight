@@ -709,3 +709,7 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 @media(max-height:550px),(max-width:600px){.kinetic-feature{padding:8px}.kf-foot small{display:none}.kf-head small{font-size:8px}.kf-foot strong{font-size:12px}#kf-next,#kf-inspect{min-height:26px;padding:3px 7px;font-size:11px}.ki-controls{gap:5px}}
 @media(max-width:370px){.kf-foot strong{font-size:10px}.ki-controls{grid-template-columns:1fr}}
 :root[data-motion-speed=instant] #home :is(.word,#cover),:root[data-motion-speed=instant] dialog[open]{animation:none!important}
+
+#power-toast[data-kind=knockout]{font-weight:900;letter-spacing:.045em;text-transform:uppercase;border-inline-start:4px solid var(--kinetic-danger)}
+#power-toast[data-kind=round]{font-weight:800;border-inline-start:4px solid var(--kinetic-accent)}
+:root #home .game-menu>button#single:active .menu-arrow{translate:5px 0;transition:translate var(--m3-quick) var(--m3-spatial)}

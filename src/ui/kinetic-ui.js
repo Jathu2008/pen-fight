@@ -57,7 +57,7 @@ function homeShowcase(){
  const hero=make('div','kinetic-feature');hero.innerHTML='<div class="kf-head"><small>FEATURED MYTHIC</small><button type="button" id="kf-next" aria-label="Next featured artifact">↻</button></div><canvas id="kf-model" width="720" height="205" aria-label="Featured artifact preview"></canvas><div class="kf-foot"><div><strong id="kf-name"></strong><small id="kf-trait"></small></div><button type="button" id="kf-inspect">Inspect →</button></div>';cover.append(hero);
  const ids=Object.keys(artifacts);let i=ids.indexOf('nova');if(i<0)i=0;const pose={yaw:-.22};
  function draw(){if($('home').hidden||!document.body.classList.contains('lobby')||document.hidden)return;const id=ids[i],a=artifacts[id];hero.style.setProperty('--artifact-color','#'+a.core.toString(16).padStart(6,'0'));$('kf-name').textContent=a.name;$('kf-trait').textContent=traits[id][0];paint($('kf-model'),id,'mythic',false,pose.yaw);}
- $('kf-next').onclick=()=>{i=(i+1)%ids.length;pose.yaw=-.22;draw();};$('kf-inspect').onclick=()=>openArtifact(ids[i],'mythic');bindOrbit($('kf-model'),()=>pose,draw);
+ $('kf-next').onclick=()=>{i=(i+1)%ids.length;pose.yaw=-.22;draw();cover.dispatchEvent(new CustomEvent('kinetic-morph',{bubbles:true,detail:{index:i}}));};$('kf-inspect').onclick=()=>openArtifact(ids[i],'mythic');bindOrbit($('kf-model'),()=>pose,draw);
  const observer=new MutationObserver(()=>{if(!$('home').hidden&&document.body.classList.contains('lobby'))draw();});observer.observe($('home'),{attributes:true,attributeFilter:['hidden']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});draw();
 }
 function localPref(key,fallback){try{return localStorage.getItem('pf.kinetic.'+key)??fallback;}catch{return fallback;}}

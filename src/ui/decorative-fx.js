@@ -18,7 +18,7 @@ function installLattice(canvas,host,options={}){
  if(!canvas||!host)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const spacing=options.spacing||21,cap=options.cap||2400,radius=options.radius||150,max=options.max||22,dotRadius=options.dotRadius||1.55;
- let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null,disturbed=false,repaintPending=false;
+ let morphUntil=0,morphIndex=0;let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null,disturbed=false,repaintPending=false;
  const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden;
  function paint(full=true){
   if(!width||!height)return;
@@ -36,7 +36,7 @@ function installLattice(canvas,host,options={}){
  }
  function setResolution(value){dpr=value;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);canvas.dataset.renderScale=String(dpr);}
  function reset(){
-  if(frame)cancelMotionFrame(frame);frame=last=0;pointer=null;touchId=null;
+  if(frame)cancelMotionFrame(frame);frame=last=0;pointer=null;touchId=null;morphUntil=0;
   if(disturbed){for(const p of points){p.sx.x=p.sx.v=p.sy.x=p.sy.v=0;}disturbed=false;repaintPending=true;}
   canvas.removeAttribute('data-lattice-active');
   if(repaintPending&&shown()){paint();repaintPending=false;}
@@ -55,18 +55,20 @@ function installLattice(canvas,host,options={}){
   const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;const advance=springFrame(dt,1.9,.78);
   for(const p of points){
    const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
-   if(!near&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
-   const target=near?latticeTarget(dx,dy,radius,max):{x:0,y:0};
+   if(!near&&morphUntil<=now&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
+   const morph=morphUntil>now&&p.x>width*.15&&p.x<width*.85;const wave=morph?Math.sin(Math.PI*Math.min(1,(morphUntil-now)/420)):0;
+   const target=near?latticeTarget(dx,dy,radius,max):morph?{x:Math.cos(p.y*.025+morphIndex)*wave*max*.6,y:Math.sin(p.x*.025+morphIndex)*wave*max*.8}:{x:0,y:0};
    if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
    p.sx=advance(p.sx,target.x);p.sy=advance(p.sy,target.y);moving=true;
   }
-  paint(!moving);if(moving){slowFrames=performance.now()-started>7?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>=5&&dpr>1){setResolution(1);paint();slowFrames=0;}frame=requestMotionFrame(tick);}else{last=0;canvas.removeAttribute('data-lattice-active');}
+  paint(!moving);if(moving||morphUntil>now){slowFrames=performance.now()-started>7?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>=5&&dpr>1){setResolution(1);paint();slowFrames=0;}frame=requestMotionFrame(tick);}else{last=0;canvas.removeAttribute('data-lattice-active');}
  }
  function wake(){if(!frame&&shown()&&motion()&&document.documentElement.dataset.backgroundIntensity!=='off'){canvas.setAttribute('data-lattice-active','');frame=requestMotionFrame(tick);}}
 
  // Touch interaction is passive: no pointer capture, preventDefault, or touch-action override.
  // Native scrolling and buttons retain priority, and pointercancel springs the grid home.
  function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};disturbed=true;}
+ host.addEventListener('kinetic-morph',e=>{if(!motion()||!shown())return;morphIndex=e.detail?.index||0;morphUntil=performance.now()+420;disturbed=true;wake();});
  host.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!e.isPrimary||touchId!==null||!motion()||!shown())return;
   touchId=e.pointerId;locate(e);

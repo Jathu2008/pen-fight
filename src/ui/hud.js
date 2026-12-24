@@ -23,6 +23,7 @@ function showToast(msg) {
   game.state.toastUntil = game.clock + 1900;
   const toast = $('power-toast');
   toast.textContent = game.state.messages.join(' · ');
+  toast.dataset.kind=/\bout$/.test(msg)?'knockout':/^Round \d/.test(msg)?'round':'normal';
   toast.classList.remove('hidden');
   layoutToast();
   wake();

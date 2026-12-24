@@ -44,6 +44,7 @@ function playFrame(t) {
   film.elapsed += film.last ? Math.min(60, t - film.last) : 0;
   film.last = t;
   const at = film.frames[0].time + film.elapsed;
+  const progress=$('replay-progress');if(progress)progress.value=Math.min(100,100*film.elapsed/Math.max(1,film.frames.at(-1).time-film.frames[0].time+880));
   let index = 0;
   while (index + 1 < film.frames.length && film.frames[index + 1].time <= at) index++;
   const extra = Math.max(0, Math.floor((at - film.frames.at(-1).time) * 0.06));
