@@ -42,6 +42,7 @@ export function openArtifact(id,tier='standard'){
 function drawInspection(animate=false,finishFrom=null){
  if(inspectFrame)cancelMotionFrame(inspectFrame);inspectFrame=0;
  const p=inspection;if(!p||!inspector.open)return;
+ inspector.dataset.edition=p.tier;
  const metaKey=[p.id,p.tier,$('ki-compare').value].join('/');
  if(metaKey!==inspectionMetadata){inspectionMetadata=metaKey;
  const a=artifacts[p.id],spec=PEN_TYPES[p.id],finish=finishFor(p.id,p.tier,'body'),[rough,metal]=finishes[finish],[trans,ior]=opticalProfile(p.id,p.tier,'body');
@@ -51,7 +52,7 @@ function drawInspection(animate=false,finishFrom=null){
  $('ki-lore').hidden=p.tier!=='mythic';
  for(const b of inspector.querySelectorAll('[data-edition]'))b.setAttribute('aria-pressed',String(b.dataset.edition===p.tier));
  const metrics=$('ki-material');metrics.replaceChildren();for(const [k,v] of [['Finish',finish],['Roughness',Math.round(rough*100)+'%'],['Metallicity',Math.round(metal*100)+'%'],['Transmission',Math.round(trans*100)+'%'],['Refractive index',ior.toFixed(2)]]){const m=make('div');m.append(make('small','',k),make('strong','',v));metrics.append(m);}}
- const canvas=$('ki-model'),duration=motionDuration(650);
+ const canvas=$('ki-model'),duration=motionDuration(850);
  const draw=t=>paint(canvas,p.id,p.tier,p.capless,-.18,0,43,1,{lightAngle:235,finishFrom,finishMix:t});
  if(!animate||view.reduced||!duration){draw(1);return;}
  const start=performance.now();function frame(now){inspectFrame=0;if(!inspector.open||document.hidden)return;const t=Math.min(1,(now-start)/duration),u=t*t*(3-2*t);draw(u);if(t<1)inspectFrame=requestMotionFrame(frame);}

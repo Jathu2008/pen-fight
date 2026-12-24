@@ -60,7 +60,7 @@ button:hover:not(:disabled) {
 h1,
 #brand {
   font:
-    750 clamp(60px, 6.7vw, 92px)/1.08 Montserrat,
+    750 clamp(60px, 6.7vw, 92px)/1.08 "Mona Sans",
     system-ui;
   letter-spacing: -0.079em;
 }
@@ -81,7 +81,7 @@ h1 span,
 #round-badge-sm,
 #stage small {
   font:
-    650 12px/1.5 Montserrat,
+    650 12px/1.5 "Mona Sans",
     system-ui;
   text-transform: none;
   letter-spacing: 0;
@@ -111,7 +111,7 @@ h1 span,
 #dice-face div {
   box-shadow: var(--shadow-2);
   border-radius: 10px;
-  font-family: Montserrat, system-ui;
+  font-family: "Mona Sans", system-ui;
   background: #393f51;
 }
 #move-mode {
@@ -141,7 +141,7 @@ h1 span,
 }
 .ga-info h3 {
   font:
-    700 23px/1.2 Montserrat,
+    700 23px/1.2 "Mona Sans",
     system-ui;
   letter-spacing: -0.04em;
 }
@@ -219,7 +219,7 @@ header button[aria-pressed='true'] {
 .who,
 .badges,
 .mark {
-  font-family: Montserrat, system-ui;
+  font-family: "Mona Sans", system-ui;
 }
 #roster-bar .who i {
   width: 10px;
@@ -272,7 +272,7 @@ header button[aria-pressed='true'] {
 #hint-bar,
 #edit-help {
   font:
-    550 12px/1.45 Montserrat,
+    550 12px/1.45 "Mona Sans",
     system-ui;
   color: #515b71;
 }

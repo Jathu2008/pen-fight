@@ -125,6 +125,23 @@ def lazy_screens(browser, url):
     page.close()
 
 
+
+def v37_home_worker(browser, url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="no-preference")
+    page.goto(url+"?lattice-worker=1")
+    page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
+    assert page.locator("#wordmark").inner_text().strip()=="Pentemon"
+    assert page.locator("#pf-home-lattice").get_attribute("data-lattice-backend") in ("worker","main")
+    for width,height in [(320,568),(390,844),(430,932),(844,390),(1280,720),(1440,900),(1920,1080)]:
+        page.set_viewport_size({"width":width,"height":height})
+        assert page.locator("#home").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (width,height)
+        assert page.locator("#single").is_visible()
+    page.locator("#single").click()
+    page.wait_for_function("!document.querySelector('#pf-home-lattice').hasAttribute('data-lattice-active')")
+    page.locator("#back-home").click()
+    page.locator("#single").wait_for(state="visible")
+    page.close()
+
 def touch_lattice(browser, url):
     page = browser.new_page(has_touch=True, is_mobile=True, viewport={"width":390,"height":844}, reduced_motion="no-preference")
     page.goto(url)
@@ -164,7 +181,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v3.6.2 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v3.7.0 Beta"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -211,7 +228,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 3
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v3.6.2 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v3.7.0 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -438,6 +455,7 @@ if __name__ == "__main__":
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
+            v37_home_worker(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")

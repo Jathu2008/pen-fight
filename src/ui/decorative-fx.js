@@ -1,6 +1,7 @@
 import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
 import {springFrame,springRest} from './spring.js';
 import {motionDuration} from './kinetic-tokens.js';
+import {installWorkerLattice} from './lattice-worker.js';
 // Decorative only. No gameplay state, storage, network requests or input interception.
 const reducedQuery=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const mouseQuery=globalThis.matchMedia?.('(hover:hover) and (pointer:fine)');
@@ -97,7 +98,9 @@ export function installSandboxPicker(dialog){
  installLattice(c,dialog,{spacing:18,cap:640,radius:105,max:14,dotRadius:1.25,enabled:()=>dialog.open&&dialog.dataset.sandbox==='true'});
 }
 export function initDecorativeFX(){
- installLattice(document.getElementById('pf-home-lattice'),document.getElementById('home'),{enabled:()=>document.body.classList.contains('lobby')&&!document.getElementById('home').hidden});
+ const home=document.getElementById('home'),homeCanvas=document.getElementById('pf-home-lattice');
+ const installHome=c=>{c.dataset.latticeBackend='main';installLattice(c,home,{enabled:()=>document.body.classList.contains('lobby')&&!home.hidden});};
+ if(!new URLSearchParams(location.search).has('lattice-worker')||!installWorkerLattice(homeCanvas,home,installHome))installHome(homeCanvas);
  installLattice(document.getElementById('pf-sandbox-lattice'),document.getElementById('practice-tools'),{spacing:17,cap:360,radius:92,max:12,dotRadius:1.25,enabled:()=>document.getElementById('practice-tools').dataset.mode==='experiment'});
  // Delegated cursor highlight. At most one selection card is active at a time.
  let target=null,point=null,frame=0;

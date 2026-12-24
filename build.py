@@ -11,7 +11,9 @@ def bundle(file):
 html=Path('index.html').read_text()
 html=re.sub(r'<link rel="preload".*?>','',html)
 html=re.sub(r'<link rel="stylesheet" href="(.*?)">',lambda m:'<style>'+Path(m[1].split('?',1)[0]).read_text()+'</style>',html)
-html=html.replace('../assets/montserrat.woff2','data:font/woff2;base64,'+base64.b64encode(Path('assets/montserrat.woff2').read_bytes()).decode())
+for name in ('montserrat.woff2','mona-sans.woff2','fraunces-display.woff2'):
+    html=html.replace('../assets/'+name,'data:font/woff2;base64,'+base64.b64encode(Path('assets',name).read_bytes()).decode())
+html=html.replace('<script defer src="./src/vendor/gsap.min.js"></script>','<script>'+Path('src/vendor/gsap.min.js').read_text().replace('</script','<\\/script')+'</script>')
 for name,mime in [('pentemon.svg','image/svg+xml'),('pentemon-32.png','image/png'),('pentemon-180.png','image/png')]:
     asset=Path('assets')/name
     html=html.replace('./'+asset.as_posix(),'data:'+mime+';base64,'+base64.b64encode(asset.read_bytes()).decode())

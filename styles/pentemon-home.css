@@ -1,0 +1,88 @@
+/* Pentemon's own design tokens and reconstructed home. Existing game IDs remain. */
+@font-face{font-family:"Mona Sans";src:url(../assets/mona-sans.woff2) format("woff2");font-style:normal;font-weight:200 900;font-display:swap}
+@font-face{font-family:Fraunces;src:url(../assets/fraunces-display.woff2) format("woff2");font-style:italic;font-weight:700;font-display:swap}
+:root{--pf-font:"Mona Sans",system-ui,sans-serif;--pf-display:Fraunces,Georgia,serif;--pf-radius:6px;--pf-ease:cubic-bezier(.2,.8,.2,1);--pf-press:calc(110ms * var(--kinetic-motion,1));--pf-reveal:calc(320ms * var(--kinetic-motion,1));--pf-icon:calc(240ms * var(--kinetic-motion,1));font-family:var(--pf-font);font-optical-sizing:auto}
+:root body{font-family:var(--pf-font)}
+:root #kinetic-inspector[data-edition=mythic] #ki-name,#profile-artifact-name{font-family:var(--pf-display);font-style:italic;font-weight:700}
+:root body:not(.lobby) #home,:root body #home[hidden]{display:none!important}
+:root body.lobby #home{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto;overscroll-behavior:contain;padding:clamp(14px,3.4vw,52px);background:var(--page);color:var(--text);z-index:5;isolation:isolate}
+#home .pf-lattice{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.24}
+#home .home-layout{width:min(1240px,100%);min-width:0;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-areas:"mast mast" "word art" "menu art" "foot foot";gap:clamp(12px,2vw,28px) clamp(24px,5vw,74px);align-items:center;margin:auto 0}
+.home-masthead{grid-area:mast;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;color:var(--secondary);font:650 10px/1.3 var(--pf-font);letter-spacing:.12em}
+#home .word{grid-area:word;display:flex;flex-direction:column;gap:8px;min-width:0;align-self:end;text-align:left}
+:root #home #wordmark{font:900 clamp(47px,7.1vw,100px)/.93 var(--pf-font);letter-spacing:-.075em;width:auto;max-width:100%;margin:0;color:var(--text);transform:none;white-space:nowrap}
+#home .home-kicker{order:-1;color:var(--action);font:750 10px/1.3 var(--pf-font);letter-spacing:.17em}
+#home .home-tagline{font:italic 700 clamp(23px,3.2vw,46px)/1.02 var(--pf-display);letter-spacing:-.045em;color:var(--action)}
+#home .home-description{font-size:clamp(11px,1.1vw,15px);color:var(--secondary)}
+:root #home #cover{grid-area:art;position:relative;width:100%;min-width:0;margin:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;align-self:stretch;padding:clamp(12px,2vw,28px);border:1px solid var(--border);border-radius:var(--pf-radius);background:radial-gradient(ellipse at center,var(--m3-halo),transparent 72%),var(--surface);pointer-events:none}
+#home #cover svg{width:100%;height:auto;max-height:clamp(220px,53dvh,540px);overflow:visible}
+#cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
+#cover .pf-depth-front{translate:calc(var(--pf-parallax-x,0)*10px) calc(var(--pf-parallax-y,0)*10px)}
+#cover .pf-depth-near{translate:calc(var(--pf-parallax-x,0)*18px) calc(var(--pf-parallax-y,0)*18px)}
+#cover[data-motion-active] :is(.pf-depth-front,.pf-depth-near,.pf-depth-mid){will-change:translate}
+#home .game-menu{grid-area:menu;align-self:start;min-width:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#home #account-entry{grid-column:1/-1;min-width:0}
+:root #home #account-open{display:flex;width:100%;min-height:48px;gap:10px;align-items:center;text-align:left;border:1px solid var(--border);border-radius:var(--pf-radius);background:var(--surface);color:var(--text);box-shadow:none;padding:6px 10px}
+#home #account-open:hover{background:var(--raised)}
+#home .account-entry-avatar{width:34px;height:34px;flex-basis:34px;border-radius:4px}
+#home .account-entry-copy{min-width:0;flex:1}
+#home .account-entry-copy small{color:var(--secondary);font-size:11px}
+:root[data-theme] #home .game-menu>button{--button-bg:var(--surface);--button-ink:var(--text);display:flex;align-items:center;gap:11px;position:relative;isolation:isolate;overflow:hidden;min-height:58px;padding:11px 14px;text-align:left;min-width:0;max-width:100%;border:1px solid var(--border);border-radius:var(--pf-radius)!important;background:var(--button-bg)!important;color:var(--button-ink)!important;box-shadow:none!important;transform:none;filter:none;transition:scale var(--pf-press) var(--pf-ease)}
+:root[data-theme] #home .game-menu>button#single{--button-bg:var(--action);--button-ink:var(--on-action);grid-column:1/-1;min-height:68px;border-color:var(--action);padding-block:12px}
+:root[data-theme] #home .game-menu>button#private-rooms{grid-column:1/-1}
+:root[data-theme] #home .game-menu>button:enabled:is(:hover,:focus-visible){background:color-mix(in srgb,var(--button-bg) 93%,var(--button-ink) 7%)!important}
+:root[data-theme] #home .game-menu>button:enabled:active{scale:.985;background:color-mix(in srgb,var(--button-bg) 88%,var(--button-ink) 12%)!important}
+#home .game-menu>button::before,#home .links button::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:currentColor;opacity:.055;transform:translateX(-102%);transition:transform var(--pf-reveal) var(--pf-ease)}
+#home .game-menu>button:enabled:is(:hover,:focus-visible,:active)::before,#home .links button:is(:hover,:focus-visible,:active)::before{transform:translateX(0)}
+#home .game-menu>button>svg,#home .game-menu>button>span[aria-hidden=true]:first-child{width:23px;height:23px;flex:none;fill:currentColor;display:grid;place-items:center;margin:0;transition:translate var(--pf-icon) var(--pf-ease)}
+#home .game-menu>button>span[aria-hidden=true]:first-child{font-size:23px;line-height:1}
+#home .game-menu>button .menu-copy{display:grid;gap:2px;min-width:0;flex:1;margin:0;text-align:left}
+:root[data-theme] #home .game-menu>button :is(strong,small,.menu-arrow,svg){color:inherit!important;opacity:1}
+#home .menu-copy strong{font:750 clamp(13px,1.4vw,19px)/1.2 var(--pf-font);letter-spacing:-.025em;overflow-wrap:normal;white-space:normal}
+#home .menu-copy small{font:500 11px/1.35 var(--pf-font);margin:0;letter-spacing:0;white-space:normal}
+#home .game-menu>button>.menu-arrow{flex:none;margin-left:auto;font:600 19px/1 var(--pf-font);transition:translate var(--pf-icon) var(--pf-ease)}
+#home .game-menu>button:enabled:is(:hover,:focus-visible,:active)>.menu-arrow{translate:4px 0}
+#home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--pf-reveal) var(--pf-ease)}
+#home .game-menu>button[data-pf-hover]>svg{translate:var(--pf-icon-x,0) var(--pf-icon-y,0)}
+#home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0}
+:root[data-theme] #home .links button{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px;color:var(--text)!important;background:var(--surface)!important;border:1px solid var(--border);border-radius:var(--pf-radius)!important;box-shadow:none;font:650 12px/1.2 var(--pf-font);white-space:nowrap;text-decoration:none}
+#home .links button svg{width:19px;height:19px;fill:currentColor;flex:none;transition:transform var(--pf-icon) var(--pf-ease)}
+#home .links button:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:4px}
+#home #open-config:is(:hover,:focus-visible,:active) svg{transform:rotate(75deg)}
+#home #learn:is(:hover,:focus-visible,:active) svg{transform:rotate(-9deg) scale(1.12)}
+#home .home-footer{grid-area:foot;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;border-top:1px solid var(--border);padding:16px 0 0;min-width:0;color:var(--secondary)}
+.home-footer-brand{font:900 clamp(27px,4.8vw,61px)/.95 var(--pf-font);letter-spacing:-.075em;color:var(--text)}
+.home-footer-links{display:flex;gap:8px 14px;flex-wrap:wrap;align-content:center;justify-content:flex-end}
+.home-footer-links a{font-size:12px;font-weight:650;color:var(--text);text-decoration:none;position:relative;padding:5px 0}
+.home-footer-links a::after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:var(--action);transform:scaleX(0);transform-origin:left;transition:transform var(--pf-reveal) var(--pf-ease)}
+.home-footer-links a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+.home-footer-meta{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+ #home .home-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"mast" "word" "art" "menu" "foot";width:min(480px,100%);gap:12px;margin:0 auto}
+ :root #home #wordmark{font-size:clamp(43px,13vw,68px)}
+ #home .home-tagline{font-size:clamp(22px,6vw,30px)}
+ :root #home #cover{padding:8px;height:clamp(88px,17dvh,156px);width:100%}
+ #home #cover svg{max-height:100%;height:100%;width:100%}
+ :root[data-theme] #home .game-menu>button{min-height:48px;padding:8px;gap:7px}
+ :root[data-theme] #home .game-menu>button#single{min-height:57px;padding:10px}
+ #home .game-menu>button>.menu-arrow{display:none}
+ #home .menu-copy strong{font-size:clamp(12px,3.7vw,16px)}
+ #home .menu-copy small{font-size:10px}
+ #home .game-menu>button>svg,#home .game-menu>button>span[aria-hidden=true]:first-child{width:19px;height:19px}
+ #home .home-footer{grid-template-columns:1fr;gap:6px;padding-top:12px}
+ .home-footer-links{justify-content:flex-start}
+ .home-masthead{font-size:9px;letter-spacing:.06em}
+}
+@media(max-height:550px) and (min-width:701px){
+ :root body.lobby #home{padding:12px 20px}
+ #home .home-layout{gap:8px 24px}
+ :root #home #wordmark{font-size:clamp(44px,7vw,70px)}
+ #home .home-tagline{font-size:24px}
+ #home #cover svg{max-height:65dvh}
+ :root[data-theme] #home .game-menu>button,:root[data-theme] #home .game-menu>button#single{min-height:44px;padding:6px 10px}
+ #home .home-footer{padding-top:8px}
+}
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){#cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}}
+body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}
+@media(prefers-reduced-motion:reduce){#home *,#home *::before,#home *::after{animation:none!important;transition:none!important}}
+body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:root[data-motion-speed=instant] #home *{animation:none!important;transition:none!important}

@@ -201,7 +201,7 @@ body[data-phase='select_target'] #action-banner button {
   color: white;
   background: #232942;
   font:
-    600 13px/1.35 Montserrat,
+    600 13px/1.35 "Mona Sans",
     system-ui,
     sans-serif;
   pointer-events: none;

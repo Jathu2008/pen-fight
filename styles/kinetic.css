@@ -11,9 +11,9 @@
 :root #academy .ga-info{border-radius:26px}
 :root #academy .testfx canvas{background:#252940;border-radius:18px}
 :root #academy .testfx{background:var(--m3-low);border:0;border-radius:20px;color:var(--text)}
-:root #home #cover{border-radius:44px 70px 44px 70px}
-:root #home .game-menu>button{border:0!important}
-:root #home .links button{background:transparent!important;color:var(--text)!important}
+
+
+
 :root body:not(.lobby) header.arena-hud{background:var(--page)!important}
 :root body:not(.lobby) .arena-hud .initiative-strip{background:var(--surface);border:0;box-shadow:none}
 :root body:not(.lobby) .arena-hud #roster-bar>span{border-color:transparent;background:var(--m3-low)!important;border-radius:17px}
@@ -73,14 +73,14 @@ body.reduced *{animation:none!important;transition:none!important}
 
 /* Account surfaces share the game's Material Expressive tokens. No external art. */
 #account-entry{grid-column:1/-1;min-width:0}
-:root #home #account-open{width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 13px;border:1px solid var(--border)!important;border-radius:22px;background:var(--surface)!important;color:var(--text)!important;text-align:left;box-shadow:none!important}
-:root #home #account-open:hover{background:var(--m3-low)!important}
+
+
 .account-entry-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;position:relative;border-radius:15px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);overflow:hidden}
 .account-entry-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .account-entry-copy{display:grid;gap:2px;flex:1;min-width:0}
 .account-entry-copy strong,.account-entry-copy small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.3}
 .account-entry-copy strong{font-size:14px;font-weight:750;color:var(--text)}
-#home .account-entry-copy small{font:500 12px/1.3 system-ui;color:var(--secondary)!important}
+
 #account-entry-cta{display:flex;align-items:center;gap:3px;white-space:nowrap;color:var(--action);font-size:13px;font-weight:750}
 #account-entry-cta svg{width:15px;height:15px}
 :root #account-dialog{width:min(480px,calc(100% - 24px));max-width:100%;max-height:calc(100dvh - 24px);margin:auto;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:32px;background:var(--surface);color:var(--text);box-shadow:0 16px 56px #080a243d}
@@ -90,7 +90,7 @@ body.reduced *{animation:none!important;transition:none!important}
 .account-heading{justify-content:space-between}
 .account-brand span{display:grid;gap:1px;font-size:15px;font-weight:800;line-height:1.1;letter-spacing:-.035em}
 .account-brand small,.account-eyebrow{font:700 10px/1.3 system-ui;letter-spacing:.12em;color:var(--secondary)}
-#account-dialog :is(button,.account-upload){font:650 13px/1.3 Montserrat,system-ui;display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;border:0;border-radius:100px;padding:10px 16px;box-shadow:none;cursor:pointer;text-align:center;white-space:normal}
+#account-dialog :is(button,.account-upload){font:650 13px/1.3 "Mona Sans",system-ui;display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;border:0;border-radius:100px;padding:10px 16px;box-shadow:none;cursor:pointer;text-align:center;white-space:normal}
 #account-dialog :is(button,.account-upload):focus-visible,#account-dialog input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #account-dialog button:disabled{opacity:.55;cursor:wait}
 #account-dialog .account-icon-button{width:44px;min-width:44px;padding:0;background:var(--m3-low)!important;color:var(--text)!important}
@@ -152,8 +152,8 @@ body.reduced *{animation:none!important;transition:none!important}
 #account-status{font:550 12.5px/1.5 system-ui;padding:11px 13px;border-radius:14px;background:var(--m3-low);color:var(--text);overflow-wrap:anywhere}
 #account-status[data-tone=success]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
 #account-status[data-tone=error]{color:var(--warning);border:1px solid var(--warning)}
-@media(max-width:440px){#account-dialog{border-radius:26px}.account-sheet{padding:16px;gap:12px}.account-profile-hero{padding:12px;gap:10px}.account-avatar-wrap{width:58px;height:58px;flex-basis:58px}.account-signed-in{position:absolute;right:9px;top:8px;font-size:9px;padding:3px 6px}.account-profile-summary{padding-top:12px}.account-profile-summary .account-eyebrow{font-size:8px}#account-entry-cta{font-size:12px}#home .account-entry-copy small{font-size:11px}}
-@media(max-width:350px){.account-sheet{padding:12px}.account-entry-avatar{width:36px;height:36px;flex-basis:36px}#home #account-open{gap:8px;padding:8px}.account-entry-copy strong{font-size:12px}.account-benefits>div{gap:8px}.account-tabs{gap:2px}}
+@media(max-width:440px){#account-dialog{border-radius:26px}.account-sheet{padding:16px;gap:12px}.account-profile-hero{padding:12px;gap:10px}.account-avatar-wrap{width:58px;height:58px;flex-basis:58px}.account-signed-in{position:absolute;right:9px;top:8px;font-size:9px;padding:3px 6px}.account-profile-summary{padding-top:12px}.account-profile-summary .account-eyebrow{font-size:8px}#account-entry-cta{font-size:12px}}
+@media(max-width:350px){.account-sheet{padding:12px}.account-entry-avatar{width:36px;height:36px;flex-basis:36px}.account-entry-copy strong{font-size:12px}.account-benefits>div{gap:8px}.account-tabs{gap:2px}}
 @media(prefers-reduced-motion:no-preference){body:not(.reduced) #account-dialog[open]{animation:account-enter .22s var(--ui-spatial) both}@keyframes account-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}}
 
 #account-email-entry,#account-email-form,#account-change-email-form{display:grid;gap:10px;min-width:0}
@@ -178,8 +178,8 @@ body.reduced *{animation:none!important;transition:none!important}
   Semantic tonal roles, optical hierarchy, shape families, spatial/effects motion.
   No transforms on canvas, board, layout measurements or game simulation. */
 :root{
- --page:#f7f5fa;--surface:#fff;--raised:#e8e4f0;--text:#22212e;--secondary:#5d586b;--border:#d8d2e4;--action:#6250a4;--on-action:#fff;
- --focus:#5945a3;--m3-low:#f0ecfa;--m3-primary-container:#e6ddff;--m3-on-primary-container:#28175e;--m3-secondary-container:#d1eee5;--m3-on-secondary-container:#123d34;--m3-tertiary-container:#ffdfd5;--m3-on-tertiary-container:#612e20;
+ --page:#F0EFEA;--surface:#fff;--raised:#E7E5DF;--text:#17191D;--secondary:#575A60;--border:#C9C7C2;--action:#5745BD;--on-action:#fff;
+ --focus:#5745BD;--m3-low:#E9E7E1;--m3-primary-container:#e6ddff;--m3-on-primary-container:#28175e;--m3-secondary-container:#d1eee5;--m3-on-secondary-container:#123d34;--m3-tertiary-container:#ffdfd5;--m3-on-tertiary-container:#612e20;
  --m3-outline:#8d829d;--m3-halo:#e5dcff;--m3-halo2:#d4eee5;--scrim:#2015348c;
  --m3-quick:calc(120ms * var(--kinetic-motion,1));--m3-standard:calc(360ms * var(--kinetic-motion,1));--m3-long:calc(480ms * var(--kinetic-motion,1));--m3-spatial:cubic-bezier(.22,.88,.25,1.12);--m3-effects:cubic-bezier(.2,0,0,1);
  --ui-spatial:var(--m3-spatial);--ui-effects:var(--m3-effects);--ui-fast:var(--m3-quick);--ui-mid:var(--m3-standard);--ui-slow:var(--m3-long);
@@ -187,31 +187,31 @@ body.reduced *{animation:none!important;transition:none!important}
  color-scheme:light;
 }
 :root[data-theme=dark]{
- --page:#101016;--surface:#1d1d29;--raised:#2c2b3b;--text:#f0edf7;--secondary:#c9c3d8;--border:#4e455f;--action:#b9a5f5;--on-action:#21163b;
- --focus:#d0bdff;--m3-low:#292536;--m3-primary-container:#473380;--m3-on-primary-container:#eee4ff;--m3-secondary-container:#214c42;--m3-on-secondary-container:#bbf0de;--m3-tertiary-container:#603c34;--m3-on-tertiary-container:#ffded3;
+ --page:#101114;--surface:#1D1F24;--raised:#292C32;--text:#F2F1EC;--secondary:#B8BBC2;--border:#43464D;--action:#B7A6FF;--on-action:#17191D;
+ --focus:#B7A6FF;--m3-low:#25272D;--m3-primary-container:#473380;--m3-on-primary-container:#eee4ff;--m3-secondary-container:#214c42;--m3-on-secondary-container:#bbf0de;--m3-tertiary-container:#603c34;--m3-on-tertiary-container:#ffded3;
  --m3-outline:#9486a8;--m3-halo:#30264d;--m3-halo2:#193a33;--scrim:#080610b8;color-scheme:dark;
 }
-:root body{font-family:Montserrat,system-ui,sans-serif;letter-spacing:-.012em}
+:root body{font-family:"Mona Sans",system-ui,sans-serif;letter-spacing:-.012em}
 :root :is(button,select,input,summary){font-family:inherit}
 :root :is(button,select,input):focus-visible,:root [role=tab]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-:root body.lobby #home,:root body #overlay-dice.paper-screen{background:var(--page)!important}
-:root #home #wordmark{font-size:clamp(49px,7.5vw,96px);letter-spacing:-.075em;line-height:.98}
-:root #home .home-kicker{color:var(--action);font-weight:800;letter-spacing:.1em}
-:root #home #cover{background:var(--m3-primary-container)!important;border-radius:60px 32px 72px 40px;box-shadow:none;border:0}
-:root #home .game-menu{gap:8px}
-:root #home .game-menu>button{min-height:66px;border-radius:var(--m3-medium)!important;box-shadow:none!important}
-:root #home .game-menu>button#single{min-height:86px;border-radius:32px 32px 20px 20px!important;background:var(--action)!important;color:var(--on-action)!important}
-:root #home .game-menu>button#single :is(strong,small,.menu-arrow,svg){color:var(--on-action)!important}
-:root #home .game-menu>button#private-rooms{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important}
-:root #home .game-menu>button#practice{background:var(--m3-secondary-container)!important;color:var(--m3-on-secondary-container)!important}
-:root #home .game-menu>button#progress-open{background:var(--m3-tertiary-container)!important;color:var(--m3-on-tertiary-container)!important;display:flex;align-items:center;text-align:left;gap:14px;padding:12px 20px}
-:root #home .game-menu>button#progress-open>span:first-child{font-size:26px;line-height:1;width:28px;text-align:center;flex:none}
-:root[data-theme] #home .game-menu>button:is(#private-rooms,#practice,#progress-open) :is(strong,small,.menu-arrow,svg){color:inherit!important}
-:root #home .menu-copy strong{font-size:clamp(17px,2vw,23px);font-weight:780;letter-spacing:-.035em}
-:root #home .menu-copy small{font-size:12px;opacity:.86}
-:root #home .links{gap:6px}
-:root #home .links button{border-radius:100px;background:var(--m3-low)!important;min-height:44px}
-:root #home #account-open{background:var(--surface);border:0;border-radius:24px}
+:root body #overlay-dice.paper-screen{background:var(--page)!important}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 :root :is(#account-dialog,#progress-dialog,#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect){background:var(--surface)!important;color:var(--text);border:0;border-radius:32px;box-shadow:0 16px 45px #09061726}
 :root :is(#account-dialog,#progress-dialog,#settings,#academy,#rooms-dialog,#network-lab-dialog,#inspect)::backdrop{background:var(--scrim)}
 :root :is(.settings-heading h2,.rooms-header h2,.account-welcome h2,.account-profile-summary h2,#progress-content h2){font-size:clamp(23px,4vw,34px);line-height:1.12;letter-spacing:-.055em;font-weight:800}
@@ -274,41 +274,41 @@ body.reduced *{animation:none!important;transition:none!important}
  body:not(.reduced) .progress-panel:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
  body:not(.reduced) .turn-island{transition:background-color var(--m3-quick) var(--m3-effects),border-radius var(--m3-standard) var(--m3-spatial)}
 }
-@media(max-width:600px){:root #home #wordmark{font-size:clamp(43px,11vw,68px)}:root #home .game-menu>button{min-height:58px}:root #home .game-menu>button#single{min-height:70px}:root #home #cover{border-radius:32px 20px 36px 24px}:root #progress-dialog{max-height:92dvh;border-radius:28px}#progress-content .progress-hero{padding:14px}.progress-metric{padding:9px}}
+@media(max-width:600px){:root #progress-dialog{max-height:92dvh;border-radius:28px}#progress-content .progress-hero{padding:14px}.progress-metric{padding:9px}}
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
 body.reduced *{animation:none!important;transition:none!important}
 
 /* Intrinsic sizing: prevent two-column menu text from forcing the viewport wider. */
-:root #home .home-layout,:root #home .word,:root #home .game-menu,:root #home .home-footer{min-width:0;max-width:100%}
-:root #home .game-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
-:root #home .game-menu>button{min-width:0;max-width:100%}
-:root #home .game-menu>button#progress-open{grid-column:1/-1}
-:root #home .game-menu .menu-copy{min-width:0;overflow-wrap:anywhere}
-:root #home .menu-copy small{opacity:1}
-#home #private-rooms{--card-fill:var(--m3-primary-container);--card-ink:var(--m3-on-primary-container)}
-#home #practice{--card-fill:var(--m3-secondary-container);--card-ink:var(--m3-on-secondary-container)}
-:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice){background:var(--card-fill)!important;color:var(--card-ink)!important}
-@media(hover:hover){:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:hover{background:color-mix(in srgb,var(--card-fill) 94%,var(--card-ink) 6%)!important;color:var(--card-ink)!important}}
-:root[data-theme] #home .game-menu>button:is(#single,#private-rooms,#practice):enabled:active{background:color-mix(in srgb,var(--card-fill) 88%,var(--card-ink) 12%)!important;color:var(--card-ink)!important}
-:root[data-theme] #home .links button,:root[data-theme] #home .links button:is(:hover,:focus,:active){background:transparent!important;color:var(--text)!important}
+
+
+
+
+
+
+
+
+
+@media(hover:hover){}
+
+
 @media(max-width:380px){
- :root body.lobby #home{padding-inline:12px}
- :root #home #wordmark{font-size:clamp(36px,12vw,45px);max-width:100%}
- :root #home .game-menu>button:not(#single){padding-inline:9px;gap:7px}
- :root #home .menu-copy strong{font-size:14px}
- :root #home .menu-copy small{font-size:11px}
- :root #home .game-menu>button#progress-open>span:first-child{width:20px;font-size:20px}
- :root #home .links{gap:4px;min-width:0}
- :root #home .links button{min-width:0;padding-inline:5px;font-size:12px}
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  #progress-content .progress-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
  #progress-content .progress-metric{padding:8px}
  #progress-content .progress-metric small{overflow-wrap:anywhere}
 }
-@media(max-height:550px) and (min-width:611px){:root #home .game-menu>button,:root #home .game-menu>button#single{min-height:48px;padding-block:7px}}
+@media(max-height:550px) and (min-width:611px){}
 
 /* Screen transitions apply to UI content only, not the geometry of the arena. */
 @media(prefers-reduced-motion:no-preference){
- body:not(.reduced) #home:not([hidden]) .home-layout,
+ 
  body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout{animation:m3-content var(--m3-standard) var(--m3-effects)}
  body:not(.reduced) :is(#account-dialog,#progress-dialog) [role=tabpanel]:not([hidden]){animation:m3-content var(--m3-quick) var(--m3-effects)}
  body:not(.reduced) #result-progression:not([hidden]){animation:m3-content var(--m3-standard) var(--m3-effects)}
@@ -334,32 +334,32 @@ body.reduced *{animation:none!important;transition:none!important}
 
 /* 2.3.1 — keep action names intact at every actual menu width, not just
    viewport breakpoints (the desktop illustration shares the viewport). */
-:root #home .game-menu{container-type:inline-size}
-:root #home .game-menu>button{grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box}
-:root #home .game-menu>button .menu-copy{overflow-wrap:normal;word-break:normal;text-align:left;margin-left:0}
-:root #home .game-menu>button .menu-copy strong{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:clamp(15px,5cqi,21px);line-height:1.2}
-:root #home .game-menu>button .menu-copy small{white-space:normal;overflow-wrap:break-word;word-break:normal}
-:root #home .game-menu>button:not(#single){padding:10px 14px;gap:10px;min-height:56px}
-:root #home .game-menu>button>.menu-arrow{display:block;font-size:20px}
+
+
+
+
+
+
+
 @container (min-width:480px){
- :root #home .game-menu>button:is(#private-rooms,#practice){grid-column:auto;padding:12px;gap:9px}
- :root #home .game-menu>button:is(#private-rooms,#practice) .menu-copy strong{font-size:clamp(16px,3.3cqi,19px)}
- :root #home .game-menu>button:is(#private-rooms,#practice)>.menu-arrow{display:none}
+ 
+ 
+ 
 }
 @container (max-width:350px){
- :root #home .game-menu>button>.menu-arrow{display:none}
- :root #home .game-menu>button .menu-copy strong{font-size:clamp(14px,5.3cqi,18px)}
- :root #home .game-menu>button .menu-copy small{font-size:11px}
+ 
+ 
+ 
 }
 @media(max-width:610px) and (max-height:650px){
- :root #home #cover{height:clamp(76px,15dvh,120px)}
- :root #home .home-layout{gap:8px}
- :root #home .game-menu>button:not(#single){min-height:52px;padding-block:8px}
- :root #home .game-menu>button#single{min-height:58px}
+ 
+ 
+ 
+ 
 }
 @media(max-height:550px) and (min-width:611px){
- :root #home .game-menu>button:not(#single){min-height:48px;padding-block:7px}
- :root #home .game-menu>button>.menu-arrow{display:none}
+ 
+ 
 }
 
 /* 2.3.2: viewport-contained setup, searchable choice sheets, progression workspace. */
@@ -567,23 +567,21 @@ html,body{overscroll-behavior:none}
 @keyframes pf-panel-spatial{from{translate:0 9px;scale:.985}to{translate:0 0;scale:1}}
 @keyframes pf-panel-opacity{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.reduced) #home:not([hidden]) .home-layout{animation:none}
- body:not(.reduced) #home:not([hidden]) :is(.word,#cover){animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
+ 
+ 
  body:not(.reduced) #overlay-dice:not(.hidden) .solo-layout,
  body:not(.reduced) dialog[open]{animation:pf-panel-spatial var(--pf-spatial-time) var(--pf-spring),pf-panel-opacity var(--pf-fade-time) var(--m3-effects)}
- :root body:not(.reduced) #home .game-menu>button{
-  transform:none;transition:scale 340ms var(--pf-spring),border-radius 420ms var(--pf-spring),background-color var(--m3-quick) var(--m3-effects),color var(--m3-quick) var(--m3-effects);
- }
- :root body:not(.reduced) #home .game-menu>button:enabled:active{scale:.975}
- :root body:not(.reduced) #home .game-menu>button>.menu-arrow{transition:translate 420ms var(--pf-spring)}
- @media(hover:hover){:root body:not(.reduced) #home .game-menu>button:enabled:hover>.menu-arrow{translate:3px 0}}
+ 
+ 
+ 
+ @media(hover:hover){}
 }
-#cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
-#cover .pf-depth-front{translate:calc(var(--pf-parallax-x,0)*10px) calc(var(--pf-parallax-y,0)*10px)}
-#cover .pf-depth-near{translate:calc(var(--pf-parallax-x,0)*18px) calc(var(--pf-parallax-y,0)*18px)}
-#cover[data-motion-active] .pf-depth-front,#cover[data-motion-active] .pf-depth-near,#cover[data-motion-active] .pf-depth-mid{will-change:translate}
-@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){#cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}}
-body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}
+
+
+
+
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){}
+
 
 /* Reference motion vocabulary (IJSO Jathu_Redesign). No page scroll hijacking. */
 :root{--pf-smooth:cubic-bezier(.16,1,.3,1);--pf-bounce:cubic-bezier(.34,1.56,.64,1);--pf-snappy:cubic-bezier(.22,1,.36,1);--pf-gentle:cubic-bezier(.25,.46,.45,.94)}
@@ -596,33 +594,33 @@ body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:
 :root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]>button{position:relative;z-index:1;background:transparent!important;color:var(--text)!important}
 :root :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]>button:is([aria-selected=true],[aria-pressed=true]){color:var(--text)!important;font-weight:800}
 .pf-navigation-surface{position:fixed;z-index:20;pointer-events:none;transform-origin:top left;contain:layout paint}
-:root #home .game-menu>button{position:relative;isolation:isolate}
-:root #home .game-menu>button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:0;background:radial-gradient(ellipse 130px 100px at var(--pf-glow-x,50%) var(--pf-glow-y,50%),color-mix(in srgb,currentColor 12%,transparent),transparent 100%)}
-:root #home .game-menu>button>*{position:relative;z-index:1}
+
+
+
 @keyframes pf-stagger-decoration{from{opacity:.4;translate:0 7px}to{opacity:1;translate:0 0}}
 @keyframes pf-meter-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:no-preference){
  body:not(.reduced) :is(#setup-tabs,#progress-content .progress-tabs)[data-sliding-ready]::before{transition:transform 500ms var(--pf-spring),width 500ms var(--pf-smooth),height 180ms var(--pf-snappy),top 180ms var(--pf-snappy)}
- body:not(.reduced) #home:not([hidden]) .game-menu>button>.menu-copy{animation:pf-stagger-decoration 450ms var(--pf-smooth) both;animation-delay:var(--pf-delay,0ms)}
- body:not(.reduced) #home #single{--pf-delay:0ms}
- body:not(.reduced) #home #private-rooms{--pf-delay:80ms}
- body:not(.reduced) #home #practice{--pf-delay:160ms}
- body:not(.reduced) #home #progress-open{--pf-delay:240ms}
+ 
+ 
+ 
+ 
+ 
  body:not(.reduced) #progress-content .pf-animated-meter::-webkit-progress-value{transform-origin:left;animation:pf-meter-fill 1000ms var(--pf-smooth)}
  body:not(.reduced) #progress-content .pf-animated-meter::-moz-progress-bar{transform-origin:left;animation:pf-meter-fill 1000ms var(--pf-smooth)}
  @media(hover:hover) and (pointer:fine){
-  body:not(.reduced) #home .game-menu>button::after{transition:opacity 180ms var(--pf-gentle)}
-  body:not(.reduced) #home .game-menu>button[data-pf-hover]::after{opacity:1}
-  body:not(.reduced) #home .game-menu>button>:is(svg,span[aria-hidden=true]):first-child{translate:var(--pf-icon-x,0px) var(--pf-icon-y,0px);transition:translate 380ms var(--pf-smooth)}
+  
+  
+  
  }
 }
 @media(prefers-reduced-motion:reduce){.pf-navigation-surface{display:none!important}}
 body.reduced .pf-navigation-surface{display:none!important}
 
 /* 404 lattice / Members dot-grid / gooey nav: all layers are decorative. */
-#home,#practice-tools,#choice-dialog{isolation:isolate}
-:root #home .pf-lattice,:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.28}
-:root #home .home-layout{position:relative;z-index:1}
+#practice-tools,#choice-dialog{isolation:isolate}
+:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.28}
+
 :root #practice-tools{position:relative;overflow:hidden}
 :root #practice-tools>.sandbox-heading,:root #practice-tools>.sandbox-selection,:root #practice-tools>.sandbox-actions{position:relative;z-index:1}
 :root #practice-tools:not([data-mode=experiment]) .pf-lattice,:root #choice-dialog:not([data-sandbox=true]) .pf-lattice{display:none}
@@ -637,7 +635,7 @@ body.reduced .pf-navigation-surface{display:none!important}
 #pf-boot{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--page);color:var(--text);pointer-events:none;transition:opacity 180ms var(--m3-effects);animation:pf-boot-timeout 6s linear both}
 #pf-boot.pf-boot-ready{opacity:0;animation:none}
 #pf-boot .pf-boot-logo{width:clamp(80px,22vw,128px);height:auto}
-#pf-boot strong{font:800 28px/1.2 Montserrat,system-ui;letter-spacing:-.045em}
+#pf-boot strong{font:800 28px/1.2 "Mona Sans",system-ui;letter-spacing:-.045em}
 #pf-boot small{font:500 12px/1.3 system-ui;color:var(--secondary)}
 @keyframes pf-boot-timeout{0%,96%{opacity:1}100%{opacity:0;visibility:hidden}}
 @keyframes pf-logo-breathe{0%,100%{scale:.97;opacity:.7}50%{scale:1.03;opacity:1}}
@@ -660,14 +658,14 @@ body.reduced .pf-gooey-dot,body.reduced .pf-unlock-burst{display:none!important}
 body.reduced .pf-gooey-layer[data-burst]{filter:none}
 
 /* v2.5 UI: keep navigation immediately actionable, with gentle spatial settling. */
-@media(prefers-reduced-motion:no-preference){body:not(.reduced) #home .game-menu>button:enabled:active{transition-duration:110ms,160ms,var(--m3-quick),var(--m3-quick)}}
+@media(prefers-reduced-motion:no-preference){}
 
 /* Kinetic: opaque surfaces, restrained type, artifact-led visual hierarchy. */
 :root{--kinetic-motion:1;--kinetic-ui:1;--kinetic-accent:#397d73;--kinetic-success:#77c9a2;--kinetic-warning:#f0bf70;--kinetic-danger:#f08289;--kinetic-magic:#a69af4;--kinetic-radius:18px;--kinetic-space:calc(12px * var(--kinetic-ui))}
 :root[data-theme=dark]{--kinetic-accent:#9bd8cc}
-:root #home #wordmark{letter-spacing:-.065em;transform:none}
-:root #home #wordmark:after{display:none}
-:root #home .home-kicker{letter-spacing:.16em}
+
+
+
 .ki-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .ki-head small{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--secondary)}
 #ki-model{display:block;width:100%;height:auto;aspect-ratio:18/7;object-fit:contain}
@@ -699,14 +697,14 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 #sandbox-model-tools:not([hidden]){display:flex;gap:5px;flex-wrap:wrap}#sandbox-model-tools label{display:grid;font-size:10px;gap:2px}#sandbox-model-tools select{max-width:120px;min-height:30px}
 #replay-progress{width:clamp(50px,18vw,180px);accent-color:var(--action)}
 :root[data-background-intensity=off] .pf-lattice{opacity:0!important}:root[data-background-intensity=low] .pf-lattice{opacity:.35!important}:root[data-background-intensity=high] .pf-lattice{opacity:.85!important}
-#home .kinetic-touch{background-image:radial-gradient(circle at var(--pf-glow-x) var(--pf-glow-y),#ffffff33,transparent 70%)!important}
+
 @media(max-height:550px),(max-width:600px){.ki-controls{gap:5px}}
 @media(max-width:370px){.ki-controls{grid-template-columns:1fr}}
-:root[data-motion-speed=instant] #home :is(.word,#cover),:root[data-motion-speed=instant] dialog[open]{animation:none!important}
+:root[data-motion-speed=instant] dialog[open]{animation:none!important}
 
 #power-toast[data-kind=knockout]{font-weight:900;letter-spacing:.045em;text-transform:uppercase;border-inline-start:4px solid var(--kinetic-danger)}
 #power-toast[data-kind=round]{font-weight:800;border-inline-start:4px solid var(--kinetic-accent)}
-:root #home .game-menu>button#single:active .menu-arrow{translate:5px 0;transition:translate var(--m3-quick) var(--m3-spatial)}
+
 
 /* Consolidated Kinetic feature pass. */
 #kl-model{width:100%;height:100%;object-fit:contain}
@@ -720,7 +718,7 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 .compact-achievement[data-unlocked=true]{border-inline-start:3px solid var(--kinetic-accent)!important}.compact-achievement[data-rarity=rare][data-unlocked=true]{border-inline-start-color:var(--kinetic-warning)!important}
 #guide-steps{display:flex;gap:4px;flex:1;max-width:120px}#guide-steps span{height:4px;background:var(--raised);border-radius:4px;flex:1}#guide-steps span[data-done=true]{background:var(--action)}
 #academy #lesson{font-size:clamp(20px,4vw,32px);letter-spacing:-.04em}#academy .ga-info{padding:var(--kinetic-space)}
-#home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--m3-standard) var(--m3-spatial)}
+
 #replay-pause{min-height:34px;white-space:nowrap}
 #practice-visuals{min-width:44px;min-height:44px;white-space:nowrap}
 #sandbox-model-tools:not([hidden]){align-items:end}
@@ -734,8 +732,8 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 #profile-artifact-preview{border-radius:12px}
 .kinetic-profile-showcase{display:grid;gap:8px;padding:var(--kinetic-space);background:var(--raised);border-radius:18px;margin-top:10px}.kinetic-profile-showcase canvas{width:100%;height:clamp(70px,15vh,120px);object-fit:contain}.kinetic-profile-showcase label{display:grid;gap:6px}
 #power-preview-icon{display:inline-flex;vertical-align:middle;margin-right:6px}#power-preview-icon svg{width:26px;height:26px}
-:root #home .menu-copy strong{font-size:clamp(16px,calc(1.8vw * var(--kinetic-ui)),26px)}
-:root #home .menu-copy small{font-size:calc(12px * var(--kinetic-ui))}
+
+
 :root :is(#progress-dialog,#account-dialog,#rooms-dialog,#academy) :is(p,label,summary){font-size:calc(13px * var(--kinetic-ui))}
 :root #power-dock :is(.dock-heading,#hint-bar){font-size:calc(11px * var(--kinetic-ui))}
 #overlay-result[data-unlock-rarity=mythic] .pf-unlock-note{color:var(--kinetic-warning);font-weight:850}#overlay-result[data-unlock-rarity=epic] .pf-unlock-note{color:var(--kinetic-magic);font-weight:800}
@@ -751,12 +749,12 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 @media(max-width:540px){:root #practice-tools[data-mode=experiment]:not([hidden]){grid-template-columns:minmax(0,1fr) auto}:root #practice-tools[data-mode=experiment] .sandbox-heading{grid-row:1;grid-column:1/-1}:root #practice-tools[data-mode=experiment] .sandbox-selection{grid-row:2;grid-column:1}:root #practice-tools[data-mode=experiment] .sandbox-actions{grid-row:2;grid-column:2}:root #practice-tools[data-mode=experiment] #sandbox-model-tools:not([hidden]){grid-row:3;grid-column:1/-1}}
 
 /* v3.6.2: clear hierarchy, bounded previews and consistent surface rhythm. */
-:root #home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:4px;margin:0;padding:3px 6px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
-:root #home .links button{justify-content:center;min-width:0;min-height:44px;padding:6px;font-size:13px;line-height:1.25;white-space:nowrap}
-:root #home .links button svg{width:18px;height:18px;flex:none}
-:root #home .home-footer{font-size:11px;line-height:1.5;padding:8px 0 0;gap:8px}
-:root #home .game-menu>button .menu-copy strong{font-size:clamp(14px,4.5cqi,20px);line-height:1.2;white-space:normal;overflow-wrap:normal}
-:root #home .game-menu>button .menu-copy small{font-size:clamp(10px,2.8cqi,12px);line-height:1.4}
+
+
+
+
+
+
 :root .kinetic-inspector{box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-width:100%;max-height:calc(100dvh - 24px);margin:auto;padding:0;border-radius:22px;border:1px solid var(--border);overflow:hidden;overscroll-behavior:contain}
 :root .kinetic-inspector[open]{display:flex;flex-direction:column}
 :root .kinetic-inspector .ki-head{position:relative;flex:none;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
@@ -804,6 +802,6 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
  :root #progress-content .progress-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
  :root #progress-content .progress-tools input{grid-column:1/-1}
  :root #progress-content .collection-grid{grid-template-columns:minmax(0,1fr);gap:8px}
- :root #home .links button{min-height:40px;font-size:12px}
+ 
 }
-@media(max-height:550px) and (min-width:611px){:root #home .links button{min-height:34px}:root #home .links{padding:0 4px}}
+@media(max-height:550px) and (min-width:611px){}

@@ -1,6 +1,6 @@
-# Pentémon · Afterglow
+# Pentemon · Afterglow
 
-Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentémon](https://pentemon.myuranjathu.workers.dev/).
+Run `python3 build.py` with esbuild on PATH to create the offline edition in release/. [Play Pentemon](https://pentemon.myuranjathu.workers.dev/).
 
 ## Hosting
 
@@ -366,7 +366,7 @@ Consolidates conflicting home-menu transforms; adds shared sampled spring easing
 Adapted the actual uploaded IJSO Jathu_Redesign source: four easing profiles (smooth-animations.css), 80ms home decoration stagger, 15% magnetic pointer response bounded to 4px on icons, cursor-follow highlight (homepage-effects.js), and sliding tab indicator (Our-Team/gooeynav.js). Directional screen entries and shared decorative surface transition run without delaying navigation; progression counters and visible mastery cards animate without changing stored rewards. No particle bursts, root snapshot transitions, scroll hijacking, or game engine changes. Reduced motion respected. Prior v2.4.5 CI and deployment passed.
 
 ### v2.4.7 beta — Interactive decorative effects
-Adapted 404-effects.js and Our-Team/dotgrid.js / gooeynav.js from the uploaded IJSO redesign: bounded interactive home lattice (150px radius), Experimentation toolbar and picker lattice, 15-particle gooey tab transitions, 28-column dot-masked actual Pentémon logo on non-blocking boot, selection glow, bounded victory and level-up pulse, and convergence particles on actual newly saved local achievement/mastery/level milestones. Online reward receipts are not interpreted as unlocks because they do not expose exact before/after progression. Existing rewards unchanged. No perpetual decorative rendering; no canvas input/physics changes; reduced motion respected. New modes not included.
+Adapted 404-effects.js and Our-Team/dotgrid.js / gooeynav.js from the uploaded IJSO redesign: bounded interactive home lattice (150px radius), Experimentation toolbar and picker lattice, 15-particle gooey tab transitions, 28-column dot-masked actual Pentemon logo on non-blocking boot, selection glow, bounded victory and level-up pulse, and convergence particles on actual newly saved local achievement/mastery/level milestones. Online reward receipts are not interpreted as unlocks because they do not expose exact before/after progression. Existing rewards unchanged. No perpetual decorative rendering; no canvas input/physics changes; reduced motion respected. New modes not included.
 
 ### v2.4.8 beta — Denser interactive lattice
 Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stronger contrast. Experimentation controls and picker use 17–18px spacing with bounded counts. Skip spring calculation for settled points outside the interaction radius. Scope ambiguous desk-option browser test to the open picker. No gameplay changes.
@@ -515,3 +515,10 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 
 ### v3.6.2 Beta — Layout and preview refinement
 - Removed free orbit, axial roll, camera and studio light sliders from the artifact inspector; fixed composed preview, cap toggle and edition selector remain. Trait/material comparison moved into an optional disclosure. Shared preview fitting now uses projected model bounds; classic art uses a conservative envelope. Refined home utility links, responsive collection grid, inspector scroll region, settings tabs, laboratory and profile spacing. Added responsive inspector bounds checks. No physics or balancing changes.
+
+
+### v3.7.0 Beta — design foundation (first milestone)
+- Pentemon is the permanent public name. Carbon/Paper semantic tokens, local Mona Sans and Fraunces display font, reconstructed title screen and footer, GSAP entrance choreography, and CSS interactions.
+- Opt-in decorative OffscreenCanvas experiment: add `?lattice-worker=1` to the beta URL. Main-thread implementation remains default until real-device comparisons justify switching.
+- Restrict lobby header hiding to the arena HUD to address the inspector header visibility regression.
+- This is a partial v3.7 milestone, not completion of the 92-item scope. See [scope and validation status](docs/v37-scope.md).
