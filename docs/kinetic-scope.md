@@ -33,3 +33,6 @@ Browser regression on the initial v3.5.1 commit identified overflow in the 320×
 
 ## User revision — v3.6.1
 Featured Mythic home showcase and its refresh-triggered lattice morph are explicitly removed. Do not reintroduce them. Existing cover artwork and regular pointer-driven lattice remain. Artifact collection and inspection remain available through existing navigation.
+
+## User revision — v3.6.2
+Free 360° artifact rotation and inspector camera/roll/light sliders are removed in favor of a fixed composed view. Keep the edition and capless previews and optional material/trait comparison. Refine shared layout, not additional decorative effects. Existing gameplay camera settings and dedicated visual lab remain.

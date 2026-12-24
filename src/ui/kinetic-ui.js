@@ -23,27 +23,21 @@ function paint(canvas,id,tier,capless,yaw,roll=0,elevation=43,progress=1,options
  const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);if(canvas.id==='ki-model'||canvas.id==='profile-artifact-preview')exhibition(c,id,tier);
  paintPenShowcase(c,previewModel(id,tier,capless),progress,false,{yaw,roll,elevation,...options});
 }
-function bindOrbit(canvas,read,draw){
- let pointer=null,frame=0;
- const schedule=()=>{if(!frame)frame=requestMotionFrame(()=>{frame=0;draw();});};
- canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;pointer={id:e.pointerId,x:e.clientX};canvas.setPointerCapture?.(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;const state=read();state.yaw+=(e.clientX-pointer.x)*.012;pointer.x=e.clientX;schedule();});
- const end=e=>{if(pointer?.id===e.pointerId)pointer=null;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
- return schedule;
-}
 let inspector,inspection,inspectFrame=0,inspectionMetadata='';
 export function openArtifact(id,tier='standard'){
  if(!PEN_TYPES[id])return;
  if(!inspector){
-  inspector=make('dialog','kinetic-inspector');inspector.id='kinetic-inspector';inspector.innerHTML='<div class="ki-head"><div><small>ARTIFACT ARCHIVE</small><h2 id="ki-name"></h2></div><button type="button" id="ki-close">Close</button></div><div class="ki-stage"><canvas id="ki-model" width="720" height="250"></canvas></div><div class="ki-editions" role="group" aria-label="Preview edition"><button data-edition="standard" type="button">Standard</button><button data-edition="epic" type="button">Epic</button><button data-edition="mythic" type="button">Mythic</button></div><div class="ki-controls"><label>Orbit <input id="ki-orbit" type="range" min="0" max="360" value="0"></label><label>Axial roll <input id="ki-roll" type="range" min="0" max="360" value="0"></label><label>Camera <input id="ki-camera" type="range" min="35" max="90" value="43"></label><label>Capless <input id="ki-cap" type="checkbox"></label><label>Studio light <input id="ki-light" type="range" min="0" max="360" value="235"></label><label>Compare trait <select id="ki-compare"></select></label></div><p id="ki-environment" class="kinetic-kind"></p><p id="ki-trait"></p><p id="ki-comparison"></p><div id="ki-material" class="ki-metrics"></div><p id="ki-lore"></p><small>Cosmetic preview only. No unlocks or gameplay statistics change.</small>';
-  document.body.append(inspector);$('ki-close').onclick=()=>inspector.close();inspector.addEventListener('close',()=>{if(inspectFrame)cancelMotionFrame(inspectFrame);inspectFrame=0;});for(const [id,spec] of Object.entries(PEN_TYPES))$('ki-compare').add(new Option(spec.name,id));$('ki-compare').onchange=()=>drawInspection();
-  for(const b of inspector.querySelectorAll('[data-edition]'))b.onclick=()=>{const previous=finishes[finishFor(inspection.id,inspection.tier,'body')].slice(0,2);inspection.tier=b.dataset.edition;drawInspection(true,previous);};
-  for(const id of ['ki-orbit','ki-roll','ki-camera','ki-cap','ki-light'])$(id).oninput=()=>{inspection.yaw=Number($('ki-orbit').value)*Math.PI/180;inspection.roll=Number($('ki-roll').value)*Math.PI/180;inspection.elevation=Number($('ki-camera').value);inspection.capless=$('ki-cap').checked;inspection.lightAngle=Number($('ki-light').value);drawInspection();};
-  bindOrbit($('ki-model'),()=>inspection,()=>{$('ki-orbit').value=String(Math.round(((inspection.yaw*180/Math.PI)%360+360)%360));drawInspection();});
+  inspector=make('dialog','kinetic-inspector');inspector.id='kinetic-inspector';inspector.setAttribute('aria-labelledby','ki-name');
+  inspector.innerHTML='<header class="ki-head"><div><small id="ki-environment">Artifact archive</small><h2 id="ki-name"></h2></div><button type="button" id="ki-close" aria-label="Close artifact inspection">Close</button></header><div class="ki-body"><div class="ki-stage"><canvas id="ki-model" width="720" height="280" aria-label="Fixed artifact preview"></canvas><label class="ki-cap-toggle"><input id="ki-cap" type="checkbox"><span>Capless</span></label></div><div class="ki-editions" role="group" aria-label="Preview edition"><button data-edition="standard" type="button">Standard</button><button data-edition="epic" type="button">Epic</button><button data-edition="mythic" type="button">Mythic</button></div><section class="ki-description"><div class="ki-trait-heading">Passive trait</div><p id="ki-trait"></p><p id="ki-lore"></p></section><details class="ki-details"><summary>Materials &amp; comparison</summary><div id="ki-material" class="ki-metrics"></div><label class="ki-compare-label">Compare with another pen<select id="ki-compare"></select></label><p id="ki-comparison"></p></details><p class="ki-note">Preview only · Your equipped edition and gameplay are unchanged.</p></div>';
+  document.body.append(inspector);$('ki-close').onclick=()=>inspector.close();
+  inspector.addEventListener('close',()=>{if(inspectFrame)cancelMotionFrame(inspectFrame);inspectFrame=0;});
+  for(const [id,spec] of Object.entries(PEN_TYPES))$('ki-compare').add(new Option(spec.name,id));
+  $('ki-compare').onchange=()=>drawInspection();$('ki-cap').onchange=()=>{inspection.capless=$('ki-cap').checked;drawInspection();};
+  for(const b of inspector.querySelectorAll('[data-edition]'))b.onclick=()=>{if(inspection.tier===b.dataset.edition)return;const previous=finishes[finishFor(inspection.id,inspection.tier,'body')].slice(0,2);inspection.tier=b.dataset.edition;drawInspection(true,previous);};
  }
- inspection={id,tier:tiers.includes(tier)?tier:'standard',yaw:-.12,roll:0,elevation:43,capless:false,lightAngle:235};
- $('ki-orbit').value='0';$('ki-roll').value='0';$('ki-camera').value='43';$('ki-cap').checked=false;$('ki-light').value='235';$('ki-compare').value=id==='normal'?'speed':'normal';
- if(!inspector.open)inspector.showModal();drawInspection();
+ inspection={id,tier:tiers.includes(tier)?tier:'standard',capless:false};
+ $('ki-cap').checked=false;$('ki-compare').value=id==='normal'?'speed':'normal';inspector.querySelector('details').open=false;
+ if(!inspector.open)inspector.showModal();inspector.querySelector('.ki-body').scrollTop=0;drawInspection();
 }
 function drawInspection(animate=false,finishFrom=null){
  if(inspectFrame)cancelMotionFrame(inspectFrame);inspectFrame=0;
@@ -51,13 +45,14 @@ function drawInspection(animate=false,finishFrom=null){
  const metaKey=[p.id,p.tier,$('ki-compare').value].join('/');
  if(metaKey!==inspectionMetadata){inspectionMetadata=metaKey;
  const a=artifacts[p.id],spec=PEN_TYPES[p.id],finish=finishFor(p.id,p.tier,'body'),[rough,metal]=finishes[finish],[trans,ior]=opticalProfile(p.id,p.tier,'body');
- $('ki-name').textContent=p.tier==='mythic'?a.name:spec.name+' · '+p.tier;
- inspector.style.setProperty('--artifact-color','#'+a.core.toString(16).padStart(6,'0'));
- $('ki-environment').textContent=environments[p.id];$('ki-trait').textContent=traits[p.id].join(' · ');const compare=$('ki-compare').value;$('ki-comparison').textContent=PEN_TYPES[compare].name+': '+traits[compare].join(' · ');$('ki-lore').textContent=p.tier==='mythic'?lore[p.id]:'Preview the finish and cap geometry. Select Mythic to explore its artifact identity.';
+ $('ki-name').textContent=p.tier==='mythic'?a.name:spec.name+' · '+p.tier.charAt(0).toUpperCase()+p.tier.slice(1);
+ $('ki-environment').textContent=p.tier==='mythic'?environments[p.id]:'Artifact archive';$('ki-trait').textContent=traits[p.id].join(' — ');
+ const compare=$('ki-compare').value;$('ki-comparison').textContent=PEN_TYPES[compare].name+': '+traits[compare].join(' — ');$('ki-lore').textContent=p.tier==='mythic'?lore[p.id]:'';
+ $('ki-lore').hidden=p.tier!=='mythic';
  for(const b of inspector.querySelectorAll('[data-edition]'))b.setAttribute('aria-pressed',String(b.dataset.edition===p.tier));
- const metrics=$('ki-material');metrics.replaceChildren();for(const [k,v] of [['Finish',finish],['Roughness',Math.round(rough*100)+'%'],['Metallic',Math.round(metal*100)+'%'],['Transmission',Math.round(trans*100)+'%'],['Index',ior.toFixed(2)]]){const m=make('div');m.append(make('small','',k),make('strong','',v));metrics.append(m);}}
+ const metrics=$('ki-material');metrics.replaceChildren();for(const [k,v] of [['Finish',finish],['Roughness',Math.round(rough*100)+'%'],['Metallicity',Math.round(metal*100)+'%'],['Transmission',Math.round(trans*100)+'%'],['Refractive index',ior.toFixed(2)]]){const m=make('div');m.append(make('small','',k),make('strong','',v));metrics.append(m);}}
  const canvas=$('ki-model'),duration=motionDuration(650);
- const draw=t=>paint(canvas,p.id,p.tier,p.capless,p.yaw,p.roll,p.elevation,1,{lightAngle:p.lightAngle,finishFrom,finishMix:t});
+ const draw=t=>paint(canvas,p.id,p.tier,p.capless,-.18,0,43,1,{lightAngle:235,finishFrom,finishMix:t});
  if(!animate||view.reduced||!duration){draw(1);return;}
  const start=performance.now();function frame(now){inspectFrame=0;if(!inspector.open||document.hidden)return;const t=Math.min(1,(now-start)/duration),u=t*t*(3-2*t);draw(u);if(t<1)inspectFrame=requestMotionFrame(frame);}
  inspectFrame=requestMotionFrame(frame);

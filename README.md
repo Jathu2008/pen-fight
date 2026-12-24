@@ -512,3 +512,6 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 
 ### v3.6.1 Beta — Home showcase removal
 - Removed the Featured Mythic card, its refresh/gallery/inspect buttons, its home-only 3D canvas and associated observers, and the refresh-triggered lattice morph implementation. Restored the original illustrated cover at normal opacity. Ordinary mouse/touch dot repulsion remains; collection, setup inspection, profile showcase and visual lab remain available.
+
+### v3.6.2 Beta — Layout and preview refinement
+- Removed free orbit, axial roll, camera and studio light sliders from the artifact inspector; fixed composed preview, cap toggle and edition selector remain. Trait/material comparison moved into an optional disclosure. Shared preview fitting now uses projected model bounds; classic art uses a conservative envelope. Refined home utility links, responsive collection grid, inspector scroll region, settings tabs, laboratory and profile spacing. Added responsive inspector bounds checks. No physics or balancing changes.

@@ -126,6 +126,14 @@ function paint(c, { xy, visible }, low) {
 
 // Reuse tight rasters for settled poses. Moving pens and animated showcases
 // always project their meshes at the actual pose, including axial roll.
+// Fit actual projected vertices, including ornamental and capless geometry.
+export function penPreviewBounds(p,options={}){
+ const mesh=penMesh(p,!!options.low),{origin,rows:[sx,sy]}=penProjection({height:mesh.W*.45,...options});
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ const v=mesh.vertices;
+ for(let i=0;i<v.length;i+=3){const x=origin[0]+dot(sx,v[i],v[i+1],v[i+2]),y=origin[1]+dot(sy,v[i],v[i+1],v[i+2]);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+ return {minX,maxX,minY,maxY};
+}
 export function drawPenMesh(c, p, options = {}) {
   const low = !!options.low;
   const mesh = penMesh(p, low);

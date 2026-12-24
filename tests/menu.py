@@ -164,7 +164,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v3.6.1 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v3.6.2 Beta"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -211,7 +211,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 3
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v3.6.1 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v3.6.2 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -399,8 +399,13 @@ def kinetic_features(browser, url):
     page.locator("#pen-inspect").click()
     assert page.locator("#kinetic-inspector").is_visible()
     page.locator("#ki-cap").check()
+    assert page.locator("#ki-orbit, #ki-roll, #ki-camera, #ki-light").count()==0
+    page.locator(".ki-details summary").click()
     page.locator("#ki-compare").select_option("heavy")
     assert "Titan" in page.locator("#ki-comparison").inner_text()
+    for w,h in [(320,568),(390,844),(844,390),(1280,800)]:
+        page.set_viewport_size({"width":w,"height":h})
+        assert page.locator("#kinetic-inspector").evaluate("""el=>{const r=el.getBoundingClientRect(),b=el.querySelector('.ki-body');return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&b.scrollWidth<=b.clientWidth+1}"""), (w,h)
     page.locator("#ki-close").click()
     page.locator("#back-home").click()
     page.locator("#open-config").click()
