@@ -50,7 +50,7 @@ export function shape(d) {
   return paths.get(d);
 }
 export function path(c, d, col, stroke, width = 1) {
-  const p = shape(d);
+  const p = c.vectorPath ? c.vectorPath(d) : shape(d);
   if (col) {
     c.fillStyle = col;
     c.fill(p);
@@ -87,7 +87,7 @@ export function nib(c, x, y, X, Y, w, color, bow = 0) {
 }
 export function etch(c, d, x, y, n, h, col = ink, step = 4) {
   c.save();
-  c.clip(shape(d));
+  c.clip(c.vectorPath ? c.vectorPath(d) : shape(d));
   for (let i = 0; i < n; i++)
     nib(c, x + i * step, y, x + i * step - h * 0.57, y + h * (0.77 + 0.25 * noise(i)), 1.3, col);
   c.restore();

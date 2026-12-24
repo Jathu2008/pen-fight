@@ -139,9 +139,27 @@ def interact(browser,url):
         render();const after=gpuSceneStats();
         const surface=document.getElementById('gpu-arena');
         const ok=surface?.style.display==='block'&&after.frames>before.frames&&after.penDraws-before.penDraws===4&&gpuPenStats().draws===legacy&&after.bytes<=16*1024*1024;
+        // All thirty original illustrations, plus public outcome variants,
+        // must take the native arena path without a Canvas anime upload.
+        const {POWER_KEYS}=await import('./src/data/powers.js');
+        const {beginGpuScene,finishGpuScene}=await import('./src/render/gpu-scene.js');
+        const {paintAnimePanel}=await import('./src/render/anime-panel.js');
+        const {prepareDesk}=await import('./src/render/desk.js');
+        prepareDesk();const ctx=view.ctx,animeBefore=gpuSceneStats();
+        let nativeOk=true;
+        for(const event of [...POWER_KEYS.map(key=>({key})),{key:'pandora',stolen:'cataclysm'},{key:'roulette',stolen:false},{key:'ringstealer',heads:0}]){
+            ctx.save();ctx.setTransform(view.pixelRatio,0,0,view.pixelRatio,0,0);
+            if(!beginGpuScene(ctx,view)){ctx.restore();nativeOk=false;break;}
+            const old=gpuSceneStats();
+            paintAnimePanel(ctx,{...event,x:100,y:100},.53,view);
+            const now=gpuSceneStats();
+            nativeOk&&=now.nativeAnimeDraws-old.nativeAnimeDraws===1&&now.uploads===old.uploads;
+            finishGpuScene();ctx.restore();
+        }
+        nativeOk&&=gpuSceneStats().nativeAnimeDraws-animeBefore.nativeAnimeDraws===33;
         view.renderer='2d';render();const fallback=surface?.style.display==='none';
         view.renderer='25d';Object.assign(config,saved);startNewMatch();resizeCanvas();
-        return ok&&fallback;
+        return ok&&nativeOk&&fallback;
     }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):

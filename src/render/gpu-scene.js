@@ -2,6 +2,7 @@
 import {VS,FS,triangulateMesh} from './webgl-pen.js';
 import {vertex,fragment,manifestVertex,manifestFragment,animeFragment} from './webgl-scenery.js';
 import {manifestationFamily} from './power-sequence.js';
+import {createVectorRenderer} from './gpu-vector.js';
 const MAX_BYTES=16*1024*1024,MAX_MESHES=48,STRIDE=22;
 const quadVS=`#version 300 es
 precision highp float;
@@ -21,7 +22,7 @@ uniform sampler2D tex;uniform float opacity;
 void main(){color=texture(tex,uv)*opacity;}`;
 let gl,canvas,programs,quadVAO,triVAO,penVAO,framebuffer,depth,scratch,deskTex,overlayTex,artTex,backTex,coreTex;
 let scratchW=0,scratchH=0,deskSource=null,active=false,failed=false,lost=false,queue=null,owner=null,w=0,h=0;
-let frames=0,penDraws=0,sceneryDraws=0,animeDraws=0,uploads=0,refractions=0,bytes=0;
+let frames=0,penDraws=0,sceneryDraws=0,animeDraws=0,uploads=0,refractions=0,bytes=0,nativeAnimeDraws=0,vectorFallbacks=0,vectorRenderer;
 const meshes=new Map(),rgb=s=>{const n=typeof s==='number'?s:parseInt(s.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function makeProgram(v,f,names,attribute=false){
@@ -47,6 +48,7 @@ function init(){
  gl.bindVertexArray(triVAO);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  framebuffer=gl.createFramebuffer();depth=gl.createRenderbuffer();scratch=texture();deskTex=texture();overlayTex=texture();artTex=texture();backTex=texture();coreTex=texture();
  scratchW=scratchH=0;deskSource=null;meshes.clear();bytes=0;
+ vectorRenderer=null;try{vectorRenderer=createVectorRenderer(gl);}catch(error){console.warn('Native illustration renderer unavailable',error);}
 }
 function ready(c){
  if(failed||lost)return false;
@@ -64,7 +66,7 @@ function ready(c){
  return !!gl&&!gl.isContextLost();
 }
 function mainTarget(){
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.CULL_FACE);
 }
 function bindTex(unit,t){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);}
 function upload(t,source){
@@ -100,7 +102,7 @@ export function beginGpuScene(c,v){
 export function isGpuScene(c){return active&&owner===c;}
 export function hideGpuScene(){active=false;owner=null;queue=null;if(canvas)canvas.style.display='none';}
 export function finishGpuScene(){if(active&&(lost||gl.isContextLost()))throw Error('Arena WebGL context lost');active=false;owner=null;queue=null;}
-export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
+export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,nativeAnimeDraws,vectorFallbacks,vectorTriangles:vectorRenderer?.stats()||0,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
 export function flushGpuOverlay(c){
  if(!isGpuScene(c))return;
  if(lost||gl.isContextLost())throw Error('Arena WebGL context lost');
@@ -112,10 +114,10 @@ function target(pw,ph,withDepth=false){
  if(pw>scratchW||ph>scratchH){
   scratchW=Math.max(scratchW,grow(pw));scratchH=Math.max(scratchH,grow(ph));
   bindTex(0,scratch);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,scratchW,scratchH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,scratchW,scratchH);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH24_STENCIL8,scratchW,scratchH);
  }
  gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,scratch,0);
- gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.RENDERBUFFER,depth);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Arena scratch framebuffer incomplete');
  gl.viewport(0,0,pw,ph);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,pw,ph);
  gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
@@ -141,6 +143,23 @@ export function sceneManifest(c,ww,hh,e,t,p,alpha,v,count){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const u=use('manifest',quadVAO);gl.uniform2f(u.origin,e.x,e.y);gl.uniform2f(u.board,ww,hh);gl.uniform1f(u.t,t);gl.uniform1f(u.mode,p[0]);gl.uniform1f(u.family,manifestationFamily(p[0]));gl.uniform1f(u.alpha,alpha);gl.uniform1f(u.count,count);gl.uniform1f(u.height,Math.sqrt(Math.max(0,1-v.tilt*v.tilt))/v.tilt);gl.uniform1f(u.vertical,v.vertical?1:0);gl.uniform1f(u.ratio,ratio);gl.uniform3fv(u.light,rgb(p[2]));
  gl.drawArrays(gl.POINTS,0,count);composite(c,pw,ph,0,0,ww,hh);sceneryDraws++;return true;
+}
+// Direct vector art, with no per-frame anime texture upload. Preserve the
+// existing timing, artwork, public results and fallback on unsupported devices.
+export function sceneNativeAnime(c,panel,render,low){
+ if(!isGpuScene(c)||!vectorRenderer)return false;
+ const [pw,ph]=dimensions(panel.w,panel.h,low?512:1024);
+ let ctx;
+ try{
+  target(pw,ph);ctx=vectorRenderer.context(panel.w,panel.h);
+  render(ctx,panel.w,panel.h);ctx.finish();ctx=null;
+  if(gl.isContextLost())throw Error('Context lost');
+  composite(c,pw,ph,panel.x,panel.y,panel.w,panel.h);
+  animeDraws++;nativeAnimeDraws++;return true;
+ }catch(error){
+  ctx?.finish();gl.disable(gl.STENCIL_TEST);gl.colorMask(true,true,true,true);mainTarget();
+  vectorFallbacks++;return false;
+ }
 }
 export function sceneAnime(c,source,panel,accent,progress){
  if(!isGpuScene(c))return false;

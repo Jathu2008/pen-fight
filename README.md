@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.2.5 Beta — Native GPU anime vector artwork
+
+- Render the original thirty illustrated cinematics in the direct arena GPU scene without generating or uploading an animated Canvas texture. Native triangle geometry, nonzero stencil fills, nested masks, rounded strokes, shader gradients, and geometric title glyphs reuse the existing individual art and animation choreography.
+- Flatten and cache literal SVG paths, use bounded reusable arena framebuffer and dynamic vector buffer. Preserve public outcome variants and the existing overlapping environmental timeline.
+- Retain Canvas artwork for Classic, Compatibility, standalone previews and automatic native-vector fallback. Curves, typography and antialiasing are approximations; this is GPU-native 2D vector art, not new 3D models or a guarantee of higher FPS.
+- Regression tests cover geometry and direct GPU path usage for all 30 powers and public outcome variants. Physics, power values and networking remain unchanged.
+
 ### v3.2.4 Beta — Direct WebGL arena pipeline
 
 - Enhanced 2.5D draws the desk texture, pen meshes, procedural arena effects, spatial particles and anime shader pass into a shared visible WebGL 2 scene. Reusable GPU framebuffer replaces per-object GPU-to-Canvas copies in the main pen batch; optical materials sample the GPU scene behind them.
