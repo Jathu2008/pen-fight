@@ -49,7 +49,7 @@
 .pen-card #editions{margin:0;background:var(--m3-low);padding:4px;border-radius:100px}
 :root .pen-card #editions button{border-radius:100px;min-height:44px;color:var(--text)!important;background:var(--m3-low)!important}
 :root .pen-card #editions button[aria-pressed=true]{background:var(--action)!important;color:var(--on-action)!important}
-:root .pen-card #pen-preview{height:auto;width:100%;max-height:none;aspect-ratio:1320/272;object-fit:contain;background:var(--m3-low);margin:0;border-radius:20px}
+:root .pen-card .pen-preview-stage{aspect-ratio:1320/272;min-width:0;overflow:hidden}
 .pen-carousel{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
 :root .pen-carousel button{width:44px;min-height:44px;border:0;border-radius:50%;padding:0;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;font:750 26px/1 system-ui}
 :root .pen-carousel select{min-height:48px;text-align:center;border:0!important;background:var(--m3-low)!important;color:var(--text)!important;font-size:17px;font-weight:730}

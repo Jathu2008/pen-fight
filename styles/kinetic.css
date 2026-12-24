@@ -377,7 +377,8 @@ html,body{overscroll-behavior:none}
 #solo-grid[data-step=rules]>:is(.pen-card,.arena-card),#solo-grid[data-step=pen]>:is(.setup-rules,.arena-card),#solo-grid[data-step=arena]>:is(.setup-rules,.pen-card){display:none!important}
 :root #overlay-dice:has(#solo-grid[hidden]) #setup-tabs{display:none}
 :root #overlay-dice #desk-sample{max-height:clamp(90px,28dvh,260px);object-fit:cover}
-:root #solo-grid .pen-card #pen-preview{max-height:clamp(70px,22dvh,170px)}
+:root #solo-grid .pen-card .pen-preview-stage{max-height:clamp(70px,22dvh,170px)}
+:root #solo-grid .pen-card #pen-preview{max-height:100%}
 :root #solo-grid .mode-cards button{min-height:78px}
 :root #overlay-dice .start-tray{flex-wrap:nowrap;flex:none;gap:7px;padding:8px 12px}
 :root #overlay-dice .start-tray #btn-roll-dice{flex:0 1 auto;min-width:0;min-height:44px;padding:10px 14px;font-size:14px;width:auto}
@@ -685,7 +686,13 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 :root #settings .settings-group label{font-size:calc(13px * var(--kinetic-ui));padding-block:calc(8px * var(--kinetic-ui))}
 :root #settings .settings-group :is(select,button){font-size:calc(13px * var(--kinetic-ui))}
 .kinetic-kind{display:inline-block;color:var(--kinetic-accent);font-size:11px;font-weight:800;letter-spacing:.04em;margin-top:6px}
-#pen-inspect{display:block;width:100%;margin:0 0 6px}
+#pen-inspect{display:block;width:100%;margin:0;min-height:44px;position:relative;z-index:1;align-self:start}
+:root .pen-card .pen-preview-stage{position:relative;display:block;width:100%;min-width:0;min-height:0;aspect-ratio:1320/272;overflow:hidden;isolation:isolate;border-radius:12px;background:var(--m3-low)}
+:root .pen-card .pen-preview-stage #pen-preview{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;margin:0;aspect-ratio:auto;object-fit:contain;background:transparent;border-radius:0;pointer-events:none}
+:root #rooms-dialog #rooms-pen-selection .pen-preview-stage #pen-preview{max-height:100%}
+:root .pen-card .pen-carousel{min-width:0;position:relative;z-index:1;align-self:start}
+:root #solo-grid .pen-card,:root #rooms-pen-selection .pen-card{grid-auto-rows:max-content;align-content:start;row-gap:12px}
+
 :root #progress-content .collection-grid .progress-card{border:1px solid var(--border);border-radius:18px;background:var(--surface)}
 .kinetic-gallery-summary{font-size:12px;color:var(--secondary);padding:8px 0}
 .kinetic-artifact-link{width:100%;margin:6px 0;background:var(--raised);color:var(--text);border:0;border-radius:12px;min-height:34px}

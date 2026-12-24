@@ -1,4 +1,4 @@
-// Opt-in decorative OffscreenCanvas experiment. No gameplay state or network traffic.
+// Default home decorative OffscreenCanvas renderer. No gameplay state or network traffic.
 function workerMain(){
  let canvas,ctx,w=0,h=0,ink='#b7a6ff',points=[],pointer=null,frame=null,last=0,enabled=false,active=false;
  const schedule=typeof self.requestAnimationFrame==='function'?fn=>self.requestAnimationFrame(fn):fn=>setTimeout(()=>fn(performance.now()),16);
@@ -21,9 +21,9 @@ function workerMain(){
 }
 export function installWorkerLattice(canvas,host,installFallback){
  if(!canvas||!host||typeof Worker==='undefined'||typeof canvas.transferControlToOffscreen!=='function')return false;
- let worker,url,transferred=false,failed=false,ready=false,timeout,ro,mo,touch=null,signature='',enabled=null;
+ let worker,url,transferred=false,failed=false,ready=false,timeout,ro,mo,touch=null,signature='',enabled=null,pendingPoint=null,pointerFrame=0;
  const abort=new AbortController(),signal=abort.signal,motion=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
- function fallback(){if(failed)return;failed=true;clearTimeout(timeout);abort.abort();ro?.disconnect();mo?.disconnect();worker?.terminate();if(url)URL.revokeObjectURL(url);
+ function fallback(){if(failed)return;failed=true;cancelAnimationFrame(pointerFrame);pointerFrame=0;pendingPoint=null;clearTimeout(timeout);abort.abort();ro?.disconnect();mo?.disconnect();worker?.terminate();if(url)URL.revokeObjectURL(url);
   const replacement=transferred?canvas.cloneNode(false):canvas;
   if(transferred){replacement.removeAttribute('data-lattice-active');replacement.removeAttribute('data-dot-count');replacement.removeAttribute('data-render-scale');canvas.replaceWith(replacement);}
   replacement.dataset.latticeBackend='main';installFallback(replacement);
@@ -31,12 +31,16 @@ export function installWorkerLattice(canvas,host,installFallback){
  function post(message){if(failed)return;try{worker.postMessage(message);}catch{fallback();}}
  const shown=()=>host.isConnected&&host.getClientRects().length>0&&!host.hidden&&document.body.classList.contains('lobby')&&!document.hidden;
  const allowed=()=>shown()&&!motion.matches&&!document.body.classList.contains('reduced')&&document.documentElement.dataset.motionSpeed!=='instant'&&document.documentElement.dataset.backgroundIntensity!=='off';
- function refresh(){if(failed||!ready)return;const visible=shown(),next=allowed();if(next!==enabled){enabled=next;post({kind:'enable',value:next});if(!next)touch=null;}
+ function refresh(){if(failed||!ready)return;const visible=shown(),next=allowed();if(next!==enabled){enabled=next;post({kind:'enable',value:next});if(!next){touch=null;clearPointer();}}
   if(!visible)return;const r=canvas.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height);if(!w||!h)return;const ink=getComputedStyle(host).getPropertyValue('--action').trim()||'#b7a6ff',scale=Math.min(1.5,devicePixelRatio||1),key=[w,h,ink,scale].join('/');
   if(signature!==key){signature=key;post({kind:'resize',w,h,ink,scale});}
  }
- function point(e,impulse=false){const r=canvas.getBoundingClientRect();post({kind:'pointer',point:{x:e.clientX-r.left,y:e.clientY-r.top},impulse});}
- function release(e){if(e.pointerType==='touch'&&e.pointerId===touch){touch=null;post({kind:'pointer',point:null});}}
+ function clearPointer(){if(pointerFrame)cancelAnimationFrame(pointerFrame);pointerFrame=0;pendingPoint=null;}
+ function point(e,impulse=false){const r=canvas.getBoundingClientRect();const p={x:e.clientX-r.left,y:e.clientY-r.top};
+  if(impulse){clearPointer();post({kind:'pointer',point:p,impulse:true});return;}
+  pendingPoint=p;if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{pointerFrame=0;const next=pendingPoint;pendingPoint=null;if(next&&allowed())post({kind:'pointer',point:next});});
+ }
+ function release(e){if(e.pointerType==='touch'&&e.pointerId===touch){touch=null;clearPointer();post({kind:'pointer',point:null});}}
  try{url=URL.createObjectURL(new Blob(['('+workerMain.toString()+')();'],{type:'text/javascript'}));worker=new Worker(url);const offscreen=canvas.transferControlToOffscreen();transferred=true;worker.onerror=fallback;worker.onmessageerror=fallback;worker.onmessage=event=>{const m=event.data;
   if(m.kind==='ready'){ready=true;clearTimeout(timeout);URL.revokeObjectURL(url);url=null;canvas.dataset.latticeBackend='worker';refresh();}
   else if(m.kind==='active')canvas.toggleAttribute('data-lattice-active',m.value);
@@ -45,8 +49,8 @@ export function installWorkerLattice(canvas,host,installFallback){
  ro=new ResizeObserver(refresh);ro.observe(host);mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-motion-speed','data-background-intensity']});
  host.addEventListener('pointerdown',e=>{if(ready&&allowed()&&e.pointerType==='touch'&&e.isPrimary&&touch===null){touch=e.pointerId;point(e,true);}},{passive:true,signal});
  host.addEventListener('pointermove',e=>{if(!ready||!allowed())return;if(e.pointerType==='touch'?e.pointerId===touch:e.pointerType==='mouse'&&fine.matches&&touch===null)point(e);},{passive:true,signal});
- host.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')release(e);else if(touch===null)post({kind:'pointer',point:null});},{passive:true,signal});
+ host.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')release(e);else if(touch===null){clearPointer();post({kind:'pointer',point:null});}},{passive:true,signal});
  for(const ev of ['pointerup','pointercancel'])window.addEventListener(ev,release,{capture:true,passive:true,signal});
- window.addEventListener('blur',()=>{touch=null;post({kind:'reset'});},{signal});document.addEventListener('visibilitychange',refresh,{signal});motion.addEventListener('change',refresh,{signal});fine.addEventListener('change',refresh,{signal});return true;
+ window.addEventListener('blur',()=>{touch=null;clearPointer();post({kind:'reset'});},{signal});document.addEventListener('visibilitychange',refresh,{signal});motion.addEventListener('change',refresh,{signal});fine.addEventListener('change',refresh,{signal});return true;
  }catch{if(transferred){fallback();return true;}worker?.terminate();if(url)URL.revokeObjectURL(url);abort.abort();return false;}
 }

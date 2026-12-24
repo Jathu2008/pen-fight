@@ -522,3 +522,9 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 - Opt-in decorative OffscreenCanvas experiment: add `?lattice-worker=1` to the beta URL. Main-thread implementation remains default until real-device comparisons justify switching.
 - Restrict lobby header hiding to the arena HUD to address the inspector header visibility regression.
 - This is a partial v3.7 milestone, not completion of the 92-item scope. See [scope and validation status](docs/v37-scope.md).
+
+### v3.7.1 Beta — preview spacing and worker default
+- Dedicated bounded preview stage separates the canvas, Inspect artifact button and pen picker. No changes to model fitting or artifact inspector layout.
+- OffscreenCanvas is preferred for the home dot lattice on supported browsers, falling back automatically. Add `?lattice-worker=0` to compare the existing main-thread implementation. Pointer moves are coalesced; the worker stops rendering when idle or off-screen. No arena/physics migration.
+- Restore transparent utility navigation and readable icon/text contrast in all interaction states.
+- Added preview geometry, worker-default, touch and fallback regression checks. Performance advantage remains unmeasured on real devices.

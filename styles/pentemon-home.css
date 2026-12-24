@@ -45,7 +45,7 @@
 #home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--pf-reveal) var(--pf-ease)}
 #home .game-menu>button[data-pf-hover]>svg{translate:var(--pf-icon-x,0) var(--pf-icon-y,0)}
 #home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0}
-:root[data-theme] #home .links button{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px;color:var(--text)!important;background:var(--surface)!important;border:1px solid var(--border);border-radius:var(--pf-radius)!important;box-shadow:none;font:650 12px/1.2 var(--pf-font);white-space:nowrap;text-decoration:none}
+:root[data-theme] #home .links button{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px;color:var(--text)!important;background:transparent!important;border:1px solid var(--border);border-radius:var(--pf-radius)!important;box-shadow:none;font:650 12px/1.2 var(--pf-font);white-space:nowrap;text-decoration:none;-webkit-text-fill-color:currentColor;opacity:1}
 #home .links button svg{width:19px;height:19px;fill:currentColor;flex:none;transition:transform var(--pf-icon) var(--pf-ease)}
 #home .links button:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:4px}
 #home #open-config:is(:hover,:focus-visible,:active) svg{transform:rotate(75deg)}
@@ -86,3 +86,5 @@
 body.reduced #cover :is(.pf-depth-mid,.pf-depth-front,.pf-depth-near){translate:none!important}
 @media(prefers-reduced-motion:reduce){#home *,#home *::before,#home *::after{animation:none!important;transition:none!important}}
 body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:root[data-motion-speed=instant] #home *{animation:none!important;transition:none!important}
+
+:root[data-theme] #home .links button:is(:hover,:focus,:active){background:transparent!important;color:var(--text)!important;-webkit-text-fill-color:currentColor;opacity:1}
