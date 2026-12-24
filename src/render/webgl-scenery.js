@@ -1,11 +1,11 @@
 import {manifestationFamily} from './power-sequence.js';
 // Bounded, lazy GPU layer for decorative board-local effects.
 // No frame loop, no physics, no network or texture assets.
-const vertex=`#version 300 es
+export const vertex=`#version 300 es
 in vec2 a;
 out vec2 uv;
 void main(){uv=(a+1.)*.5;gl_Position=vec4(a,0.,1.);}`;
-const fragment=`#version 300 es
+export const fragment=`#version 300 es
 precision highp float;
 in vec2 uv;
 out vec4 color;
@@ -57,7 +57,7 @@ void main(){
  vec3 col=mix(base,light,.22+.72*edge);
  color=vec4(col*alpha,alpha);
 }`;
-const manifestVertex=`#version 300 es
+export const manifestVertex=`#version 300 es
 precision highp float;
 uniform vec2 origin,board;
 uniform float t,mode,family,alpha,count,height,vertical,ratio;
@@ -80,7 +80,7 @@ void main(){
  gl_PointSize=clamp((6.+mod(i,3.)*3.)*ratio,2.,12.);
  vAlpha=alpha*(.55+.45*j);
 }`;
-const manifestFragment=`#version 300 es
+export const manifestFragment=`#version 300 es
 precision highp float;
 uniform vec3 light;
 uniform float family;
@@ -96,7 +96,7 @@ void main(){
 }`;
 // Anime is authored with the existing vector artwork, then uploaded as a
 // premultiplied RGBA texture. All grading, edge lighting and exit dissolve are GPU.
-const animeFragment=`#version 300 es
+export const animeFragment=`#version 300 es
 precision highp float;
 in vec2 uv;
 out vec4 color;

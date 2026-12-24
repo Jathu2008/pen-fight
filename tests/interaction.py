@@ -121,6 +121,28 @@ def interact(browser,url):
         if(!paintAnimePanel(c,e,.5,{...v,renderer:'2d'})||cv.toDataURL()===blank)return false;
         return gpuSceneryStats().animeDraws-before===30;
     }""")
+    # Direct arena GPU rendering bypasses per-pen Canvas compositing.
+    assert page.evaluate("""async()=>{
+        const {game,view,config}=await import('./src/runtime.js');
+        const {startNewMatch}=await import('./src/game/match.js');
+        const {createPen}=await import('./src/game/roster.js');
+        const {render}=await import('./src/render/scene.js');
+        const {resizeCanvas}=await import('./src/render/viewport.js');
+        const {freeze}=await import('./src/game/loop.js');
+        const {gpuSceneStats}=await import('./src/render/gpu-scene.js');
+        const {gpuPenStats}=await import('./src/render/webgl-pen.js');
+        const saved={...config};
+        config.seatCount=4;config.humanCount=1;startNewMatch();freeze();
+        game.state.phase='moving';game.state.pens=Array.from({length:4},(_,i)=>createPen(i+1,130+i*100,140+i*50,i*.3));
+        game.state.casts=[];view.renderer='25d';resizeCanvas();freeze();
+        const before=gpuSceneStats(),legacy=gpuPenStats().draws;
+        render();const after=gpuSceneStats();
+        const surface=document.getElementById('gpu-arena');
+        const ok=surface?.style.display==='block'&&after.frames>before.frames&&after.penDraws-before.penDraws===4&&gpuPenStats().draws===legacy&&after.bytes<=16*1024*1024;
+        view.renderer='2d';render();const fallback=surface?.style.display==='none';
+        view.renderer='25d';Object.assign(config,saved);startNewMatch();resizeCanvas();
+        return ok&&fallback;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')

@@ -1,13 +1,14 @@
 import {scenery,sceneryKey} from './power-scenery.js';
 import {manifestationFamily,spatialPoint} from './power-sequence.js';
 import {drawGpuManifest} from './webgl-scenery.js';
+import {sceneManifest} from './gpu-scene.js';
 import {POWER_META} from '../data/powers.js';
 import {screenAnchor} from './projection.js';
 // Spatial particles project from world x/y/z. Their decorative extent is not a hit radius.
 export function paintManifest(c,event,t,view){
  const profile=scenery[sceneryKey(event)];if(!profile||t<=0||t>=1)return;
  const alpha=Math.sin(Math.PI*t)*(event.weak?.58:1),count=view.economy?36:72;
- if(view.renderer==='25d'&&drawGpuManifest(c,view.DESK_W,view.DESK_H,event,t,profile,alpha,view,count))return;
+ if(view.renderer==='25d'&&(sceneManifest(c,view.DESK_W,view.DESK_H,event,t,profile,alpha,view,count)||drawGpuManifest(c,view.DESK_W,view.DESK_H,event,t,profile,alpha,view,count)))return;
  const height=view.renderer==='2d'?0:Math.sqrt(Math.max(0,1-view.tilt*view.tilt))/view.tilt;
  c.save();c.globalAlpha*=alpha;c.fillStyle=profile[2];
  for(let i=0;i<count;i++){

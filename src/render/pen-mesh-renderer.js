@@ -1,6 +1,7 @@
 import { penMesh } from './pen-meshes.js';
 import { view } from '../runtime.js';
 import { drawGpuPen } from './webgl-pen.js';
+import {queueScenePen} from './gpu-scene.js';
 import { materialProfile,hasTransmission } from './pen-materials.js';
 
 const slices = new Map();
@@ -129,6 +130,7 @@ export function drawPenMesh(c, p, options = {}) {
   const mesh = penMesh(p, low);
   const pose = { height: mesh.W * 0.45, ...options, seat: seatColor(p) };
   const gpu=options.gpu??view.renderer==='25d';
+  if(gpu&&queueScenePen(c,mesh,pose,penProjection(pose),litMaterials))return;
   const draw=(ctx,geo)=>{if(!gpu||!drawGpuPen(ctx,mesh,pose,penProjection(pose),litMaterials))paint(ctx,geo??project(mesh,pose),low);};
   if (!options.cacheRatio || pose.pitch || pose.charge || (gpu&&hasTransmission(mesh))) {
     draw(c);

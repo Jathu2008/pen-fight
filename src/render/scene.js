@@ -1,4 +1,5 @@
 import { screenAnchor,screenPoint } from './projection.js';
+import {beginGpuScene,finishGpuScene,hideGpuScene,flushGpuOverlay,beginPenBatch,finishPenBatch,isGpuScene} from './gpu-scene.js';
 import { launchMultiplier } from '../physics/kernel.js';
 import {publicScenery} from './power-scenery.js';
 import {actionBusy,animeBlocked,powerSequence} from './power-sequence.js';
@@ -114,7 +115,7 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
-function render() {
+function renderFrame(direct=true) {
   const dpr = view.pixelRatio;
   view.ctx.save();
   view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -133,7 +134,9 @@ function render() {
   }
 
   paintDesk();
+  if(direct)beginGpuScene(view.ctx,view);else hideGpuScene();
   arena();
+  flushGpuOverlay(view.ctx);
 
   const s = game.state;
   const busy=actionBusy(s,game.keyboard),blocked=animeBlocked(s,game.keyboard);
@@ -145,6 +148,7 @@ function render() {
   let illustrated=canIllustrate&&busy&&paintAnimePanel(view.ctx,titleEvent,seq.anime,view,true);
   drawPowerPreviewsAndFX();
   labels.length = 0;
+  beginPenBatch(view.ctx);
   for (const pen of game.state.pens) {
     const shift=game.state.shift?.p===pen?game.state.shift:game.state.shifts?.find(a=>a.p===pen);
     if (shift) {
@@ -162,6 +166,7 @@ function render() {
       });
     } else {const pose=game.network?.visualPose?.(pen);drawPen(pose?{...pen,...pose}:pen);}
   }
+  finishPenBatch(view.ctx);
   if (game.state.plan && visible(game.state.plan.p)) {
     const { grab, dx, dy, start } = game.state.plan;
     const t = view.reduced ? 1 : clamp((game.clock - start) / 800, 0, 1);
@@ -206,8 +211,14 @@ function render() {
     view.ctx.stroke();
   }
   view.ctx.restore();
-  if(canIllustrate&&!busy)illustrated=paintAnimePanel(view.ctx,titleEvent,seq.anime,view,false);
+  if(canIllustrate&&!busy){flushGpuOverlay(view.ctx);illustrated=paintAnimePanel(view.ctx,titleEvent,seq.anime,view,false);}
   if(!view.reduced&&!illustrated&&titleEvent&&seq?.title)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
+}
+function render(){
+  try{renderFrame();finishGpuScene();}catch(error){
+    if(!isGpuScene(view.ctx))throw error;
+    hideGpuScene();canvas.width=canvas.width;renderFrame(false);finishGpuScene();
+  }
 }
 function ghost(p, valid) {
   view.ctx.save();

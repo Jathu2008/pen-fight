@@ -1,5 +1,6 @@
 import { scenery,sceneryKey,motif,envelope } from './power-scenery.js';
 import { drawGpuScenery } from './webgl-scenery.js';
+import {sceneScenery} from './gpu-scene.js';
 import { visible } from '../physics/body.js';
 const TAU=Math.PI*2;
 const layers=new Map();
@@ -26,7 +27,7 @@ export function paintScenery(c,w,h,event,t,{gpu=false,low=false,busy=false}={}){
  const opacity=envelope(t)*(event.weak?.62:1)*(busy?.36:1);
  if(!opacity)return;
  c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
- if(!gpu||!drawGpuScenery(c,w,h,event,t,profile,opacity,low))cpuLayer(c,w,h,event,t,profile,opacity,low);
+ if(!gpu||!(sceneScenery(c,w,h,event,t,profile,opacity,low)||drawGpuScenery(c,w,h,event,t,profile,opacity,low)))cpuLayer(c,w,h,event,t,profile,opacity,low);
  c.restore();
 }
 // Persistent accents represent already-public statuses only. Never inspect

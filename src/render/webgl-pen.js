@@ -3,7 +3,7 @@
 import { materialProfile,opticalProfile } from './pen-materials.js';
 import {canvas as arenaCanvas,view} from '../runtime.js';
 const MAX_BUFFERS=48, MAX_BYTES=16*1024*1024, STRIDE=22;
-const VS=`#version 300 es
+export const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPosition;
 layout(location=1) in vec3 aNormal;
@@ -34,7 +34,7 @@ void main(){
  vLocal=aPosition;
  gl_Position=vec4((p.x-uBounds.x)*2./uBounds.z-1.,1.-(p.y-uBounds.y)*2./uBounds.w,-p.z/2048.-aFlags.w*.00004,1.);
 }`;
-const FS=`#version 300 es
+export const FS=`#version 300 es
 precision highp float;
 flat in vec3 vBase;
 flat in vec3 vNormal;

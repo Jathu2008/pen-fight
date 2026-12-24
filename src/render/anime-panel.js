@@ -1,6 +1,7 @@
 import {cutIn,scenes,sceneMs} from './cinematic.js';
 import {scenery,sceneryKey} from './power-scenery.js';
 import {drawGpuAnime} from './webgl-scenery.js';
+import {sceneAnime} from './gpu-scene.js';
 // Restore the original wide central cut-in, within the scene/control bounds.
 export function animePanelLayout(v,w,h){
  const width=Math.min(w,v.sceneWidth||w),height=Math.min(h,v.sceneHeight||h);
@@ -28,7 +29,8 @@ export function paintAnimePanel(c,event,progress,v,busy=false){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pw,ph);
   ctx.setTransform(pw/panel.w,0,0,ph/panel.h,0,0);
   render(ctx,panel.w,panel.h);
-  gpu=drawGpuAnime(c,source,panel,scenery[sceneryKey(event)]?.[2]||'#ffe0ad',progress);
+  const accent=scenery[sceneryKey(event)]?.[2]||'#ffe0ad';
+  gpu=sceneAnime(c,source,panel,accent,progress)||drawGpuAnime(c,source,panel,accent,progress);
   if(!gpu)c.drawImage(source,panel.x,panel.y,panel.w,panel.h);
  }else render(c,panel.w,panel.h);
  c.restore();return true;
