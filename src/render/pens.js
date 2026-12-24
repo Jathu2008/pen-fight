@@ -140,7 +140,7 @@ function drawPen(pen) {
     castShadow(view.ctx, L, W, pen.angle, pen.capless, pen);
     view.ctx.restore();
   }
-  if (view.renderer === '25d') {
+  if (view.renderer !== '2d') {
     drawArenaMesh(pen, t, drop, lift, spin, baseScale);
   } else {
     // A slight camera-facing lift, separate from the grounded shadow.

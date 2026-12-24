@@ -14,7 +14,7 @@ def interact(browser,url):
         const c=canvas.getContext('2d');
         function frame(p, options){
             c.clearRect(0,0,320,120);c.save();c.translate(160,60);c.scale(1.8,1.8);
-            drawPenMesh(c,p,options);c.restore();
+            drawPenMesh(c,p,{...options,gpu:false});c.restore();
             return canvas.toDataURL();
         }
         const blank=canvas.toDataURL();
@@ -31,6 +31,23 @@ def interact(browser,url):
         }
         return true;
     }""")
+    # Explicit WebGL path: verify every model/edition/state renders actual pixels.
+    assert page.evaluate("""async()=>{
+        const {PEN_TYPES}=await import('./src/data/pens.js');
+        const {drawPenMesh}=await import('./src/render/pen-mesh-renderer.js');
+        const {gpuPenStats}=await import('./src/render/webgl-pen.js');
+        const canvas=document.createElement('canvas');canvas.width=320;canvas.height=120;
+        const c=canvas.getContext('2d'),blank=canvas.toDataURL();
+        const before=gpuPenStats().draws;
+        for(const spec of Object.values(PEN_TYPES))for(const tier of ['standard','epic','mythic'])for(const capless of [false,true]){
+            const p={spec,tier,capless};
+            c.clearRect(0,0,320,120);c.save();c.translate(160,60);c.scale(1.8,1.8);
+            drawPenMesh(c,p,{yaw:.3,roll:.4,gpu:true,low:true});c.restore();
+            if(canvas.toDataURL()===blank)return false;
+        }
+        const stats=gpuPenStats();
+        return stats.available&&stats.draws-before===96&&stats.buffers<=48&&stats.bytes<=stats.budget;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')
@@ -44,6 +61,8 @@ def interact(browser,url):
     snap('setup')
     assert page.evaluate('document.documentElement.dataset.theme')=='dark'
     assert page.input_value('#renderer') == '25d'
+    page.select_option('#renderer','25d-cpu')
+    assert page.input_value('#renderer') == '25d-cpu'
     page.select_option('#renderer','2d')
     page.select_option('#theme','light')
     page.reload()
@@ -206,7 +225,7 @@ if __name__ == "__main__":
     handler = partial(QuietHandler, directory=str(root))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
-        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"])
         try:
             interact(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:

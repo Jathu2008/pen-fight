@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.1.1 Beta — WebGL 2 mesh renderer
+
+- Default 2.5D pen meshes now use GPU vertex projection, face lighting and a depth buffer via a shared WebGL 2 compositor. The arena, pen showcases and collection share the same backend.
+- Classic 2D and explicit Canvas 2.5D compatibility remain selectable; failed WebGL initialization or lost contexts fall back to Canvas automatically.
+- Bounded mesh buffer cache (48 entries, 16 MiB); reuse existing settled-pose raster cache. No external library or server dependency.
+- Existing Canvas overlays, power effects and desk composition remain unchanged pending their dedicated roadmap updates. GPU-to-Canvas compositing is still required; performance improvement must be measured.
+
 ### v3.1.0 Beta — Complete pen model overhaul
 
 - The 2.5D arena now renders 16 pen designs across Standard, Epic, and Mythic editions as faceted meshes, including clips, grips, layered barrels, and distinct exposed nibs when uncapped. Edition-specific engraving and emissive crests rotate with the model.

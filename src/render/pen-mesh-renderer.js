@@ -1,4 +1,6 @@
 import { penMesh } from './pen-meshes.js';
+import { view } from '../runtime.js';
+import { drawGpuPen } from './webgl-pen.js';
 
 const slices = new Map();
 const MAX_SLICES = 48;
@@ -123,8 +125,10 @@ export function drawPenMesh(c, p, options = {}) {
   const low = !!options.low;
   const mesh = penMesh(p, low);
   const pose = { height: mesh.W * 0.45, ...options, seat: seatColor(p) };
+  const gpu=options.gpu??view.renderer==='25d';
+  const draw=(ctx,geo)=>{if(!gpu||!drawGpuPen(ctx,mesh,pose,penProjection(pose),litMaterials))paint(ctx,geo??project(mesh,pose),low);};
   if (!options.cacheRatio || pose.pitch || pose.charge) {
-    paint(c, project(mesh, pose), low);
+    draw(c);
     return;
   }
   const ratio = Math.min(low ? 2 : 4, Math.max(1, Math.ceil(options.cacheRatio)));
@@ -139,7 +143,7 @@ export function drawPenMesh(c, p, options = {}) {
     pose.yaw = (index % ECONOMY_VIEWS) * step;
     if (!p.capless) pose.roll = Math.round((pose.roll || 0) * 4) / 4;
   }
-  const key = [p.spec.id, p.tier, mesh.L, mesh.W, !!p.capless, low, ratio, pose.seat, pose.yaw, pose.elevation, pose.roll, pose.height].join('/');
+  const key = [gpu?'gpu':'cpu',p.spec.id, p.tier, mesh.L, mesh.W, !!p.capless, low, ratio, pose.seat, pose.yaw, pose.elevation, pose.roll, pose.height].join('/');
   let slice = slices.get(key);
   if (!slice) {
     const geo = project(mesh, pose);
@@ -150,7 +154,7 @@ export function drawPenMesh(c, p, options = {}) {
     canvas.height = height * ratio;
     const layer = canvas.getContext('2d');
     layer.setTransform(ratio, 0, 0, ratio, -x * ratio, -y * ratio);
-    paint(layer, geo, low);
+    draw(layer,geo);
     const bytes = canvas.width * canvas.height * 4;
     slice = { canvas, x, y, width, height, bytes };
     while (slices.size && (slices.size >= MAX_SLICES || sliceBytes + bytes > SLICE_BUDGET)) {
