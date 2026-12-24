@@ -507,3 +507,5 @@ Slower spring response and UI settling; shared demand-driven UI frame scheduler;
 - Removed three superseded stylesheet copies (68,048 source bytes); their active rules remain in kinetic.css. No player or account data removed.
 - Reused exhibit canvas allocations, skipped unchanged inspection metadata and home previews, hoisted lattice animation calculations, stopped disabled background interaction, deduplicated warm requests and bounded concurrent cache insertion. Corrected the local history disclosure and redundant experiment model construction.
 - Live beta retrieval displayed v3.0.1 despite passing v3.5.1 CI. Deployment must be independently verified. No production merge or balance changes.
+
+Beta deployment: see [deployment and public version verification](docs/beta-deployment.md). The beta-only CI deployment job requires existing Cloudflare credentials, and refuses a non-beta Worker or superseded commit. Lobby thumbnails are now cached in a bounded 16-entry cache (about 410 KiB of pixel data), and collection cards no longer rebuild their DOM order on every search keystroke.

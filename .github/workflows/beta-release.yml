@@ -62,3 +62,47 @@ jobs:
       - name: Measure rendering and texture-cache performance
         if: success() || failure()
         run: python tests/performance.py
+
+  deploy-beta:
+    # Never deploy production or an untested revision from this workflow.
+    if: github.ref == 'refs/heads/feature/private-rooms-alpha-01'
+    needs: [model-regression, browser-regression]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: pentemon-beta-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify deployment destination and check authentication
+        id: gate
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          config=json.load(open('wrangler.jsonc'))
+          assert config['name']=='pen-fight', 'Refusing non-beta Worker'
+          assert config['vars']['PENTEMON_LAB']=='enabled'
+          PY
+          HEAD_SHA=$(git ls-remote origin refs/heads/feature/private-rooms-alpha-01 | cut -f1)
+          if [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipping superseded beta commit."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::warning::No Cloudflare deployment secrets configured. Beta source passed tests but is not deployed by this workflow."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish tested beta to Cloudflare Workers
+        if: steps.gate.outputs.deploy == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --name pen-fight
+      - name: Verify public beta build marker
+        if: steps.gate.outputs.deploy == 'true'
+        run: python tests/verify_live_beta.py
