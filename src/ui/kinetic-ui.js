@@ -20,7 +20,7 @@ export function powerKind(key){if(!definitions[key])return 'Random allocation';i
 function previewModel(id,tier,capless=false){return {spec:PEN_TYPES[id],tier,capless,player:1,colorPrimary:'#b9a5f5',colorAccent:'#9bd8cc',colorDark:'#302b46'};}
 function paint(canvas,id,tier,capless,yaw,roll=0,elevation=43,progress=1,options={}){
  if(!canvas||!PEN_TYPES[id]||!canvas.getClientRects().length)return;
- const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);if(canvas.id==='ki-model'||canvas.id==='kf-model'||canvas.id==='profile-artifact-preview')exhibition(c,id,tier);
+ const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);if(canvas.id==='ki-model'||canvas.id==='profile-artifact-preview')exhibition(c,id,tier);
  paintPenShowcase(c,previewModel(id,tier,capless),progress,false,{yaw,roll,elevation,...options});
 }
 function bindOrbit(canvas,read,draw){
@@ -62,14 +62,6 @@ function drawInspection(animate=false,finishFrom=null){
  const start=performance.now();function frame(now){inspectFrame=0;if(!inspector.open||document.hidden)return;const t=Math.min(1,(now-start)/duration),u=t*t*(3-2*t);draw(u);if(t<1)inspectFrame=requestMotionFrame(frame);}
  inspectFrame=requestMotionFrame(frame);
 }
-function homeShowcase(){
- const cover=$('cover');if(!cover)return;
- const hero=make('div','kinetic-feature');hero.innerHTML='<div class="kf-head"><small>FEATURED MYTHIC</small><button type="button" id="kf-next" aria-label="Next featured artifact">↻</button></div><canvas id="kf-model" width="720" height="205" aria-label="Featured artifact preview"></canvas><div class="kf-foot"><div><strong id="kf-name"></strong><small id="kf-trait"></small></div><div class="kf-actions"><button type="button" id="kf-gallery">Gallery</button><button type="button" id="kf-inspect">Inspect →</button></div></div>';cover.append(hero);
- const ids=Object.keys(artifacts);let i=ids.indexOf('nova');if(i<0)i=0;const pose={yaw:-.22};let lastPaint='';
- function draw(){if($('home').hidden||!document.body.classList.contains('lobby')||document.hidden)return;const id=ids[i],a=artifacts[id],stamp=[id,pose.yaw,view.renderer,view.economy].join('/');if(lastPaint===stamp)return;lastPaint=stamp;hero.style.setProperty('--artifact-color','#'+a.core.toString(16).padStart(6,'0'));$('kf-name').textContent=a.name;$('kf-trait').textContent=traits[id][0];paint($('kf-model'),id,'mythic',false,pose.yaw);}
- $('kf-next').onclick=()=>{i=(i+1)%ids.length;pose.yaw=-.22;draw();cover.dispatchEvent(new CustomEvent('kinetic-morph',{bubbles:true,detail:{index:i}}));};$('kf-inspect').onclick=()=>openArtifact(ids[i],'mythic');$('kf-gallery').onclick=()=>{$('progress-open').dataset.openTab='pens';$('progress-open').click();};bindOrbit($('kf-model'),()=>pose,draw);
- const observer=new MutationObserver(()=>{if(!$('home').hidden&&document.body.classList.contains('lobby'))draw();});observer.observe($('home'),{attributes:true,attributeFilter:['hidden']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();});$('settings').addEventListener('close',draw);draw();
-}
 function localPref(key,fallback){try{return localStorage.getItem('pf.kinetic.'+key)??fallback;}catch{return fallback;}}
 function savePref(key,value){try{localStorage.setItem('pf.kinetic.'+key,String(value));}catch{}}
 function settings(){
@@ -89,7 +81,7 @@ function initLabPreview(){
  $('kl-close').onclick=()=>dialog.close();dialog.addEventListener('input',draw);dialog.addEventListener('change',draw);
 }
 export function initKineticUI(){
- homeShowcase();settings();initLabPreview();
+ settings();initLabPreview();
  const favorite=$('profile-artifact');for(const [id,spec] of Object.entries(PEN_TYPES))favorite.add(new Option(spec.name,id));const stored=localPref('showcase','nova');favorite.value=PEN_TYPES[stored]?stored:'nova';const showFavorite=()=>{savePref('showcase',favorite.value);paint($('profile-artifact-preview'),favorite.value,'mythic',false,-.22);$('profile-artifact-name').textContent=artifacts[favorite.value].name;};favorite.onchange=showFavorite;new MutationObserver(()=>{if($('account-dialog').open&&$('profile-artifact-preview').getClientRects().length)showFavorite();}).observe($('account-dialog'),{attributes:true,attributeFilter:['open']});new MutationObserver(()=>{if($('account-dialog').open&&!$('account-profile').hidden&&!$('account-panel-profile').hidden)showFavorite();}).observe($('account-profile'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if($('account-dialog').open&&!$('account-panel-profile').hidden)showFavorite();}).observe($('account-panel-profile'),{attributes:true,attributeFilter:['hidden']});
  $('pen-inspect').onclick=()=>{const tier=[...$('editions').children].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.tier||'standard';openArtifact($('select-p1-pen').value,tier);};
  $('roster-toggle').onclick=()=>{const strip=document.querySelector('.initiative-strip'),collapsed=strip.classList.toggle('kinetic-collapsed');$('roster-toggle').setAttribute('aria-expanded',String(!collapsed));$('roster-toggle').textContent=collapsed?'Show roster':'Hide roster';};

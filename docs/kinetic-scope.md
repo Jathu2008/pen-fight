@@ -30,3 +30,6 @@ Limitations: environment backgrounds use shared procedural styling and individua
 Additional v3.5.1 polish: sixteen deterministic themed exhibition backdrops (eight geometric families with distinct profiles), personal device-local favorite artifact showcase, direct gallery shortcut, rarity-dependent reward particles, selected power icons, broader UI typography scaling, and demand-driven paused replay. These do not add backend features or change approved exclusions. Comprehensive physical-device testing and bespoke full-screen redesigns remain unverified.
 
 Browser regression on the initial v3.5.1 commit identified overflow in the 320×568 Experimentation toolbar. Explicit grid rows and minimum button sizes were added; original regression assertion retained. Latest validation is pending.
+
+## User revision — v3.6.1
+Featured Mythic home showcase and its refresh-triggered lattice morph are explicitly removed. Do not reintroduce them. Existing cover artwork and regular pointer-driven lattice remain. Artifact collection and inspection remain available through existing navigation.

@@ -137,7 +137,7 @@ async function paint(){
  for(const [k,label] of options){const b=action(label,()=>render(k));b.id='progress-tab-'+k;b.dataset.key=k;b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);tabs.append(b);}
  tabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let i=options.findIndex(([k])=>k===progressTab);i=e.key==='Home'?0:e.key==='End'?options.length-1:(i+(e.key==='ArrowRight'?1:-1)+options.length)%options.length;render(options[i][0]);tabs.querySelectorAll(':scope > button')[i].focus();};render(options.some(([k])=>k===progressTab)?progressTab:'overview');disposeTabs=observeSlidingTab(tabs);animateMetrics(hero);
 }
-export function initProgression(){const open=$('progress-open'),dialog=$('progress-dialog');if(!open||!dialog)return;open.onclick=()=>{progressTab=open.dataset.openTab==='pens'?'pens':'overview';delete open.dataset.openTab;paint();dialog.showModal();};$('progress-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{disposeTabs();disposeTabs=()=>{};renderEpoch++;});paintSummary();}
+export function initProgression(){const open=$('progress-open'),dialog=$('progress-dialog');if(!open||!dialog)return;open.onclick=()=>{progressTab='overview';paint();dialog.showModal();};$('progress-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{disposeTabs();disposeTabs=()=>{};renderEpoch++;});paintSummary();}
 
 export function deleteLocalProgress(id){if(typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)){volatile.delete(id);try{localStorage.removeItem(KEY+id);}catch{}}}
 

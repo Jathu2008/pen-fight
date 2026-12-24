@@ -509,3 +509,6 @@ Slower spring response and UI settling; shared demand-driven UI frame scheduler;
 - Live beta retrieval displayed v3.0.1 despite passing v3.5.1 CI. Deployment must be independently verified. No production merge or balance changes.
 
 Beta deployment: see [deployment and public version verification](docs/beta-deployment.md). The beta-only CI deployment job requires existing Cloudflare credentials, and refuses a non-beta Worker or superseded commit. Lobby thumbnails are now cached in a bounded 16-entry cache (about 410 KiB of pixel data), and collection cards no longer rebuild their DOM order on every search keystroke.
+
+### v3.6.1 Beta — Home showcase removal
+- Removed the Featured Mythic card, its refresh/gallery/inspect buttons, its home-only 3D canvas and associated observers, and the refresh-triggered lattice morph implementation. Restored the original illustrated cover at normal opacity. Ordinary mouse/touch dot repulsion remains; collection, setup inspection, profile showcase and visual lab remain available.
