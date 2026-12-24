@@ -1,6 +1,7 @@
 import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
 import {springFrame,springRest} from './spring.js';
 import {motionDuration} from './kinetic-tokens.js';
+import {morphPoint} from './kinetic-design.js';
 // Decorative only. No gameplay state, storage, network requests or input interception.
 const reducedQuery=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const mouseQuery=globalThis.matchMedia?.('(hover:hover) and (pointer:fine)');
@@ -18,7 +19,7 @@ function installLattice(canvas,host,options={}){
  if(!canvas||!host)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const spacing=options.spacing||21,cap=options.cap||2400,radius=options.radius||150,max=options.max||22,dotRadius=options.dotRadius||1.55;
- let morphUntil=0,morphIndex=0;let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null,disturbed=false,repaintPending=false;
+ let morphUntil=0,morphStart=0,morphIndex=0;let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null,disturbed=false,repaintPending=false;
  const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden;
  function paint(full=true){
   if(!width||!height)return;
@@ -53,11 +54,12 @@ function installLattice(canvas,host,options={}){
  function tick(now){
   frame=0;if(!shown()||!motion()||document.documentElement.dataset.backgroundIntensity==='off'){reset();return;}
   const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;const advance=springFrame(dt,1.9,.78);
-  for(const p of points){
+  for(const [i,p] of points.entries()){
    const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
    if(!near&&morphUntil<=now&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
-   const morph=morphUntil>now&&p.x>width*.15&&p.x<width*.85;const wave=morph?Math.sin(Math.PI*Math.min(1,(morphUntil-now)/420)):0;
-   const target=near?latticeTarget(dx,dy,radius,max):morph?{x:Math.cos(p.y*.025+morphIndex)*wave*max*.6,y:Math.sin(p.x*.025+morphIndex)*wave*max*.8}:{x:0,y:0};
+   const morph=morphUntil>now&&i%4===0;const wave=morph?Math.sin(Math.PI*Math.max(0,Math.min(1,(now-morphStart)/Math.max(1,morphUntil-morphStart)))):0;
+   const destination=morph?morphPoint(Math.floor(i/4),Math.ceil(points.length/4),width,height,morphIndex):null;
+   const target=near?latticeTarget(dx,dy,radius,max):morph?{x:(destination[0]-p.x)*wave,y:(destination[1]-p.y)*wave}:{x:0,y:0};
    if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
    p.sx=advance(p.sx,target.x);p.sy=advance(p.sy,target.y);moving=true;
   }
@@ -68,7 +70,7 @@ function installLattice(canvas,host,options={}){
  // Touch interaction is passive: no pointer capture, preventDefault, or touch-action override.
  // Native scrolling and buttons retain priority, and pointercancel springs the grid home.
  function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};disturbed=true;}
- host.addEventListener('kinetic-morph',e=>{if(!motion()||!shown())return;morphIndex=e.detail?.index||0;morphUntil=performance.now()+420;disturbed=true;wake();});
+ host.addEventListener('kinetic-morph',e=>{if(!motion()||!shown())return;morphIndex=e.detail?.index||0;morphStart=performance.now();morphUntil=morphStart+motionDuration(900);disturbed=true;wake();});
  host.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!e.isPrimary||touchId!==null||!motion()||!shown())return;
   touchId=e.pointerId;locate(e);

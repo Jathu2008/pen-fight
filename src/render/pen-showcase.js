@@ -2,7 +2,7 @@ import { view } from '../runtime.js';
 import { model } from './models.js';
 import { drawPenMesh } from './pen-mesh-renderer.js';
 
-export function displayPen(c, p, { yaw = -0.12, elevation = 43, progress = 1, small = false, roll = 0 } = {}) {
+export function displayPen(c, p, { yaw = -0.12, elevation = 43, progress = 1, small = false, roll = 0, lightAngle, finishFrom, finishMix = 1 } = {}) {
   if (view.renderer === '2d') {
     c.save();
     c.rotate(yaw + (p.spec.rear ? Math.PI : 0));
@@ -20,6 +20,7 @@ export function displayPen(c, p, { yaw = -0.12, elevation = 43, progress = 1, sm
     height: 4.5 * arc,
     pitch: -0.23 * arc,
     charge: arc,
+    lightAngle,finishFrom,finishMix,
     low: small || (view.economy && reveal),
   });
 }

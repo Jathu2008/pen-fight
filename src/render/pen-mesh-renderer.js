@@ -78,12 +78,13 @@ function project(mesh, pose) {
     const nz = dot(depth, f.nx, f.ny, f.nz);
     if (nz <= 0.0001) continue;
     const nx = dot(sx, f.nx, f.ny, f.nz), ny = dot(sy, f.nx, f.ny, f.nz);
-    const diffuse = Math.max(0, -0.45 * nx - 0.61 * ny + 0.65 * nz);
+    const a=Number(pose.lightAngle)*DEG,key=Number.isFinite(a)?[Math.cos(a)*.65,Math.sin(a)*.65,.76]:[-.45,-.61,.65];
+    const diffuse = Math.max(0, key[0]*nx+key[1]*ny+key[2]*nz);
     const shine = Math.max(0, -0.25 * nx - 0.38 * ny + 0.89 * nz);
     function pigment(part) {
       const [ambient, spread, specular] = litMaterials[part.material];
       const base = part.material === 'seat' ? pose.seat : mesh.palette[part.material];
-      const [rough,metal]=materialProfile(mesh.designId,mesh.tier,part.material);
+      let [rough,metal]=materialProfile(mesh.designId,mesh.tier,part.material);if(part.material==='body'&&pose.finishFrom){rough=pose.finishFrom[0]+(rough-pose.finishFrom[0])*(pose.finishMix??1);metal=pose.finishFrom[1]+(metal-pose.finishFrom[1])*(pose.finishMix??1);}
       const glint=shine**(3+40*(1-rough));
       const charge = part.material === 'emit' && pose.charge
         ? pose.charge * (0.14 + 0.42 * (0.5 + 0.5 * Math.cos(part.x * 0.1 - pose.charge * 9))) : 0;

@@ -128,11 +128,15 @@ function shader(type,source){
  return s;
 }
 function initProgram(){
- const a=shader(gl.VERTEX_SHADER,VS),b=shader(gl.FRAGMENT_SHADER,FS);
+ const previewFS=FS.replace('uniform float uLow;','uniform float uLow; uniform vec3 uStudioKey; uniform vec2 uFinishFrom,uFinishTarget; uniform float uFinishMix;')
+ .replace('vec3 p=vLocal;','if(distance(vFinish.xy,uFinishTarget)<.001){rough=mix(uFinishFrom.x,rough,uFinishMix);metal=mix(uFinishFrom.y,metal,uFinishMix);} vec3 p=vLocal;')
+ .replace('normalize(vec3(-.45,-.61,.65))','normalize(uStudioKey)')
+ .replace('normalize(vec3(-.25,-.38,.89))','normalize(uStudioKey+vec3(.20,.23,.24))');
+ const a=shader(gl.VERTEX_SHADER,VS),b=shader(gl.FRAGMENT_SHADER,previewFS);
  program=gl.createProgram();gl.attachShader(program,a);gl.attachShader(program,b);gl.linkProgram(program);
  gl.deleteShader(a);gl.deleteShader(b);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- uniforms=Object.fromEntries(['uX','uY','uZ','uOrigin','uSeat','uBounds','uCharge','uLow','uPass','uScene','uOpaque','uOpticalSize'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ uniforms=Object.fromEntries(['uX','uY','uZ','uOrigin','uSeat','uBounds','uCharge','uLow','uPass','uScene','uOpaque','uOpticalSize','uStudioKey','uFinishFrom','uFinishTarget','uFinishMix'].map(n=>[n,gl.getUniformLocation(program,n)]));
  vao=gl.createVertexArray();
  sceneTexture=makeTexture();opaqueTexture=makeTexture();
 }
@@ -229,6 +233,9 @@ export function drawGpuPen(c,mesh,pose,projection,materials){
   gl.uniform3fv(uniforms.uSeat,rgb(pose.seat));
   gl.uniform4f(uniforms.uBounds,x,y,w,h);
   gl.uniform1f(uniforms.uCharge,pose.charge||0);
+  const a=Number(pose.lightAngle)*Math.PI/180,key=Number.isFinite(a)?[Math.cos(a)*.65,Math.sin(a)*.65,.76]:[-.45,-.61,.65];
+  gl.uniform3fv(uniforms.uStudioKey,key);
+  const body=materialProfile(mesh.designId,mesh.tier,'body');gl.uniform2fv(uniforms.uFinishTarget,body.slice(0,2));gl.uniform2fv(uniforms.uFinishFrom,pose.finishFrom||body.slice(0,2));gl.uniform1f(uniforms.uFinishMix,pose.finishMix??1);
   gl.uniform1f(uniforms.uLow,pose.low||ratio<1.5?1:0);
   gl.uniform1i(uniforms.uPass,0);
   gl.uniform1i(uniforms.uScene,0);gl.uniform1i(uniforms.uOpaque,1);

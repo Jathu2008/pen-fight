@@ -1,4 +1,7 @@
 import {installSandboxPicker} from './decorative-fx.js';
+import {POWER_META} from '../data/powers.js';
+import {iconHTML} from './icons.js';
+import {powerKind} from './kinetic-ui.js';
 // A searchable, keyboard-friendly Material-style picker. The native select remains
 // the single source of truth, including existing cloud preset and room handlers.
 let dialog,active=null,returnFocus=null;
@@ -16,7 +19,7 @@ function ensure(){
 function render(){
  if(!active)return;const {select,detail}=active,q=dialog.querySelector('#choice-search').value.trim().toLowerCase(),list=dialog.querySelector('#choice-items');list.replaceChildren();list.scrollTop=0;
  for(const o of select.options){if(o.hidden||o.disabled)continue;const description=detail?.(o.value)||'';if(q&&!(o.textContent+' '+description).toLowerCase().includes(q))continue;
- const b=document.createElement('button');b.type='button';b.className='choice-item';b.setAttribute('aria-pressed',String(o.value===select.value));const text=document.createElement('span');text.className='choice-copy';const title=document.createElement('strong');title.textContent=o.textContent;text.append(title);if(description){const sub=document.createElement('small');sub.textContent=description;text.append(sub);}b.append(text);const mark=document.createElement('span');mark.className='choice-mark';mark.setAttribute('aria-hidden','true');if(o.value===select.value)mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(mark);
+ const b=document.createElement('button');b.type='button';b.className='choice-item';b.setAttribute('aria-pressed',String(o.value===select.value));const text=document.createElement('span');text.className='choice-copy';const title=document.createElement('strong');title.textContent=o.textContent;text.append(title);if(description){const sub=document.createElement('small');sub.textContent=description;text.append(sub);}if(POWER_META[o.value]){const symbol=document.createElement('span');symbol.className='kinetic-power-icon';symbol.innerHTML=iconHTML(o.value);b.append(symbol);const kind=document.createElement('small');kind.className='kinetic-kind';kind.textContent=powerKind(o.value);text.append(kind);}b.append(text);const mark=document.createElement('span');mark.className='choice-mark';mark.setAttribute('aria-hidden','true');if(o.value===select.value)mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(mark);
  b.onclick=()=>{if(select.disabled||o.disabled)return;select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();};list.append(b);
  }
  dialog.querySelector('#choice-empty').hidden=!!list.childElementCount;
