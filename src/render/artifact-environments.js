@@ -9,7 +9,7 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0');
 export function exhibition(c,id,tier='mythic'){
  const a=artifacts[id];if(!a)return;const {width:w,height:h}=c.canvas,k=[id,tier,w,h].join('/');
  let entry=cache.get(c.canvas);if(entry?.k===k){c.drawImage(entry.canvas,0,0);return;}
- const canvas=c.canvas.ownerDocument.createElement('canvas');canvas.width=w;canvas.height=h;const b=canvas.getContext('2d');
+ const canvas=entry?.canvas||c.canvas.ownerDocument.createElement('canvas');if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;const b=canvas.getContext('2d');b.setTransform(1,0,0,1,0,0);b.globalAlpha=1;
  const accent=hex(a.core),[family,count]=profiles[id],seed=entries.indexOf(id),s=Math.min(w,h),cx=w/2,cy=h*.47;
  const bg=b.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.65);bg.addColorStop(0,hex(a.body));bg.addColorStop(1,'#101016');b.fillStyle=bg;b.fillRect(0,0,w,h);
  b.save();b.translate(cx,cy);b.strokeStyle=accent;b.fillStyle=accent;b.lineWidth=Math.max(.6,s*.006);b.globalAlpha=tier==='mythic'?.28:.13;

@@ -502,3 +502,8 @@ Primary finger contact and movement repel dots in Home and Experimentation, with
 
 ### v2.5.0 beta — Performance and motion
 Slower spring response and UI settling; shared demand-driven UI frame scheduler; clipped lattice repaint around disturbed dots, adaptive canvas backing resolution after consecutive costly frames, throttled metric text updates; lazy tutorial and multiplayer initialization while preserving account recovery, invite and saved room startup. Static asset cache warm excludes dynamic imports. No game-engine or progression changes. Full CSS consolidation and deeper account/engine lazy loading remain follow-up work; actual mobile frame times require measurement.
+
+### v3.6.0 Beta — Deployment and cleanup audit
+- Removed three superseded stylesheet copies (68,048 source bytes); their active rules remain in kinetic.css. No player or account data removed.
+- Reused exhibit canvas allocations, skipped unchanged inspection metadata and home previews, hoisted lattice animation calculations, stopped disabled background interaction, deduplicated warm requests and bounded concurrent cache insertion. Corrected the local history disclosure and redundant experiment model construction.
+- Live beta retrieval displayed v3.0.1 despite passing v3.5.1 CI. Deployment must be independently verified. No production merge or balance changes.

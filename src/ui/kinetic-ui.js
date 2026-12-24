@@ -31,7 +31,7 @@ function bindOrbit(canvas,read,draw){
  const end=e=>{if(pointer?.id===e.pointerId)pointer=null;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  return schedule;
 }
-let inspector,inspection,inspectFrame=0;
+let inspector,inspection,inspectFrame=0,inspectionMetadata='';
 export function openArtifact(id,tier='standard'){
  if(!PEN_TYPES[id])return;
  if(!inspector){
@@ -48,12 +48,14 @@ export function openArtifact(id,tier='standard'){
 function drawInspection(animate=false,finishFrom=null){
  if(inspectFrame)cancelMotionFrame(inspectFrame);inspectFrame=0;
  const p=inspection;if(!p||!inspector.open)return;
+ const metaKey=[p.id,p.tier,$('ki-compare').value].join('/');
+ if(metaKey!==inspectionMetadata){inspectionMetadata=metaKey;
  const a=artifacts[p.id],spec=PEN_TYPES[p.id],finish=finishFor(p.id,p.tier,'body'),[rough,metal]=finishes[finish],[trans,ior]=opticalProfile(p.id,p.tier,'body');
  $('ki-name').textContent=p.tier==='mythic'?a.name:spec.name+' · '+p.tier;
  inspector.style.setProperty('--artifact-color','#'+a.core.toString(16).padStart(6,'0'));
  $('ki-environment').textContent=environments[p.id];$('ki-trait').textContent=traits[p.id].join(' · ');const compare=$('ki-compare').value;$('ki-comparison').textContent=PEN_TYPES[compare].name+': '+traits[compare].join(' · ');$('ki-lore').textContent=p.tier==='mythic'?lore[p.id]:'Preview the finish and cap geometry. Select Mythic to explore its artifact identity.';
  for(const b of inspector.querySelectorAll('[data-edition]'))b.setAttribute('aria-pressed',String(b.dataset.edition===p.tier));
- const metrics=$('ki-material');metrics.replaceChildren();for(const [k,v] of [['Finish',finish],['Roughness',Math.round(rough*100)+'%'],['Metallic',Math.round(metal*100)+'%'],['Transmission',Math.round(trans*100)+'%'],['Index',ior.toFixed(2)]]){const m=make('div');m.append(make('small','',k),make('strong','',v));metrics.append(m);}
+ const metrics=$('ki-material');metrics.replaceChildren();for(const [k,v] of [['Finish',finish],['Roughness',Math.round(rough*100)+'%'],['Metallic',Math.round(metal*100)+'%'],['Transmission',Math.round(trans*100)+'%'],['Index',ior.toFixed(2)]]){const m=make('div');m.append(make('small','',k),make('strong','',v));metrics.append(m);}}
  const canvas=$('ki-model'),duration=motionDuration(650);
  const draw=t=>paint(canvas,p.id,p.tier,p.capless,p.yaw,p.roll,p.elevation,1,{lightAngle:p.lightAngle,finishFrom,finishMix:t});
  if(!animate||view.reduced||!duration){draw(1);return;}
@@ -63,10 +65,10 @@ function drawInspection(animate=false,finishFrom=null){
 function homeShowcase(){
  const cover=$('cover');if(!cover)return;
  const hero=make('div','kinetic-feature');hero.innerHTML='<div class="kf-head"><small>FEATURED MYTHIC</small><button type="button" id="kf-next" aria-label="Next featured artifact">↻</button></div><canvas id="kf-model" width="720" height="205" aria-label="Featured artifact preview"></canvas><div class="kf-foot"><div><strong id="kf-name"></strong><small id="kf-trait"></small></div><div class="kf-actions"><button type="button" id="kf-gallery">Gallery</button><button type="button" id="kf-inspect">Inspect →</button></div></div>';cover.append(hero);
- const ids=Object.keys(artifacts);let i=ids.indexOf('nova');if(i<0)i=0;const pose={yaw:-.22};
- function draw(){if($('home').hidden||!document.body.classList.contains('lobby')||document.hidden)return;const id=ids[i],a=artifacts[id];hero.style.setProperty('--artifact-color','#'+a.core.toString(16).padStart(6,'0'));$('kf-name').textContent=a.name;$('kf-trait').textContent=traits[id][0];paint($('kf-model'),id,'mythic',false,pose.yaw);}
+ const ids=Object.keys(artifacts);let i=ids.indexOf('nova');if(i<0)i=0;const pose={yaw:-.22};let lastPaint='';
+ function draw(){if($('home').hidden||!document.body.classList.contains('lobby')||document.hidden)return;const id=ids[i],a=artifacts[id],stamp=[id,pose.yaw,view.renderer,view.economy].join('/');if(lastPaint===stamp)return;lastPaint=stamp;hero.style.setProperty('--artifact-color','#'+a.core.toString(16).padStart(6,'0'));$('kf-name').textContent=a.name;$('kf-trait').textContent=traits[id][0];paint($('kf-model'),id,'mythic',false,pose.yaw);}
  $('kf-next').onclick=()=>{i=(i+1)%ids.length;pose.yaw=-.22;draw();cover.dispatchEvent(new CustomEvent('kinetic-morph',{bubbles:true,detail:{index:i}}));};$('kf-inspect').onclick=()=>openArtifact(ids[i],'mythic');$('kf-gallery').onclick=()=>{$('progress-open').dataset.openTab='pens';$('progress-open').click();};bindOrbit($('kf-model'),()=>pose,draw);
- const observer=new MutationObserver(()=>{if(!$('home').hidden&&document.body.classList.contains('lobby'))draw();});observer.observe($('home'),{attributes:true,attributeFilter:['hidden']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});draw();
+ const observer=new MutationObserver(()=>{if(!$('home').hidden&&document.body.classList.contains('lobby'))draw();});observer.observe($('home'),{attributes:true,attributeFilter:['hidden']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();});$('settings').addEventListener('close',draw);draw();
 }
 function localPref(key,fallback){try{return localStorage.getItem('pf.kinetic.'+key)??fallback;}catch{return fallback;}}
 function savePref(key,value){try{localStorage.setItem('pf.kinetic.'+key,String(value));}catch{}}

@@ -304,11 +304,13 @@ if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemo
     (['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('asset-cache-test'))) {
   const version=document.querySelector('meta[name="pf-build"]')?.content;
   if(version&&navigator.serviceWorker){
+    let lastWorker=null,lastUrls='';
     const warm=()=>{
       const worker=navigator.serviceWorker.controller;
       if(!worker)return;
       const urls=[...performance.getEntriesByType('resource').map(r=>r.name),...Array.from(document.querySelectorAll('link[href]'),l=>l.href),new URL('./src/ai/worker.js',document.baseURI).href,new URL('./src/network/prediction-worker.js',document.baseURI).href];
-      worker.postMessage({type:'warm-assets',version,urls});
+      const unique=[...new Set(urls)].filter(raw=>{try{const u=new URL(raw);return u.origin===location.origin&&/^\/(src|styles|assets)\//.test(u.pathname);}catch{return false;}}).sort(),stamp=unique.join('\n');
+      if(worker===lastWorker&&stamp===lastUrls)return;lastWorker=worker;lastUrls=stamp;worker.postMessage({type:'warm-assets',version,urls:unique});
     };
     const start=()=>navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(warm).catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',warm);

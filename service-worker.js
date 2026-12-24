@@ -1,8 +1,11 @@
 // Public asset cache. Bump BUILD and the HTML marker together on each release.
-const BUILD='beta-3.5.1', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
+const BUILD='beta-3.6.0', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
 const allowed=url=>url.origin===self.location.origin&&(/^\/src\/[\w./-]+\.js$/.test(url.pathname)||/^\/styles\/[\w./-]+\.css$/.test(url.pathname)||/^\/assets\/[\w./-]+\.(?:woff2?|png|svg|webp|jpg|jpeg|gif|ogg|mp3|wav|avif)$/i.test(url.pathname));
 const versions=new Map(),warmed=new Set();
-let warming=Promise.resolve();
+let warming=Promise.resolve(),cacheIndex;
+// Enumerate once per worker lifetime, reserve slots before concurrent puts.
+function index(cache){return cacheIndex??=(cache.keys().then(keys=>new Set(keys.map(r=>r.url))).catch(e=>{cacheIndex=null;throw e;}));}
+async function store(cache,request,response){const href=typeof request==='string'?request:request.url,keys=await index(cache);if(keys.has(href)||keys.size>=MAX)return;keys.add(href);try{await cache.put(request,response.clone());}catch{keys.delete(href);}}
 function remember(id,version){if(versions.size>=128&&!versions.has(id))versions.delete(versions.keys().next().value);versions.set(id,version);}
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE)));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -26,7 +29,7 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
   let cache;try{cache=await caches.open(CACHE);const cached=await cache.match(request);if(cached)return cached;}catch{}
   const response=await fetch(request);
-  if(cache&&response.ok&&response.type==='basic')try{if((await cache.keys()).length<MAX)await cache.put(request,response.clone());}catch{}
+  if(cache&&response.ok&&response.type==='basic')try{await store(cache,request,response);}catch{}
   return response;
  })());
 });
@@ -35,7 +38,6 @@ async function warm(urls){
  function add(raw,base=self.location.href){try{const u=new URL(raw,base);if(allowed(u)&&!seen.has(u.href)&&!warmed.has(u.href)&&seen.size<MAX){seen.add(u.href);queue.push(u.href);}}catch{}}
  for(const raw of urls.slice(0,MAX))if(typeof raw==='string')add(raw);
  if(!queue.length)return;
- let count=(await cache.keys()).length;
  while(queue.length){
   const batch=queue.splice(0,4);
   await Promise.all(batch.map(async href=>{
@@ -44,7 +46,7 @@ async function warm(urls){
     if(!response){
      response=await fetch(href,{cache:'no-cache',credentials:'same-origin'});
      if(!response.ok||response.type!=='basic')return;
-     if(count<MAX){count++;try{await cache.put(href,response.clone());}catch{}}
+     try{await store(cache,href,response);}catch{}
     }
     // Follow static relative module dependencies, including the lazy CPU worker.
     if(new URL(href).pathname.endsWith('.js')){

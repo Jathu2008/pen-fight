@@ -53,12 +53,12 @@ function installLattice(canvas,host,options={}){
  }
  function tick(now){
   frame=0;if(!shown()||!motion()||document.documentElement.dataset.backgroundIntensity==='off'){reset();return;}
-  const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;const advance=springFrame(dt,1.9,.78);
-  for(const [i,p] of points.entries()){
+  const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;const advance=springFrame(dt,1.9,.78),morphing=morphUntil>now,morphWave=morphing?Math.sin(Math.PI*Math.max(0,Math.min(1,(now-morphStart)/Math.max(1,morphUntil-morphStart)))):0,morphCount=Math.ceil(points.length/4);
+  for(let i=0;i<points.length;i++){const p=points[i];
    const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
    if(!near&&morphUntil<=now&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
-   const morph=morphUntil>now&&i%4===0;const wave=morph?Math.sin(Math.PI*Math.max(0,Math.min(1,(now-morphStart)/Math.max(1,morphUntil-morphStart)))):0;
-   const destination=morph?morphPoint(Math.floor(i/4),Math.ceil(points.length/4),width,height,morphIndex):null;
+   const morph=morphing&&i%4===0,wave=morphWave;
+   const destination=morph?morphPoint(Math.floor(i/4),morphCount,width,height,morphIndex):null;
    const target=near?latticeTarget(dx,dy,radius,max):morph?{x:(destination[0]-p.x)*wave,y:(destination[1]-p.y)*wave}:{x:0,y:0};
    if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
    p.sx=advance(p.sx,target.x);p.sy=advance(p.sy,target.y);moving=true;
@@ -72,14 +72,14 @@ function installLattice(canvas,host,options={}){
  function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};disturbed=true;}
  host.addEventListener('kinetic-morph',e=>{if(!motion()||!shown())return;morphIndex=e.detail?.index||0;morphStart=performance.now();morphUntil=morphStart+motionDuration(900);disturbed=true;wake();});
  host.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||!e.isPrimary||touchId!==null||!motion()||!shown())return;
+  if(e.pointerType!=='touch'||!e.isPrimary||touchId!==null||!motion()||!shown()||document.documentElement.dataset.backgroundIntensity==='off')return;
   touchId=e.pointerId;locate(e);
   // A quick tap must visibly repel dots even if release precedes the next frame.
   const advance=springFrame(1/25,2.7,.78);for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y;if(dx*dx+dy*dy>=radius*radius)continue;const t=latticeTarget(dx,dy,radius,max);p.sx=advance(p.sx,t.x);p.sy=advance(p.sy,t.y);}
   paint(false);wake();
  },{passive:true});
  host.addEventListener('pointermove',e=>{
-  if(!motion()||!shown())return;
+  if(!motion()||!shown()||document.documentElement.dataset.backgroundIntensity==='off')return;
   if(e.pointerType==='touch'){if(e.pointerId!==touchId)return;}
   else if(e.pointerType!=='mouse'||!mouse()||touchId!==null)return;
   locate(e);wake();
@@ -88,7 +88,7 @@ function installLattice(canvas,host,options={}){
  window.addEventListener('pointerup',release,{passive:true,capture:true});
  window.addEventListener('pointercancel',release,{passive:true,capture:true});
  host.addEventListener('pointerleave',e=>{if(e.pointerType==='touch'){release(e);return;}if(touchId===null){pointer=null;wake();}},{passive:true});
- const refresh=()=>{if(!shown()||!motion())reset();resize();};
+ const refresh=()=>{if(!shown()||!motion()||document.documentElement.dataset.backgroundIntensity==='off')reset();resize();};
  const ro=new ResizeObserver(resize);ro.observe(host);
  const mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','open','data-mode','data-sandbox']});
  mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-background-intensity','data-motion-speed']});
