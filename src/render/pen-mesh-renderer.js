@@ -1,7 +1,7 @@
 import { penMesh } from './pen-meshes.js';
 import { view } from '../runtime.js';
 import { drawGpuPen } from './webgl-pen.js';
-import { materialProfile } from './pen-materials.js';
+import { materialProfile,hasTransmission } from './pen-materials.js';
 
 const slices = new Map();
 const MAX_SLICES = 48;
@@ -130,7 +130,7 @@ export function drawPenMesh(c, p, options = {}) {
   const pose = { height: mesh.W * 0.45, ...options, seat: seatColor(p) };
   const gpu=options.gpu??view.renderer==='25d';
   const draw=(ctx,geo)=>{if(!gpu||!drawGpuPen(ctx,mesh,pose,penProjection(pose),litMaterials))paint(ctx,geo??project(mesh,pose),low);};
-  if (!options.cacheRatio || pose.pitch || pose.charge) {
+  if (!options.cacheRatio || pose.pitch || pose.charge || (gpu&&hasTransmission(mesh))) {
     draw(c);
     return;
   }

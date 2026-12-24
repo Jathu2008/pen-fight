@@ -48,6 +48,24 @@ def interact(browser,url):
         const stats=gpuPenStats();
         return stats.available&&stats.draws-before===96&&stats.buffers<=48&&stats.bytes<=stats.budget;
     }""")
+    # Transmission must react to the real backdrop rather than just a tint.
+    assert page.evaluate("""async()=>{
+        const {PEN_TYPES}=await import('./src/data/pens.js');
+        const {drawPenMesh}=await import('./src/render/pen-mesh-renderer.js');
+        const {gpuPenStats}=await import('./src/render/webgl-pen.js');
+        const c=document.createElement('canvas');c.width=320;c.height=120;
+        const ctx=c.getContext('2d'),p={spec:PEN_TYPES.spectre,tier:'mythic',capless:true};
+        const before=gpuPenStats().refractions;
+        const render=()=>{ctx.save();ctx.translate(160,60);ctx.scale(1.8,1.8);drawPenMesh(ctx,p,{gpu:true,yaw:0});ctx.restore()};
+        render();const a=ctx.getImageData(0,0,320,120).data;
+        let partial=0;for(let i=3;i<a.length;i+=4)if(a[i]>0&&a[i]<250)partial++;
+        ctx.clearRect(0,0,320,120);ctx.fillStyle='#f00';ctx.fillRect(0,0,160,120);ctx.fillStyle='#00f';ctx.fillRect(160,0,160,120);render();
+        const b=ctx.getImageData(0,0,320,120).data;
+        ctx.clearRect(0,0,320,120);ctx.fillStyle='#00f';ctx.fillRect(0,0,160,120);ctx.fillStyle='#f00';ctx.fillRect(160,0,160,120);render();
+        const d=ctx.getImageData(0,0,320,120).data;
+        let changed=0;for(let i=0;i<a.length;i+=4)if(a[i+3]>20&&a[i+3]<245&&Math.abs(b[i]-d[i])>15)changed++;
+        return gpuPenStats().refractions-before===3&&partial>10&&changed>10;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')

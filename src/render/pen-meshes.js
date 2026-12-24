@@ -1,4 +1,5 @@
 import { designs } from './pen-designs.js';
+import { artifacts } from './pen-artifacts.js';
 
 const TAU = 2 * Math.PI;
 const TOP = Math.PI / 2;
@@ -83,20 +84,21 @@ export function penMesh(p, low = false) {
 function buildMesh(design, tier, capless, L, W, low) {
   const vertices = [], faces = [];
   const rare = tier === 'mythic', ornate = tier !== 'standard';
+  const designId=Object.keys(designs).find(id=>designs[id]===design),artifact=rare?artifacts[designId]:null;
   const [body, trim, dark, accent] = design.colors;
   const [epicBody, epicTrim, capStyle, epicGrip, epicClip] = design.epic;
   const [relicBody, relicTrim, relic] = design.mythic;
   const palette = {
-    body: rare ? relicBody : ornate ? epicBody : body, trim: rare ? relicTrim : ornate ? epicTrim : trim,
+    body: artifact?.body ?? (rare ? relicBody : ornate ? epicBody : body), trim: artifact?.trim ?? (rare ? relicTrim : ornate ? epicTrim : trim),
     dark, accent, ink: dark, glass: body, grip: rare ? relicBody : dark,
-    nib: 0xa6adbb, seat: 0xffffff, rune: ornate && !rare ? 0xffebc2 : accent, emit: accent,
+    nib: 0xa6adbb, seat: 0xffffff, rune: ornate && !rare ? 0xffebc2 : accent, emit: artifact?.core ?? accent,
   };
   const n = low ? 6 : (design.facets || 10);
   const rScale = W / 10;
   const seam = 100 - design.capLength;
   const gripEnd = capless ? 92 : seam + 0.35;
   const gripStart = (capless ? 71 : seam - 16) + (rare ? 2 : 0);
-  const [tail, baseShoulder, baseWaist, nose] = design.body;
+  const [tail, baseShoulder, baseWaist, nose] = artifact?.profile ?? design.body;
   const shoulder = baseShoulder + (rare ? 0.52 : ornate ? 0.24 : 0);
   const waist = baseWaist + (rare ? 0.32 : ornate ? 0.18 : 0);
   const ribs = gripNames[ornate ? epicGrip : design.grip];
@@ -178,6 +180,11 @@ function buildMesh(design, tier, capless, L, W, low) {
     tube([[12, 2], [22, 2.3], [49, 1.55], [56, 2.3], [gripStart, 1.9]], 'ink', 6);
     tube([[19, shoulder - 0.27], [54, waist - 0.29]], 'glass', n, (k, j) => j < n - 2);
   }
+  // A luminous physical core and surrounding ribs give transparent artifacts depth.
+  if(artifact?.transmission){
+    tube([[10,.8],[16,1.8],[30,1.2],[45,1.9],[54,1.0],[gripStart,0.7]],'emit',low?4:6);
+    for(const at of [19,38,53])band(at,1.2,2.45,'trim');
+  }
   const barrelPanels = new Map();
   tube(outer, 'body', n,
     windowed ? (k, j) => (k === 4 || k === 5) && (j === n - 1 || j === n / 2 - 1) : undefined,
@@ -197,6 +204,21 @@ function buildMesh(design, tier, capless, L, W, low) {
     }
   }
 
+  if(artifact){
+    const {style,count,span:[a,b],reach}=artifact;
+    const end=Math.min(b,gripStart-1),start=Math.min(a,end-8),mid=(start+end)/2;
+    if(style==='rings'||style==='chimes'){
+      for(let i=0;i<count;i++){const x=start+i*(end-start)/count;band(x,style==='chimes'?2.4:1.4,reach-(style==='chimes'?i*.22:0),i===0?'emit':'trim');}
+    }else{
+      for(let i=0;i<count;i++){
+        const angle=TOP+TAU*i/count;
+        const twist=style==='spiral'?1.5:style==='branches'?.75:0;
+        const wide=style==='armor'?1.55:style==='blade'?1.18:style==='crown'?1.02:.65;
+        rail([[start,Math.min(shoulder,reach)-.15,.28],[mid,reach,wide,twist*.5],[end,Math.min(nose,reach),.30,twist]],style==='spiral'||style==='prism'?'emit':'trim',angle,style==='armor'?1.1:.65);
+        if(!low&&(style==='branches'||style==='fins'||style==='crown'))rail([[start+3,shoulder,.24],[mid-1,reach-.45,.5,.42],[end-4,nose,.2,.15]],'emit',angle,.35);
+      }
+    }
+  }
   const gripRadius = nose * 0.92;
   tube([[gripStart, gripRadius], [gripStart + 2.2, gripRadius + 0.3], [gripEnd - 2.3, gripRadius - 0.15], [gripEnd, gripRadius - 0.55]], 'grip', ribs.sides || n);
   if (ribs.radial) {
@@ -285,5 +307,5 @@ function buildMesh(design, tier, capless, L, W, low) {
       }
     }
   }
-  return { vertices: new Float32Array(vertices), faces, palette, L, W, tier, designId: Object.keys(designs).find(id=>designs[id]===design) };
+  return { vertices: new Float32Array(vertices), faces, palette, L, W, tier, designId };
 }

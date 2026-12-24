@@ -374,6 +374,13 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.1.3 Beta — Mythic artifacts and optical materials
+
+- All 16 Mythic pen bodies receive named artifact profiles, distinctive silhouettes, structural ornament and luminous cores inspired by their existing identities and traits.
+- Selected Mythic bodies and existing glass windows use actual alpha transmission and screen-space refraction: a local scene capture, opaque inner geometry pass, refractive-index shader and Fresnel response. This is approximate single-surface screen-space optics, not ray tracing.
+- Background-dependent optical models bypass settled-pose rasters. Classic and software 2.5D remain compatible; software rendering approximates materials as opaque.
+- No gameplay or network changes.
+
 ### v3.1.2 Beta — Material laboratory
 
 - Assign model-specific Standard, Epic and Mythic finishes across all 16 pens. Procedural polymer, rubber, metal, carbon weave, resin, wood, ceramic, crystal, iridescence, obsidian and other finishes use model-space coordinates and rotate with the mesh.

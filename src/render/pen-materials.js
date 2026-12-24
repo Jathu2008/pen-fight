@@ -1,4 +1,5 @@
 // Visual-only surface profiles. No mass, friction, dimensions or simulation data.
+import { artifacts } from './pen-artifacts.js';
 export const finishes=Object.freeze({
  polymer:[.48,.04,0,.12], rubber:[.92,0,1,.18], aluminum:[.3,.78,2,.34],
  steel:[.19,.94,2,.22], ceramic:[.24,.03,0,.08], carbon:[.48,.22,3,.34],
@@ -28,3 +29,12 @@ export function finishFor(id,tier,part){
  return 'enamel';
 }
 export function materialProfile(id,tier,part){return finishes[finishFor(id,tier,part)];}
+
+// [transmission, refractive index]; no simulation properties.
+export function opticalProfile(id,tier,part){
+ if(part==='glass')return [.66,1.46];
+ const a=tier==='mythic'?artifacts[id]:null;
+ if(part==='body'&&a?.transmission)return [a.transmission,a.ior];
+ return [0,1];
+}
+export function hasTransmission(mesh){return mesh.faces.some(f=>opticalProfile(mesh.designId,mesh.tier,f.material)[0]>0);}
