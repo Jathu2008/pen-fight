@@ -374,5 +374,12 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v2.5.1 beta — Focused performance and stability patch
+
+- Share analytic spring coefficients across lattice dots without changing trajectories, dot density or motion timing.
+- Avoid idle lattice resets/repaints; restore the grid on reopening a hidden screen after interaction.
+- Skip arena coordinate conversion for inactive pointer movement and avoid repeated cache enumeration on empty warm requests.
+- Update the versioned asset cache and browser regression expectations together. No gameplay balance or server changes.
+
 ### v2.5.0 beta — Performance and motion
 Slower spring response and UI settling; shared demand-driven UI frame scheduler; clipped lattice repaint around disturbed dots, adaptive canvas backing resolution after consecutive costly frames, throttled metric text updates; lazy tutorial and multiplayer initialization while preserving account recovery, invite and saved room startup. Static asset cache warm excludes dynamic imports. No game-engine or progression changes. Full CSS consolidation and deeper account/engine lazy loading remain follow-up work; actual mobile frame times require measurement.

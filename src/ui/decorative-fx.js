@@ -1,8 +1,10 @@
 import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
-import {springStep,springRest} from './spring.js';
+import {springFrame,springRest} from './spring.js';
 // Decorative only. No gameplay state, storage, network requests or input interception.
-const motion=()=>!document.hidden&&!document.body.classList.contains('reduced')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mouse=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
+const reducedQuery=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const mouseQuery=globalThis.matchMedia?.('(hover:hover) and (pointer:fine)');
+const motion=()=>!document.hidden&&!document.body.classList.contains('reduced')&&!reducedQuery?.matches;
+const mouse=()=>!!mouseQuery?.matches;
 export function latticeTarget(dx,dy,radius=150,max=22){
  const d=Math.hypot(dx,dy);if(d<.01||d>=radius)return {x:0,y:0};
  const force=max*(1-d/radius)**2;return {x:dx/d*force,y:dy/d*force};
@@ -15,7 +17,7 @@ function installLattice(canvas,host,options={}){
  if(!canvas||!host)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const spacing=options.spacing||21,cap=options.cap||2400,radius=options.radius||150,max=options.max||22,dotRadius=options.dotRadius||1.55;
- let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null;
+ let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null,disturbed=false,repaintPending=false;
  const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden;
  function paint(full=true){
   if(!width||!height)return;
@@ -32,25 +34,30 @@ function installLattice(canvas,host,options={}){
   if(region)ctx.restore();
  }
  function setResolution(value){dpr=value;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);canvas.dataset.renderScale=String(dpr);}
- function reset(){if(frame)cancelMotionFrame(frame);frame=last=0;pointer=null;touchId=null;for(const p of points){p.sx={x:0,v:0};p.sy={x:0,v:0};}canvas.removeAttribute('data-lattice-active');if(shown())paint();}
+ function reset(){
+  if(frame)cancelMotionFrame(frame);frame=last=0;pointer=null;touchId=null;
+  if(disturbed){for(const p of points){p.sx.x=p.sx.v=p.sy.x=p.sy.v=0;}disturbed=false;repaintPending=true;}
+  canvas.removeAttribute('data-lattice-active');
+  if(repaintPending&&shown()){paint();repaintPending=false;}
+ }
  function resize(){
   if(!shown()){reset();return;}
   rect=canvas.getBoundingClientRect();const w=Math.round(rect.width),h=Math.round(rect.height);
   if(!w||!h)return;
   const nextInk=getComputedStyle(host).getPropertyValue('--action').trim()||'#7e69af';
-  if(w===width&&h===height&&ink===nextInk)return;
+  if(w===width&&h===height&&ink===nextInk){if(repaintPending){paint();repaintPending=false;}return;}
   reset();width=w;height=h;ink=nextInk;setResolution(Math.min(1.5,devicePixelRatio||1));slowFrames=0;
-  points=dotLayout(w,h,spacing,cap).map(p=>({...p,sx:{x:0,v:0},sy:{x:0,v:0}}));canvas.dataset.dotCount=String(points.length);paint();
+  points=dotLayout(w,h,spacing,cap).map(p=>({...p,sx:{x:0,v:0},sy:{x:0,v:0}}));canvas.dataset.dotCount=String(points.length);paint();repaintPending=false;
  }
  function tick(now){
   frame=0;if(!shown()||!motion()){reset();return;}
-  const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;
+  const started=performance.now(),dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;let moving=false;const advance=springFrame(dt,1.9,.78);
   for(const p of points){
    const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
    if(!near&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
    const target=near?latticeTarget(dx,dy,radius,max):{x:0,y:0};
    if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
-   p.sx=springStep(p.sx,target.x,dt,1.9,.78);p.sy=springStep(p.sy,target.y,dt,1.9,.78);moving=true;
+   p.sx=advance(p.sx,target.x);p.sy=advance(p.sy,target.y);moving=true;
   }
   paint(!moving);if(moving){slowFrames=performance.now()-started>7?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>=5&&dpr>1){setResolution(1);paint();slowFrames=0;}frame=requestMotionFrame(tick);}else{last=0;canvas.removeAttribute('data-lattice-active');}
  }
@@ -58,12 +65,12 @@ function installLattice(canvas,host,options={}){
 
  // Touch interaction is passive: no pointer capture, preventDefault, or touch-action override.
  // Native scrolling and buttons retain priority, and pointercancel springs the grid home.
- function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};}
+ function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};disturbed=true;}
  host.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!e.isPrimary||touchId!==null||!motion()||!shown())return;
   touchId=e.pointerId;locate(e);
   // A quick tap must visibly repel dots even if release precedes the next frame.
-  for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y;if(dx*dx+dy*dy>=radius*radius)continue;const t=latticeTarget(dx,dy,radius,max);p.sx=springStep(p.sx,t.x,1/25,2.7,.78);p.sy=springStep(p.sy,t.y,1/25,2.7,.78);}
+  const advance=springFrame(1/25,2.7,.78);for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y;if(dx*dx+dy*dy>=radius*radius)continue;const t=latticeTarget(dx,dy,radius,max);p.sx=advance(p.sx,t.x);p.sy=advance(p.sy,t.y);}
   paint(false);wake();
  },{passive:true});
  host.addEventListener('pointermove',e=>{
@@ -80,7 +87,7 @@ function installLattice(canvas,host,options={}){
  const ro=new ResizeObserver(resize);ro.observe(host);
  const mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','open','data-mode','data-sandbox']});
  mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',refresh);matchMedia('(hover:hover) and (pointer:fine)').addEventListener('change',refresh);
+ reducedQuery?.addEventListener('change',refresh);mouseQuery?.addEventListener('change',refresh);
  window.addEventListener('blur',reset);document.addEventListener('visibilitychange',refresh);resize();
 }
 export function installSandboxPicker(dialog){
@@ -102,7 +109,7 @@ export function initDecorativeFX(){
  },{passive:true});
  document.addEventListener('pointerout',e=>{if(target&&target.contains(e.target)&&!target.contains(e.relatedTarget))clear();},{passive:true});
  document.addEventListener('visibilitychange',clear);window.addEventListener('blur',clear);
- matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',clear);
+ reducedQuery?.addEventListener('change',clear);
  const result=document.getElementById('overlay-result');
  if(result)new MutationObserver(()=>{if(!result.classList.contains('hidden')&&result.dataset.unlockPending==='true'){delete result.dataset.unlockPending;converge(document.getElementById('result-progression'));}}).observe(result,{attributes:true,attributeFilter:['class','data-unlock-pending']});
 }

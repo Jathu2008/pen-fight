@@ -118,7 +118,7 @@ canvas.addEventListener('pointerdown', (e) => {
   begin(toDesk(e), e.pointerId, e.pointerType);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.isPrimary) dragTo(toDesk(e), e.pointerId);
+  if (e.isPrimary && (game.state.drag.active || game.state.edit?.pointer === e.pointerId)) dragTo(toDesk(e), e.pointerId);
 });
 canvas.addEventListener('pointerup', (e) => {
   if (game.state.edit?.pointer === e.pointerId) {

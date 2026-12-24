@@ -1,5 +1,5 @@
 // Public asset cache. Bump BUILD and the HTML marker together on each release.
-const BUILD='beta-2.5.0', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
+const BUILD='beta-2.5.1', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
 const allowed=url=>url.origin===self.location.origin&&(/^\/src\/[\w./-]+\.js$/.test(url.pathname)||/^\/styles\/[\w./-]+\.css$/.test(url.pathname)||/^\/assets\/[\w./-]+\.(?:woff2?|png|svg|webp|jpg|jpeg|gif|ogg|mp3|wav|avif)$/i.test(url.pathname));
 const versions=new Map(),warmed=new Set();
 let warming=Promise.resolve();
@@ -34,6 +34,7 @@ async function warm(urls){
  const cache=await caches.open(CACHE),seen=new Set(),queue=[];
  function add(raw,base=self.location.href){try{const u=new URL(raw,base);if(allowed(u)&&!seen.has(u.href)&&!warmed.has(u.href)&&seen.size<MAX){seen.add(u.href);queue.push(u.href);}}catch{}}
  for(const raw of urls.slice(0,MAX))if(typeof raw==='string')add(raw);
+ if(!queue.length)return;
  let count=(await cache.keys()).length;
  while(queue.length){
   const batch=queue.splice(0,4);
