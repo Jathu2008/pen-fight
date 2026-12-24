@@ -12,7 +12,7 @@
 #home .word{grid-area:word;display:flex;flex-direction:column;gap:8px;min-width:0;align-self:end;text-align:left}
 :root #home #wordmark{font:900 clamp(47px,7.1vw,100px)/.93 var(--pf-font);letter-spacing:-.075em;width:auto;max-width:100%;margin:0;color:var(--text);transform:none;white-space:nowrap}
 #home .home-tagline{font:italic 700 clamp(23px,3.2vw,46px)/1.02 var(--pf-display);letter-spacing:-.045em;color:var(--action)}
-:root #home #cover{position:relative;width:100%;min-width:0;margin:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;align-self:stretch;padding:clamp(12px,2vw,28px);border:0;border-radius:0;background:transparent;pointer-events:none}
+:root #home #cover{position:relative;width:100%;min-width:0;margin:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;align-self:stretch;padding:clamp(12px,2vw,28px);border:0;border-radius:60px 32px 72px 40px;background:var(--m3-primary-container)!important;pointer-events:none}
 #home #cover svg{width:100%;height:auto;max-height:clamp(220px,53dvh,540px);overflow:visible}
 #cover .pf-depth-mid{translate:calc(var(--pf-parallax-x,0)*-5px) calc(var(--pf-parallax-y,0)*-5px)}
 #cover .pf-depth-front{translate:calc(var(--pf-parallax-x,0)*10px) calc(var(--pf-parallax-y,0)*10px)}
@@ -59,7 +59,7 @@
  #home .home-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"mast" "word" "art" "menu" "foot";width:min(480px,100%);gap:12px;margin:0 auto}
  :root #home #wordmark{font-size:clamp(43px,13vw,68px)}
  #home .home-tagline{font-size:clamp(22px,6vw,30px)}
- :root #home #cover{padding:8px;height:clamp(88px,17dvh,156px);width:100%}
+ :root #home #cover{padding:8px;height:clamp(88px,17dvh,156px);width:100%;border-radius:32px 20px 36px 24px}
  #home #cover svg{max-height:100%;height:100%;width:100%}
  :root[data-theme] #home .game-menu>button{min-height:48px;padding:8px;gap:7px}
  :root[data-theme] #home .game-menu>button#single{min-height:57px;padding:10px}

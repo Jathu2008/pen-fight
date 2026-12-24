@@ -20,3 +20,5 @@ No prior exclusions are reversed. Selective Howler.js remains pending. Batch tar
 
 ### Batch 1 visual correction
 Remove ornamental artwork labels, empty plus symbol, framing, redundant hero and footer copy. Keep Pentemon wordmark, original artwork, functional navigation and release information. Do not add fake section numbering, decorative metadata, or generic marketing filler to subsequent batches. This is a correction within v3.7.2, not a new numbered batch.
+
+Restore the pre-v3.7 asymmetric rounded artwork treatment (60/32/72/40 px desktop, 32/20/36/24 px mobile). Keep all ornamental labels removed. This is a visual correction within batch 1, not another numbered batch.

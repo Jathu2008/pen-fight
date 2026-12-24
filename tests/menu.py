@@ -140,6 +140,7 @@ def v37_home_worker(browser, url):
     assert page.locator(".home-art > #cover svg").count()==1
     assert page.locator(".home-art-index, .home-art-caption").count()==0
     assert page.locator(".home-art").evaluate("el=>el.textContent.trim()") == ""
+    assert page.locator("#cover").evaluate("el=>{const s=getComputedStyle(el);return parseFloat(s.borderTopLeftRadius)>0 && parseFloat(s.borderTopRightRadius)>0 && parseFloat(s.borderBottomRightRadius)>0 && parseFloat(s.borderBottomLeftRadius)>0 && s.overflow==='hidden'}")
     assert page.locator("#pf-home-lattice").get_attribute("data-lattice-backend") == "worker"
     for width,height in [(320,568),(390,844),(430,932),(844,390),(1280,720),(1440,900),(1920,1080)]:
         page.set_viewport_size({"width":width,"height":height})
