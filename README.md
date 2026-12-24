@@ -367,3 +367,6 @@ Adapted the actual uploaded IJSO Jathu_Redesign source: four easing profiles (sm
 
 ### v2.4.7 beta — Interactive decorative effects
 Adapted 404-effects.js and Our-Team/dotgrid.js / gooeynav.js from the uploaded IJSO redesign: bounded interactive home lattice (150px radius), Experimentation toolbar and picker lattice, 15-particle gooey tab transitions, 28-column dot-masked actual Pentémon logo on non-blocking boot, selection glow, bounded victory and level-up pulse, and convergence particles on actual newly saved local achievement/mastery/level milestones. Online reward receipts are not interpreted as unlocks because they do not expose exact before/after progression. Existing rewards unchanged. No perpetual decorative rendering; no canvas input/physics changes; reduced motion respected. New modes not included.
+
+### v2.4.8 beta — Denser interactive lattice
+Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stronger contrast. Experimentation controls and picker use 17–18px spacing with bounded counts. Skip spring calculation for settled points outside the interaction radius. Scope ambiguous desk-option browser test to the open picker. No gameplay changes.

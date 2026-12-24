@@ -41,7 +41,7 @@ def check(browser, url):
     page.tap('[data-setup-step="arena"]')
     page.tap("#venue-picker")
     page.locator("#choice-search").fill("Window-side glass desk")
-    page.get_by_role("button",name="Window-side glass desk").click()
+    page.locator("#choice-dialog").get_by_role("button",name="Window-side glass desk").click()
     assert page.inner_text("#venue option:checked") == "Window-side glass desk"
     page.tap('[data-setup-step="pen"]')
     page.tap("#power-1-picker")

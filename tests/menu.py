@@ -79,7 +79,7 @@ def home_motion(browser, url):
     page.wait_for_selector("#cover svg")
     page.wait_for_function("!document.querySelector('#pf-boot')")
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
-    assert int(page.locator("#pf-home-lattice").get_attribute("data-dot-count"))<=360
+    assert 1000<=int(page.locator("#pf-home-lattice").get_attribute("data-dot-count"))<=2400
     assert page.locator("#pf-home-lattice").evaluate("el=>getComputedStyle(el).pointerEvents")=="none"
     page.mouse.move(1050, 230)
     page.wait_for_function("Math.abs(parseFloat(document.querySelector('#cover').style.getPropertyValue('--pf-parallax-x')))>0.1")
@@ -122,7 +122,7 @@ def menu(browser, url):
     # Private Rooms is now a real feature on the development branch.
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
-    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.7 Beta"
+    assert page.locator(".home-footer .app-version").inner_text() == "v2.4.8 Beta"
     page.tap("#private-rooms")
     assert page.locator("#rooms-dialog").is_visible()
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -165,7 +165,7 @@ def menu(browser, url):
     page.tap("#open-config")
     assert page.locator(".settings-group").count() == 2
     assert page.locator("#open-cheat-codes, #cheat-dialog").count() == 0
-    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.7 Beta"
+    assert page.locator(".settings-version .app-version").inner_text() == "v2.4.8 Beta"
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         page.locator("#volume-"+category).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
         assert page.locator("#level-"+category).inner_text()==value+"%"
@@ -234,7 +234,7 @@ def menu(browser, url):
     assert page.evaluate("game.state.practice && !game.state.progressTracking")
     assert page.locator("#sandbox-title").inner_text()=="Experimentation"
     page.wait_for_function("Number(document.querySelector('#pf-sandbox-lattice').dataset.dotCount)>0")
-    assert int(page.locator("#pf-sandbox-lattice").get_attribute("data-dot-count"))<=100
+    assert int(page.locator("#pf-sandbox-lattice").get_attribute("data-dot-count"))<=360
     for w,h in [(320,568),(390,844),(844,390),(1280,800)]:
         page.set_viewport_size({"width":w,"height":h})
         assert page.evaluate("""()=>{const bar=document.querySelector("#practice-tools"),r=bar.getBoundingClientRect(),arena=document.querySelector("#arena-container").getBoundingClientRect();const buttons=[...bar.querySelectorAll("button")];return bar.scrollWidth<=bar.clientWidth+1&&r.left>=-1&&r.right<=innerWidth+1&&arena.height>80&&buttons.every(b=>{const x=b.getBoundingClientRect();return x.width>=43&&x.height>=43&&x.left>=r.left-1&&x.right<=r.right+1&&x.top>=r.top-1&&x.bottom<=r.bottom+1;});}"""),(w,h)

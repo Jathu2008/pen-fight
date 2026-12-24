@@ -13,13 +13,13 @@ export function dotLayout(w,h,spacing,cap){
 function installLattice(canvas,host,options={}){
  if(!canvas||!host)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
- const spacing=options.spacing||40,cap=options.cap||360,radius=options.radius||150,max=options.max||22;
+ const spacing=options.spacing||21,cap=options.cap||2400,radius=options.radius||150,max=options.max||22,dotRadius=options.dotRadius||1.55;
  let points=[],width=0,height=0,pointer=null,frame=0,last=0,ink='#7e69af',rect=null;
  const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden;
  function paint(){
   if(!width||!height)return;
   ctx.clearRect(0,0,width,height);ctx.fillStyle=ink;
-  ctx.beginPath();for(const p of points){const x=p.x+p.sx.x,y=p.y+p.sy.x;ctx.moveTo(x+1.25,y);ctx.arc(x,y,1.25,0,Math.PI*2);}ctx.fill();
+  ctx.beginPath();for(const p of points){const x=p.x+p.sx.x,y=p.y+p.sy.x;ctx.moveTo(x+dotRadius,y);ctx.arc(x,y,dotRadius,0,Math.PI*2);}ctx.fill();
  }
  function reset(){if(frame)cancelAnimationFrame(frame);frame=last=0;pointer=null;for(const p of points){p.sx={x:0,v:0};p.sy={x:0,v:0};}canvas.removeAttribute('data-lattice-active');if(shown())paint();}
  function resize(){
@@ -36,7 +36,9 @@ function installLattice(canvas,host,options={}){
   frame=0;if(!shown()||!motion()||!mouse()){reset();return;}
   const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let moving=false;
   for(const p of points){
-   const target=pointer?latticeTarget(p.x-pointer.x,p.y-pointer.y,radius,max):{x:0,y:0};
+   const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
+   if(!near&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
+   const target=near?latticeTarget(dx,dy,radius,max):{x:0,y:0};
    if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
    p.sx=springStep(p.sx,target.x,dt,3.2,.73);p.sy=springStep(p.sy,target.y,dt,3.2,.73);moving=true;
   }
@@ -55,11 +57,11 @@ function installLattice(canvas,host,options={}){
 export function installSandboxPicker(dialog){
  if(dialog.querySelector('.pf-picker-lattice'))return;
  const c=document.createElement('canvas');c.className='pf-picker-lattice pf-lattice';c.setAttribute('aria-hidden','true');dialog.prepend(c);
- installLattice(c,dialog,{spacing:27,cap:140,radius:105,max:14,enabled:()=>dialog.open&&dialog.dataset.sandbox==='true'});
+ installLattice(c,dialog,{spacing:18,cap:640,radius:105,max:14,dotRadius:1.25,enabled:()=>dialog.open&&dialog.dataset.sandbox==='true'});
 }
 export function initDecorativeFX(){
  installLattice(document.getElementById('pf-home-lattice'),document.getElementById('home'),{enabled:()=>document.body.classList.contains('lobby')&&!document.getElementById('home').hidden});
- installLattice(document.getElementById('pf-sandbox-lattice'),document.getElementById('practice-tools'),{spacing:24,cap:100,radius:92,max:12,enabled:()=>document.getElementById('practice-tools').dataset.mode==='experiment'});
+ installLattice(document.getElementById('pf-sandbox-lattice'),document.getElementById('practice-tools'),{spacing:17,cap:360,radius:92,max:12,dotRadius:1.25,enabled:()=>document.getElementById('practice-tools').dataset.mode==='experiment'});
  // Delegated cursor highlight. At most one selection card is active at a time.
  let target=null,point=null,frame=0;
  const clear=()=>{if(frame)cancelAnimationFrame(frame);frame=0;if(target){target.removeAttribute('data-pf-select-glow');target.style.removeProperty('--pf-glow-x');target.style.removeProperty('--pf-glow-y');}target=null;point=null;};

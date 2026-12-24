@@ -445,12 +445,12 @@ body.reduced .pf-navigation-surface{display:none!important}
 
 /* 404 lattice / Members dot-grid / gooey nav: all layers are decorative. */
 #home,#practice-tools,#choice-dialog{isolation:isolate}
-:root #home .pf-lattice,:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.17}
+:root #home .pf-lattice,:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.28}
 :root #home .home-layout{position:relative;z-index:1}
 :root #practice-tools{position:relative;overflow:hidden}
 :root #practice-tools>.sandbox-heading,:root #practice-tools>.sandbox-selection,:root #practice-tools>.sandbox-actions{position:relative;z-index:1}
 :root #practice-tools:not([data-mode=experiment]) .pf-lattice,:root #choice-dialog:not([data-sandbox=true]) .pf-lattice{display:none}
-:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{opacity:.22}
+:root #practice-tools .pf-lattice,:root #choice-dialog .pf-lattice{opacity:.26}
 :root #choice-dialog .choice-sheet{position:relative;z-index:1}
 :root :is(#setup-tabs,#progress-content .progress-tabs)[data-gooey-ready]::before{content:none}
 .pf-gooey-layer{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
