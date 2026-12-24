@@ -215,7 +215,7 @@ export function arena() {
   if (caster || frost)
     ice(c, w, h, frost || caster, frost ? Math.min(1, (game.clock - frost.start) / 530) : 1);
   for (const f of active) {
-    const busy=actionBusy(s,game.keyboard),seq=powerSequence(f,game.clock,busy);
+    const busy=actionBusy(s,game.keyboard),seq=powerSequence(f,game.clock,busy,view.cinematics==='hybrid');
     if(!seq)continue;
     c.save();
     if(seq.manifest)paintManifest(c,f,seq.intro,view);

@@ -1,12 +1,16 @@
 // Pure presentation clock. No queues that can delay simulation or expire late.
 // The first 360 ms is a short spatial reveal, then the board remains visible.
-export function powerSequence(event,clock,busy=false){
+export function powerSequence(event,clock,busy=false,anime=false){
  const age=clock-event.start,duration=event.duration;
  if(!(duration>0)||age<0||age>=duration)return null;
+ const animeMs=anime?Math.min(1050,duration*.5):0;
+ const offset=anime&&!busy?Math.min(650,duration*.31):0;
  const intro=Math.min(360,duration*.24);
- const lead=Math.max(0,Math.min(1,age/intro));
- const release=Math.max(0,Math.min(1,(age-intro)/(duration-intro)));
- return {intro:lead,arena:release,manifest:age<intro&&!busy,
+ const lead=Math.max(0,Math.min(1,(age-offset)/intro));
+ const groundStart=busy?0:offset+intro*.56;
+ const release=Math.max(0,Math.min(1,(age-(anime?groundStart:intro))/(duration-(anime?groundStart:intro))));
+ return {intro:lead,arena:release,manifest:age>=offset&&age<offset+intro&&!busy,
+  anime:animeMs>0&&age<animeMs?age/animeMs:null,
   // If an immediate input interrupts the reveal, let scenery show immediately.
   scenery:busy?Math.max(release,Math.min(.24,age/duration)):release,
   title:age<Math.min(1000,duration)*.92&&!busy};

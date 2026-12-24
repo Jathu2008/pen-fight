@@ -100,6 +100,26 @@ def interact(browser,url):
         }
         return gpuSceneryStats().manifests-before===33;
     }""")
+    # The original illustrated scenes remain visible in compact panels.
+    assert page.evaluate("""async()=>{
+        const {POWER_KEYS}=await import('./src/data/powers.js');
+        const {paintAnimePanel,animePanelLayout}=await import('./src/render/anime-panel.js');
+        const cv=document.createElement('canvas');cv.width=390;cv.height=600;
+        const c=cv.getContext('2d'),blank=cv.toDataURL();
+        const v={DESK_W:360,DESK_H:480,renderer:'25d',tilt:Math.SQRT1_2,vertical:false,economy:true,pixelRatio:1,scale:1,offsetX:15,offsetY:35,sceneWidth:390,sceneHeight:500};
+        const e={key:'freezer',x:180,y:240};
+        const box=animePanelLayout(v,390,600,e);
+        if(!box||box.outside||box.w*box.h>360*480*v.tilt*.20)return false;
+        if(paintAnimePanel(c,e,.5,v,true)||cv.toDataURL()!==blank)return false;
+        for(const key of POWER_KEYS){
+            c.clearRect(0,0,390,600);
+            if(!paintAnimePanel(c,{...e,key},.5,v)||cv.toDataURL()===blank)return false;
+        }
+        c.clearRect(0,0,390,600);
+        if(paintAnimePanel(c,e,.5,{...v,reduced:true})||cv.toDataURL()!==blank)return false;
+        const outside=animePanelLayout({...v,offsetY:200,sceneHeight:600},390,600,e);
+        return outside?.outside&&outside.y+outside.h<=200;
+    }""")
     def snap(name):
         if os.getenv('PF_SCREENSHOTS'):
             page.screenshot(path='/tmp/'+name+'.png')
@@ -113,6 +133,8 @@ def interact(browser,url):
     snap('setup')
     assert page.evaluate('document.documentElement.dataset.theme')=='dark'
     assert page.input_value('#renderer') == '25d'
+    assert page.input_value('#cinematics') == 'hybrid'
+    page.select_option('#cinematics','arena')
     page.select_option('#renderer','25d-cpu')
     assert page.input_value('#renderer') == '25d-cpu'
     page.select_option('#renderer','2d')
@@ -120,6 +142,8 @@ def interact(browser,url):
     page.reload()
     assert page.evaluate('document.documentElement.dataset.theme')=='light'
     assert page.input_value('#renderer') == '2d'
+    assert page.input_value('#cinematics') == 'arena'
+    page.select_option('#cinematics','hybrid')
     page.evaluate("""async()=>{
     const {game,view,config}=await import('./src/runtime.js');
     const {startPlacement}=await import('./src/game/placement.js');

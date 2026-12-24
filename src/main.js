@@ -256,6 +256,13 @@ $('renderer').onchange=e=>{
  try{localStorage.setItem('pf.renderer',view.renderer);}catch{}
  resizeCanvas();
 };
+try{if(localStorage.getItem('pf.cinematics')==='arena')view.cinematics='arena';}catch{}
+$('cinematics').value=view.cinematics;
+$('cinematics').onchange=e=>{
+ view.cinematics=e.target.value==='arena'?'arena':'hybrid';
+ try{localStorage.setItem('pf.cinematics',view.cinematics);}catch{}
+ wake();
+};
 startNewMatch();
 resizeCanvas();
 initProgression();initAccount();endBoot();

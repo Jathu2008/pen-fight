@@ -374,6 +374,12 @@ Home lattice uses 21px nominal spacing, up to 2400 dots, 1.55px radius and stron
 ### v2.4.9 beta — Touch-responsive lattice
 Primary finger contact and movement repel dots in Home and Experimentation, with immediate tap response and elastic recovery on release/cancel. Passive listeners leave scrolling, taps and gameplay untouched. Mouse hover and reduced-motion behavior preserved. Added Chromium touchscreen regression coverage. No gameplay changes.
 
+### v3.2.2 Beta — Anime + arena choreography
+
+- Restore all original illustrated power cinematics in compact responsive panels, preferentially in unused space outside the desk. On constrained displays the panel occupies a small portion of the board and is drawn beneath pens and gameplay indicators; busy gameplay suppresses in-board panels.
+- Default hybrid mode sequences a roughly one-second anime reveal, spatial manifestation and environmental transformation with a short crossfade. Existing game clocks and effects are never delayed. Arena-only mode remains selectable; reduced motion overrides both.
+- Preserve original Canvas illustrations rather than pretending they are newly authored 3D artwork. GPU spatial and ground effects remain the matching second stage.
+
 ### v3.2.1 Beta — Arena-first power choreography
 
 - Replace opaque in-match anime cut-ins with short world-anchored spatial particle manifestations (GPU projected XYZ points in Enhanced 2.5D, Canvas fallback in other modes), followed by the full desk motif and fade. Existing artwork remains in ability previews.

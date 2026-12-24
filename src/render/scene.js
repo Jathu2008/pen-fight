@@ -3,6 +3,7 @@ import { launchMultiplier } from '../physics/kernel.js';
 import {publicScenery} from './power-scenery.js';
 import {actionBusy,powerSequence} from './power-sequence.js';
 import {paintPowerTitle} from './power-manifest.js';
+import {paintAnimePanel} from './anime-panel.js';
 import { arena, frostPens } from './arena.js';
 import { MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import { draftPen, legal } from '../game/placement.js';
@@ -135,10 +136,11 @@ function render() {
   arena();
 
   const s = game.state;
-  // No opaque anime cut-ins in live matches or replays. The original
-  // illustrations remain available in the guide and ability previews.
+  // The illustrated panel is rendered before pens, never over controls or hit cues.
   const busy=actionBusy(s,game.keyboard);
   const titleEvent=publicScenery(s.casts,game.clock).at(-1);
+  const seq=titleEvent&&powerSequence(titleEvent,game.clock,busy,view.cinematics==='hybrid');
+  const illustrated=!!(seq&&paintAnimePanel(view.ctx,titleEvent,seq.anime,view,busy));
   drawPowerPreviewsAndFX();
   labels.length = 0;
   for (const pen of game.state.pens) {
@@ -202,7 +204,7 @@ function render() {
     view.ctx.stroke();
   }
   view.ctx.restore();
-  if(titleEvent&&powerSequence(titleEvent,game.clock,busy)?.title)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
+  if(!view.reduced&&!illustrated&&titleEvent&&seq?.title)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
 }
 function ghost(p, valid) {
   view.ctx.save();

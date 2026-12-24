@@ -47,6 +47,7 @@ const view = {
   reduced: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
 
   renderer: '25d',
+  cinematics: 'hybrid',
   tilt: 1,
   quality: 'auto',
   sensitivity: 1,
