@@ -21,7 +21,7 @@ export function initHomeMotion(){
  }
  function wake(){if(frame||!allowed())return;cover.setAttribute('data-motion-active','');frame=requestMotionFrame(tick);}
  function center(){clearCard();target={x:0,y:0};if(allowed())wake();else stop();}
- home.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!allowed()||document.querySelector('dialog[open]'))return;const next=e.target.closest('#home .game-menu>button:enabled');if(next!==card)clearCard();card=next;pointer=next?{x:e.clientX,y:e.clientY}:null;target=pointerTarget(e.clientX,e.clientY,innerWidth,innerHeight);wake();},{passive:true});
+ home.addEventListener('pointermove',e=>{if((e.pointerType!=='mouse'&&e.pointerId!==touch)||!allowed()||document.querySelector('dialog[open]'))return;const next=e.pointerType==='mouse'?e.target.closest('#home .game-menu>button:enabled'):null;if(next!==card)clearCard();card=next;pointer=next?{x:e.clientX,y:e.clientY}:null;target=pointerTarget(e.clientX,e.clientY,innerWidth,innerHeight);wake();},{passive:true});
  home.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.isPrimary)return;touch=e.pointerId;if(!allowed()){touch=null;return;}target=pointerTarget(e.clientX,e.clientY,innerWidth,innerHeight);wake();},{passive:true});
  const touchEnd=e=>{if(e.pointerId!==touch)return;touch=null;center();};
  for(const ev of ['pointerup','pointercancel'])window.addEventListener(ev,touchEnd,{capture:true,passive:true});
