@@ -16,8 +16,7 @@ export function paintAnimePanel(c,event,progress,v,busy=false){
  if(!panel)return false;
  c.save();c.setTransform(d,0,0,d,0,0);
  c.beginPath();c.rect(panel.x,panel.y,panel.w,panel.h);c.clip();
- // Main cinematic is composited after the board and labels. Busy casts use the
- // separate reaction panel, not a translucent layer over live gameplay.
+ // Main cinematic is composited after the board and labels. No inset mode.
  c.globalAlpha*=cinematicOpacity(progress,busy);
  const render=(target,w,h)=>cutIn(target,event.key,progress*sceneMs,w,h,v.economy,event.heads??event.stolen,false,event.weak);
  let gpu=false;

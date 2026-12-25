@@ -4,8 +4,8 @@ import { $, DT, game, view } from '../runtime.js';
 import { relocate } from './placement.js';
 import { cpu } from '../ai/strategy.js';
 import { diceStep, finishTurn } from './match.js';
-import { lavaStep } from './powers.js';
-import { advanceFall, film, playFrame, showResult } from './replay.js';
+import { lavaStep,finishCinematicCast } from './powers.js';
+import { advanceFall, film, playFrame, showResult, captureFrame } from './replay.js';
 import { clack } from '../physics/collisions.js';
 import { physics, shoot } from '../physics/motion.js';
 import { render } from '../render/scene.js';
@@ -45,12 +45,14 @@ function step(networkFrame=true) {
   }
   if (++game.state.ticks % 2 === 0) effects();
   if (game.network) { if(networkFrame)game.network.step(); return; }
+  if(game.state.phase==='power_cinematic'&&game.state.ticks%8===0)captureFrame();
   if (game.state.dice) diceStep();
   else if (game.state.phase === 'moving') physics();
   else if (game.state.phase === 'melter_escape') lavaStep();
   else if (game.state.due !== null && game.clock >= game.state.due) {
     game.state.due = null;
-    if (game.state.phase === 'match_over') showResult();
+    if (game.state.phase === 'power_cinematic') finishCinematicCast();
+    else if (game.state.phase === 'match_over') showResult();
     else if (['sleep', 'skip', 'away'].includes(game.state.phase)) finishTurn();
     else if (game.state.phase === 'ai_thinking') cpu();
     else if (game.state.phase === 'ai_move') {

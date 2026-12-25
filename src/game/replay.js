@@ -27,6 +27,7 @@ function captureFrame(final = false) {
   film.frames.push({
     pens,
     melter: game.state.melter,
+    cinematic:game.state.cinematic?{key:game.state.cinematic.key,player:game.state.cinematic.player,weak:game.state.cinematic.weak,start:game.state.cinematic.start}:null,
     time: game.clock,
     casts: game.state.casts.map((e) => ({ ...e, to: e.to && { ...e.to } })),
     particles: view.economy ? [] : game.state.particles.map((e) => ({ ...e,impact:e.impact?{...e.impact}:undefined })),
@@ -101,6 +102,7 @@ function playFrame(t) {
       ...live,
       phase: 'replay',
       melter: f.melter,
+      cinematic:f.cinematic||null,
       pens,
       casts: f.casts.filter((e) => game.clock - e.start < e.duration),
       fxBolts: extra > 12 ? [] : f.fxBolts,

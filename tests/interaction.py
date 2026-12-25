@@ -257,18 +257,15 @@ def interact(browser,url):
         return enter&&back&&game.state.phase==='aim'&&!game.state.edit&&game.state.turn===before&&!document.getElementById('move-mode').hidden;
     }""")
     page.wait_for_timeout(300)
-    # Render the actual timed-reaction phase and confirmed cast without advancing time.
+    # The active intro uses the foreground canvas and does not create an escape window.
     assert page.evaluate("""async()=>{
         const {render}=await import('./src/render/scene.js');
-        const s=game.state,before={phase:s.phase,casts:s.casts};
-        const root=document.getElementById('reaction-cinematic'),c=document.getElementById('reaction-cinematic-art').getContext('2d');
-        let visible=false;
+        const s=game.state,before={phase:s.phase,cinematic:s.cinematic};
         try{
-            s.phase='melter_escape';s.casts=[{key:'melter',player:s.turn,x:150,y:150,start:game.clock-650,duration:2100}];
+            s.phase='power_cinematic';s.cinematic={key:'melter',player:s.turn,start:game.clock-700};
             render();
-            visible=!root.hidden&&getComputedStyle(root).pointerEvents==='none'&&c.getImageData(150,60,1,1).data[3]===255&&document.getElementById('reaction-cinematic-title').textContent==='MELTER';
-        }finally{s.phase=before.phase;s.casts=before.casts;render();}
-        return visible&&root.hidden;
+            return !s.melter&&!document.getElementById('reaction-cinematic');
+        }finally{Object.assign(s,before);render();}
     }""")
     board=page.locator('#game-canvas')
     board.press('Enter')

@@ -23,7 +23,7 @@ function renderEventFeed(){
   if(!button||!dialog||!list)return;
   const events=game.state.hudEvents||[];
   const title='Events'+(events.length?' · '+events.length:'');if(button.textContent!==title)button.textContent=title;
-  button.disabled=['dice_roll','placement','redirect','melter_escape','select_target','gravity_pick','collab_move'].includes(game.state.phase);
+  button.disabled=['dice_roll','placement','redirect','melter_escape','select_target','gravity_pick','collab_move','power_cinematic'].includes(game.state.phase);
   if(button.disabled&&dialog.open)dialog.close();
   button.onclick=()=>{if(!button.disabled){dialog.showModal();renderEventFeed();}};
   $('match-feed-close').onclick=()=>dialog.close();
@@ -345,7 +345,7 @@ function updateHUD() {
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
       (suffix ? 'R' : 'Round ') + game.state.round + (game.state.round === 1 ? ' · No KOs' : '');
-    const status=$('turn-status' + suffix), next=info[phase]||'Match in progress';
+    const status=$('turn-status' + suffix), next=phase==='power_cinematic'?'Power activating…':info[phase]||'Match in progress';
     if(status.textContent!==next)status.textContent=next;
   }
   canvas.tabIndex = ['dice_roll', 'match_over'].includes(phase) ? -1 : 0;

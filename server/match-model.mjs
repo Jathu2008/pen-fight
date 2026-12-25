@@ -1,11 +1,12 @@
 import {castOutcome} from '../src/render/cast-outcome.js';
+import {CAST_INTRO_MS} from '../src/game/cinematic-clock.js';
 import {rankTargets,recordAttack,hostile} from '../src/ai/targeting.js';
 import {trackSeat,trackSeats,captureMastery,masteryAction,masteryCast,masteryBlock,masteryPassive,masteryKO,masteryImmunity,masteryReturn,masteryShotStart,masteryDisruption} from '../src/game/mastery-events.js';
 import {recordOut,resultRows} from '../src/game/progression-rules.js';
 import {validEntitlement,prepareRewardMatch,recordServerCast,rewardSummary} from './progression.mjs';
 import { trial } from '../src/ai/planner.js';
 import { definitions as D } from '../src/abilities/definitions.js';
-import { inventory, eligible, transition, touchesCircle, powerField, intersectsField } from '../src/abilities/engine.js';
+import { inventory, eligible, transition, validate, touchesCircle, powerField, intersectsField } from '../src/abilities/engine.js';
 import { POWER_KEYS, passive } from '../src/data/powers.js';
 import { restoreTraits, expireStolen, recordRound, settleContracts } from '../src/abilities/rounds.js';
 import { flickLimit, relocated, credited, consumePenaltyTrait, setTraitFlag } from '../src/game/traits.js';
@@ -173,7 +174,7 @@ function markPresentation(room,prior,now){
   const m=room.match;if(!m)return;
   if(m.last&&m.last!==prior&&(m.last.actionSeq===undefined||m.last.actionSeq===m.seq)){m.last.actionSeq=m.seq;
     // Alarms cannot overtake a recorded clip, including late collision-triggered cinematics.
-    if(!m.reaction&&m.phase!=='over'&&Number.isFinite(m.due)&&cpuTurn(room)){
+    if(!m.reaction&&!m.cinematic&&m.phase!=='over'&&Number.isFinite(m.due)&&cpuTurn(room)){
       const motion=m.last.frames?.length>1?Math.min(3000,Math.max(120,(m.last.ticks||0)*1000/120)):0;
       const fx=m.last.fx||[];
       const tail=fx.reduce((max,f)=>Math.max(max,(m.last.ticks?motion*Math.min(1,(f.tick||0)/m.last.ticks):0)+(f.to?0:1820)),0);
@@ -241,6 +242,7 @@ function applyRoomCommand(room,id,cmd,now,seed,{labAllowed=false}={}){
     room.match=null;clearReady(room);return null;
   }
   const m=room.match,p=m&&current(m);
+  if(m?.cinematic)return 'Power cinematic in progress.';
   if(m?.powered&&m.reaction)return reactionCommand(room,id,cmd,now);
   if(!m||!p||(p.ownerId!==id&&!(labAllowed&&m.lab?.manual&&id===room.hostId&&!p.ownerId))||cmd.matchId!==m.id||cmd.seq!==m.seq||(cpuTurn(room)&&finite(m.due)&&now>=m.due))return 'Not your turn, or this action is stale.';
   return doAction(room,cmd,now);
@@ -249,7 +251,7 @@ function publicMatch(m,viewer=null,labHost=null){
   if(!m)return null;
   if(m.powered){
     // Only the authenticated solo lab host can drive a CPU seat through normal arena controls.
-    if(m.lab?.manual&&viewer&&viewer===labHost&&!m.reaction){
+    if(m.lab?.manual&&viewer&&viewer===labHost&&!m.reaction&&!m.cinematic){
       const p=current(m);
       if(p&&!p.ownerId){
         const projected={...m,pens:m.pens.map(q=>q===p?{...q,ownerId:viewer}:q)};
@@ -460,12 +462,18 @@ function released(room,p,cmd,now,redirect=0,puppet=null){
   m.canBind=false;m.last={type:'flick',seat:p.player,force:pull/MAX_PULL,...settle(m)};
   p.puppetProtected=false;endPowered(room,now);return null;
 }
-function poweredAction(room,cmd,now){
+function poweredAction(room,cmd,now,resolveIntro=false){
   const m=room.match,p=current(m),a=activePen(m);
-  if(!p||p.eliminated||m.reaction||m.phase==='over')return 'No active action.';
+  if(!p||p.eliminated||m.reaction||m.cinematic||m.phase==='over')return 'No active action.';
   // All validation that can fail is performed before mutating a persistent room.
   if(cmd.type==='cast'){
     if(m.phase!=='aim'||!Number.isInteger(cmd.slot)||!Array.isArray(cmd.ids)||cmd.ids.length>2||!Array.isArray(cmd.moves)||cmd.moves.length>2||cmd.moves.some(x=>!x||typeof x!=='object')||typeof cmd.area!=='boolean')return 'Invalid cast.';
+    if(!resolveIntro){
+      const request={revision:m.revision,slot:cmd.slot,ids:cmd.ids,area:cmd.area,moves:cmd.moves},check=validate(m,request,p.player);
+      if(!check)return 'Illegal power or target.';
+      m.cinematic={key:check.d.feedback,player:p.player,weak:check.weak,start:now,end:now+CAST_INTRO_MS,command:{type:'cast',slot:cmd.slot,ids:[...cmd.ids],area:cmd.area,moves:cmd.moves.map(q=>({...q}))}};
+      m.phase='power_cinematic';m.seq++;m.due=m.cinematic.end;m.last={type:'cinematic',seat:p.player,key:check.d.feedback};return null;
+    }
     return context(m,()=>{
       const origin=a&&{...a},before=new Map(m.pens.map(q=>[q.player,{...q}]));
       const masteryBefore=trackSeat(m,p.player,s=>captureMastery(s,p,inventory(m)[cmd.slot]));
@@ -476,7 +484,7 @@ function poweredAction(room,cmd,now){
       const flip=ev.find(e=>e.type==='flip'),theft=ev.find(e=>e.type==='theft'),cataclysm=ev.some(e=>e.type==='cataclysm');
       const focus=key==='blackhole'?{...origin,...cmd.moves[0]}:origin;
       const receipt=['hypnosis','puppet'].includes(key)?{}:{outcome:castOutcome({hits:hits.length,blocked:blocked.length,expectsTargets:!!cmd.area||!!cmd.ids?.length,draw:ev.find(e=>e.type==='draw')?.count||0,theft:theft?.count||0,cataclysm})};
-      fx(m,key,focus,null,{weak,heads:flip?.win,stolen:cataclysm?'cataclysm':theft?.count,...receipt,...(key==='pandora'&&receipt.outcome?.draw?{drawKeys:p.bank.slice(-receipt.outcome.draw).map(card=>card.key)}:{}),...(out.field&&key!=='hypnosis'?{field:out.field,radius:out.field.radius}:{})});
+      fx(m,key,focus,null,{introPlayed:true,weak,heads:flip?.win,stolen:cataclysm?'cataclysm':theft?.count,...receipt,...(key==='pandora'&&receipt.outcome?.draw?{drawKeys:p.bank.slice(-receipt.outcome.draw).map(card=>card.key)}:{}),...(out.field&&key!=='hypnosis'?{field:out.field,radius:out.field.radius}:{})});
       if(!['hypnosis','puppet'].includes(key))for(const q of hits)fx(m,key,focus,key==='collaboration'||key==='rewind'?before.get(q.player)||q:q,{weak});
       for(const id of blocked){const q=m.pens.find(q=>q.player===id);recordServerCast(m,q,'shield');trackSeat(m,q.player,s=>masteryBlock(s,q));fx(m,'block',q,q);fx(m,'shield',q);}
       for(const e of ev)if(e.type==='knockout'||e.type==='cataclysmKO')eliminate(m,m.pens.find(q=>q.player===e.id),e.type==='cataclysmKO'?'pandora-cataclysm':'thunder',p);
@@ -533,6 +541,7 @@ function escapeCPU(m,p,r){
 }
 function poweredAutomatic(room,now){
   const m=room.match,p=current(m),a=activePen(m);
+  if(m.cinematic){if(now<m.cinematic.end)return false;const cmd=m.cinematic.command;m.cinematic=null;m.phase='aim';const error=poweredAction(room,cmd,now,true);if(error)throw Error(error);return true;}
   if(m.reaction){
     const r=m.reaction;
     return context(m,()=>{
@@ -606,7 +615,7 @@ function poweredPublic(m,viewer){
   const reaction=r?{id:r.id,kind:r.kind,caster:r.caster,end:r.end,...(r.kind==='melter'?{targets:r.targets}:{victim:r.victim,max:r.max,...(viewer&&m.pens.find(p=>p.player===r.caster)?.ownerId===viewer?{shot:r.shot}:{})})}:null;
   const publicKeys=['team','traitsDisabled','capless','invisibleTurns','shieldRounds','thunderRounds','sleepRounds','silence','anchored','anchorTail','penalty','deathPenalty','rebirthDebuff','reborn','timeScar','dimensionVulnerable','dimensionSkip','portals','phoenix','timeTurner','paralyzed','spirit','dense','magnetic','enraged','overdrive','freezeCount','freezerShotsLeft','badLuck','luckyBreak','debt','borrowedImmune','powersLocked','traitSuppression','erasureBoostUntil','echoShield','infinity','weightless','used','assignedPower','rollAngle','afterglow','charged','encore','pendingPenalty','host','echoRescue','flips','flipped','reward','stolenTraits','flicked','feint','rekindled','glide','pandoraGrip','weakBorrow','finalBoost'];
   const pens=m.pens.map(p=>({player:p.player,ownerId:p.ownerId,name:p.name,model:p.model,tier:p.tier,placed:p.placed,eliminated:p.eliminated,bankCount:p.bank?.length||0,x:p.invisibleTurns?null:p.x,y:p.invisibleTurns?null:p.y,angle:p.invisibleTurns?null:p.angle,...Object.fromEntries(publicKeys.filter(k=>p[k]!==undefined).map(k=>[k,k==='traitSuppression'?(p[k]?{until:p[k].until}:null):k==='weightless'?!!p[k]:p[k]]))}));
-  return {id:m.id,...(m.phase==='over'&&!m.fault&&!m.lab?{results:resultRows(m,m.winner),eliminationOrder:m.pens.filter(p=>p.progressOut).sort((a,b)=>a.progressOut-b.progressOut).map(p=>p.player),reward:rewardSummary(m,viewer)}:{}),mode:m.mode||'classic',order:m.order,powered:true,lab:m.lab?{manual:!!m.lab.manual,layout:m.lab.layout}:null,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,drawKeys,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,sourceSeat:spell.sourceSeat,bankIndex:spell.bankIndex??owner?.bank.indexOf(spell),originKind:spell.originKind,originSeat:spell.originSeat,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
+  return {id:m.id,...(m.phase==='over'&&!m.fault&&!m.lab?{results:resultRows(m,m.winner),eliminationOrder:m.pens.filter(p=>p.progressOut).sort((a,b)=>a.progressOut-b.progressOut).map(p=>p.player),reward:rewardSummary(m,viewer)}:{}),mode:m.mode||'classic',order:m.order,powered:true,lab:m.lab?{manual:!!m.lab.manual,layout:m.lab.layout}:null,bounds:m.bounds,round:m.round,phase:m.phase,turn:m.turn,active:actor?.player,seq:m.seq,winner:m.winner,fault:m.fault||null,last:m.last?{...m.last,fx:m.last.fx?.map(f=>viewer&&m.pens.find(p=>p.player===f.player)?.ownerId===viewer?f:(({field,radius,drawKeys,...publicFx})=>publicFx)(f))}:null,settings:m.settings,due:m.due,cinematic:m.cinematic?{key:m.cinematic.key,player:m.cinematic.player,weak:m.cinematic.weak,start:m.cinematic.start,end:m.cinematic.end}:null,reaction,pens,limit:mine&&owner?limit(m):null,canBind:!!(mine&&m.canBind),inventory:mine&&m.phase==='aim'?inventory(m).map((spell,slot)=>({slot,key:spell.key,weak:!!spell.weak,sourceSeat:spell.sourceSeat,bankIndex:spell.bankIndex??owner?.bank.indexOf(spell),originKind:spell.originKind,originSeat:spell.originSeat,target:D[spell.key].target,eligible:eligible(m,spell.key,spell.weak).map(q=>q.player)})):[]};
 }
 
 // Automatic actions must either commit a new sequence or explicitly stop with a visible fault.
@@ -616,6 +625,7 @@ function repairDeadline(room,now){
   if(!m)return false;
   // Null is intentional for connected humans, manual lab turns and completed games.
   // Clear legacy 90-second deadlines on persisted rooms after deployment.
+  if(m.cinematic){if(m.due!==m.cinematic.end){m.due=m.cinematic.end;return true;}return false;}
   if(m.phase==='over'||(!m.reaction&&(m.lab?.manual||!cpuTurn(room)))){if(m.due!==null){m.due=null;return true;}return false;}
   if(finite(m.due))return false;
   m.due=m.reaction&&finite(m.reaction.end)?Math.max(now,m.reaction.end):now+100;
@@ -623,7 +633,7 @@ function repairDeadline(room,now){
 }
 function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
   const m=room.match;
-  if(!m||m.phase==='over'||(!m.reaction&&!cpuTurn(room))||!finite(m.due)||now<m.due)return false;
+  if(!m||m.phase==='over'||(!m.reaction&&!m.cinematic&&!cpuTurn(room))||!finite(m.due)||now<m.due)return false;
   const prior=m.last,before=structuredClone(m),start=Date.now();
   let fallback=forceFallback,reason=forceFallback?'alarm-retry':null;
   if(!fallback){
@@ -637,19 +647,20 @@ function automatic(room,now,{forceFallback=false,planner=planAutomatic}={}){
       if(!fallbackAutomatic(room,now)||room.match.seq<=before.seq)throw Error('Fallback made no progress');
     }catch(e){
       room.match=structuredClone(before);
-      Object.assign(room.match,{phase:'over',turn:null,winner:null,reaction:null,due:null,fault:'CPU recovery failed. Return to the room to start again.',seq:before.seq+1,last:{type:'fault'}});
+      Object.assign(room.match,{phase:'over',turn:null,winner:null,reaction:null,cinematic:null,due:null,fault:'CPU recovery failed. Return to the room to start again.',seq:before.seq+1,last:{type:'fault'}});
       reason='Fallback failed: '+String(e).slice(0,100);
     }
   }
   markPresentation(room,prior,now);
   const out=room.match;
-  const autoSeat=before.pens.find(p=>p.player===before.turn);if(before.rewardAccounts?.[autoSeat?.ownerId]&&!before.reaction&&!room.members.some(q=>q.id===autoSeat.ownerId&&q.connection))out.rewardDisqualified=true;
+  const autoSeat=before.pens.find(p=>p.player===before.turn);if(before.rewardAccounts?.[autoSeat?.ownerId]&&!before.reaction&&!before.cinematic&&!room.members.some(q=>q.id===autoSeat.ownerId&&q.connection))out.rewardDisqualified=true;
   const old=before.diagnostics||{};
   out.diagnostics={actions:(old.actions||0)+1,recoveries:(old.recoveries||0)+Number(fallback),lastReason:fallback?reason:old.lastReason||null,elapsedMs:Math.max(0,Date.now()-start)};
   return true;
 }
 function fallbackAutomatic(room,now){
   const m=room.match,p=current(m);
+  if(m.cinematic)return poweredAutomatic(room,now);
   if(m.reaction){
     // Reactions retain their original authoritative expiry; no premature elimination.
     if(m.reaction.kind==='melter'&&now<m.reaction.end){
@@ -721,6 +732,7 @@ function labCommand(room,id,cmd,now,seed,allowed){
   if(!m?.lab||cmd.matchId!==m.id||cmd.seq!==m.seq)return 'Testing command is stale or outside the lab.';
   if(cmd.type==='lab-reset')return labSetup(room,cmd,seed,now);
   if(cmd.type==='lab-end'){room.match=null;clearReady(room);return null;}
+  if(m.cinematic)return 'Power cinematic in progress.';
   if(cmd.type==='lab-manual'){
     if(typeof cmd.manual!=='boolean'||m.reaction||m.phase==='over')return 'Cannot change CPU control during a reaction or finished match.';
     m.lab.manual=cmd.manual;m.last={type:'lab-manual'};m.seq++;setDeadline(room,now);return null;

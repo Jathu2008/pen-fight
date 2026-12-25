@@ -8,7 +8,7 @@ import {actionBusy,animeBlocked,powerSequence} from './power-sequence.js';
 import {outcomeIntensity} from './cast-outcome.js';
 import {paintPowerTitle} from './power-manifest.js';
 import {paintAnimePanel} from './anime-panel.js';
-import {paintReactionCinematic,cinematicMode} from './reaction-cinematic.js';
+import {cinematicProgress} from '../game/cinematic-clock.js';
 import { arena, frostPens } from './arena.js';
 import { DT, MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import {liveMotionPose,relocationPose} from './motion-pose.js';
@@ -152,9 +152,9 @@ function renderFrame(direct=true) {
   const busy=actionBusy(s,game.keyboard),blocked=animeBlocked(s,game.keyboard);
   const titleEvent=publicScenery(s.casts,game.clock).at(-1);
   const seq=titleEvent&&powerSequence(titleEvent,game.clock,busy,view.cinematics==='hybrid');
-  // Choose once per cast, and always prioritise live input over a large overlay.
-  const mode=cinematicMode(s,titleEvent,seq,busy||blocked,!!(titleEvent&&!view.reduced&&view.cinematics==='hybrid'&&outcomeIntensity(titleEvent)>.25));
-  paintReactionCinematic(mode==='reaction'?titleEvent:null,seq?.anime,view);
+  const intro=s.cinematic,progress=cinematicProgress(intro,game.clock);
+  const full=!!(intro&&progress>0&&progress<1&&!view.reduced&&view.cinematics==='hybrid');
+  const passive=!!(!intro&&!titleEvent?.introPlayed&&titleEvent&&!busy&&!blocked&&seq?.anime!=null&&!view.reduced&&view.cinematics==='hybrid'&&outcomeIntensity(titleEvent)>.25);
   const targetPreview=currentPowerPreview();
   drawPowerPreviewsAndFX(targetPreview);mark('power effects');
   labels.length = 0;
@@ -220,8 +220,8 @@ function renderFrame(direct=true) {
   view.ctx.restore();
   // Commit the board and its labels before the opaque foreground card. This
   // prevents native GPU artwork and Canvas HUD from appearing in the wrong order.
-  if(mode==='foreground'){flushGpuOverlay(view.ctx);paintAnimePanel(view.ctx,titleEvent,seq.anime,view,false);}
-  else if(mode==='none'&&!view.reduced&&titleEvent&&seq?.title&&!blocked)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
+  if(full||passive){flushGpuOverlay(view.ctx);paintAnimePanel(view.ctx,full?intro:titleEvent,full?progress:seq.anime,view,false);}
+  else if(!intro&&!view.reduced&&titleEvent&&seq?.title&&!blocked)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
   mark('particles and HUD');
 }
 function render(){

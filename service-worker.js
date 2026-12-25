@@ -1,5 +1,5 @@
 // Public asset cache. Bump BUILD and the HTML marker together on each release.
-const BUILD='beta-3.9.4-r5', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
+const BUILD='beta-3.9.4-r6', PREFIX='pf-game-assets-', CACHE=PREFIX+BUILD, MAX=240;
 const allowed=url=>url.origin===self.location.origin&&(/^\/src\/[\w./-]+\.js$/.test(url.pathname)||/^\/styles\/[\w./-]+\.css$/.test(url.pathname)||/^\/assets\/[\w./-]+\.(?:woff2?|png|svg|webp|jpg|jpeg|gif|ogg|mp3|wav|avif)$/i.test(url.pathname));
 const versions=new Map(),warmed=new Set();
 let warming=Promise.resolve(),cacheIndex;

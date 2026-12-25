@@ -102,7 +102,7 @@ export function targetingPreview(s,spell,area=false,allowed=null){
 }
 // Trusted caller supplies authenticated seat. Clients submit IDs and inventory slots only.
 // Never accept client-reported hit sets, strengths, durations, shields or weak flags.
-export function validate(s, cmd, seat) {
+export export function validate(s, cmd, seat) {
   if (
     !cmd ||
     !Number.isInteger(seat) ||

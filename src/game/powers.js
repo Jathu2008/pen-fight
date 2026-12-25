@@ -1,6 +1,7 @@
 import {castOutcome} from '../render/cast-outcome.js';
+import {CAST_INTRO_MS} from './cinematic-clock.js';
 import { definitions as D } from '../abilities/definitions.js';
-import { inventory, transition, targetingPreview, touchesCircle } from '../abilities/engine.js';
+import { inventory, transition, validate, targetingPreview, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
 import { remember } from '../ai/memory.js';
 import {captureMastery,masteryCast,masteryBlock} from './mastery-events.js';
@@ -86,12 +87,24 @@ function resolveCast(spell, targets = [], moves = [], requestArea=false) {
   const area = requestArea || !!spell.area || d.target === 'area';
   const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
   if (game.network) return game.network.action('cast', { slot: spell.slot ?? slot, area, ids, moves });
-  const origin = { ...a },masteryBefore=captureMastery(s,p,list[slot]);
-  startClip();
-  const outcome = transition(s, { revision: s.revision, slot, area, ids, moves }, s.turn);
+  const cmd={revision:s.revision,slot,area,ids,moves};
+  if(s.cinematic||!validate(s,cmd,s.turn)){if(p?.isCPU)ready();else{cancelAction();showToast('Cast rejected · Power kept');}return false;}
+  s.cinematic={key:d.feedback,player:p.player,weak:!!list[slot]?.weak,start:game.clock,priorPhase:s.phase,command:{slot,area,ids:[...ids],moves:moves.map(m=>({...m}))}};
+  startClip();phase('power_cinematic',CAST_INTRO_MS);
+  if(!['roulette','ringstealer'].includes(key))sfx.playPower(d.audio);
+  return true;
+}
+export function finishCinematicCast(){
+  const s=game.state,intro=s.cinematic;if(!intro||s.phase!=='power_cinematic'||game.clock-intro.start<CAST_INTRO_MS-1e-6)return false;
+  const p=owner(),a=active(),{slot,area,ids,moves}=intro.command;
+  s.cinematic=null;s.phase=intro.priorPhase;
+  const list=options(),spell=list[slot],key=spell?.key,d=D[key];
+  if(!p||!a||!d){ready();return false;}
+  const origin={...a},masteryBefore=captureMastery(s,p,spell);
+  const outcome=transition(s,{revision:s.revision,slot,area,ids,moves},s.turn);
   if (!outcome) {
     if (p?.isCPU) ready();
-    else {cancelAction();showToast('Cast rejected · Power kept');}
+    else {cancelAction();if(s.phase==='aim')ready();showToast('Cast rejected · Power kept');}
     return false;
   }
   const { hits, blocked, events, next, weak } = outcome;
@@ -102,14 +115,14 @@ function resolveCast(spell, targets = [], moves = [], requestArea=false) {
   const cataclysm = events.some((e) => e.type === 'cataclysm');
   const receipt=castOutcome({hits:hits.length,blocked:blocked.length,expectsTargets:area||ids.length>0,draw:events.find(e=>e.type==='draw')?.count||0,theft:events.find(e=>e.type==='theft')?.count||0,cataclysm});
   const drawKeys=key==='pandora'&&!p.isCPU&&receipt.draw?p.bank.slice(-receipt.draw).map(card=>card.key):undefined;
-  castFX(d.feedback, focus,null,{outcome:receipt,...(drawKeys?{drawKeys}:{})});
+  castFX(d.feedback, focus,null,{introPlayed:true,outcome:receipt,...(drawKeys?{drawKeys}:{})});
   if (cataclysm) s.casts.at(-1).stolen = 'cataclysm';
   const flip = events.find((e) => e.type === 'flip');
   s.casts.at(-1).weak = weak;
   if (flip) s.casts.at(-1).heads = flip.win;
   const theft = events.find((e) => e.type === 'theft');
   if (theft) s.casts.at(-1).stolen = theft.count;
-  sfx.playPower(d.audio, flip?.win ?? theft?.count);
+  if(['roulette','ringstealer'].includes(key))sfx.playPower(d.audio, flip?.win ?? theft?.count);
   if (!p.isCPU && outcome.field && key !== 'hypnosis') {
     const fx = s.casts.at(-1);
     fx.field = outcome.field;
@@ -140,6 +153,7 @@ function resolveCast(spell, targets = [], moves = [], requestArea=false) {
   } else if (next === 'heat') startLava(a, hits, weak);
   else if (next === 'finish') finishTurn();
   else ready();
+  captureFrame(true);
   return true;
 }
 function bolt(a, b) {

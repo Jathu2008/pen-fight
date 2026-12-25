@@ -33,4 +33,4 @@ export function liveCasts(casts,clock){return(casts||[]).filter(f=>clock-f.start
 export function newCast(f,clock,reduced,serial){return {...f,start:clock,duration:f.mastery?(reduced?650:1050):reduced?950:f.to?2520:2100,turnSerial:serial,...(f.radius?{showUntil:clock+2700}:{})};}
 
 export function visualAction(last,seq){return !!last&&(last.actionSeq===undefined||last.actionSeq===seq);}
-export function queueSnapshot(pending,incoming,matchId,seq){const m=incoming?.roomValue?.match;if(!incoming?.connected||m?.id!==matchId||m.reaction||m.seq!==seq+1)return null;if(pending&&Number(pending.roomValue.revision||0)>Number(incoming.roomValue.revision||0))return pending;return incoming;}
+export function queueSnapshot(pending,incoming,matchId,seq){const m=incoming?.roomValue?.match;if(!incoming?.connected||m?.id!==matchId||m.reaction||m.cinematic||m.seq!==seq+1)return null;if(pending&&Number(pending.roomValue.revision||0)>Number(incoming.roomValue.revision||0))return pending;return incoming;}

@@ -26,7 +26,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(game.network!==api||!room?.match)return;
   const m=room.match,r=m.reaction;const due=r?.end??m.due;
   const owner=m.pens.find(p=>p.player===m.turn)?.ownerId;
-  const scheduled=!!r||(!m.lab?.manual&&m.phase!=='over'&&(!owner||!room.members.some(q=>q.id===owner&&q.online!==false)));
+  const scheduled=!!r||!!m.cinematic||(!m.lab?.manual&&m.phase!=='over'&&(!owner||!room.members.some(q=>q.id===owner&&q.online!==false)));
   const now=Date.now(),seconds=r&&Number.isFinite(due)?Math.max(0,Math.ceil((due-(now+clockOffset))/1000)):null;
   const overdue=scheduled&&Number.isFinite(due)&&now+clockOffset>due+2000;
   const missingDue=scheduled&&!Number.isFinite(due);
@@ -35,7 +35,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(clip&&now-clip.wallStart>Math.max(4500,clip.duration+1500)&&!document.hidden){finishClip();return;}
   if(m.lab&&room.labAvailable&&now-lastDiagnostics>=250){lastDiagnostics=now;onDiagnostics({rtt,flickRTT,predictionError,digestOK,digest:room.boardDigest,seq:m.seq,due,serverTime:room.serverTime,...room.diagnostics});}
   const syncNode=$('network-sync'),syncText=online?'Resync':'Reconnect now';if(syncNode.textContent!==syncText)syncNode.textContent=syncText;
-  const statusText=(!online?'Reconnecting…':pending?'Sending…':r?reactionMine()?'Your reaction':'Reaction':spectator()?'Spectating':owns()?'Your turn':'Waiting')+(online&&rtt!==null?' · '+Math.round(rtt)+'ms':'')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
+  const statusText=(!online?'Reconnecting…':pending?'Sending…':m.cinematic?'Power cinematic':r?reactionMine()?'Your reaction':'Reaction':spectator()?'Spectating':owns()?'Your turn':'Waiting')+(online&&rtt!==null?' · '+Math.round(rtt)+'ms':'')+(m.lab?' · LAB':'')+(displayFault?' · UI resync':overdue||missingDue?' · Recovering':seconds==null?'':' · '+seconds+'s');
   const statusNode=$('network-status');if(statusNode.textContent!==statusText)statusNode.textContent=statusText;statusNode.dataset&&(statusNode.dataset.quality=!online?'offline':rtt===null?'unknown':rtt>=250?'poor':rtt>=120?'fair':'good');statusNode.title=!online?'Connection lost; reconnecting':m.phase==='placement'&&m.mode==='team-paired'?'Team draws · '+Array.from({length:m.order.length/2},(_,i)=>m.order.slice(i*2,i*2+2).map(id=>'P'+id).join(' + ')).join(' → '):rtt>=250?'High latency; moves may be delayed':rtt>=120?'Moderate latency':'Room connection';
   if(r?.kind==='melter')$('action-banner-text').textContent='Escape the heat · '+Math.max(0,(r.end-(Date.now()+clockOffset))/1000).toFixed(1)+'s';
  }
@@ -115,6 +115,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(!keepEscapeDrag)cancelDrag();pending=false;clip=null;
   const state=project(room,self,game.clock),changedBounds=first||prev?.bounds.w!==m.bounds.w||prev?.bounds.h!==m.bounds.h;
   state.casts=oldCasts;
+  if(state.cinematic&&(!prev?.cinematic||prev.cinematic.start!==m.cinematic.start)&&!['roulette','ringstealer'].includes(state.cinematic.key))sfx.playPower(state.cinematic.key);
   if(!first){state.particles=oldVisual.particles||[];state.fxBolts=oldVisual.fxBolts||[];state.introUntil=oldVisual.introUntil||0;state.networkWinSound=!!oldVisual.networkWinSound;}
   if(!first&&!changedBounds)for(const p of state.pens){const q=oldVisual.pens.find(q=>q.player===p.player);if(p.eliminated&&q?.eliminated&&q.fallProgress<1){p.fallProgress=q.fallProgress;p.fall=q.fall;}}
   if(!first&&!changedBounds){for(const p of state.pens){const q=oldVisual.pens.find(q=>q.player===p.player);if(q?.entrance!=null&&game.clock-q.entrance<1350)p.entrance=q.entrance;}}
@@ -175,7 +176,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
  function appendFX(state,events){
    const serial=state.turnSerial;
    state.casts=liveCasts(state.casts,game.clock).concat(events.map(f=>newCast(f,game.clock,view.reduced,serial))).slice(-64);
-   for(const f of events.filter(f=>!f.to).slice(0,6))sfx.playPower(f.key==='block'?'shield':f.key,f.heads??f.stolen);
+   for(const f of events.filter(f=>!f.to&&(!f.introPlayed||['roulette','ringstealer'].includes(f.key))).slice(0,6))sfx.playPower(f.key==='block'?'shield':f.key,f.heads??f.stolen);
    for(const f of events.filter(f=>f.key==='thunder'&&f.to))state.fxBolts.push({x1:f.x,y1:f.y,x2:f.to.x,y2:f.to.y,life:1});
  }
  function finishClip(){
@@ -209,7 +210,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   const old=game.state,state=project(room,self,game.clock);state.casts=liveCasts(old.casts,game.clock);state.particles=old.particles||[];state.fxBolts=old.fxBolts||[];cancelDrag();showSnapshot(state);canvas.focus({preventScroll:true});
  }
  const api={
-  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=rtt===null?Date.now()-nonce:rtt*.7+(Date.now()-nonce)*.3;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||predictor.active(game.clock),
+  apply,reset,step,pong(nonce){if(Number.isFinite(nonce)&&nonce<=Date.now())rtt=rtt===null?Date.now()-nonce:rtt*.7+(Date.now()-nonce)*.3;},needsFrame:()=>!!clip||!!resultUntil||!!room?.match?.reaction||!!room?.match?.cinematic||predictor.active(game.clock),
   visualPose(p){if(view.reduced)return null;const pose=predictor.pose(p.player,game.clock);if(pose)return pose;if(correction?.seat===p.player&&!p.eliminated&&!p.invisibleTurns&&!p.tip){const u=Math.max(0,1-(game.clock-correction.start)/Math.min(160,Math.max(100,(rtt||0)*.5)));if(u>0){const ease=u*u*(3-2*u);return {x:p.x+correction.dx*ease,y:p.y+correction.dy*ease,angle:p.angle+correction.da*ease};}}return null;},
   canAct,canInput,canEdit:(kind,p)=>canInput()&&owns()&&p?.ownerId===self&&((kind==='placement'&&room.match.phase==='placement')||(kind==='returning'&&room.match.phase==='returning')||(kind==='relocate'&&canAct())),
   selectable:p=>canInput()&&(room.match.reaction?.kind==='melter'?p.ownerId===self:!room.match.reaction),

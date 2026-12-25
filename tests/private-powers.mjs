@@ -23,7 +23,8 @@ function fixture(key){
 function cast(r,key,extra={}){
  const d=D[key],ids=['one','choice'].includes(d.target)?['reaper','silencer'].includes(key)?[2,3]:[2]:[];
  const moves=d.target==='point'?[{x:700,y:500}]:d.target==='placement'?[{id:2,x:100,y:200},{id:3,x:1200,y:700}]:[];
- return M.roomCommand(r,'u0',{type:'cast',matchId:r.match.id,seq:r.match.seq,slot:0,area:d.target==='area',ids,moves,...extra},now,1);
+ const before=JSON.stringify(r.match.pens),error=M.roomCommand(r,'u0',{type:'cast',matchId:r.match.id,seq:r.match.seq,slot:0,area:d.target==='area',ids,moves,...extra},now,1);
+ if(error===null){eq(r.match.phase,'power_cinematic',key+' intro phase');eq(JSON.stringify(r.match.pens),before,key+' pens unchanged');check(!M.automatic(r,r.match.due-1),key+' no early resolution');check(!M.publicMatch(r.match,'u1').cinematic.command,key+' no private command');check(M.roomCommand(r,'u0',{type:'flick',matchId:r.match.id,seq:r.match.seq,angle:0,strength:20,offset:0},now+1,1)!==null,key+' input locked');check(M.automatic(r,r.match.due),key+' resolves at deadline');}return error;
 }
 eq(POWER_KEYS.length,30,'catalogue');
 for(const key of POWER_KEYS){
@@ -69,10 +70,10 @@ eq(re.match.reaction.id,reactionId,'reaction preserved');eq(re.match.due,end,'or
 eq(M.roomCommand(re,'u0',{type:'bend',matchId:re.match.id,reactionId,degrees:15},early+1,1),null,'returning caster can redirect');
 check(!re.match.reaction,'redirect resolved');
 const lava=fixture('melter');eq(cast(lava,'melter'),null,'lava');const lr=lava.match.reaction;
-eq(lr.end-now,3000,'lava duration');check(M.roomCommand(lava,'u0',{type:'escape',matchId:lava.match.id,reactionId:lr.id,x:100,y:100},now+1,1)!==null,'caster cannot escape');
+eq(lr.end-now,4400,'lava duration starts after intro');eq(lr.end-lr.cpuAt,1000,'original CPU reaction timing');check(M.roomCommand(lava,'u0',{type:'escape',matchId:lava.match.id,reactionId:lr.id,x:100,y:100},now+1401,1)!==null,'caster cannot escape');
 const escape={type:'escape',matchId:lava.match.id,reactionId:lr.id,x:100,y:100};
-eq(M.roomCommand(lava,'u1',escape,now+1,1),null,'legal escape');
-eq(M.roomCommand(lava,'u2',{...escape,x:1200,y:100},now+2,1),null,'simultaneous escape despite sequence change');
+eq(M.roomCommand(lava,'u1',escape,now+1401,1),null,'legal escape');
+eq(M.roomCommand(lava,'u2',{...escape,x:1200,y:100},now+1402,1),null,'simultaneous escape despite sequence change');
 check(M.roomCommand(lava,'u3',{...escape,x:1200,y:800},lr.end,1)!==null,'late escape');
 check(M.automatic(lava,lava.match.due),'CPU reaction alarm');check(M.automatic(lava,lava.match.due),'resolve lava alarm');
 check(!lava.match.reaction,'lava resolved');check(!lava.match.pens[1].eliminated,'escaped guest safe');check(lava.match.pens[3].eliminated,'unescaped guest eliminated');
