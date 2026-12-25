@@ -1,3 +1,4 @@
+import {castOutcome} from '../render/cast-outcome.js';
 import { definitions as D } from '../abilities/definitions.js';
 import { inventory, transition, targetingPreview, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
@@ -90,7 +91,7 @@ function resolveCast(spell, targets = [], moves = [], requestArea=false) {
   const outcome = transition(s, { revision: s.revision, slot, area, ids, moves }, s.turn);
   if (!outcome) {
     if (p?.isCPU) ready();
-    else cancelAction();
+    else {cancelAction();showToast('Cast rejected · Power kept');}
     return false;
   }
   const { hits, blocked, events, next, weak } = outcome;
@@ -99,7 +100,9 @@ function resolveCast(spell, targets = [], moves = [], requestArea=false) {
   if (key !== 'telesoul') s.canBind = false;
   const focus = key === 'blackhole' ? { ...origin, ...moves[0] } : origin;
   const cataclysm = events.some((e) => e.type === 'cataclysm');
-  castFX(d.feedback, focus);
+  const receipt=castOutcome({hits:hits.length,blocked:blocked.length,expectsTargets:area||ids.length>0,draw:events.find(e=>e.type==='draw')?.count||0,theft:events.find(e=>e.type==='theft')?.count||0,cataclysm});
+  const drawKeys=key==='pandora'&&!p.isCPU&&receipt.draw?p.bank.slice(-receipt.draw).map(card=>card.key):undefined;
+  castFX(d.feedback, focus,null,{outcome:receipt,...(drawKeys?{drawKeys}:{})});
   if (cataclysm) s.casts.at(-1).stolen = 'cataclysm';
   const flip = events.find((e) => e.type === 'flip');
   s.casts.at(-1).weak = weak;

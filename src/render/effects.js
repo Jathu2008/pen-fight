@@ -131,9 +131,11 @@ export function drawPowerPreviewsAndFX(preview=null) {
   for (const t of game.state.melter?.targets || []) {
     if (game.state.melter.showCircles) powerCircle(c, t.x, t.y, t.r, 'melter');
     const time = view.reduced ? 0 : game.clock * 0.003;
+    if(game.state.melter.showCircles&&t.r>0){c.save();c.beginPath();c.arc(t.x,t.y,t.r,0,tau);c.clip();const heat=c.createRadialGradient(t.x,t.y,0,t.x,t.y,t.r);heat.addColorStop(0,'#ffdd7b85');heat.addColorStop(.62,'#c52e2070');heat.addColorStop(1,'#ff9d4588');c.fillStyle=heat;c.fillRect(t.x-t.r,t.y-t.r,2*t.r,2*t.r);c.strokeStyle='#ffd88b77';c.lineWidth=2/view.scale;for(let j=0;j<(view.economy?3:6);j++){c.beginPath();const y=t.y-t.r+2*t.r*(j+.5)/(view.economy?3:6);c.moveTo(t.x-t.r,y);c.quadraticCurveTo(t.x,y+Math.sin(time+j)*t.r*.2,t.x+t.r,y);c.stroke();}c.restore();}
     c.save();
     c.translate(t.x, t.y);
     if (view.vertical) c.rotate(-pi / 2);
+    if(game.state.melter.showCircles&&Number.isFinite(game.state.melter.end)){c.save();c.scale(1/view.scale,1/view.scale);c.font='700 12px system-ui';c.textAlign='center';c.fillStyle='#fff0c2';c.strokeStyle='#50231b';c.lineWidth=3;c.strokeText(Math.max(0,(game.state.melter.end-game.clock)/1000).toFixed(1)+' s',0,-24);c.fillText(Math.max(0,(game.state.melter.end-game.clock)/1000).toFixed(1)+' s',0,-24);c.restore();}
     // Arc embers above each visible vent without using its hidden damage radius.
     if (!view.reduced) {
       for (let i = 0; i < (view.economy ? 4 : 10); i++) {
@@ -230,6 +232,7 @@ function contactCue(c, event, t, col) {
     for (const bend of [-31, -17, 6]) nib(c, event.x, event.y, to.x, to.y, 2, col, bend * (1 - t));
   } else if (key === 'ringstealer' || key === 'exchange') {
     arc(c, to, event, u, col, -34);
+    if(key==='ringstealer'){const t2=unit(t*1.4),x=to.x+(event.x-to.x)*t2,y=to.y+(event.y-to.y)*t2;at(c,x,y,0);symbol('ringstealer',0,-12-18*Math.sin(pi*t2),20,c);c.restore();}
   } else if (key === 'collaboration') {
     arc(c, event, to, u, col, 28);
     arc(c, to, event, u, '#f8ead1', 28);

@@ -12,7 +12,7 @@ function workerMain(){
  }
  function reset(){if(frame!==null)cancel(frame);frame=null;last=0;pointer=null;for(const p of points){p.dx=0;p.dy=0;}draw(true);mark(false);}
  function tick(now){frame=null;if(!enabled)return reset();const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;let moving=false;const alpha=1-Math.exp(-13*dt);
-  for(const p of points){let tx=0,ty=0;if(pointer){const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);if(d>.01&&d<150){const f=22*(1-d/150)**2;tx=dx/d*f;ty=dy/d*f;}}p.dx+=(tx-p.dx)*alpha;p.dy+=(ty-p.dy)*alpha;if(Math.abs(tx-p.dx)+Math.abs(ty-p.dy)>.025)moving=true;else{p.dx=tx;p.dy=ty;}}
+  for(const p of points){let tx=0,ty=0;if(pointer){const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);if(d>.01&&d<150){const f=22*(pointer.strength||1)*(1-d/150)**2;tx=dx/d*f;ty=dy/d*f;}}p.dx+=(tx-p.dx)*alpha;p.dy+=(ty-p.dy)*alpha;if(Math.abs(tx-p.dx)+Math.abs(ty-p.dy)>.025)moving=true;else{p.dx=tx;p.dy=ty;}}
   draw();if(moving)frame=schedule(tick);else{last=0;mark(false);}
  }
  function wake(){if(enabled&&frame===null){mark(true);frame=schedule(tick);}}
@@ -20,7 +20,7 @@ function workerMain(){
   if(m.kind==='init'){canvas=m.canvas;ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas 2D unavailable');self.postMessage({kind:'ready'});return;}if(!ctx)return;
   if(m.kind==='resize'){w=m.w;h=m.h;ink=m.ink;const scale=m.scale;canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.setTransform(scale,0,0,scale,0,0);points=[];const step=Math.max(21,Math.sqrt(w*h/2400)*1.12);for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w&&points.length<2400;x+=step)points.push({x,y,dx:0,dy:0});reset();self.postMessage({kind:'layout',count:points.length,scale,revision:++revision});}
   else if(m.kind==='enable'){enabled=!!m.value;if(!enabled)reset();}
-  else if(m.kind==='pointer'){if(!enabled)return;pointer=m.point;if(m.impulse&&pointer){for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);if(d>.01&&d<150){const f=10*(1-d/150)**2;p.dx=dx/d*f;p.dy=dy/d*f;}}draw();}wake();}
+  else if(m.kind==='pointer'){if(!enabled)return;pointer=m.point;if(m.impulse&&pointer){for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y,d=Math.hypot(dx,dy);if(d>.01&&d<150){const f=10*(pointer.strength||1)*(1-d/150)**2;p.dx=dx/d*f;p.dy=dy/d*f;}}draw();}wake();}
   else if(m.kind==='reset')reset();
  };
 }
@@ -41,7 +41,7 @@ export function installWorkerLattice(canvas,host,installFallback){
   if(signature!==key){signature=key;post({kind:'resize',w,h,ink,scale});}
  }
  function clearPointer(){if(pointerFrame)cancelAnimationFrame(pointerFrame);pointerFrame=0;pendingPoint=null;}
- function point(e,impulse=false){const r=canvas.getBoundingClientRect();const p={x:e.clientX-r.left,y:e.clientY-r.top};
+ function point(e,impulse=false){const r=canvas.getBoundingClientRect();const p={x:e.clientX-r.left,y:e.clientY-r.top,strength:e.pointerType==='touch'?Math.max(.9,Math.min(1.35,.9+(e.pressure||.5)*.45)):1};
   if(impulse){clearPointer();post({kind:'pointer',point:p,impulse:true});return;}
   pendingPoint=p;if(!pointerFrame)pointerFrame=requestAnimationFrame(()=>{pointerFrame=0;const next=pendingPoint;pendingPoint=null;if(next&&allowed())post({kind:'pointer',point:next});});
  }

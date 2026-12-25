@@ -1,3 +1,4 @@
+import {cinematicOpacity} from './cast-outcome.js';
 import {cutIn,scenes,sceneMs} from './cinematic.js';
 import {scenery,sceneryKey} from './power-scenery.js';
 import {drawGpuAnime} from './webgl-scenery.js';
@@ -17,7 +18,7 @@ export function paintAnimePanel(c,event,progress,v,busy=false){
  c.beginPath();c.rect(panel.x,panel.y,panel.w,panel.h);c.clip();
  // A moving board's pens are painted above the cinematic. The same original
  // artwork is still recognizable, without covering live collision feedback.
- c.globalAlpha*=busy?.62:1;
+ c.globalAlpha*=cinematicOpacity(progress,busy);
  const render=(target,w,h)=>cutIn(target,event.key,progress*sceneMs,w,h,v.economy,event.heads??event.stolen,false,event.weak);
  let gpu=false;
  if(v.renderer==='25d'){

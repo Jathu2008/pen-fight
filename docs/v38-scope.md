@@ -96,3 +96,31 @@ New deterministic and browser regression assertions are authored, not executed i
 ### R4 — camera control unlock
 - Run 51754430857: model regression passed; browser focus, finite coordinates, inverse mapping and input-lock assertions progressed to the final camera toggle click, which timed out because the paused fixture manually cleared drag.active without running normal cancellation or an animation frame.
 - Refresh camera control availability synchronously on drag acquisition/cancellation and placement pointer acquisition/release/lost capture. Reset camera frame timestamp while locked to allow immediate resumption. Browser fixture exercises the real cancelDrag cleanup and explicitly asserts the button is disabled during drag, projection is unchanged, and the button is enabled after cancellation before the final real click. No assertions bypassed. R4 CI pending.
+
+## Batch 3 — v3.8.2 R1 source candidate
+R4 run 51762793292 passed model and browser regression. The Cloudflare publish and marker steps were skipped; no public deployment claim. R1 retains all numerical balance values, existing physics and original artwork.
+
+| # | Source evidence and outstanding verification |
+|---|---|
+| 41 | Hybrid artwork behind pens, existing world-space effects retained |
+| 42 | Bounded fade envelope, no queue or simulation pause; input/reaction suppression retained |
+| 43 | Outcome-scaled power lighting for all existing motifs |
+| 44 | Ring Stealer moving glyph and existing source-to-recipient arc |
+| 45 | Draw count/cataclysm captions and owner-only drawn-card names; original art retained, public receipt strips card identities |
+| 46 | Confirmed success/mixed/blocked/missed receipts; resisted-vs-invalid distinctions remain incomplete |
+| 47 | Clipped lava gradient and flowing contours, existing embers and reaction feedback |
+| 48 | Layered frost facets, existing desk and barrel ice |
+| 49 | Existing charge/status durations retained, explicit Freezer remaining moves and Melter deadline cue added; comprehensive per-power duration audit still needed |
+| 50 | Shared receipt classification in local and online cast paths, existing authoritative clocks/audio; full synchronization verification needed |
+| 51 | Removed duplicate wordmark from masthead/footer |
+| 52 | Footer reduced to source and version |
+| 53 | Account entry distinguishes signed-in identity vs guest/local progress |
+| 54 | Exact remaining XP to next level in home summary |
+| 55 | Original layered illustration retained; touch-driven parallax |
+| 56 | Pressure-responsive lattice impulse in worker and main fallback |
+| 57 | Setup detail summary and sample pen layout; broader layout polish needs visual review |
+| 58 | Actual surface + pen meshes, player count preview toggle; sample positions illustrative |
+| 59 | Category filters combined with existing search and availability-aware picker |
+| 60 | Persistent detailed match summary across setup steps |
+
+R1 is a source candidate, not a verified 20/20 release. Do not advance while remaining implementation and CI checks are unresolved. No production promotion.

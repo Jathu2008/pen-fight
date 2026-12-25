@@ -2,6 +2,7 @@
 import { nib, at, path, milk, ink, unit } from './ultimates/ink.js';
 import { game, view } from '../runtime.js';
 import { art } from './ultimate.js';
+import {outcomeIntensity} from './cast-outcome.js';
 import {publicScenery} from './power-scenery.js';
 import {powerSequence,actionBusy,animeBlocked} from './power-sequence.js';
 import {paintManifest} from './power-manifest.js';
@@ -218,6 +219,7 @@ export function arena() {
     const busy=actionBusy(s,game.keyboard),seq=powerSequence(f,game.clock,busy,view.cinematics==='hybrid'&&!animeBlocked(s,game.keyboard));
     if(!seq)continue;
     c.save();
+    c.globalAlpha*=outcomeIntensity(f);
     if(seq.manifest)paintManifest(c,f,seq.intro,view);
     // The ground transformation follows the reveal; immediate hits and ice remain live.
     const t=seq.scenery;
@@ -252,6 +254,7 @@ export function frostPens() {
     line(c, vertices, '#edffff', 1.8);
     line(c, [-r + 8, -10, 10, -11, -r + 22, 6], '#fff9', 1, true);
     line(c, [17, -12, 41, -12, 8, 11, -9, 10], '#fffa', 1, true);
+    for(let j=0;j<(view.economy?3:6);j++){const x=-r+12+(2*r-24)*(j+.5)/(view.economy?3:6);line(c,[x-5,-10,x+2,-19,x+8,-10,x,-4],'#dcf9ffc4',1,true);}
     c.restore();
   }
 }

@@ -57,7 +57,7 @@ function installLattice(canvas,host,options={}){
   for(const p of points){
    const dx=pointer?p.x-pointer.x:0,dy=pointer?p.y-pointer.y:0,near=pointer&&dx*dx+dy*dy<radius*radius;
    if(!near&&p.sx.x===0&&p.sx.v===0&&p.sy.x===0&&p.sy.v===0)continue;
-   const target=near?latticeTarget(dx,dy,radius,max):{x:0,y:0};
+   const target=near?latticeTarget(dx,dy,radius,max*(pointer?.strength||1)):{x:0,y:0};
    if(springRest(p.sx,target.x)&&springRest(p.sy,target.y)){p.sx.x=target.x;p.sx.v=0;p.sy.x=target.y;p.sy.v=0;continue;}
    p.sx=advance(p.sx,target.x);p.sy=advance(p.sy,target.y);moving=true;
   }
@@ -67,12 +67,12 @@ function installLattice(canvas,host,options={}){
 
  // Touch interaction is passive: no pointer capture, preventDefault, or touch-action override.
  // Native scrolling and buttons retain priority, and pointercancel springs the grid home.
- function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};disturbed=true;}
+ function locate(e){rect=canvas.getBoundingClientRect();pointer={x:e.clientX-rect.left,y:e.clientY-rect.top,strength:e.pointerType==='touch'?Math.max(.9,Math.min(1.35,.9+(e.pressure||.5)*.45)):1};disturbed=true;}
  host.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!e.isPrimary||touchId!==null||!motion()||!shown()||document.documentElement.dataset.backgroundIntensity==='off')return;
   touchId=e.pointerId;locate(e);
   // A quick tap must visibly repel dots even if release precedes the next frame.
-  const advance=springFrame(1/25,2.7,.78);for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y;if(dx*dx+dy*dy>=radius*radius)continue;const t=latticeTarget(dx,dy,radius,max);p.sx=advance(p.sx,t.x);p.sy=advance(p.sy,t.y);}
+  const advance=springFrame(1/25,2.7,.78);for(const p of points){const dx=p.x-pointer.x,dy=p.y-pointer.y;if(dx*dx+dy*dy>=radius*radius)continue;const t=latticeTarget(dx,dy,radius,max*(pointer?.strength||1));p.sx=advance(p.sx,t.x);p.sy=advance(p.sy,t.y);}
   paint(false);wake();
  },{passive:true});
  host.addEventListener('pointermove',e=>{

@@ -1,4 +1,5 @@
 // All data is presentation-only. No private targets, hidden positions or gameplay RNG.
+import {outcomeIntensity} from './cast-outcome.js';
 import {publicScenery,scenery,sceneryKey,envelope} from './power-scenery.js';
 import {deskPoint} from './projection.js';
 export const lightProfiles=Object.freeze({
@@ -22,7 +23,7 @@ export function lightingFrame(state,clock,v){
  const active=disabled||v.reduced?[]:publicScenery(state?.casts||[],clock).slice(-(low?1:2));
  const lights=active.map(e=>{
   const theme=scenery[sceneryKey(e)],t=(clock-e.start)/e.duration;
-  return {x:e.x/v.DESK_W,y:e.y/v.DESK_H,color:rgb(theme[2]),strength:envelope(t)*.85*(e.weak?.58:1)};
+  return {x:e.x/v.DESK_W,y:e.y/v.DESK_H,color:rgb(theme[2]),strength:envelope(t)*.85*(e.weak?.58:1)*outcomeIntensity(e)};
  });
  const key=v.vertical?[-profile.key[1],profile.key[0]]:profile.key;
  return {ambient:disabled?1:profile.ambient,tint:disabled?[1,1,1]:profile.tint,

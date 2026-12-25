@@ -28,7 +28,7 @@ function selectTab(key,focus=false){
 }
 function entryState(){
  $('account-entry-name').textContent=profile?profile.display_name:'Your player account';
- $('account-entry-detail').textContent=profile?(profile.username?'@'+profile.username:'Signed in'):'Playing as a guest';
+ $('account-entry-detail').textContent=profile?(profile.username?'@'+profile.username+' · Signed in':'Signed in'):'Playing as a guest · Local progress';
  $('account-entry-cta').firstChild.textContent=profile?'Manage ':'Sign in ';
  const img=$('account-entry-photo'),url=safeAvatar(profile?.avatar);
  img.hidden=!url;if(url){img.referrerPolicy='no-referrer';img.src=url;}else img.removeAttribute('src');

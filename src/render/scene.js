@@ -3,6 +3,7 @@ import {beginGpuScene,finishGpuScene,hideGpuScene,flushGpuOverlay,beginPenBatch,
 import { launchMultiplier } from '../physics/kernel.js';
 import {publicScenery} from './power-scenery.js';
 import {actionBusy,animeBlocked,powerSequence} from './power-sequence.js';
+import {outcomeIntensity} from './cast-outcome.js';
 import {paintPowerTitle} from './power-manifest.js';
 import {paintAnimePanel} from './anime-panel.js';
 import { arena, frostPens } from './arena.js';
@@ -148,8 +149,8 @@ function renderFrame(direct=true) {
   const seq=titleEvent&&powerSequence(titleEvent,game.clock,busy,view.cinematics==='hybrid');
   // Reintroduce the classic foreground cinematic when stationary. During motion
   // it is behind pens; during active input and timed reactions it is suppressed.
-  const canIllustrate=!!(seq&&seq.anime!==null&&!blocked&&!view.reduced);
-  let illustrated=canIllustrate&&busy&&paintAnimePanel(view.ctx,titleEvent,seq.anime,view,true);
+  const canIllustrate=!!(seq&&seq.anime!==null&&!blocked&&!view.reduced&&outcomeIntensity(titleEvent)>.25);
+  if(canIllustrate)paintAnimePanel(view.ctx,titleEvent,seq.anime,view,busy);
   const targetPreview=currentPowerPreview();
   drawPowerPreviewsAndFX(targetPreview);
   labels.length = 0;
@@ -211,8 +212,8 @@ function renderFrame(direct=true) {
     view.ctx.stroke();
   }
   view.ctx.restore();
-  if(canIllustrate&&!busy){flushGpuOverlay(view.ctx);illustrated=paintAnimePanel(view.ctx,titleEvent,seq.anime,view,false);}
-  if(!view.reduced&&!illustrated&&titleEvent&&seq?.title)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
+  // All original illustrations sit behind the pens and interaction cues.
+  if(!view.reduced&&titleEvent&&seq?.title&&!blocked)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
 }
 function render(){
   try{renderFrame();finishGpuScene();}catch(error){

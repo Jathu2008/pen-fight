@@ -137,6 +137,7 @@ function conditions(p) {
   if (p.contract) add('reaper', p.contract.remaining, 'Contract · eliminations left');
   if (p.reward) add('extra', 2, 'Contract won · moves next turn');
   if (p.timeTurner && !p.silence) add('timeturner', p.timeTurner, 'Revives');
+  if (p.freezeCount) add('freezer',p.freezeCount,'Freezer · boosted moves remaining');
   if (p.freezerShotsLeft) add('extra', p.freezerShotsLeft + 1, 'Moves');
 
   if (p.capless) add('uncapped', '', 'Uncapped');

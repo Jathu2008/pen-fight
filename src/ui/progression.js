@@ -51,7 +51,7 @@ export function finishLocalProgress(state,winner){
 }
 export function clearMatchStats(){clearResultUnlocks();const el=$('result-progression');if(el){el.hidden=true;el.textContent='';}}
 export function showMatchStats(row,xp,note,penXP=0){const el=$('result-progression');if(!el)return;if(!row){clearMatchStats();return;}el.hidden=false;el.textContent='Rank: '+(row.rank??'Draw')+' · Eliminations: '+row.eliminations+' · XP: +'+xp+' · Pen XP: +'+penXP+' — '+note;}
-function paintSummary(){const el=$('progress-summary');if(!el)return;const p=load(),level=playerLevel(p.xp);el.textContent='Level '+level+' · '+playerTitle(level)+' · '+p.xp.toLocaleString()+' local XP'+(p.masteryTitle?' · '+POWER_CHALLENGES[p.masteryTitle].title:'');}
+function paintSummary(){const el=$('progress-summary');if(!el)return;const p=load(),level=playerLevel(p.xp);el.textContent='Level '+level+' · '+playerTitle(level)+' · '+p.xp.toLocaleString()+' local XP'+(level<100?' · '+Math.max(0,levelXP(level+1)-p.xp).toLocaleString()+' to next level':' · Max level')+(p.masteryTitle?' · '+POWER_CHALLENGES[p.masteryTitle].title:'');}
 function line(parent,label,value){const row=document.createElement('div');row.className='progress-row';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;row.append(a,b);parent.append(row);}
 function awardMilestones(p,state,row,winner){
  const win=row.rank===1,level=playerLevel(p.xp),pens=Object.keys(PEN_TYPES),all=fn=>pens.every(k=>fn(p.pens[k]||{}));

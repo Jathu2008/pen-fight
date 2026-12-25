@@ -31,6 +31,7 @@ function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'stand
   previewMythic(c, p, progress => paintPenShowcase(c, p, progress));
   $('pen-trait').textContent = traits[spec.id].join(' · ');
   const notice=$('pen-mastery-note');if(notice)notice.textContent=localSkinUnlocked(spec.id,p.tier)?'Local mastery: edition unlocked':'Preview only · '+(p.tier==='epic'?'5,000':'10,000')+' pen XP required for solo play';
+  syncSetupDetail();
   const key=spec.id+'/'+p.tier,previous=c.canvas.dataset.previewKey;
   c.canvas.setAttribute('aria-label', spec.name + ' · ' + p.tier);c.canvas.dataset.previewKey=key;
   if(previous&&previous!==key)animatePreview(c.canvas);
@@ -49,7 +50,9 @@ function setStep(step){
  if(prior!==step){if(step==='pen')previewPen();const panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);if(panel){panel.scrollTop=0;directionalEnter(panel,setupSteps.indexOf(step)-setupSteps.indexOf(prior));}}
 }
 function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
+function syncSetupDetail(){const node=$('setup-detail');if(!node||roomSelection)return;const mode=$('solo-mode').value,power=$('power-1').value,pen=PEN_TYPES[$('select-p1-pen').value||config.p1Pen];node.textContent=[pen?.name,config.looks[1]?.tier||'standard',mode==='chaos'?'Random each round':POWER_META[power]?.name||'Random power',$('difficulty').selectedOptions[0]?.textContent,$('venue').selectedOptions[0]?.textContent].filter(Boolean).join(' · ');}
 function describe(key = config.humanPowers[1]) {
+  syncSetupDetail();
   $('power-kind').textContent=powerKind(key);$('power-preview-icon').innerHTML=iconHTML(key||'random');
   $('power-note').textContent =
     (POWER_META[key]?.desc || ($('solo-mode').value==='chaos'?'A new random ability each round.':'Choose your starting power before the match.'))+( $('power-1').disabled&&key!=='random'?' · Your signature is locked.':'');
@@ -185,6 +188,7 @@ function syncSetupCards(){
   if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.textContent=String(value);b.dataset.count=String(value);b.onclick=()=>choose(seat,value);return b;}));}
   for(const b of chips.children)b.setAttribute('aria-pressed',String(Number(b.dataset.count)===n));
   for(const b of document.querySelectorAll('[data-difficulty]'))b.setAttribute('aria-pressed',String(b.dataset.difficulty===$('difficulty').value));
+  syncSetupDetail();
   $('setup-summary').textContent=(team?'Team Battle':mode==='chaos'?'Chaos':'Battle Royale')+' · '+n+' players';
 }
 function initSetup() {
@@ -196,7 +200,9 @@ function initSetup() {
   $('power-change-signature').onclick=()=>{$('progress-open').click();};
   $('progress-dialog').addEventListener('close',()=>{if(!roomSelection){refreshPowerChoices();}});
   const updateMode=()=>{const mode=$('solo-mode').value,select=$('solo-seats'),allowed=Array.from({length:11},(_,i)=>i+2).filter(n=>validCount(mode,n,true));for(const o of select.options)o.disabled=!allowed.includes(Number(o.value));if(!allowed.includes(Number(select.value)))select.value=String(allowed.at(-1));refreshPowerChoices();$('solo-mode-note').textContent=mode==='chaos'?'A fresh random power every round from Round 2.':mode.startsWith('team-')?'4–12 pens (six teams maximum). Your partner is a CPU.':'2–10 pens. Last pen standing.';syncSetupCards();};
-  $('solo-mode').onchange=$('solo-seats').onchange=updateMode;updateMode();
+  $('solo-mode').onchange=$('solo-seats').onchange=()=>{updateMode();showDeskInfo();};updateMode();
+  $('venue').addEventListener('change',()=>queueMicrotask(syncSetupDetail));
+  $('desk-preview-pens').onclick=()=>{const b=$('desk-preview-pens'),show=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(show));b.textContent=show?'Hide sample pens':'Show sample pens';showDeskInfo();};
   for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>choose($('solo-mode'),b.dataset.mode==='team-paired'&&$('solo-mode').value.startsWith('team-')?$('solo-mode').value:b.dataset.mode);
   for(const b of document.querySelectorAll('[data-team-order]'))b.onclick=()=>choose($('solo-mode'),b.dataset.teamOrder);
   for(const [id,delta] of [['seats-minus',-1],['seats-plus',1]])$(id).onclick=()=>{const s=$('solo-seats'),allowed=[...s.options].filter(o=>!o.disabled).map(o=>o.value);const next=allowed[allowed.indexOf(s.value)+delta];if(next)choose(s,next);};

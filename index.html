@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.8.1-r4" />
+  <meta name="pf-build" content="beta-3.8.2-r1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -151,7 +151,7 @@ SOFTWARE. -->
     <section id="home" class="paper-screen" aria-labelledby="wordmark">
       <canvas id="pf-home-lattice" class="pf-lattice" aria-hidden="true"></canvas>
       <div class="home-layout">
-        <div class="home-masthead"><a class="home-brandmark" href="#wordmark" aria-label="Pentemon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4h9a5 5 0 0 1 0 10H8"/><path d="m14 18 6-6m-2 6 2 2"/></svg><span>Pentemon</span></a><span class="home-masthead-edition">Beta</span></div>
+        <div class="home-masthead"><a class="home-brandmark" href="#wordmark" aria-label="Pentemon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4h9a5 5 0 0 1 0 10H8"/><path d="m14 18 6-6m-2 6 2 2"/></svg></a><span class="home-masthead-edition">Beta</span></div>
         <div class="word">
           <h1 id="wordmark">Pentemon</h1>
           <p class="home-tagline">Flick. Outplay. Stay on the desk.</p>
@@ -168,7 +168,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open"><span class="pf-roll-label" data-roll="Progression">Progression</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.1 Beta">v3.8.1 Beta</span></div></footer>
+        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.2 Beta">v3.8.2 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -199,11 +199,11 @@ SOFTWARE. -->
           </div>
           <section class="choices arena-card" id="setup-arena-panel" aria-label="Arena and CPU difficulty">
             <h2 class="solo-section-heading">Arena</h2>
-            <div class="arena-preview"><canvas id="desk-sample" width="960" height="600" role="img" aria-label="Selected desk surface"></canvas><div class="arena-caption"><label for="venue">Desk surface</label><select id="venue"></select><p id="desk-friction" class="rooms-note"></p></div></div>
+            <div class="arena-preview"><canvas id="desk-sample" width="960" height="600" role="img" aria-label="Selected desk surface"></canvas><div class="arena-caption"><label for="venue">Desk surface</label><select id="venue"></select><p id="desk-friction" class="rooms-note"></p><button id="desk-preview-pens" type="button" aria-pressed="true">Hide sample pens</button><small>Illustrative starting layout · no effect on placement</small></div></div>
             <div id="ai-diff-section"><h3>CPU difficulty</h3><div class="difficulty-cards" role="group" aria-label="CPU difficulty"><button type="button" data-difficulty="hard" aria-pressed="false">Easy</button><button type="button" data-difficulty="expert" aria-pressed="true">Medium</button><button type="button" data-difficulty="grandmaster" aria-pressed="false">Hard</button></div><div class="native-model"><select id="difficulty" aria-label="CPU difficulty" tabindex="-1"><option value="hard">Easy</option><option value="expert">Medium</option><option value="grandmaster">Hard</option></select></div></div>
             
           </section>
-          <div class="start-tray"><div><strong id="setup-summary">Battle Royale · 8 players</strong><small id="setup-step-note">Choose the rules, pen and arena.</small></div><button type="button" id="setup-prev" hidden>← Back</button><button type="button" id="setup-next">Next →</button><button id="btn-roll-dice" class="primary">Start match →</button></div>
+          <div class="start-tray"><div><strong id="setup-summary">Battle Royale · 8 players</strong><small id="setup-detail"></small><small id="setup-step-note">Choose the rules, pen and arena.</small></div><button type="button" id="setup-prev" hidden>← Back</button><button type="button" id="setup-next">Next →</button><button id="btn-roll-dice" class="primary">Start match →</button></div>
         </div>
         <div id="shuffle" hidden><div id="dice-face"></div><p id="dice-result-text" role="status"></p></div>
       </div>
@@ -324,7 +324,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentemon <span class="app-version">v3.8.1 Beta</span></p>
+      <p class="settings-version">Pentemon <span class="app-version">v3.8.2 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>
