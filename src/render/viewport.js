@@ -1,5 +1,5 @@
 import { $, canvas, container, game, lean, view } from '../runtime.js';
-import { projectionY } from './projection.js';
+import { projectionY, fitProjectedDesk } from './projection.js';
 import { wake } from '../game/loop.js';
 import { syncEdit } from '../game/placement.js';
 import { film } from '../game/replay.js';
@@ -69,17 +69,12 @@ function resizeCanvas() {
   // The illustration has its own lower margin. Keep its title above the controls.
   view.sceneWidth = available;
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
-  const inset=portrait?12:20;
-  // Modest desktop margin; retain precious mobile playing area.
-  const fit=side && !compact ? 0.95 : 1;
-  const usableW=Math.max(1,(available-inset)*fit),usableH=Math.max(1,(h-top-bottom)*fit);
-  const wide = Math.min(usableW / view.DESK_W, usableH / (view.DESK_H*view.tilt));
-  const tall = Math.min(usableW / view.DESK_H, usableH / (view.DESK_W*view.tilt));
-  // Portrait favors a vertical desk whenever it provides at least comparable scale.
-  view.vertical = portrait ? tall>=wide*.98 : tall>wide*1.05;
-  view.scale = Math.max(0.001, view.vertical ? tall : wide) * (game.state.compact ? 0.91 : 1);
-  view.offsetX = (available - (view.vertical ? view.DESK_H : view.DESK_W) * view.scale) / 2;
-  view.offsetY = top + (h - top - bottom - (view.vertical ? view.DESK_W : view.DESK_H) * view.scale*view.tilt) / 2;
+  // Reserve a small clearance around every projected edge, including the
+  // decorative underside. Never stretch the board to compensate for tilt.
+  const frame=fitProjectedDesk({width:w,height:h,deskW:view.DESK_W,deskH:view.DESK_H,
+    tilt:view.tilt,top,bottom,right:reserved,inset:portrait?6:10,portrait,
+    zoom:view.cameraZoom,compact:game.state.compact});
+  Object.assign(view,frame);
   if (game.state.edit && document.activeElement !== $('angle-value')) syncEdit();
   if(previous.some((x,i)=>Math.abs(Number(x)-Number([view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt][i]))>0.001))cancelDrag();
   wake();

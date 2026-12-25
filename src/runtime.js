@@ -48,6 +48,7 @@ const view = {
 
   renderer: '25d',
   elevation: 60,
+  cameraZoom: 1,
   lighting: 'dynamic',
   cinematics: 'hybrid',
   replayCamera: 'cinematic',

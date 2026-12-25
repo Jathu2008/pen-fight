@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.7.6" />
+  <meta name="pf-build" content="beta-3.8.0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -166,7 +166,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open"><span class="pf-roll-label" data-roll="Progression">Progression</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.7.6 Beta">v3.7.6 Beta</span></div></footer>
+        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open"><span class="pf-roll-label" data-roll="Progression">Progression</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.0 Beta">v3.8.0 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -306,6 +306,7 @@ SOFTWARE. -->
       <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label>Interface scale <select id="ui-scale"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="120">120%</option></select></label></section><section id="settings-graphics" class="settings-group" aria-labelledby="graphics-heading"><h3 id="graphics-heading">Graphics</h3><label>Arena renderer <select id="renderer"><option value="2d">Classic 2D</option><option value="25d">2.5D — WebGL 2 (recommended)</option><option value="25d-cpu">2.5D — Canvas compatibility</option></select></label><p class="rooms-note">WebGL 2 accelerates 3D rendering. Canvas compatibility is the fallback.</p>
       <label>Camera elevation <select id="camera-elevation"><option value="35">35° — cinematic</option><option value="45">45° — low angle</option><option value="60" selected>60° — balanced</option><option value="75">75° — tactical</option><option value="90">90° — overhead</option></select></label><p class="rooms-note">Applies to 2.5D renderers. Classic remains top-down.</p>
+      <div><canvas id="camera-preview" width="320" height="160" role="img" aria-label="Live projected desk preview" style="display:block;width:100%;max-width:320px;height:auto;margin:8px auto"></canvas><label>Camera zoom <select id="camera-zoom"><option value="0.75">75%</option><option value="0.85">85%</option><option value="0.95">95%</option><option value="1" selected>Fit entire desk</option></select></label><button id="camera-reset" type="button">Reset camera</button></div>
       <label>Replay camera <select id="replay-camera"><option value="cinematic">Cinematic full-board dolly</option><option value="fixed">Fixed gameplay camera</option></select></label>
       <label>Scene lighting <select id="scene-lighting"><option value="dynamic">Dynamic environment</option><option value="classic">Classic studio lighting</option></select></label>
       <label>Graphics <select id="quality"><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Battery saver</option></select></label>
@@ -321,7 +322,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentemon <span class="app-version">v3.7.6 Beta</span></p>
+      <p class="settings-version">Pentemon <span class="app-version">v3.8.0 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>

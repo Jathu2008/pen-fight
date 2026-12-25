@@ -19,6 +19,7 @@ import { dist } from './physics/body.js';
 import { clamp } from './physics/geometry.js';
 import { makeSurface } from './physics/terrain.js';
 import { resizeCanvas } from './render/viewport.js';
+import { initCameraPreview } from './ui/camera-preview.js';
 import { powerButton, showToast, updateHUD } from './ui/hud.js';
 import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/input.js';
 import { showDeskInfo } from './ui/lobby.js';
@@ -278,6 +279,7 @@ $('cinematics').onchange=e=>{
  wake();
 };
 startNewMatch();
+initCameraPreview();
 resizeCanvas();
 initProgression();initKineticUI();initAccount();initExpressiveRanges();initPerformance();endBoot();initPentemonHome();initPresentationMotion();
 // Optional feature modules load once, on demand. Account restoration stays eager.

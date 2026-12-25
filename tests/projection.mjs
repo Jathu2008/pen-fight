@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {projectionY,screenPoint,deskPoint,projectedLength} from '../src/render/projection.js';
+import {projectionY,screenPoint,deskPoint,projectedLength,fitProjectedDesk} from '../src/render/projection.js';
 let checks=0;
 for(const elevation of [35,45,60,75,90])for(const renderer of ['2d','25d','25d-cpu'])for(const vertical of [false,true])for(const scale of [.2,.65,1.4])for(const DESK_H of [600,1000,1200]){
  const v={scale,vertical,DESK_H,tilt:projectionY(renderer,elevation)};
@@ -13,3 +13,15 @@ for(const elevation of [35,45,60,75,90])for(const renderer of ['2d','25d','25d-c
 assert.equal(projectionY('2d'),1);
 assert.ok(Math.abs(projectionY('25d')-Math.SQRT1_2)<1e-12,'45 degree camera');
 console.log('Projection and inverse pointer mapping:',checks,'round trips passed');
+
+for(const [width,height] of [[1920,1080],[1828,955],[1536,864],[1366,768],[1280,720],[1024,768],[768,1024],[430,932],[390,844],[360,800],[844,390]])for(const elevation of [35,45,60,75,90])for(const zoom of [.75,.85,.95,1])for(const compact of [false,true]){
+ const deskW=960,deskH=600,tilt=projectionY('25d',elevation),top=36,bottom=100,right=width>1000?260:0;
+ const f=fitProjectedDesk({width,height,deskW,deskH,tilt,top,bottom,right,inset:8,portrait:width<height,zoom,compact});
+ assert.ok(f.offsetX>=0&&f.offsetY>=top&&f.offsetX+f.projectedW<=width-right+1e-9&&f.offsetY+f.projectedH<=height-bottom+1e-9);
+ const v={...f,DESK_H:deskH,tilt};
+ for(const [x,y] of [[0,0],[deskW,0],[0,deskH],[deskW,deskH]]){
+  const p=screenPoint(v,x,y),q=deskPoint(v,p.x,p.y);
+  assert.ok(Math.abs(x-q.x)<1e-8&&Math.abs(y-q.y)<1e-8);
+ }
+}
+console.log('Adaptive camera framing: all viewport, elevation, zoom and compact combinations passed');

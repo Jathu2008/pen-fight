@@ -547,3 +547,7 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 
 ### v3.7.6 Beta — Batch 5 (#88–90, #92–100)
 - Tutorial progress, loading reveal, modal-aware decorative rendering, bounded local performance diagnostics (`?perf=1`, console `PentemonPerformance.snapshot()`), animation conflict cleanup, resize batching and strength/placement display. Both original 20/12 delivery batches are represented in source; incomplete work and validation status are recorded in docs/v37-scope.md. No database, production or balance changes.
+
+### v3.8.0 Beta — Camera and arena batch (partial)
+- Extracted bounded projected desk framing; camera zoom and reset, settings preview using existing desk textures and pen mesh renderer, velocity-sensitive trails, expanded projection coverage and explicit touch interaction regression checks.
+- The complete new requirements #1–20 are not certified complete. See docs/v38-scope.md for remaining work and verification status. No physics, balance, production or account changes.

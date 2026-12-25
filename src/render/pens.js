@@ -75,7 +75,7 @@ function drawPen(pen) {
       c.save();
       c.translate(-pen.vx * i * 0.62, -pen.vy * i * 0.62);
       c.rotate(pen.angle - pen.omega * i * 0.62);
-      c.globalAlpha *= 0.052 * (4 - i);
+      c.globalAlpha *= Math.min(0.12,Math.max(0,Math.hypot(pen.vx,pen.vy)-5)*0.012) * (4 - i)/3;
       c.fillStyle = pen.colorAccent;
       roundRect(c, -L / 2, -W / 2, L, W, W / 2);
       c.fill();

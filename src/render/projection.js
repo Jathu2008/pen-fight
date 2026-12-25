@@ -18,3 +18,17 @@ export function screenAnchor(c,v,x,y){
  const p=screenPoint(v,x,y),d=v.pixelRatio;
  c.setTransform(d,0,0,d,d*(v.offsetX+p.x),d*(v.offsetY+p.y));
 }
+
+// Fit the complete playable rectangle in CSS pixels. Presentation only; no world
+// dimensions, physics constants, or saved gameplay state are altered.
+export function fitProjectedDesk({width,height,deskW,deskH,tilt=1,top=0,bottom=0,right=0,inset=12,portrait=false,zoom=1,compact=false}){
+ const availableW=Math.max(1,width-right),availableH=Math.max(1,height-top-bottom);
+ const usableW=Math.max(1,availableW-inset*2),usableH=Math.max(1,availableH-inset*2);
+ const wide=Math.min(usableW/deskW,usableH/(deskH*tilt));
+ const tall=Math.min(usableW/deskH,usableH/(deskW*tilt));
+ const vertical=portrait?tall>=wide*.98:tall>wide*1.05;
+ const safeZoom=Number.isFinite(zoom)?Math.min(1,Math.max(.75,zoom)):1;
+ const scale=Math.max(.000001,(vertical?tall:wide)*safeZoom*(compact?.91:1));
+ const projectedW=(vertical?deskH:deskW)*scale,projectedH=(vertical?deskW:deskH)*scale*tilt;
+ return {vertical,scale,offsetX:(availableW-projectedW)/2,offsetY:top+(availableH-projectedH)/2,projectedW,projectedH};
+}
