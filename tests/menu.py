@@ -231,6 +231,35 @@ def settings_switch_geometry(browser, url):
                 toggle.click()
     page.close()
 
+def settings_switch_motion(browser, url):
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="no-preference")
+    page.goto(url)
+    page.locator("#open-config").click()
+    page.locator('[data-section="settings-motion"]').click()
+    page.locator("#motion-speed").select_option("balanced")
+    if page.locator("#reduce").is_checked():
+        page.locator("#reduce").click()
+    page.locator('[data-section="settings-sound"]').click()
+    toggle=page.locator("#effects-on")
+    for target in (not toggle.is_checked(), toggle.is_checked()):
+        # Observe actual painted transform values, not just the final state.
+        samples=toggle.evaluate("""async el=>{
+          const read=()=>new DOMMatrix(getComputedStyle(el,'::before').transform).m41;
+          const from=read(), values=[from];
+          el.click();
+          const start=performance.now();
+          await new Promise(resolve=>{
+            function sample(now){values.push(read());if(now-start<550)requestAnimationFrame(sample);else resolve();}
+            requestAnimationFrame(sample);
+          });
+          return values;
+        }""")
+        assert toggle.is_checked()==target
+        assert abs(samples[-1]-(20 if target else 0))<.1, samples
+        intermediate={round(x,2) for x in samples if .1<x<19.9}
+        assert len(intermediate)>=3, ("Switch snapped rather than interpolating",samples)
+    page.close()
+
 def unified_progression(browser, url):
     # Isolated mocked read; no remote writes or real account data.
     page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
@@ -644,6 +673,7 @@ if __name__ == "__main__":
             batch3_player_ui(browser, f"http://127.0.0.1:{server.server_port}/")
             unified_progression(browser, f"http://127.0.0.1:{server.server_port}/")
             settings_switch_geometry(browser, f"http://127.0.0.1:{server.server_port}/")
+            settings_switch_motion(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")

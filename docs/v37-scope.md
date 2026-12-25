@@ -37,3 +37,6 @@ Remove redundant home Collection action and footer shortcut. One set of progress
 
 ### Settings switch correction
 Remove the conflicting 22×22 checkbox override on the existing custom switches. Single 48×28 track, 18px thumb, contained travel, accessible switch semantics, focus and reduced-motion support; preserve native checkbox values and all saved settings. Add geometry/state checks for both themes. No new numbered batch.
+
+### Settings motion correction
+Switch thumb and track use a 320ms eased transition in Balanced mode, scaled by the existing motion preference. Respect Instant and reduced-motion settings. Added an animation-frame sampling browser test requiring intermediate thumb positions on both activation and deactivation. No change to saved settings or numbered scope. Actual device frame pacing remains unverified.

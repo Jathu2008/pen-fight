@@ -97,13 +97,14 @@
  width:48px;height:28px;min-width:48px;max-width:48px;min-height:28px;max-height:28px;
  flex:0 0 48px;position:relative;margin:0;padding:0;border:2px solid var(--m3-outline);
  border-radius:999px;background:var(--surface);cursor:pointer;overflow:hidden;
- transition:background-color .2s var(--m3-ease),border-color .2s var(--m3-ease);
+ --switch-time:calc(320ms * var(--kinetic-motion,1));--switch-ease:cubic-bezier(.35,0,.2,1);
+ transition:background-color var(--switch-time) var(--switch-ease),border-color var(--switch-time) var(--switch-ease);
 }
 :root #settings .settings-sheet input[type=checkbox]::before{
  content:"";position:absolute;display:block;box-sizing:border-box;
  width:18px;height:18px;left:3px;top:3px;border-radius:50%;
  background:var(--m3-outline);transform:translateX(0);pointer-events:none;
- transition:transform .2s var(--m3-ease),background-color .2s var(--m3-ease);
+ transition:transform var(--switch-time) var(--switch-ease),background-color var(--switch-time) var(--switch-ease);
 }
 :root #settings .settings-sheet input[type=checkbox]:checked{border-color:var(--action);background:var(--action)}
 :root #settings .settings-sheet input[type=checkbox]:checked::before{transform:translateX(20px);background:var(--on-action)}
