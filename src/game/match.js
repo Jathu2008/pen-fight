@@ -311,7 +311,7 @@ function kill(p, cause, source = p.hitBy) {
   p.fall = { vx: p.vx, vy: p.vy, spin: p.omega, rate: p.tip?.rate || 0, pitch: p.tip?.pitch || 0 };
   // Thunder Burst has one strike per cast. Thunder Crush sounds at contact.
   if (cause !== 'thunder') sfx.playFall();
-  spawnSparks(p.x, p.y, 16, '#d57e87');
+  spawnSparks(p.x, p.y, 16, '#d57e87',{material:'elimination',angle:Math.atan2(p.vy,p.vx)});
   showToast(tag(p.player) + ' out');
   updateHUD();
   return 'out';
@@ -342,6 +342,7 @@ function finalDesk(left) {
   for (const dot of game.state.particles) {
     dot.x *= ratio;
     dot.y *= ratio;
+    if(dot.impact){dot.impact.x*=ratio;dot.impact.y*=ratio;}
   }
   for (const q of left)
     if (q.weightless) {

@@ -192,7 +192,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
      const progress=view.reduced?1:Math.min(1,(game.clock-clip.start)/clip.duration),tick=progress*clip.ticks;
      if(clip.frames){const sample=sampleAt(clip.frames,clip.frameTicks,progress);if(sample)for(const p of game.state.pens)if(samplePen(p,sample.a[p.player-1],sample.b[p.player-1],sample.u))sfx.playFall();}
      const ready=[];while(clip.timed.length&&clip.timed[0].tick<=tick)ready.push(clip.timed.shift());if(ready.length)appendFX(game.state,ready);
-     let impacts=0;while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(impacts++>=3)continue;if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a');sfx.playClack(e.speed||3,e.timbre);}
+     let impacts=0;while(clip.contacts.length&&clip.contacts[0].tick<=tick){const e=clip.contacts.shift();if(impacts++>=3)continue;if(!view.reduced)spawnSparks(e.x,e.y,e.count||6,e.color||'#fde68a',{material:e.timbre,angle:e.angle});sfx.playClack(e.speed||3,e.timbre);}
      if(progress>=1)finishClip();
    }
    if(resultUntil&&game.clock>=resultUntil){resultUntil=0;if(game.state.networkWinSound){game.state.networkWinSound=false;sfx.playWin();}showResult();}

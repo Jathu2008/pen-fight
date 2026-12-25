@@ -109,7 +109,7 @@ function touchCue(d) {
   const cue = $('touch-aim');
   cue.hidden = false;
   cue.dataset.safe = String(d.cancel);
-  cue.textContent = d.cancel ? 'Release to cancel' : 'Return to ring to cancel';
+  cue.textContent = d.cancel ? 'Release to cancel' : 'Flick ready · Return to ring to cancel';
 }
 function begin(pt, id, pointerType) {
   if (game.paused || game.state.drag.active || (game.network && !game.network.canInput())) return;

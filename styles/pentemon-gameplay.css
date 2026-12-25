@@ -1,0 +1,33 @@
+/* D61–D80: compact monochrome HUD, semantic player/power colours retained. */
+:root body:not(.lobby) .arena-hud{border-bottom:1px solid var(--border);box-shadow:none}
+:root .arena-hud :is(#round-badge,#round-badge-sm,#survivors,#stage-name){font-family:var(--pf-mono);font-variant-numeric:tabular-nums}
+:root .arena-hud :is(#turn-status,#turn-status-sm){font-weight:750;letter-spacing:-.02em}
+:root .arena-hud .turn-island{border-radius:6px;background:var(--surface);border:1px solid var(--border)}
+:root .arena-hud .turn-island[data-state=your-turn]{border-color:var(--action)}
+:root .arena-hud .turn-signal{background:var(--turn-color,var(--action));border:1px solid var(--border)}
+:root .arena-hud .initiative-strip{border-radius:6px;background:var(--page)}
+:root body:not(.lobby) .arena-hud #roster-bar>span{border-radius:5px;box-shadow:none}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{border-radius:5px;border-bottom:2px solid var(--action)}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-target=eligible]{outline:2px solid #55b58c;outline-offset:-2px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-target=guarded]{outline:2px dashed #d6ac57;outline-offset:-2px}
+:root body:not(.lobby) .arena-hud #roster-bar>span.out{opacity:.7}
+:root body:not(.lobby) #power-dock{border-radius:8px;background:var(--surface);border:1px solid var(--border)}
+:root #power-dock :is(#active-power-btn,#power-bar,#edit-box,#cw,#ccw,#apply-place,#undo-place){border-radius:6px}
+:root #power-dock #active-power-btn[data-availability=ready]{border:1px solid var(--action)}
+:root #power-dock #active-power-btn:disabled{opacity:1;background:var(--raised);color:var(--secondary);border:1px solid var(--border)}
+:root #active-power-icon svg{stroke-linecap:round;stroke-linejoin:round}
+:root #power-dock #active-power-btn:not(:disabled):active #active-power-icon{scale:.88}
+:root #active-power-icon{transition:scale var(--pf-motion-press) var(--pf-ease)}
+:root #power-dock #dock-context{font-family:var(--pf-mono);color:var(--secondary)}
+:root :is(#power-toast,#action-banner,#touch-aim,#ability-preview-info){border-radius:6px;border:1px solid var(--border);box-shadow:none;pointer-events:none}
+:root #action-banner button{pointer-events:auto}
+:root #power-toast[data-kind=knockout]{border-inline-start:3px solid #d57e87;background:var(--surface);color:var(--text)}
+:root #power-toast[data-kind=round]{border-inline-start:3px solid var(--action);font-weight:750;letter-spacing:-.015em}
+:root #touch-aim[data-safe=true]{border-color:var(--action);color:var(--text)}
+:root #touch-aim[data-safe=false]{border-color:var(--border);color:var(--text)}
+:root #flick-meter{font-family:var(--pf-mono);font-variant-numeric:tabular-nums}
+:root #flick-meter meter{accent-color:var(--action)}
+:root #power-dock button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media(max-width:560px){:root body:not(.lobby) #power-dock{padding:6px 8px;gap:4px;bottom:max(7px,env(safe-area-inset-bottom));max-width:calc(100% - 14px)}:root #power-dock :is(#ability-preview-toggle,#active-power-btn,#apply-place,#undo-place,#move-pen,#flick-mode){min-height:44px}:root .arena-hud .initiative-strip{padding-block:2px}:root #power-dock #dock-context{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#active-power-icon{transition:none!important}}
+body.reduced #active-power-icon,:root[data-motion-speed=instant] #active-power-icon{transition:none!important}

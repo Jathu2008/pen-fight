@@ -253,6 +253,7 @@ function rosterChip(el, p) {
   if (el._markup !== html) {
     el.innerHTML = html;
     el._markup = html;
+    if(el.isConnected&&!document.hidden&&!document.body.classList.contains('reduced')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motionSpeed!=='instant'){for(const badge of el.querySelectorAll('.hud-status-item'))badge.animate?.([{opacity:.55,scale:.85},{opacity:1,scale:1}],{duration:180,easing:'ease-out'});}
   }
   if(game.network&&p.guestName){
     const who=el.querySelector('.who');

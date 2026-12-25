@@ -129,7 +129,7 @@ function impact(a, b, c, world) {
     if (b) events.observeHit(fromA ? a : b, fromA ? b : a);
     events.clack(speed, timbre);
 
-    events.spawnSparks(x, y, Math.min(12, Math.ceil(speed)), b ? '#fde68a' : '#f9a8d4');
+    events.spawnSparks(x, y, Math.min(12, Math.ceil(speed)), b ? '#fde68a' : '#f9a8d4', {material:timbre,angle:Math.atan2(ny,nx)});
   }
 }
 function collide(a, b, world = game.state) {

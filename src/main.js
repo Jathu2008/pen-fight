@@ -65,7 +65,8 @@ document.addEventListener(
       return;
     sfx.init();
     sfx.warmPowers([]);
-    sfx.play('ui');
+    const cue=button.matches('#btn-cancel-action,#undo-place,#back-home,#setup-prev,[id$="-close"],[id$="-exit"]')?'ui-cancel':button.matches('#setup-next,#tutorial-next,[id$="-save"],[id$="-submit"]')?'ui-confirm':button.matches('[data-mode],[data-count],[data-setup-step],[aria-pressed],[role=tab]')?'ui-select':'ui';
+    sfx.play(cue);
   },
   true,
 );

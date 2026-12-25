@@ -42,8 +42,8 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
   if (!draw || ms <= 0 || ms >= sceneMs || w <= 0 || h <= 0) return;
   const t = ms / sceneMs,
     [sky, horizon, rim, beat, dx, dy] = art[key];
-  const enter = ease(t / 0.19),
-    leave = smooth((t - 0.695) / 0.305),
+  const enter = ease(t / 0.17),
+    leave = smooth((t - 0.72) / 0.28),
     open = enter * (1 - leave);
   const z = Math.min(w / 362, h / 252),
     b = Math.max(1,w / (2 * z) - 10),
@@ -88,7 +88,7 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
     const show = ease((t - 0.31) * 6);
     at(c, 0, Math.min(y-19,height-24)+9*(1-show));
     c.globalAlpha *= show;
-    c.font = '750 16px Montserrat,system-ui,sans-serif';
+    c.font = '750 16px "Mona Sans",system-ui,sans-serif';
     c.textBaseline = 'middle';
     c.textAlign = 'center';
     const title =
@@ -100,8 +100,8 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
             : 'SHORT STRAW-ED'
           : POWER_META[key].name.toUpperCase(),
       width = Math.min(b*2-12,c.measureText(title).width+26);
-    c.fillStyle='#252940';c.beginPath();c.roundRect(-width/2,-15,width,30,15);c.fill();
-    c.strokeStyle=rim;c.lineWidth=1.2;c.stroke();c.fillStyle='#f8f6ff';
+    c.fillStyle='#101110';c.beginPath();c.roundRect(-width/2,-15,width,30,5);c.fill();
+    c.strokeStyle=rim;c.lineWidth=1.2;c.stroke();c.fillStyle='#f0f2ed';
     c.fillText(title, 0, 0, Math.max(1,width-18));
     c.restore();
   }

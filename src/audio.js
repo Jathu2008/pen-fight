@@ -91,8 +91,13 @@ export function instrument(key, rate, result) {
       ping(0.145, 988, 0.36);
       break;
     case 'ui':
-      ping(0, 740, 0.065, 0.067);
-      break;
+      layer(0,.016,3400,800,.12,.001,1.6);layer(.001,.035,780,430,.10,.001);break;
+    case 'ui-select':
+      layer(0,.024,1000,580,.12,.001);ping(.012,880,.05,.065);break;
+    case 'ui-confirm':
+      ping(0,660,.075,.085);ping(.038,990,.085,.075);break;
+    case 'ui-cancel':
+      layer(0,.055,660,260,.095,.002);layer(0,.014,1900,500,.05,.001,1.4);break;
     default:
       notes([523, 659, 784], 0.065, 0.22, 0.1);
   }
@@ -102,7 +107,7 @@ export const sfx = {
   muted: false,
   volume: 0.8,
   volumes:{gameplay:1,cinematics:1,ui:1},
-  category(key){return key==='ui'?'ui':Object.hasOwn(POWER_META,key)||key==='win'?'cinematics':'gameplay';},
+  category(key){return key==='ui'||key.startsWith('ui-')?'ui':Object.hasOwn(POWER_META,key)||key==='win'?'cinematics':'gameplay';},
   syncVolumes(){if(this.buses)for(const key of Object.keys(this.volumes))this.buses[key].gain.value=this.volumes[key];},
   ctx: null,
   cache: new Map(),
@@ -146,7 +151,7 @@ export const sfx = {
   // Common contact sounds first, then powers; amortize synthesis over idle tasks.
   warmPowers(keys) {
     if (!this.ctx || this.muted || !this.volume || this.failed) return;
-    const common=['flick','plastic','wood','rubber','metal','fall','win','arc','block','reverse','return','ui'];
+    const common=['flick','plastic','wood','rubber','metal','fall','win','arc','block','reverse','return','ui','ui-select','ui-confirm','ui-cancel'];
     const queue=this.warmQueue??(this.warmQueue=new Set());
     for(const key of [...common,...keys])if(key!=='roulette'&&key!=='ringstealer'&&!this.cache.has(key))queue.add(key);
     if(this.warming||!queue.size)return;

@@ -1,4 +1,5 @@
 import {syncRange} from './expressive-range.js';
+import {presentHUD,presentNotice} from './gameplay-presentation.js';
 import { dimensionOpen } from '../physics/body.js';
 import { flickLimit } from '../game/traits.js';
 import { $, canvas, config, game } from '../runtime.js';
@@ -87,6 +88,7 @@ function showToast(msg) {
   toast.textContent = game.state.messages.join(' · ');
   toast.dataset.kind=/\bout$/.test(msg)?'knockout':/^Round \d/.test(msg)?'round':'normal';
   toast.classList.remove('hidden');
+  presentNotice(toast,toast.dataset.kind);
   layoutToast();
   wake();
 }
@@ -203,6 +205,7 @@ function updateBar() {
             ? echoText[key]
             : m?.desc;
   powerButton.disabled = !aiming || !s || !!vault;
+  powerButton.dataset.availability=game.state.round<2?'locked':p?.silence?'silenced':vault?'vault':powerButton.disabled?'waiting':'ready';
   const icon=$('active-power-icon'), iconKey=game.state.round>=2&&key?key:'';
   if(icon.dataset.key!==iconKey){icon.dataset.key=iconKey;icon.innerHTML=iconKey?iconHTML(iconKey):'';}
   $('active-power-name').textContent =
@@ -349,6 +352,7 @@ function updateHUD() {
   const island=document.querySelector('.turn-island');
   island.dataset.state=phase==='aim'&&!p?.isCPU&&(!game.network||game.network.canAct())?'your-turn':phase==='moving'?'moving':phase==='placement'||phase==='relocate'||phase==='returning'?'position':'waiting';
   if(p?.colorPrimary)island.style.setProperty('--turn-color',p.colorPrimary);else island.style.removeProperty('--turn-color');
+  presentHUD(game.state,island,dock);
   const board = game.state.compact ? 'Final desk' : 'Open desk';
   document.querySelector('.arena-hud').dataset.phase=phase;
   $('stage-name').textContent = board;

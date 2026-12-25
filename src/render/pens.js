@@ -110,6 +110,7 @@ function drawPen(pen,light,preview=null) {
     c.fillStyle = color + (mine?'25':'45');
     roundRect(c, -L / 2 - 7, -W / 2 - 6, L + 14, W + 12, W / 2 + 6);
     c.fill();
+    if(target||picked){c.lineWidth=2.4/Math.max(.001,view.scale*baseScale);c.strokeStyle='#18211ee0';c.stroke();c.lineWidth=1.2/Math.max(.001,view.scale*baseScale);c.strokeStyle=color;if(row?.guarded)c.setLineDash([4,3]);c.stroke();c.setLineDash([]);}
     if(mine){c.lineWidth=2/Math.max(.001,view.scale*baseScale);c.strokeStyle='#17222dd9';c.stroke();c.lineWidth=1/Math.max(.001,view.scale*baseScale);c.strokeStyle='#fffde8';c.stroke();}
     for (let sign of [-1, 1]) {
       c.save();

@@ -7,6 +7,7 @@ import { lengthOf } from '../physics/body.js';
 import { game, view } from '../runtime.js';
 import { glyphs, symbol } from '../ui/icons.js';
 import { cosmeticRandom } from './scene.js';
+import {contactStyle} from './impact-style.js';
 const pi = Math.PI,
   tau = 2 * pi;
 const ease = (t) => 1 - (1 - t) ** 3;
@@ -35,12 +36,13 @@ function facet(c, x, y, r, angle, col) {
   c.fill();
   c.restore();
 }
-export function spawnSparks(x, y, count, color) {
+export function spawnSparks(x, y, count, color, contact=null) {
   if (view.reduced) return;
-  const out = game.state.particles;
+  const out = game.state.particles,style=contactStyle(contact,color);
   for (let i = 0; i < count && out.length < (view.economy ? 12 : 45); i++) {
-    const a = (tau * (i + cosmeticRandom() * 0.5)) / count,
-      v = 1 + cosmeticRandom() * 3.4;
+    const angleSeed=cosmeticRandom(),speedSeed=cosmeticRandom();
+    const a = contact&&Number.isFinite(contact.angle)?contact.angle+(angleSeed-.5)*style.spread+(i%2?pi:0):(tau*(i+angleSeed*.5))/count,
+      v = (1 + speedSeed * 3.4)*style.speed;
     out.push({
       x,
       y,
@@ -48,15 +50,18 @@ export function spawnSparks(x, y, count, color) {
       vy: Math.sin(a) * v,
       life: 1,
       decay: 0.048 + cosmeticRandom() * 0.034,
-      size: 2 + v,
+      size: (2 + v)*style.size,
       angle: a,
-      color: i % 3 ? color : '#fffbee',
+      color: i % 3 ? style.color : style.highlight,
+      ...(i===0&&contact?{impact:{x,y,angle:Number.isFinite(contact.angle)?contact.angle:null}}:{}),
     });
   }
 }
 export function drawParticles() {
   const c = view.ctx;
   if(view.reduced)return;
+  // Draw one short contact arc per burst, not a new emitter or simulation object.
+  c.save();for(const p of game.state.particles){if(!p.impact||p.life<=.55)continue;const q=p.impact,r=(6+22*(1-p.life))/Math.max(.25,view.scale);c.globalAlpha=.35*(p.life-.55)/.45;c.strokeStyle=p.color;c.lineWidth=1/Math.max(.25,view.scale);c.beginPath();const angle=q.angle??0;c.arc(q.x,q.y,r,angle-.65,angle+.65);if(q.angle!==null){c.moveTo(q.x+r*Math.cos(angle+pi-.65),q.y+r*Math.sin(angle+pi-.65));c.arc(q.x,q.y,r,angle+pi-.65,angle+pi+.65);}c.stroke();}c.restore();
   if(sceneImpactParticles(c,game.state.particles,view.reduced))return;
   c.save();
   for (const p of game.state.particles) {
@@ -100,6 +105,7 @@ function powerCircle(c, x, y, radius, key, opacity = 1, field = null) {
   c.strokeStyle = color;
   c.lineWidth = 1.7 / view.scale;
   c.stroke();
+  c.setLineDash([3/view.scale,7/view.scale]);c.strokeStyle='#ffffffad';c.lineWidth=.8/view.scale;c.stroke();
   c.restore();
 }
 export function drawPowerPreviewsAndFX(preview=null) {

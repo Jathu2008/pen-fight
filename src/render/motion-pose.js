@@ -62,5 +62,5 @@ export function replayCamera(v,progress){
 export function fallingPose(p){
  const u=unit(p.eliminated?p.fallProgress||0:0),t=u*32,drop=.5*(9810/3600)*t*t*.29;
  const fall=p.fall||{},side=(fall.vy||0)*Math.cos(p.angle)-(fall.vx||0)*Math.sin(p.angle);
- return {t,drop,spin:(fall.spin||0)*t,roll:Math.atan(side*.08)*u*1.5,pitch:.72*u*u,scale:1/(1+drop/270),alpha:1-u**3*(4-3*u)};
+ return {t,drop,spin:(fall.spin||0)*t,roll:Math.atan(side*.08)*u*1.5,pitch:.72*smoother(u),scale:1/(1+drop/270),alpha:1-smooth((u-.18)/.82)};
 }
