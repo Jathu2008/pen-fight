@@ -209,6 +209,10 @@ const approx = (v, x) => assert.ok(Math.abs(v - x) < 1e-6, v + ' vs ' + x);
   s.pens[0].x = 100;
   s.pens[0].y = 100;
   for (const q of s.pens.slice(1)) q.x += 350;
+  const before=s.pens[0].used;
+  usePower(options()[0], true);
+  assert.equal(s.casts.length,0,'empty-area preview does not consume a cast');
+  assert.equal(s.pens[0].used,before,'charge retained until confirmation');
   usePower(options()[0], true);
   assert.equal(s.casts[0].stolen, 0);
 }

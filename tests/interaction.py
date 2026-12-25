@@ -4,6 +4,8 @@ def interact(browser,url):
     errors=[]
     page.on('pageerror',lambda e:errors.append(e.stack))
     page.set_default_timeout(60000)
+    # This legacy suite asserts full-table framing; focus has its own test below.
+    page.add_init_script("localStorage.setItem('pf.cameraMode','overview')")
     page.goto(url)
     page.wait_for_timeout(550)
     assert page.evaluate("""async()=>{
@@ -467,6 +469,62 @@ def tactical_acceptance(browser,url):
     finally:
         page.close()
 
+def player_camera_acceptance(browser,url):
+    page=browser.new_page(viewport={'width':1280,'height':720},has_touch=True)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(e.stack))
+    try:
+        page.goto(url)
+        page.evaluate("""async()=>{
+          const {game,view}=await import('./src/runtime.js');
+          const {practice}=await import('./src/game/practice.js');
+          const {freeze}=await import('./src/game/loop.js');
+          const {resizeCanvas,stepPlayerCamera,setCameraMode}=await import('./src/render/viewport.js');
+          const {screenPoint}=await import('./src/render/projection.js');
+          const {render}=await import('./src/render/scene.js');
+          const {toDesk}=await import('./src/ui/input.js');
+          Object.assign(window,{game,view,freeze,resizeCanvas,stepPlayerCamera,setCameraMode,screenPoint,render,toDesk});
+          // A deterministic, noncompetitive fixture with one human seat.
+          practice('freezer');freeze();
+          game.paused=true;game.state.practice=false;game.state.pens.forEach(p=>p.isCPU=p.player!==1);
+          game.keyboard=null;view.renderer='25d-cpu';view.reduced=true;
+          document.getElementById('practice-tools').hidden=true;
+          setCameraMode('overview');resizeCanvas();render();
+        }""")
+        baseline=page.evaluate("view.scale")
+        page.locator('#camera-toggle').click()
+        assert page.evaluate("""()=>{
+          stepPlayerCamera(100);render();
+          const p=game.state.pens[0],q=screenPoint(view,p.x,p.y),r=document.getElementById('game-canvas').getBoundingClientRect();
+          const inverse=toDesk({clientX:r.left+view.offsetX+q.x,clientY:r.top+view.offsetY+q.y});
+          return view.cameraMode==='focus'&&view.playerCamera.seat===1&&Math.hypot(inverse.x-p.x,inverse.y-p.y)<1e-6;
+        }""")
+        assert page.evaluate('view.scale')>baseline*1.5
+        # Other players' idle turns do not steal the player's camera.
+        assert page.evaluate("""()=>{
+          game.state.turn=2;game.state.phase='ai_thinking';stepPlayerCamera(200);
+          return view.playerCamera.seat===1;
+        }""")
+        # Targeting and timed reactions get an immediate full-board view.
+        assert page.evaluate("""()=>{
+          game.state.phase='select_target';stepPlayerCamera(300);
+          return Math.abs(view.scale-view.cameraLayout.frame.scale)<1e-9;
+        }""")
+        # Re-establish an aim frame and verify that an active drag freezes it.
+        assert page.evaluate("""()=>{
+          game.state.turn=1;game.state.phase='aim';stepPlayerCamera(400);render();
+          const prev=[view.scale,view.offsetX,view.offsetY];
+          game.state.drag.active=true;stepPlayerCamera(500);game.state.drag.active=false;
+          return prev.every((x,i)=>x===[view.scale,view.offsetX,view.offsetY][i]);
+        }""")
+        page.locator('#camera-toggle').click()
+        assert page.evaluate("view.cameraMode==='overview' && Math.abs(view.scale-view.cameraLayout.frame.scale)<1e-9")
+        assert page.evaluate("localStorage.getItem('pf.cameraMode')")== 'overview'
+        assert not errors,errors
+        print('Player focus, owner tracking, inverse mapping, targeting overview and input lock passed.')
+    finally:
+        page.close()
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     handler = partial(QuietHandler, directory=str(root))
@@ -475,6 +533,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"])
         try:
             camera_acceptance(browser, f"http://127.0.0.1:{server.server_port}/")
+            player_camera_acceptance(browser, f"http://127.0.0.1:{server.server_port}/")
             tactical_acceptance(browser, f"http://127.0.0.1:{server.server_port}/")
             interact(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:

@@ -83,3 +83,8 @@ R3 run 51744011870 passed both model and browser jobs. The deploy-beta job succe
 | 40 | Shared inventory identity and team holder display; existing authoritative passive/power consumption rules and tests retained |
 
 New deterministic and browser regression assertions are authored, not executed in this environment. All items require CI and visual acceptance. No numerical balancing, physics kernel, account or production changes. No claim that all twenty are verified.
+
+### R2 — player-focused camera (additional user-authorized direction)
+- Default 2.5D gameplay camera follows the local player's pen (hotseat follows the current local human, remote/spectator states never expose hidden positions). CPU idle turns retain the human anchor; distant moving opponents widen the frame. Bounded 1.65x portrait / 1.85x landscape magnification, edge-aware pan and damped transitions.
+- Full-table toggle and persistent settings; live settings sample uses the same framing. Placement, relocation, global targeting, timed reactions, replay, eliminated/no local human, sandbox drills and Classic 2D use overview. Drag/keyboard input locks the projection. Only public presentation state is read.
+- Existing v3.8.1 CI blockers addressed: ability preview button pointer interception, absent optional provenance properties in legacy bank projection, and the deliberate empty-field confirmation regression test. No tests have been removed. Added deterministic camera framing/ownership/smoothing and browser focus checks. CI and actual device validation required. Internal marker beta-3.8.1-r2. No numerical balance or production modifications.

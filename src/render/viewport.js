@@ -5,6 +5,7 @@ import { syncEdit } from '../game/placement.js';
 import { film } from '../game/replay.js';
 import { cancelDrag } from '../ui/input.js';
 import {motionDuration} from '../ui/kinetic-tokens.js';
+import {cameraSubject,overviewPose,targetPlayerPose,projectPlayerFrame,smoothPlayerPose} from './player-camera.js';
 
 function setTier(low) {
   if(view.economy===low&&view.cache)return;
@@ -63,6 +64,52 @@ export function stepCamera(now){
  if(t===1)view.cameraTransition=null;
  resizeCanvas();return true;
 }
+// One view transform is consumed by Canvas, WebGL, input and labels.
+// No extra rendering loop or network traffic is introduced.
+function followEnabled(){return view.cameraMode==='focus'&&view.renderer!=='2d'&&!film.playing;}
+function syncCameraButton(){
+ const button=$('camera-toggle');if(!button)return;
+ const enabled=view.renderer!=='2d'&&!game.state?.practice&&!['dice_roll','match_over','replay'].includes(game.state?.phase)&&!film.playing;
+ if(button.hidden===enabled)button.hidden=!enabled;
+ const disabled=!!(game.state?.drag?.active||game.state?.edit?.pointer!=null||game.state?.melter||game.state?.redirect);
+ if(button.disabled!==disabled)button.disabled=disabled;
+ const focus=view.cameraMode==='focus';
+ const label=focus?'Full table':'Follow my pen';
+ if(button.textContent!==label)button.textContent=label;
+ if(button.getAttribute?.('aria-pressed')!==String(focus))button.setAttribute('aria-pressed',String(focus));
+}
+export function setCameraMode(mode){
+ if(game.state?.drag?.active||game.state?.edit?.pointer!=null)return;
+ view.cameraMode=mode==='overview'?'overview':'focus';
+ const select=$('camera-mode');if(select)select.value=view.cameraMode;
+ try{localStorage.setItem('pf.cameraMode',view.cameraMode);}catch{}
+ if(view.cameraMode==='overview'){view.playerCamera=null;resizeCanvas();}
+ else wake();
+ syncCameraButton();
+}
+export function stepPlayerCamera(now){
+ const layout=view.cameraLayout,s=game.state;if(!layout||!s)return false;
+ const {fit,frame}=layout;
+ const follow=view.playerCamera||(view.playerCamera={pose:overviewPose(fit),seat:null,last:null,settling:false});
+ const subject=followEnabled()?cameraSubject(s,follow.seat):null;
+ syncCameraButton();
+ if(s.drag?.active||s.edit?.pointer!=null||(game.keyboard&&s.phase==='aim')){
+  follow.last=now;follow.settling=false;return false;
+ }
+ const dt=follow.last==null?16:Math.max(0,now-follow.last);
+ if(view.economy&&subject&&follow.last!=null&&dt<30){return false;}
+ follow.last=now;
+ if(subject)follow.seat=subject.seat;
+ const visual=p=>{const pose=game.network?.visualPose?.(p);return pose?{...p,...pose}:p;};
+ const goal=subject?targetPlayerPose(fit,frame,visual(subject.subject),subject.other?visual(subject.other):null):overviewPose(fit);
+ const instant=!subject||view.reduced||!motionDuration(320);
+ const pose=smoothPlayerPose(follow.pose,goal,dt,instant);
+ follow.pose=pose;follow.settling=!!subject&&(pose.zoom!==goal.zoom||pose.x!==goal.x||pose.y!==goal.y);
+ const next=projectPlayerFrame(fit,frame,pose);
+ const changed=Math.abs(next.scale-view.scale)>.000001||Math.abs(next.offsetX-view.offsetX)>.01||Math.abs(next.offsetY-view.offsetY)>.01;
+ if(changed){Object.assign(view,next);game.projectionDirty=true;game.lastStatic='';}
+ return changed;
+}
 function resizeCanvas() {
   const previous=[view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt];
   view.renderElevation=view.cameraTransition?.current??view.elevation;
@@ -100,7 +147,13 @@ function resizeCanvas() {
   // Stable orientation across elevation transitions; select at the tactical default.
   const orientation=fitProjectedDesk({...fit,tilt:projectionY(view.renderer,60)}).vertical;
   const frame=fitProjectedDesk({...fit,tilt:view.tilt,orientation});
-  Object.assign(view,frame);
+  const old=view.cameraLayout;
+  if(!old||old.fit.deskW!==fit.deskW||old.fit.deskH!==fit.deskH||old.frame.vertical!==frame.vertical)view.playerCamera=null;
+  view.cameraLayout={fit,frame};
+  const subject=followEnabled()?cameraSubject(game.state,view.playerCamera?.seat):null;
+  if(!subject)view.playerCamera=null;
+  Object.assign(view,subject&&view.playerCamera?projectPlayerFrame(fit,frame,view.playerCamera.pose):frame);
+  syncCameraButton();
   if (game.state.edit && document.activeElement !== $('angle-value')) syncEdit();
   const projectionChanged=previous.some((x,i)=>Math.abs(Number(x)-Number([view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt][i]))>0.001);
   // A changed projection or cleared backing canvas must be painted even on the

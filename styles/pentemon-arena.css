@@ -119,3 +119,12 @@ button,[role=button],.choice-trigger{user-select:none;-webkit-user-select:none;-
 :root #match-feed-open{flex:0 0 auto}
 :root #ability-preview-toggle[aria-pressed=true]{outline:2px solid var(--action);outline-offset:-2px}
 :root #arena-container #ability-preview-info:not([hidden]){z-index:5}
+
+/* Player-follow camera controls are not part of the world transform. */
+:root #arena-container #camera-toggle:not([hidden]){position:absolute;z-index:5;top:4px;right:8px;min-height:32px;padding:5px 12px;border-radius:12px;font:700 11px/1.2 system-ui;background:var(--surface);color:var(--text);border:1px solid var(--border);pointer-events:auto;white-space:nowrap}
+:root body.lobby #camera-toggle,:root body:has(#overlay-result:not(.hidden)) #camera-toggle,:root body:has(#playback:not([hidden])) #camera-toggle{display:none!important}
+:root #arena-container #ability-preview-info:not([hidden]){max-width:min(420px,calc(100% - 130px))}
+:root #power-dock .dock-heading #ability-preview-toggle{pointer-events:auto;min-height:44px}
+@media(min-width:1000px),(max-height:520px) and (min-width:560px){
+ :root #arena-container #camera-toggle:not([hidden]){right:calc(min(42%,max(244px,23vw)) + 30px)}
+}

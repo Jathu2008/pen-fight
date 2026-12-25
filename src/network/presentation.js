@@ -33,7 +33,7 @@ export function hydrate(p,room,self,powered,spells=[],ownTurn=false){
  const base=PEN_TYPES[p.model],color=PLAYER_COLORS[p.player];
  const locked=!powered||!!p.powersLocked;
  const spec={...base,passive:locked||p.traitsDisabled||p.traitSuppression?null:base.passive};
- const bank=ownTurn?spells.filter((s,i)=>i>0||s.weak||s.key!==p.assignedPower||p.used).map(s=>({key:s.key,weak:s.weak,originKind:s.originKind,originSeat:s.originSeat,sourceSeat:s.sourceSeat})):[];
+ const bank=ownTurn?spells.filter((s,i)=>i>0||s.weak||s.key!==p.assignedPower||p.used).map(s=>({key:s.key,weak:s.weak,...(s.originKind!==undefined?{originKind:s.originKind}:{}),...(s.originSeat!==undefined?{originSeat:s.originSeat}:{}),...(s.sourceSeat!==undefined?{sourceSeat:s.sourceSeat}:{})})):[];
  return {...p,stolenTraits:p.stolenTraits?JSON.parse(JSON.stringify(p.stolenTraits)):undefined,spec,guestName:p.name,remoteCPU:!p.ownerId||!room.members.some(m=>m.id===p.ownerId&&m.online!==false),
   isCPU:p.ownerId!==self, x:p.x??0,y:p.y??0,angle:p.angle??0,
   colorPrimary:color.primary,colorAccent:color.accent,colorDark:color.dark,

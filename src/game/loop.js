@@ -8,7 +8,7 @@ import { advanceFall, film, playFrame, showResult } from './replay.js';
 import { clack } from '../physics/collisions.js';
 import { physics, shoot } from '../physics/motion.js';
 import { render } from '../render/scene.js';
-import { adapt,stepCamera } from '../render/viewport.js';
+import { adapt,stepCamera,stepPlayerCamera } from '../render/viewport.js';
 import { cancelDrag } from '../ui/input.js';
 import {captureMotion} from '../render/motion-pose.js';
 
@@ -72,6 +72,7 @@ function step(networkFrame=true) {
 function needsFrame() {
   return (
     view.cameraTransition ||
+    view.playerCamera?.settling ||
     (game.projectionDirty && game.state.phase !== 'dice_roll') ||
     game.network?.needsFrame() ||
     game.clock < game.state.introUntil ||
@@ -98,7 +99,7 @@ function loop(t) {
   }
   const begin=perfEnabled?performance.now():0,rawElapsed=game.lastFrame===null?0:Math.max(0,t-game.lastFrame);let renderMs=null;
   const elapsed=Math.min(250,rawElapsed);
-  const cameraChanged=stepCamera(t);
+  let cameraChanged=stepCamera(t);
   adapt(elapsed);
   game.accumulator += elapsed;
   game.lastFrame = t;
@@ -109,6 +110,7 @@ function loop(t) {
   }
   // Online motion is presentation-only; interpolate once per display frame.
   if(game.network)game.network.step();
+  cameraChanged=stepPlayerCamera(t)||cameraChanged;
   // Keep the simulation clock precise during CPU delays without redrawing an idle desk.
   const idle =
     !(game.clock < game.state.introUntil) &&

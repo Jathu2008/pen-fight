@@ -167,6 +167,7 @@ function paintLabels() {
   const w = (view.vertical ? view.DESK_H : view.DESK_W) * view.scale,
     h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale*view.tilt;
   const shown = [];
+  const sceneW=view.sceneWidth||w,sceneH=view.sceneHeight||h;
   view.ctx.save();
   const d=view.pixelRatio;
   view.ctx.setTransform(d,0,0,d,d*view.offsetX,d*view.offsetY);
@@ -178,7 +179,7 @@ function paintLabels() {
       len = lengthOf(p) * view.scale * 0.5;
     const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len*view.tilt;
     return {p,x,y,dx,dy,left:x-Math.abs(dx),right:x+Math.abs(dx),top:y-Math.abs(dy),bottom:y+Math.abs(dy)};
-  });
+  }).filter(b=>b.right+view.offsetX>=0&&b.left+view.offsetX<=sceneW&&b.bottom+view.offsetY>=0&&b.top+view.offsetY<=sceneH);
   const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
   for (const { p, x, y, dx, dy } of points) {
@@ -187,7 +188,7 @@ function paintLabels() {
       label = tag(p.player);
     if (!labelWidths.has(label)) {if(labelWidths.size>=128)labelWidths.delete(labelWidths.keys().next().value);labelWidths.set(label,view.ctx.measureText(label).width);}
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
-    const best=chooseLabelPosition(x,y,dx,dy,width,w,h,view.offsetX,view.sceneWidth,shown,points);
+    const best=chooseLabelPosition(x,y,dx,dy,width,w,h,view.offsetX,sceneW,shown,points,view.offsetY,sceneH);
     if(best.score>=1000&&priority(p)>0)continue;
     if(crowded&&best.score>=120&&priority(p)>0)continue;
     shown.push(best);
