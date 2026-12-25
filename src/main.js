@@ -322,7 +322,7 @@ if ((location.protocol==='https:'&&['pen-fight.myuranjathu.workers.dev','pentemo
     const warm=()=>{
       const worker=navigator.serviceWorker.controller;
       if(!worker)return;
-      const urls=[...performance.getEntriesByType('resource').map(r=>r.name),...Array.from(document.querySelectorAll('link[href]'),l=>l.href),new URL('./src/ai/worker.js',document.baseURI).href,new URL('./src/network/prediction-worker.js',document.baseURI).href];
+      const returningSDK=document.querySelector('link[rel=preload][href*="/src/vendor/supabase-"]');const urls=[...(returningSDK?[returningSDK.href]:[]),...performance.getEntriesByType('resource').map(r=>r.name),...Array.from(document.querySelectorAll('link[href]'),l=>l.href),new URL('./src/ai/worker.js',document.baseURI).href,new URL('./src/network/prediction-worker.js',document.baseURI).href];
       const unique=[...new Set(urls)].filter(raw=>{try{const u=new URL(raw);return u.origin===location.origin&&/^\/(src|styles|assets)\//.test(u.pathname);}catch{return false;}}).sort(),stamp=unique.join('\n');
       if(worker===lastWorker&&stamp===lastUrls)return;lastWorker=worker;lastUrls=stamp;worker.postMessage({type:'warm-assets',version,urls:unique});
     };

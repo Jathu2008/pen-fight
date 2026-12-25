@@ -43,6 +43,7 @@ jobs:
       - name: Build offline edition for feedback regression
         run: |
           npm install --global esbuild@0.25.12
+          bash scripts/vendor-supabase.sh
           python build.py
       - name: Install browser test dependencies
         run: |
@@ -96,6 +97,9 @@ jobs:
           else
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Prepare pinned local authentication SDK
+        if: steps.gate.outputs.deploy == 'true'
+        run: bash scripts/vendor-supabase.sh
       - name: Publish tested beta to Cloudflare Workers
         if: steps.gate.outputs.deploy == 'true'
         uses: cloudflare/wrangler-action@v4

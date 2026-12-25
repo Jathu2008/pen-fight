@@ -77,6 +77,7 @@ export function singlePlayer() {
 }
 function start() {
   if (game.paused || game.state.dice) return;
+  if(['pending','failed'].includes(document.documentElement.dataset.accountRestore)){ $('account-open').click();return; }
   // Commit the choices before dealing. Keep the previewed surface.
   config.mode=$('solo-mode').value;config.seatCount=Number($('solo-seats').value);
   if(config.mode!=='chaos'&&!game.state.practice){const locked=signaturePower();if(!locked){const chosen=$('power-1').value;if(chosen==='random'){setStep('pen');$('power-note').textContent='Choose your signature power before starting.';$('power-1-picker')?.focus();return;}if(!selectLocalSignature(chosen))return;config.humanPowers[1]=chosen;}else if(!unrestrictedPowers()){$('power-1').value=locked;config.humanPowers[1]=locked;}}

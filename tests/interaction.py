@@ -7,6 +7,7 @@ def interact(browser,url):
     # This legacy suite asserts full-table framing; focus has its own test below.
     page.add_init_script("localStorage.setItem('pf.cameraMode','overview')")
     page.goto(url)
+    page.wait_for_function("!document.querySelector('#pf-boot')")
     page.wait_for_timeout(550)
     assert page.evaluate("""async()=>{
         const {PEN_TYPES}=await import('./src/data/pens.js');
@@ -372,6 +373,7 @@ def camera_acceptance(browser, url):
     page.on('pageerror',lambda error:errors.append(error.stack))
     try:
         page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
         page.wait_for_selector('#practice',state='visible')
         page.evaluate("""async()=>{
           const {game,view}=await import('./src/runtime.js');
@@ -433,6 +435,7 @@ def tactical_acceptance(browser,url):
     page.on('pageerror',lambda e:errors.append(e.stack))
     try:
         page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
         page.wait_for_timeout(600)
         page.evaluate("""async()=>{
           const {game}=await import('./src/runtime.js');
@@ -475,6 +478,7 @@ def player_camera_acceptance(browser,url):
     page.on('pageerror',lambda e:errors.append(e.stack))
     try:
         page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
         page.evaluate("""async()=>{
           const {game,view}=await import('./src/runtime.js');
           const {practice}=await import('./src/game/practice.js');

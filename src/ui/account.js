@@ -8,12 +8,13 @@ import {cleanSettings,cleanName,safeAvatar,passwordRating,cleanPresetName,cleanP
 import {startCaptcha,stopCaptcha,captchaToken,resetCaptcha} from './captcha.js';
 import {setProgressScope,deleteLocalProgress} from './progression.js';
 const BETA='pen-fight.myuranjathu.workers.dev', URL_BASE='https://gxjphvojhngytjkcqnvt.supabase.co', KEY='sb_publishable_noZcwFJ6v4CgLgMwzbroYw_kRBoimVl';
-const SESSION='pf.beta.auth.v2', GUEST='pf.beta.guest.v2', LOCAL='pf.beta.solo.v2';
+const SESSION='pf.beta.auth.v2', GUEST='pf.beta.guest.v2', LOCAL='pf.beta.solo.v2', DISPLAY='pf.beta.account-display.v1';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
 const put=(key,v)=>{try{if(v===null)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(v));}catch{}};
 const ids={mode:'solo-mode',seats:'solo-seats',pen:'select-p1-pen',power:'power-1',difficulty:'difficulty',desk:'venue'};
 let client,loading,profile,cloud,uid,avatar,timer,serial=Promise.resolve(),generation=0,busy=false,restoring=false,dirty=false;
+let cloudReady=false,restoreState='guest',displayCache=null,avatarJob=null;
 let authMode='options',recovery=false,accountEmail='',captchaReady=false,accountUser=null,presets=[],syncStamp=null,conflict=null;
 const pendingKey=owner=>'pf.pending.v21.'+owner;
 const syncState=(value)=>{$('account-sync-state').textContent=value;};
@@ -26,12 +27,16 @@ function selectTab(key,focus=false){
  if(focus)$('account-tab-'+key).focus();
  if(key==='cloud'&&uid)task(refreshPresets);
 }
+function cachedDisplay(){const session=read(SESSION),data=read(DISPLAY);return data&&session?.user?.id===data.owner&&Date.now()-data.savedAt>=0&&Date.now()-data.savedAt<7*86400000?data:null;}
+function setRestoreState(state){restoreState=state;document.documentElement.dataset.accountRestore=state;entryState();}
+function cacheDisplay(){if(!uid||!profile)return;const previous=read(DISPLAY),url=safeAvatar(profile.avatar);displayCache={owner:uid,name:cleanName(profile.display_name),username:typeof profile.username==='string'?profile.username.slice(0,20):'',url,thumbnail:previous?.owner===uid&&previous.url===url?safeAvatar(previous.thumbnail):null,savedAt:Date.now()};put(DISPLAY,displayCache);if(url?.startsWith('https:')&&!displayCache.thumbnail&&avatarJob!==uid+'|'+url){const owner=uid;avatarJob=owner+'|'+url;void (async()=>{try{const res=await fetch(url,{credentials:'omit',cache:'force-cache',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)});if(!res.ok)return;const blob=await res.blob();if(blob.size>256*1024)return;const thumbnail=await picture(blob);if(uid===owner&&safeAvatar(profile?.avatar)===url&&displayCache?.owner===owner){displayCache={...displayCache,thumbnail};put(DISPLAY,displayCache);entryState();}}catch{/* Browser HTTP cache / original image remains the fallback. */}})();}}
 function entryState(){
- $('account-entry-name').textContent=profile?profile.display_name:'Your player account';
- $('account-entry-detail').textContent=profile?(profile.username?'@'+profile.username+' · Signed in':'Signed in'):'Playing as a guest · Local progress';
- $('account-entry-cta').firstChild.textContent=profile?'Manage ':'Sign in ';
- const img=$('account-entry-photo'),url=safeAvatar(profile?.avatar);
- img.hidden=!url;if(url){img.referrerPolicy='no-referrer';img.src=url;}else img.removeAttribute('src');
+ const cached=!profile&&(restoreState==='pending'||restoreState==='failed')?displayCache:null;
+ $('account-entry-name').textContent=profile?.display_name||cached?.name||'Your player account';
+ $('account-entry-detail').textContent=profile?(profile.username?'@'+profile.username+' · Signed in':'Signed in')+(cloudReady?'':' · Sync pending'):restoreState==='pending'?'Restoring session…':restoreState==='failed'?'Session unavailable · Retry or play as guest':'Playing as a guest · Local progress';
+ $('account-entry-cta').firstChild.textContent=profile?'Manage ':restoreState==='pending'?'Restoring ':restoreState==='failed'?'Retry ':'Sign in ';
+ const img=$('account-entry-photo'),raw=safeAvatar(profile?.avatar),url=profile?(displayCache?.owner===uid&&displayCache.url===raw?safeAvatar(displayCache.thumbnail)||raw:raw):safeAvatar(cached?.thumbnail)||safeAvatar(cached?.url);
+ img.hidden=!url;if(url){img.referrerPolicy='no-referrer';if(img.getAttribute('src')!==url)img.src=url;}else img.removeAttribute('src');
 }
 function updateAuthSubmit(){
  $('account-auth-submit').disabled=busy||(!['options','recovery'].includes(authMode)&&!captchaReady);
@@ -147,12 +152,18 @@ function render(){
 function paintAvatar(){const img=$('account-avatar-preview');img.hidden=!avatar;if(avatar){img.referrerPolicy='no-referrer';img.src=avatar;}else img.removeAttribute('src');}
 function fail(error){status(error?.code==='23505'?'That username is already taken.':error?.message||'Account service unavailable. Guest play is still available.','error');}
 function checked(result){if(result.error)throw result.error;return result.data;}
+async function sdkFactory(){
+ // Pinned, self-hosted browser bundle generated by the beta build; CDN fallback only for source-only deployments.
+ if(globalThis.supabase?.createClient)return globalThis.supabase.createClient;
+ try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/src/vendor/supabase-2.121.0.js';script.async=true;script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('Local SDK unavailable'));};document.head.append(script);});if(typeof globalThis.supabase?.createClient==='function')return globalThis.supabase.createClient;}catch{}
+ return (await import(SDK)).createClient;
+}
 async function getClient(){
- if(!loading)loading=import(SDK).then(({createClient})=>{
+ if(!loading)loading=sdkFactory().then(createClient=>{
   client=createClient(URL_BASE,KEY,{auth:{flowType:'pkce',storageKey:SESSION,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   client.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY'&&session){recovery=true;setTimeout(()=>{if(recovery){authScreen('recovery');if(!$('account-dialog').open)$('account-dialog').showModal();status('Enter a new password to finish recovery.');}},0);}
-   if(event==='SIGNED_OUT'&&uid&&!busy)setTimeout(()=>clearAccount(),0);
+   if(event==='SIGNED_OUT'&&restoreState==='pending'){generation++;setTimeout(()=>clearAccount(),0);}else if(event==='SIGNED_OUT'&&uid&&!busy)setTimeout(()=>clearAccount(),0);
   });
   return client;
  }).catch(e=>{loading=null;throw e;});
@@ -165,36 +176,46 @@ async function insertOrRead(table,user,values){
  return checked(result);
 }
 async function openSession(){
- const c=await getClient(), session=checked(await c.auth.getSession()).session;
- if(!session){status('');return;}
- if(recovery){authScreen('recovery');return;}
- const user=checked(await c.auth.getUser()).user;
- if(!user)throw Error('Sign in again.');
- accountEmail=user.email||'';accountUser=user;
- const ticket=++generation;
- let guest=read(GUEST);
- if(!guest){guest=capture();put(GUEST,guest);}
- let p=await readRow('player_profiles',user.id);
- if(!p)p=await insertOrRead('player_profiles',user.id,{display_name:cleanName(user.user_metadata?.full_name||user.user_metadata?.name||$('rooms-name').value),avatar:safeAvatar(user.user_metadata?.avatar_url)});
- let row=await readRow('player_saves',user.id);
- if(!row)row=await insertOrRead('player_saves',user.id,{settings:cleanSettings(guest)});
- if(ticket!==generation)return;
- uid=user.id;profile=p;setProgressScope(user.id,c);cloud=cleanSettings(row.settings);dirty=false;syncStamp=row.updated_at||null;conflict=null;$('account-conflict').hidden=true;
- const pending=read(pendingKey(uid));
- if(pending?.settings){if(pending.base===syncStamp){cloud=cleanSettings(pending.settings);dirty=true;}else{conflict={local:cleanSettings(pending.settings),remote:cloud,stamp:syncStamp};$('account-conflict').hidden=false;}}
- syncState(conflict?'Cloud changes detected':dirty?'Waiting to sync':'Last synced: '+stampText(syncStamp));
- applySettings(conflict?.local||cloud);
- if(!inRoom()&&game.state.phase==='dice_roll'&&!$('home').hidden)applySolo(conflict?.local||cloud);
- render();void refreshAdminAccess(user.id,roomAccountToken);if(dirty&&!conflict)timer=setTimeout(()=>saveCloud(true),500);status(conflict?'Review cloud changes in Cloud saves.':dirty?'Signed in. Pending changes will sync.':'Signed in. Your settings are synced.','success');
+ const ticket=++generation;cloudReady=false;displayCache=cachedDisplay();setRestoreState('pending');status('Checking your session…');
+ const mark=name=>{try{performance.mark('pf-account-'+name);}catch{}};
+ mark('restore-start');
+ try{
+  const c=await getClient();if(ticket!==generation)return;mark('sdk-ready');
+  const session=checked(await c.auth.getSession()).session;if(ticket!==generation)return;
+  if(!session){clearAccount();return;}
+  if(recovery){setRestoreState('guest');authScreen('recovery');return;}
+  const user=checked(await c.auth.getUser()).user;if(ticket!==generation)return;
+  if(!user)throw Error('Sign in again.');
+  mark('verified');accountEmail=user.email||'';accountUser=user;
+  let guest=read(GUEST);if(!guest){guest=capture();put(GUEST,guest);}
+  // The authenticated server response, never the local cache, establishes scope.
+  if(uid!==user.id){profile=null;cloud=null;dirty=false;syncStamp=null;conflict=null;clearAdminAccess();}
+  uid=user.id;setProgressScope(user.id,c);
+  const profileRequest=(async()=>{let row=await readRow('player_profiles',user.id);if(!row&&ticket===generation)row=await insertOrRead('player_profiles',user.id,{display_name:cleanName(user.user_metadata?.full_name||user.user_metadata?.name||$('rooms-name').value),avatar:safeAvatar(user.user_metadata?.avatar_url)});return row;})();
+  // Attach a rejection handler immediately, even if the profile query is slow.
+  const saveRequest=(async()=>{let row=await readRow('player_saves',user.id);if(!row&&ticket===generation)row=await insertOrRead('player_saves',user.id,{settings:cleanSettings(guest)});return row;})().then(row=>({row}),error=>({error}));
+  const p=await profileRequest;if(ticket!==generation)return;if(!p)throw Error('Profile unavailable.');
+  profile=p;cacheDisplay();setRestoreState('ready');render();syncState('Synchronizing cloud settings…');status('Signed in. Synchronizing cloud settings…','success');mark('profile-ready');void refreshAdminAccess(user.id,roomAccountToken);
+  const result=await saveRequest;if(ticket!==generation)return;
+  if(result.error||!result.row){syncState('Cloud settings unavailable — reopen account to retry');status('Signed in. Cloud settings could not be restored. Reopen your account to retry.','error');return;}
+  const row=result.row;cloud=cleanSettings(row.settings);dirty=false;syncStamp=row.updated_at||null;conflict=null;$('account-conflict').hidden=true;
+  const pending=read(pendingKey(uid));
+  if(pending?.settings){if(pending.base===syncStamp){cloud=cleanSettings(pending.settings);dirty=true;}else{conflict={local:cleanSettings(pending.settings),remote:cloud,stamp:syncStamp};$('account-conflict').hidden=false;}}
+  const idle=!inRoom()&&game.state.phase==='dice_roll'&&!game.state.dice&&!game.state.practice;cloudReady=idle;
+  if(idle){applySettings(conflict?.local||cloud);if(!$('home').hidden)applySolo(conflict?.local||cloud);}
+  syncState(conflict?'Cloud changes detected':dirty?'Waiting to sync':idle?'Last synced: '+stampText(syncStamp):'Cloud save ready · Load from Cloud saves');
+  entryState();if(dirty&&!conflict&&idle)timer=setTimeout(()=>saveCloud(true),500);
+  status(conflict?'Review cloud changes in Cloud saves.':dirty?'Signed in. Pending changes will sync.':idle?'Signed in. Your settings are synced.':'Signed in. Reopen account after the match to restore cloud settings.','success');mark('cloud-ready');
+ }catch(e){if(ticket!==generation)return;if(restoreState==='pending'){clearAdminAccess();uid=null;profile=null;cloud=null;accountUser=null;accountEmail='';setProgressScope(null);setRestoreState('failed');render();}throw e;}
 }
 function clearAccount(){
- clearAdminAccess();generation++;clearTimeout(timer);dirty=false;const oldName=profile?.display_name;uid=null;profile=null;setProgressScope(null);cloud=null;avatar=null;accountEmail='';accountUser=null;recovery=false;presets=[];syncStamp=null;conflict=null;$('account-conflict').hidden=true;$('account-preset-list').replaceChildren();
+ clearAdminAccess();generation++;clearTimeout(timer);dirty=false;cloudReady=false;displayCache=null;avatarJob=null;put(DISPLAY,null);restoreState='guest';document.documentElement.dataset.accountRestore='guest';const oldName=profile?.display_name;uid=null;profile=null;setProgressScope(null);cloud=null;avatar=null;accountEmail='';accountUser=null;recovery=false;presets=[];syncStamp=null;conflict=null;$('account-conflict').hidden=true;$('account-preset-list').replaceChildren();
  const guest=read(GUEST);if(guest){applySettings(guest);if(!inRoom()&&game.state.phase==='dice_roll')applySolo(guest);}put(GUEST,null);
  if(oldName&&$('rooms-name').value===oldName)$('rooms-name').value='';
  render();authScreen('options');status('');
 }
 function saveCloud(includeSolo=false,force=false){
- if(!uid||!profile)return Promise.resolve(false);
+ if(!uid||!profile||!cloudReady)return Promise.resolve(false);
  clearTimeout(timer);const owner=uid,ticket=generation,captured=capture();
  if(!includeSolo)captured.solo=cloud?.solo||captured.solo;
  cloud=captured;dirty=true;put(pendingKey(owner),{base:syncStamp,settings:captured});
@@ -249,7 +270,7 @@ async function exportAccount(){
 }
 function onSettings(event){
  if(restoring||!['theme','quality','reduce','effects-on','volume','volume-gameplay','volume-cinematics','volume-ui','btn-sound'].includes(event.target.id))return;
- if(!uid)return;
+ if(!uid||!cloudReady)return;
  dirty=true;clearTimeout(timer);const pending=capture();pending.solo=cloud?.solo||pending.solo;put(pendingKey(uid),{base:syncStamp,settings:pending});syncState('Waiting to sync');timer=setTimeout(()=>saveCloud(),750);
 }
 async function picture(file){
@@ -260,9 +281,10 @@ async function task(fn){if(busy)return;busy=true;setBusy(true);try{await fn();}c
 export function initAccount(){
  if(location.protocol!=='https:'||location.hostname!==BETA)return;
  $('account-entry').hidden=false;authScreen('options');initAdmin();
- $('account-open').onclick=()=>{selectTab('profile');authScreen(recovery?'recovery':'options');$('account-dialog').showModal();if(!uid&&!recovery&&read(SESSION))task(openSession);};
+ $('account-open').onclick=()=>{selectTab('profile');authScreen(recovery?'recovery':'options');if(!$('account-dialog').open)$('account-dialog').showModal();if((!uid||!cloudReady)&&!recovery&&read(SESSION))task(openSession);};
  const close=()=>$('account-dialog').close();
- $('account-close').onclick=$('account-continue-guest').onclick=close;
+ $('account-close').onclick=close;
+ $('account-continue-guest').onclick=()=>{if(!profile&&(restoreState==='pending'||restoreState==='failed')){generation++;uid=null;accountUser=null;accountEmail='';displayCache=null;setProgressScope(null);setRestoreState('guest');status('');}close();};
  $('account-dialog').addEventListener('close',()=>{clearPasswords();stopCaptcha();captchaReady=false;});
  $('account-email-open').onclick=()=>{authScreen('signin');status('');};
  for(const [id,mode] of [['account-email-signin','signin'],['account-email-signup','signup'],['account-forgot','forgot'],['account-resend','resend']])$(id).onclick=()=>{authScreen(mode);status('');};
@@ -288,7 +310,7 @@ export function initAccount(){
   const oldName=profile.display_name;
   profile=checked(await client.from('player_profiles').update({username:username||null,display_name:cleanName($('account-display').value),avatar}).eq('user_id',uid).select('*').single());
   if($('rooms-name').value===oldName)$('rooms-name').value=profile.display_name;
-  render();status('Profile saved.','success');
+  cacheDisplay();render();status('Profile saved.','success');
  });};
  $('account-avatar').onchange=(e)=>task(async()=>{const file=e.target.files?.[0];if(file){avatar=await picture(file);paintAvatar();status('Picture ready. Save your profile to keep it.');}});
  $('account-avatar-remove').onclick=()=>{avatar=null;$('account-avatar').value='';paintAvatar();status('Picture removed. Save your profile to keep this change.');};
@@ -315,7 +337,7 @@ export function initAccount(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty&&!busy)saveCloud();});
  const callback=new URLSearchParams(location.search);
  const hash=new URLSearchParams(location.hash.slice(1)),hasError=callback.has('error')||hash.has('error'),hasCallback=callback.has('code')||hasError;
- if(read(SESSION)||hasCallback)task(async()=>{if(hasCallback)$('account-dialog').showModal();status('Checking your session…');if(hasError){history.replaceState(null,'',location.pathname);throw Error('The sign-in or email link could not be completed. Request a fresh link if needed.');}await openSession();});
+ if(read(SESSION)||hasCallback){displayCache=cachedDisplay();setRestoreState('pending');task(async()=>{if(hasCallback)$('account-dialog').showModal();status('Checking your session…');if(hasError){history.replaceState(null,'',location.pathname);setRestoreState('failed');throw Error('The sign-in or email link could not be completed. Request a fresh link if needed.');}await openSession();});}
 }
 
 export async function roomAccountToken(){if(!uid||!client)return null;const session=checked(await client.auth.getSession()).session;return session?.access_token||null;}

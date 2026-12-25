@@ -9,8 +9,8 @@ MOCK="""
 export function createClient(){
  let profile={user_id:'test-user',player_id:'00000000-0000-4000-8000-000000000001',display_name:'Test Player',username:'test_player',avatar:null};
  let save={user_id:'test-user',settings:{theme:'dark'},updated_at:'2026-12-23T00:00:00Z'},signed=true,slots=[];
- return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:signed?{access_token:'mock'}:null}}},async getUser(){return {data:{user:{id:'test-user',email:'test@example.com'}}}},async signOut({scope}={}){if(scope!=='others')signed=false;return {data:{}}},async signInWithOAuth(){return {data:{}}},async signInWithPassword(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');signed=true;return {data:{session:{access_token:'mock'}}}},async signUp(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{session:null}}},async resetPasswordForEmail(email,opts){if(opts.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}},async resend(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}}},
- from(table){let patch=null,slot=null,remove=false;const q={select(){return q},eq(k,v){if(k==='slot')slot=v;return q},update(v){patch=v;return q},async insert(v){slots.push(v);return {data:v}},delete(){remove=true;return q},async order(){return {data:slots}},then(resolve){if(remove)slots=slots.filter(s=>s.slot!==slot);if(patch&&table==='player_presets')slots=slots.map(s=>s.slot===slot?{...s,...patch}:s);return Promise.resolve({data:null}).then(resolve)},async maybeSingle(){if(table==='player_saves'&&patch)save={...save,...patch};return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
+ return {auth:{onAuthStateChange(){},async getSession(){return {data:{session:signed?{access_token:'mock'}:null}}},async getUser(){if(localStorage.getItem('pf.test.holdAuth'))await new Promise(resolve=>window.releaseTestAuth=resolve);return {data:{user:{id:'test-user',email:'test@example.com'}}}},async signOut({scope}={}){if(scope!=='others')signed=false;return {data:{}}},async signInWithOAuth(){return {data:{}}},async signInWithPassword(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');signed=true;return {data:{session:{access_token:'mock'}}}},async signUp(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{session:null}}},async resetPasswordForEmail(email,opts){if(opts.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}},async resend(args){if(args.options.captchaToken!=='mock-token')throw Error('missing captcha');return {data:{}}}},
+ from(table){let patch=null,slot=null,remove=false;const q={select(){return q},eq(k,v){if(k==='slot')slot=v;return q},update(v){patch=v;return q},async insert(v){slots.push(v);return {data:v}},delete(){remove=true;return q},async order(){return {data:slots}},then(resolve){if(remove)slots=slots.filter(s=>s.slot!==slot);if(patch&&table==='player_presets')slots=slots.map(s=>s.slot===slot?{...s,...patch}:s);return Promise.resolve({data:null}).then(resolve)},async maybeSingle(){if(table==='player_saves'&&!patch&&localStorage.getItem('pf.test.holdSave'))await new Promise(resolve=>window.releaseTestSave=resolve);if(table==='player_saves'&&patch)save={...save,...patch};return {data:table==='player_profiles'?profile:save}},async single(){if(table==='player_profiles'){profile={...profile,...patch};return {data:profile}}save={...save,...patch};return {data:save}}};return q;}};
 }
 """
 def main(browser):
@@ -19,6 +19,8 @@ def main(browser):
         u=urlparse(r.request.url)
         if u.hostname=="challenges.cloudflare.com":
             return r.fulfill(status=200,content_type="text/javascript",body="window.turnstile={ready:f=>f(),render:(el,o)=>{window.mockCaptcha=o;setTimeout(()=>o.callback('mock-token'),0);return 'test'},remove(){},reset(){setTimeout(()=>window.mockCaptcha.callback('mock-token'),0)}};")
+        if u.hostname=="pen-fight.myuranjathu.workers.dev" and u.path=="/src/vendor/supabase-2.121.0.js":
+            return r.fulfill(status=200,content_type="text/javascript",body=MOCK.replace("export function createClient","function createClient")+"\nglobalThis.supabase={createClient};")
         if u.hostname=="cdn.jsdelivr.net":
             return r.fulfill(status=200,content_type="text/javascript",headers={"Access-Control-Allow-Origin":"*"},body=MOCK)
         if u.hostname!="pen-fight.myuranjathu.workers.dev":return r.abort()
@@ -41,9 +43,24 @@ def main(browser):
             assert page.is_visible("#account-google")
     page.locator("#account-continue-guest").click()
     assert page.is_hidden("#account-dialog")
-    page.evaluate("localStorage.setItem('pf.beta.auth.v2','{}')")
+    page.evaluate("localStorage.setItem('pf.beta.auth.v2',JSON.stringify({user:{id:'test-user'}}))")
     page.reload()
     page.wait_for_function("document.getElementById('account-entry-name').textContent==='Test Player'")
+    page.wait_for_function("performance.getEntriesByName('pf-account-cloud-ready').length>0")
+    assert page.evaluate("JSON.parse(localStorage.getItem('pf.beta.account-display.v1')).owner")=="test-user"
+    assert page.evaluate("!!globalThis.supabase?.createClient")
+    page.evaluate("localStorage.setItem('pf.test.holdAuth','1');localStorage.setItem('pf.test.holdSave','1')")
+    page.reload()
+    page.wait_for_function("typeof window.releaseTestAuth==='function'")
+    assert page.locator("#account-entry-name").inner_text()=="Test Player"
+    assert "Restoring" in page.locator("#account-entry-detail").inner_text()
+    assert page.is_hidden("#account-profile")
+    page.evaluate("localStorage.removeItem('pf.test.holdAuth');window.releaseTestAuth()")
+    page.wait_for_function("typeof window.releaseTestSave==='function' && document.documentElement.dataset.accountRestore==='ready'")
+    assert "Sync pending" in page.locator("#account-entry-detail").inner_text()
+    assert page.evaluate("performance.getEntriesByName('pf-account-cloud-ready').length===0")
+    page.evaluate("localStorage.removeItem('pf.test.holdSave');window.releaseTestSave()")
+    page.wait_for_function("performance.getEntriesByName('pf-account-cloud-ready').length>0")
     page.locator("#account-open").click()
     assert page.is_visible("#account-profile") and page.is_hidden("#account-guest")
     page.locator("#account-display").fill("New Name")
@@ -61,6 +78,7 @@ def main(browser):
     page.locator("#account-signout").click()
     page.wait_for_function("!document.getElementById('account-guest').hidden")
     assert page.is_hidden("#account-profile")
+    assert page.evaluate("localStorage.getItem('pf.beta.account-display.v1')===null")
     page.locator("#account-email-open").click()
     page.locator("#account-email-signup").click()
     page.locator("#account-auth-name").fill("New Player")
