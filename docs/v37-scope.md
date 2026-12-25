@@ -34,3 +34,6 @@ Addresses #41–43, #50–52, #54–67 (20). #63 partial: team-mode explanation 
 
 ### Batch 3 progression correction
 Remove redundant home Collection action and footer shortcut. One set of progression tabs, comparison of local/online totals, explicit source selector only inside existing mastery galleries, and separate signature/title editors. Correct mastery denominator to POWER_KEYS.length, permanent Pentemon Sovereign spelling and normal numeric glyphs. Local/online storage, rewards, owner admin authorization and protected gallery/mastery-tree layouts remain unchanged. Existing owner admin supports audited online XP, tokens, pen/power XP, signatures and achievement edits, not fabricated match statistics. No actual player data modified. Live and signed-in browser validation pending.
+
+### Settings switch correction
+Remove the conflicting 22×22 checkbox override on the existing custom switches. Single 48×28 track, 18px thumb, contained travel, accessible switch semantics, focus and reduced-motion support; preserve native checkbox values and all saved settings. Add geometry/state checks for both themes. No new numbered batch.

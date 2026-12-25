@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.7.4-r1" />
+  <meta name="pf-build" content="beta-3.7.4-r2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -310,10 +310,10 @@ SOFTWARE. -->
       <canvas id="settings-pen-preview" width="480" height="105" aria-label="Current camera preview"></canvas>
       </section><section id="settings-motion" class="settings-group"><h3>Motion</h3><label>Animation speed <select id="motion-speed"><option value="instant">Instant</option><option value="fast">Fast</option><option value="balanced" selected>Balanced</option><option value="cinematic">Cinematic</option></select></label><label>Background intensity <select id="background-intensity"><option value="off">Off</option><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option></select></label>
       <label>Power cinematics <select id="cinematics"><option value="hybrid">Anime + arena effects</option><option value="arena">Arena effects only</option></select></label><p class="rooms-note">Large anime cinematics blend into arena effects. Active aiming and timed reactions take priority; reduced motion overrides decorative effects.</p>
-      <label>Reduce motion<input type="checkbox" id="reduce"></label>
+      <label>Reduce motion<input type="checkbox" role="switch" id="reduce"></label>
       </section>
       <section id="settings-sound" class="settings-group" aria-labelledby="sound-heading"><h3 id="sound-heading">Audio</h3>
-      <label>Sound effects<input type="checkbox" id="effects-on"></label>
+      <label>Sound effects<input type="checkbox" role="switch" id="effects-on"></label>
       <label>Master volume<input type="range" min="0" max="100" value="80" id="volume"><output for="volume" id="level"></output></label>
       <label>Gameplay<input id="volume-gameplay" type="range" min="0" max="100" value="100"><output id="level-gameplay"></output></label>
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>

@@ -205,6 +205,32 @@ def batch3_player_ui(browser, url):
     assert page.locator("#rooms-code").is_visible()
     page.close()
 
+def settings_switch_geometry(browser, url):
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page.goto(url)
+    page.locator("#open-config").click()
+    for theme in ("dark","light"):
+        page.evaluate("(t)=>document.documentElement.dataset.theme=t",theme)
+        for selector,section in (("#reduce","settings-motion"),("#effects-on","settings-sound")):
+            page.locator(f'[data-section="{section}"]').click()
+            toggle=page.locator(selector)
+            initial=toggle.is_checked()
+            for checked in (False,True):
+                if toggle.is_checked()!=checked:
+                    toggle.click()
+                assert toggle.is_checked()==checked
+                assert toggle.evaluate("""el=>{
+                  const s=getComputedStyle(el),p=getComputedStyle(el,'::before'),r=el.getBoundingClientRect();
+                  const x=new DOMMatrix(p.transform).m41;
+                  return Math.abs(r.width-48)<1 && Math.abs(r.height-28)<1 &&
+                    parseFloat(p.width)===18 && parseFloat(p.height)===18 &&
+                    x===(el.checked?20:0) && parseFloat(p.left)+x+parseFloat(p.width)<=el.clientWidth &&
+                    s.overflow==='hidden';
+                }"""), (theme,selector,checked)
+            if toggle.is_checked()!=initial:
+                toggle.click()
+    page.close()
+
 def unified_progression(browser, url):
     # Isolated mocked read; no remote writes or real account data.
     page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
@@ -617,6 +643,7 @@ if __name__ == "__main__":
             mode_hover_consistency(browser, f"http://127.0.0.1:{server.server_port}/")
             batch3_player_ui(browser, f"http://127.0.0.1:{server.server_port}/")
             unified_progression(browser, f"http://127.0.0.1:{server.server_port}/")
+            settings_switch_geometry(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")

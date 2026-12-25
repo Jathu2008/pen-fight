@@ -99,7 +99,7 @@
 :root #settings .settings-group label{font-weight:600}
 :root #settings .settings-group select{min-height:44px;border-radius:14px}
 :root #settings .settings-group input[type=range]{accent-color:var(--action)}
-:root #settings .settings-group input[type=checkbox]{accent-color:var(--action);width:22px;height:22px;flex:none}
+:root #settings .settings-group label:has(input[type=checkbox]){min-height:48px;cursor:pointer}
 @media(max-width:440px){
  :root #settings-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  :root #settings-nav button{font-size:11px}

@@ -91,11 +91,27 @@
 .settings-group label{min-height:48px;gap:8px;padding:4px 0;font-size:13px}
 .settings-group label+label{border-top:1px solid var(--border)}
 #settings select{width:auto;max-width:55%;min-height:42px;background:var(--surface)!important}
-.settings-sheet input[type=checkbox]{appearance:none;width:46px;height:26px;flex:none;border-radius:100px;
-  border:2px solid var(--m3-outline);background:var(--surface);position:relative;cursor:pointer;transition:background .18s}
-.settings-sheet input[type=checkbox]:before{content:'';position:absolute;width:14px;height:14px;left:4px;top:4px;background:var(--m3-outline);border-radius:50%;transition:transform .2s var(--m3-ease)}
-.settings-sheet input[type=checkbox]:checked{border-color:var(--action);background:var(--action)}
-.settings-sheet input[type=checkbox]:checked:before{transform:translateX(20px);background:var(--on-action)}
+/* Native checkboxes with a single, bounded switch presentation. */
+:root #settings .settings-sheet input[type=checkbox]{
+ appearance:none;-webkit-appearance:none;box-sizing:border-box;display:block;
+ width:48px;height:28px;min-width:48px;max-width:48px;min-height:28px;max-height:28px;
+ flex:0 0 48px;position:relative;margin:0;padding:0;border:2px solid var(--m3-outline);
+ border-radius:999px;background:var(--surface);cursor:pointer;overflow:hidden;
+ transition:background-color .2s var(--m3-ease),border-color .2s var(--m3-ease);
+}
+:root #settings .settings-sheet input[type=checkbox]::before{
+ content:"";position:absolute;display:block;box-sizing:border-box;
+ width:18px;height:18px;left:3px;top:3px;border-radius:50%;
+ background:var(--m3-outline);transform:translateX(0);pointer-events:none;
+ transition:transform .2s var(--m3-ease),background-color .2s var(--m3-ease);
+}
+:root #settings .settings-sheet input[type=checkbox]:checked{border-color:var(--action);background:var(--action)}
+:root #settings .settings-sheet input[type=checkbox]:checked::before{transform:translateX(20px);background:var(--on-action)}
+:root #settings .settings-sheet input[type=checkbox]:focus-visible{outline:2px solid var(--focus,var(--action));outline-offset:3px}
+:root #settings .settings-sheet input[type=checkbox]:disabled{opacity:.55;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){:root #settings .settings-sheet input[type=checkbox],:root #settings .settings-sheet input[type=checkbox]::before{transition:none}}
+body.reduced #settings .settings-sheet input[type=checkbox],body.reduced #settings .settings-sheet input[type=checkbox]::before,:root[data-motion-speed=instant] #settings .settings-sheet input[type=checkbox],:root[data-motion-speed=instant] #settings .settings-sheet input[type=checkbox]::before{transition:none!important}
+@media(forced-colors:active){:root #settings .settings-sheet input[type=checkbox]{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto;width:24px;min-width:24px;max-width:24px;height:24px;min-height:24px;max-height:24px;flex-basis:24px}:root #settings .settings-sheet input[type=checkbox]::before{content:none}}
 .settings-sheet input[type=range]{accent-color:var(--action);width:40%;min-width:65px;max-width:48%}
 .settings-sheet output{min-width:38px;text-align:right;font:600 12px system-ui;white-space:nowrap}
 .settings-version{display:flex;justify-content:space-between;padding:4px 6px}
