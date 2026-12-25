@@ -392,6 +392,7 @@ def worker_touch_and_fallback(browser, url):
     page.goto(url)
     page.wait_for_function("document.querySelector('#pf-home-lattice').dataset.latticeBackend==='worker'")
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
+    page.wait_for_function("!document.querySelector('#pf-boot')")
     session=page.context.new_cdp_session(page)
     session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":12,"y":120}]})
     page.wait_for_function("document.querySelector('#pf-home-lattice').hasAttribute('data-lattice-active')")
@@ -796,6 +797,28 @@ def tutorial_match(browser,url):
         page.close()
 
 
+def fixed_intro(browser,url):
+    for ready in (True,False):
+        page=browser.new_page(reduced_motion="no-preference",color_scheme="dark")
+        try:
+            page.route("**/src/main.js",lambda route:route.abort())
+            page.goto(url,wait_until="domcontentloaded")
+            page.wait_for_function("document.documentElement.dataset.introStarted==='true'")
+            assert page.locator("#pf-boot").is_visible()
+            assert page.locator("#pf-boot-particles").is_visible()
+            if ready:
+                page.evaluate("document.documentElement.dataset.appReady='true'; document.dispatchEvent(new Event('pf-app-ready'))")
+                assert page.locator("#pf-boot").is_visible()
+            page.wait_for_function("document.documentElement.dataset.introFinished==='true'")
+            elapsed=int(page.locator("html").get_attribute("data-intro-elapsed"))
+            assert 2200<=elapsed<3600,elapsed
+            assert page.locator("#pf-boot").count()==0
+            assert page.locator("#pf-startup-pending").is_visible()==(not ready)
+            page.evaluate("document.documentElement.dataset.appReady='true';document.dispatchEvent(new Event('pf-app-ready'))")
+            assert not page.locator("#pf-startup-pending").is_visible()
+        finally:
+            page.close()
+
 def compact_footer(browser,url):
     page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
     try:
@@ -838,6 +861,7 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
+            fixed_intro(browser, f"http://127.0.0.1:{server.server_port}/")
             compact_footer(browser, f"http://127.0.0.1:{server.server_port}/")
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
