@@ -1,4 +1,5 @@
 import {syncRange} from '../ui/expressive-range.js';
+import {resultDetails,winningPens} from './result-details.js';
 import { finale } from '../render/mythic.js';
 import { $, game, view } from '../runtime.js';
 import { wake } from './loop.js';
@@ -38,13 +39,28 @@ function advanceFall(p) {
 export function paintResultSummary(){
  const box=$('result-summary');if(!box)return;const state=game.state,live=state.pens.filter(p=>!p.eliminated);
  const values=[['Round',state.round],['Pens remaining',live.length+' / '+(state.order?.length||state.pens.length)]];
- if(state.winner?.spec?.name)values.push(['Winning pen',state.winner.spec.name]);
+ const winners=winningPens(state);if(winners.length)values.push([winners.length>1?'Winning team':'Winning pen',winners.map(p=>p.spec?.name||'P'+p.player).join(' + ')]);
  const label=$('result-progression'),rank=!label?.hidden&&label?.textContent.match(/Rank:\s*(\d+|Draw)\b/);if(rank){values.push(['Your placement',rank[1]==='Draw'?'Draw':'#'+rank[1]]);document.getElementById('overlay-result').dataset.placement=rank[1]==='1'?'win':rank[1]==='Draw'?'draw':'defeat';}else delete document.getElementById('overlay-result').dataset.placement;
  const fragment=document.createDocumentFragment();for(const [label,value] of values){const item=document.createElement('div'),name=document.createElement('small'),number=document.createElement('strong');name.textContent=label;number.textContent=String(value);item.append(name,number);fragment.append(item);}box.replaceChildren(fragment);
+ const details=$('btn-result-details');if(details){details.hidden=false;details.onclick=()=>openResultDetails();}
+}
+function openResultDetails(){
+ const dialog=$('result-details-dialog'),content=$('result-details-content');if(!dialog||!content)return;
+ const data=resultDetails(game.state),fragment=document.createDocumentFragment();
+ const add=(tag,text,parent=fragment)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;};
+ add('h3','Final standings');
+ if(!data.ranking.length)add('p','Detailed standings are unavailable for this session.');
+ for(const r of data.ranking)add('p',(r.rank==null?'Draw':'#'+r.rank)+' · '+r.name+' · '+(game.state.pens.find(p=>p.player===r.player)?.spec?.name||'Pen')+' · '+r.eliminations+' eliminations');
+ add('h3','Elimination order');if(data.timeline.length)add('p',data.timeline.join(' → '));else add('p',data.completeTimeline?'No recorded eliminations.':'The server did not provide a complete elimination history.');
+ const reward=$('result-progression');add('h3','Progression');
+ if(reward&&!reward.hidden){add('p',reward.textContent);let breakdown=[];try{breakdown=JSON.parse(reward.dataset.xpBreakdown||'[]');}catch{}const total=Math.max(1,...breakdown.map(([,xp])=>xp));for(const [label,xp] of breakdown){add('p',label+' · +'+xp+' XP');if(xp>0){const bar=add('div','');bar.className='result-xp-bar';bar.style.width=100*xp/total+'%';bar.setAttribute('aria-hidden','true');}}}
+ else add('p',game.state.practice||game.state.experiment||game.state.lab?'Practice and lab sessions do not earn XP.':'No credited player reward available.');
+ content.replaceChildren(fragment);dialog.showModal();
+ $('result-details-close').onclick=()=>dialog.close();
 }
 function showResult() {
   $('overlay-result').classList.remove('hidden');
-  paintResultSummary();finale(game.state.winner);
+  paintResultSummary();finale(game.state.winner,winningPens(game.state));
   $('btn-play-again').focus({ preventScroll: true });
 }
 function playFrame(t) {

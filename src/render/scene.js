@@ -1,3 +1,5 @@
+import {perfEnabled,recordStage} from '../ui/performance.js';
+import {visibleInFrame} from './render-budget.js';
 import { screenAnchor,screenPoint } from './projection.js';
 import {beginGpuScene,finishGpuScene,hideGpuScene,flushGpuOverlay,beginPenBatch,finishPenBatch,isGpuScene} from './gpu-scene.js';
 import { launchMultiplier } from '../physics/kernel.js';
@@ -121,6 +123,8 @@ function roundRect(c, x, y, w, h, r) {
 }
 
 function renderFrame(direct=true) {
+  let stamp=perfEnabled?performance.now():0;
+  const mark=name=>{if(perfEnabled){const now=performance.now();recordStage(name,now-stamp);stamp=now;}};
   const dpr = view.pixelRatio;
   view.ctx.save();
   view.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -141,7 +145,7 @@ function renderFrame(direct=true) {
   paintDesk();
   if(direct)beginGpuScene(view.ctx,view,game.state,game.clock);else hideGpuScene();
   arena();
-  flushGpuOverlay(view.ctx);
+  flushGpuOverlay(view.ctx);mark('desk');
 
   const s = game.state,light=lightingFrame(s,game.clock,view);
   const busy=actionBusy(s,game.keyboard),blocked=animeBlocked(s,game.keyboard);
@@ -152,11 +156,12 @@ function renderFrame(direct=true) {
   const canIllustrate=!!(seq&&seq.anime!==null&&!blocked&&!view.reduced&&outcomeIntensity(titleEvent)>.25);
   if(canIllustrate)paintAnimePanel(view.ctx,titleEvent,seq.anime,view,busy);
   const targetPreview=currentPowerPreview();
-  drawPowerPreviewsAndFX(targetPreview);
+  drawPowerPreviewsAndFX(targetPreview);mark('power effects');
   labels.length = 0;
   beginPenBatch(view.ctx);
   for (const pen of game.state.pens) {
     const shift=game.state.shift?.p===pen?game.state.shift:game.state.shifts?.find(a=>a.p===pen);
+    if(!shift&&!game.network&&view.playerCamera?.pose.zoom>1.01&&!visibleInFrame(pen,view,screenPoint(view,pen.x,pen.y)))continue;
     if (shift) {
       const t=view.reduced?1:clamp((game.clock-shift.start)/620,0,1);
       const pose=relocationPose(pen,shift,t);
@@ -167,7 +172,7 @@ function renderFrame(direct=true) {
       drawPen(pose?{...pen,...pose}:!game.network&&!view.reduced?liveMotionPose(pen,s,game.clock,DT,game.accumulator):pen,light,targetPreview);
     }
   }
-  finishPenBatch(view.ctx);
+  finishPenBatch(view.ctx);mark('pen meshes');
   if (game.state.plan && visible(game.state.plan.p)) {
     const { grab, dx, dy, start } = game.state.plan;
     const t = view.reduced ? 1 : clamp((game.clock - start) / 800, 0, 1);
@@ -193,7 +198,7 @@ function renderFrame(direct=true) {
   if(s.experiment&&!game.network&&s.sandboxDebug){const c=view.ctx;c.save();c.strokeStyle='#f9d47c';c.lineWidth=1.5/Math.max(view.scale,.001);for(const p of s.pens){if(!visible(p))continue;const l=lengthOf(p),r=p.spec.width/2;c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.beginPath();c.roundRect(bodyOffset(p)-l/2,-r,l,2*r,r);c.stroke();c.restore();c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+(p.vx||0)*.16,p.y+(p.vy||0)*.16);c.stroke();}c.restore();}
   frostPens();
   paintLabels();
-  drawActiveFX();
+  drawActiveFX();mark('status and targeting');
   const d = game.state.drag;
   if (game.state.edit) {
     const p = draftPen();
@@ -214,7 +219,7 @@ function renderFrame(direct=true) {
   }
   view.ctx.restore();
   // All original illustrations sit behind the pens and interaction cues.
-  if(!view.reduced&&titleEvent&&seq?.title&&!blocked)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);
+  if(!view.reduced&&titleEvent&&seq?.title&&!blocked)paintPowerTitle(view.ctx,titleEvent,game.clock-titleEvent.start,view);mark('particles and HUD');
 }
 function render(){
   try{renderFrame();finishGpuScene();}catch(error){

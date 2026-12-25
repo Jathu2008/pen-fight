@@ -20,7 +20,7 @@ export function project(room,self,clock=0){
   revision:m.seq,turnSerial:m.seq,ticks:0,randomState:0x6b8b4567,particles:[],fxBolts:[],casts:[],
   picks:[],pendingPower:null,collabMovedIds:[],proposals:[],snapshot:null,contacts:new Set(),drag:{active:false},
   edit:null,due:null,melter:null,redirect:null,dice:null,toastUntil:0,messages:[],introUntil:0,
-  winner:pens.find(p=>p.player===m.winner)||null,
+  winner:pens.find(p=>p.player===m.winner)||null,resultRows:m.phase==='over'?m.results:undefined,eliminationOrder:m.phase==='over'?m.eliminationOrder:undefined,lab:!!m.lab,
  };
  if(reaction?.kind==='melter')state.melter={casterId:reaction.caster,targets:reaction.targets,showCircles:true,end:clock+Math.max(0,reaction.end-(room.serverTime||Date.now()))};
  if(reaction?.kind==='puppet'&&owned?.player===reaction.caster&&reaction.shot){

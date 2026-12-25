@@ -1,10 +1,11 @@
 // Explicit opt-in local diagnostics. No analytics, remote writes, idle rAF or dependency.
 export const perfEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('perf')==='1';
-const CAP=180,frames=[],draw=[],work=[],long=[];
+const CAP=180,frames=[],draw=[],work=[],long=[],stages=new Map();
+export function recordStage(name,ms){if(!perfEnabled)return;if(!stages.has(name))stages.set(name,[]);add(stages.get(name),ms);}
 const add=(a,n)=>{if(Number.isFinite(n)&&n>=0){a.push(n);if(a.length>CAP)a.shift();}};
 const stats=a=>{if(!a.length)return null;const sorted=[...a].sort((a,b)=>a-b);return {count:a.length,p50:+sorted[Math.floor((a.length-1)*.5)].toFixed(2),p95:+sorted[Math.ceil(a.length*.95)-1].toFixed(2),max:+sorted.at(-1).toFixed(2),over33:a.filter(x=>x>33.4).length};};
 let overlay,last=0,observer;
-export function perfSnapshot(){return {frame:stats(frames),renderCPU:stats(draw),workCPU:stats(work),longTasks:stats(long),network:document.getElementById('network-status')?.hidden?null:document.getElementById('network-status')?.textContent||null};}
+export function perfSnapshot(){return {frame:stats(frames),renderCPU:stats(draw),workCPU:stats(work),longTasks:stats(long),stages:Object.fromEntries([...stages].map(([k,a])=>[k,stats(a)])),network:document.getElementById('network-status')?.hidden?null:document.getElementById('network-status')?.textContent||null};}
 export function recordFrame(elapsed,renderMs,totalMs){
  if(!perfEnabled)return;
  if(elapsed>0)add(frames,elapsed);if(renderMs!==null)add(draw,renderMs);add(work,totalMs);
@@ -16,5 +17,5 @@ export function initPerformance(){
  if(!perfEnabled)return;
  overlay=document.createElement('output');overlay.id='pf-perf';overlay.setAttribute('aria-label','Local performance diagnostics');overlay.textContent='Performance diagnostics: awaiting active frames';document.body.append(overlay);
  if(typeof PerformanceObserver!=='undefined'&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())add(long,entry.duration);});observer.observe({type:'longtask',buffered:false});}
- globalThis.PentemonPerformance=Object.freeze({snapshot:perfSnapshot,reset(){for(const a of [frames,draw,work,long])a.length=0;}});
+ globalThis.PentemonPerformance=Object.freeze({snapshot:perfSnapshot,reset(){for(const a of [frames,draw,work,long])a.length=0;stages.clear();}});
 }

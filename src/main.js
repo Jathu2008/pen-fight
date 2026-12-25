@@ -10,6 +10,7 @@ import { $, canvas, container, game, view } from './runtime.js';
 import { sfx } from './audio.js';
 import { surfaces } from './data/desks.js';
 import { freeze, wake } from './game/loop.js';
+import {trimGpuScene} from './render/gpu-scene.js';
 import { bindSoul, finishTurn, startNewMatch } from './game/match.js';
 import { commitEdit, movePreview, rotateTo, startEdit } from './game/placement.js';
 import { cancelAction, usePower, resolveCast } from './game/powers.js';
@@ -248,8 +249,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) freeze();
-  else wake();
+  if (document.hidden) {freeze();trimGpuScene();}
+  else {game.projectionDirty=true;wake();}
 });
 window.addEventListener('blur', cancelDrag);
 let resizeFrame=0;const queueResize=()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resizeCanvas();});};

@@ -248,14 +248,16 @@ export function intro(p) {
   }
 }
 let finaleFrame;
-export function finale(winner) {
+export function finale(winner,winners=winner?[winner]:[]) {
   const el=document.getElementById('mythic-finale'),model=document.getElementById('victory-pen');
   if(!el?.getContext||!model?.getContext)return;
   cancelAnimationFrame(finaleFrame);model.hidden=!winner;
   const animated=!!winner&&!view.reduced,sparkles=animated&&winner.tier==='mythic';
   el.hidden=!sparkles;if(!winner)return;
   const portrait=model.getContext('2d'),c=el.getContext('2d');
-  function paint(progress){portrait.clearRect(0,0,model.width,model.height);paintPenShowcase(portrait,winner,progress);}
+  // Render both winning teammates using the same model renderer, not duplicate portraits.
+  const team=winners.length>1?winners:null,tiles=team?.map(()=>{const tile=model.ownerDocument.createElement('canvas');tile.width=Math.floor(model.width/team.length);tile.height=model.height;return tile;});
+  function paint(progress){portrait.clearRect(0,0,model.width,model.height);if(!tiles){paintPenShowcase(portrait,winner,progress);return;}tiles.forEach((tile,i)=>{const ctx=tile.getContext('2d');ctx.clearRect(0,0,tile.width,tile.height);paintPenShowcase(ctx,team[i],progress);portrait.drawImage(tile,i*tile.width,0);});}
   if(!animated){paint(1);return;}
   paint(0);const start=performance.now(),duration=sparkles?3100:1450;
   let settled=false,last=-Infinity;

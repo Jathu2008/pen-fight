@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.8.3-r1" />
+  <meta name="pf-build" content="beta-3.8.4-r1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -169,7 +169,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.3 Beta">v3.8.3 Beta</span></div></footer>
+        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.4 Beta">v3.8.4 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -211,7 +211,7 @@ SOFTWARE. -->
     </section>
     <!-- Match Over Overlay -->
     <div id="playback" hidden><strong>Replay</strong><output id="replay-time" aria-label="Replay elapsed time">0:00 / 0:00</output><input type="range" id="replay-progress" min="0" max="100" step="1" value="0" aria-label="Replay position"><button type="button" id="replay-pause" aria-pressed="false">Pause</button><button id="stop-replay">Back to result</button></div>
-    <div id="overlay-result"  role="dialog" aria-label="Result" class="hidden"><div id="pf-victory-pulse" aria-hidden="true"></div>
+    <div id="overlay-result"  role="dialog" aria-labelledby="result-title" class="hidden"><div id="pf-victory-pulse" aria-hidden="true"></div>
       <div id="result-panel" class="glass-panel">
         <canvas hidden aria-hidden="true" id="mythic-finale"></canvas><div class="champion-emblem">
           <svg class="victory-wings" viewBox="0 0 640 220" aria-hidden="true">
@@ -241,7 +241,7 @@ SOFTWARE. -->
         <div id="result-badge">Match Victory</div>
         <h2 id="result-title">Match complete</h2>
         <p id="result-subtitle">Last pen standing on the desk.</p><p id="result-progression" hidden role="status"></p><div id="result-summary" class="result-summary" aria-label="Match summary"></div>
-        <div>
+        <div><button id="btn-result-details" type="button" aria-haspopup="dialog" hidden>Match details</button>
           <button id="btn-replay">Replay</button><button id="btn-play-again">Play Again</button>
           <button id="btn-open-setup-from-result">Home</button>
         </div>
@@ -249,6 +249,7 @@ SOFTWARE. -->
     </div>
 
   </main>
+  <dialog id="result-details-dialog" aria-labelledby="result-details-title"><div class="result-details-heading"><h2 id="result-details-title">Match details</h2><button id="result-details-close" type="button">Close</button></div><div id="result-details-content"></div></dialog>
   <dialog id="progress-dialog" aria-label="Player progression"><div class="account-sheet"><div class="account-heading"><strong>Player progression</strong><button id="progress-close" type="button" class="account-icon-button" aria-label="Close progression"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="account-footnote progress-privacy">Local and verified online progress are stored separately.</p><section id="progress-content"></section></div></dialog>
 <dialog id="admin-dialog" aria-labelledby="admin-title"><div class="admin-sheet"><div class="account-heading"><div><small>PRIVATE · OWNER ONLY</small><h2 id="admin-title">Administration</h2></div><button id="admin-close" type="button" aria-label="Close administration"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="admin-status" role="status" aria-live="polite"></p><form id="admin-search-form"><label for="admin-search">Player lookup</label><div class="admin-search-row"><input id="admin-search" placeholder="@username or Player ID" maxlength="80" required autocomplete="off"><button id="admin-find" type="submit">Find</button></div></form><section id="admin-player" aria-label="Selected player"></section><form id="admin-editor" hidden><label for="admin-action">Account modification</label><select id="admin-action"><option value="grant_all">Unlock everything</option><option value="xp">Set player XP</option><option value="tokens">Set reset tokens</option><option value="signature">Set signature power</option><option value="pen_xp">Set pen mastery XP</option><option value="power_xp">Set power mastery XP</option><option value="achievement">Set achievement</option></select><select id="admin-key" aria-label="Reward or power" hidden></select><input id="admin-value" aria-label="New numeric value" type="number" min="0" step="1" hidden><select id="admin-flag" aria-label="Achievement state" hidden><option value="true">Unlocked</option><option value="false">Locked</option></select><p id="admin-action-hint"></p><label for="admin-reason">Reason (required)</label><input id="admin-reason" maxlength="160" placeholder="Testing or correction" required><button id="admin-apply" type="submit">Apply account change</button><button id="admin-local" type="button" hidden>Copy my online unlocks to Single Player</button></form><button id="admin-audit-load" type="button">Recent admin activity</button><section id="admin-audit" aria-label="Recent administrative modifications"></section></div></dialog>
 <dialog id="account-dialog" aria-label="Pentemon account">
@@ -325,7 +326,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentemon <span class="app-version">v3.8.3 Beta</span></p>
+      <p class="settings-version">Pentemon <span class="app-version">v3.8.4 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>

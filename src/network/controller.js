@@ -48,6 +48,10 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   if(!send(command))return false;
   pending=true;pendingSince=Date.now();connection();updateBar();return true;
  }
+ function syncResultReward(){
+  const mine=room.match.pens.find(p=>p.ownerId===self),row=room.match.results?.find(r=>r.player===mine?.player);
+    if(row){const reward=room.match.reward;showMatchStats(row,reward?.status==='awarded'?reward.xp:0,reward?.status==='awarded'?'Verified account reward · Power XP +'+(reward.power_xp||0)+' · Tokens +'+(reward.tokens||0):reward?.status==='limited'?'Reward limit reached':reward?.status==='duplicate'?'Already credited':'Server result · No verified reward',reward?.status==='awarded'?reward.pen_xp:0);}else clearMatchStats();
+ }
  function showSnapshot(state,openEdit=true){
   if(!state.hudEvents&&state.networkMatchId===game.state.networkMatchId)state.hudEvents=game.state.hudEvents||[];
   game.state=state;document.body.dataset.phase=state.phase;game.keyboard=null;game.hover=false;
@@ -60,8 +64,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
     if(p)startEdit(state.phase,hydrate(p,room,self,room.match.powered));
   }
   if(state.phase==='match_over'){
-    const mine=room.match.pens.find(p=>p.ownerId===self),row=room.match.results?.find(r=>r.player===mine?.player);
-    if(row){const reward=room.match.reward;showMatchStats(row,reward?.status==='awarded'?reward.xp:0,reward?.status==='awarded'?'Verified account reward · Power XP +'+(reward.power_xp||0)+' · Tokens +'+(reward.tokens||0):reward?.status==='limited'?'Reward limit reached':reward?.status==='duplicate'?'Already credited':'Server result · No verified reward',reward?.status==='awarded'?reward.pen_xp:0);}else clearMatchStats();
+    syncResultReward();
     $('overlay-result').classList.toggle('victory',!!state.winner);
     $('overlay-result').classList.toggle('reveal',!view.reduced);
     $('result-badge').textContent=state.winner?'Match victory':'Match drawn';
@@ -100,7 +103,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   }
   if(!first&&m.seq===lastSeq&&!displayFault){
     for(const p of game.state.pens)p.remoteCPU=!p.ownerId||!room.members.some(q=>q.id===p.ownerId&&q.online!==false);
-    if(m.phase==='over'){$('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Play again':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';$('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);$('result-subtitle').textContent=room.match.fault||'Online match · Round '+m.round+' · '+room.members.filter(q=>q.rematch&&!q.spectator).length+' rematch requests';}
+    if(m.phase==='over'){syncResultReward();$('btn-play-again').textContent=spectator()?'Leave room':room.hostId===self?'Play again':room.members.find(m=>m.id===self)?.rematch?'Waiting for host…':'Request rematch';$('btn-play-again').disabled=!online||(!spectator()&&room.hostId!==self&&!!room.members.find(m=>m.id===self)?.rematch);$('result-subtitle').textContent=room.match.fault||'Online match · Round '+m.round+' · '+room.members.filter(q=>q.rematch&&!q.spectator).length+' rematch requests';}
     if(room.syncAck&&pending&&Date.now()-pendingSince>4000){pending=false;pendingFlick=null;predictor.clear();correction=null;if(!clip)showSnapshot(project(room,self,game.clock));}
     if(online&&!wasOnline&&!clip){pending=false;pendingFlick=null;predictor.clear();correction=null;cancelDrag();showSnapshot(project(room,self,game.clock));return;}
     if(online&&!pending&&!clip&&owns()&&['placement','returning'].includes(m.phase)&&!game.state.edit)showSnapshot(project(room,self,game.clock));

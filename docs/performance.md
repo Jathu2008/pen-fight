@@ -17,3 +17,16 @@ This fixture isolates shot selection and reply planning with no active casts. It
 All 16 Node regression suites and four Chromium scripts passed. The browser ran 12 additional matches for desk and replay coverage. They are excluded from the [balance totals](balance.md). The initial run exposed a stale 30° test expectation for Puppet Strings and a six-second page-load timeout under concurrent load. The updated test checks the specified 45° limit. The browser harness allows more time for loading. The game’s decision deadline is unchanged.
 
 The final solver replayed a seed from each difficulty with the same player results, cast records, winner and tick count. The full batch records the first activation per originally assigned power and counts a shield activation on a successful block. No timing or cosmetic result is a gameplay input.
+
+
+## v3.8.3 pre-v3.8.4 baseline (GitHub Actions 51787601305)
+
+4x CPU-throttled Chromium, 390x844, 2x device pixel ratio, GPU disabled, 80 sampled synchronous draw calls per case. These are CPU draw-call times, not real frame intervals or mobile FPS.
+
+| Pens | Median | p95 | Over 33 ms |
+|---|---:|---:|---:|
+| 4 | 85.7 ms | 423.7 ms | 80/80 |
+| 8 | 112.1 ms | 383.3 ms | 80/80 |
+| 12 | 101.4 ms | 412.9 ms | 80/80 |
+
+Heap used after measurement: 13,478,460 bytes. Desk cache reused in every case, 4,800,000 bytes total against 8,388,608 byte budget. Severe CPU proxy bottleneck remains; no 60 FPS claim. v3.8.4 adds per-stage opt-in diagnostics, effects samples and conservative offscreen culling in local focus mode. New numbers require CI and comparable real device runs. The fixed physics timestep is unchanged.

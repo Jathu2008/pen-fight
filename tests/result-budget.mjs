@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {winningPens,resultDetails,xpBreakdown} from '../src/game/result-details.js';
+import {visibleInFrame,timingTier} from '../src/render/render-budget.js';
+const pens=[{player:1,team:1,model:'normal',knockouts:2},{player:2,team:1,model:'normal',eliminated:true,progressOut:1},{player:3,team:2,model:'normal',eliminated:true,progressOut:2},{player:4,team:2,model:'normal',eliminated:true,progressOut:3}];
+const state={pens,winner:pens[0]};
+assert.deepEqual(winningPens(state).map(p=>p.player),[1,2]);
+const d=resultDetails(state);assert.deepEqual(d.timeline,['P2','P3','P4']);assert.equal(d.ranking[0].rank,1);assert.equal(d.ranking[1].rank,1);
+assert.deepEqual(xpBreakdown({rank:1,eliminations:2},170,true),[['Placement',50],['Eliminations',20],['First win of day',100],['Credited XP',170]]);
+assert.deepEqual(xpBreakdown({rank:1,eliminations:2},0,true),[['Credited XP',0]]);
+assert.deepEqual(xpBreakdown({rank:1,eliminations:2},80,false,true),[['Credited XP',80]]);
+const net=resultDetails({...state,network:true,resultRows:[{player:2,rank:1,eliminations:0}],eliminationOrder:[4,3]});assert.equal(net.ranking.length,1);assert.deepEqual(net.timeline,['P4','P3']);assert.equal(net.completeTimeline,true);
+const p={spec:{length:145}},v={scale:.8,offsetX:-200,offsetY:-50,sceneWidth:800,sceneHeight:600};
+assert.ok(visibleInFrame(p,v,{x:250,y:150}));assert.ok(!visibleInFrame(p,v,{x:2000,y:150}));assert.ok(visibleInFrame({...p,tip:{}},v,{x:2000,y:150}));assert.ok(visibleInFrame({...p,eliminated:true},v,{x:2000,y:150}));
+let a={};for(let i=0;i<25;i++)a=timingTier(a,40,false,false,false);assert.equal(a.change,true);
+let b={};for(let i=0;i<200;i++)b=timingTier(b,12,true,false,false);assert.equal(b.change,false);
+assert.equal(timingTier(b,12,true,false,true).change,null);console.log('Result ranking, reward display, culling safety and quality hysteresis passed.');

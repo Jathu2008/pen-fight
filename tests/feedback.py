@@ -237,7 +237,7 @@ def feedback(browser,url,bundle=False):
     for w,h in [(390,844),(844,390),(575,505),(1440,900),(360,800),(932,430),(768,1024)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert page.locator('.victory-cup').bounding_box()['width']>200,(w,h,'trophy')
-        for name in ['btn-replay','btn-play-again','btn-open-setup-from-result']:
+        for name in ['btn-replay','btn-play-again','btn-open-setup-from-result','btn-result-details']:
             rect=page.locator('#'+name).bounding_box()
             assert rect and 0<=rect['x']<=w-rect['width'] and 0<=rect['y']<=h-rect['height'],(w,h,name,rect)
             assert rect['height']>=44,(w,h,name,'touch target',rect)
@@ -246,6 +246,12 @@ def feedback(browser,url,bundle=False):
         panel=page.locator('#result-panel').bounding_box()
         actions=page.locator('#result-panel>div:last-child').bounding_box()
         assert panel and actions and actions['y']+actions['height']<=panel['y']+panel['height']+1,(w,h,panel,actions)
+    page.locator('#btn-result-details').click()
+    assert page.locator('#result-details-dialog').is_visible()
+    assert 'Final standings' in page.locator('#result-details-content').inner_text()
+    assert 'Elimination order' in page.locator('#result-details-content').inner_text()
+    page.locator('#result-details-close').click()
+    assert not page.locator('#result-details-dialog').is_visible()
     assert not errors,errors
     page.close()
 

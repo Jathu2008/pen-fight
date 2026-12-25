@@ -152,3 +152,31 @@ v3.8.2 run 51767118229 passed model and browser regression; publishing and live 
 | 80 | Existing multiplayer model/controller tests retained; independent live browser clients still unverified |
 
 R1 is not a verified 20/20 release. Full model/browser regression and real-device/live-room verification required. No numerical balance or account changes.
+
+## Batch 5 — v3.8.4 R1 source candidate
+Prior run 51787601305 passed model and browser tests; Cloudflare publication and marker checks skipped. This is the final planned source batch, not a claim of 100 verified requirements.
+
+| # | Source evidence / limitations |
+|---|---|
+| 81 | Keep result actions in fixed responsive panel; expanded stats in separate dialog |
+| 82 | Suppress live HUD during result without changing layout |
+| 83 | All winning team members named, including eliminated teammates |
+| 84 | Shared pen renderer draws winning team portraits |
+| 85 | Display-only credited XP breakdown and animated bars; verified totals never recomputed |
+| 86 | Actual capped local XP delta, no-reward practice/lab explanation, existing verified statuses |
+| 87 | Final standings, ranks and eliminations in details dialog |
+| 88 | Recorded elimination ordering; authoritative online order where available |
+| 89 | Existing replay/rematch/home/leave preserved; independent online replay not implemented |
+| 90 | Same-sequence server reward refresh; no client account reward mutation |
+| 91 | Real CI CPU proxy baseline recorded, stage timing instrumentation |
+| 92 | Added measured power-effect render fixture; actual new results pending |
+| 93 | Existing bounded geometry/material/desk caches retained, evicted raster storage released |
+| 94 | Existing lazy shader compilation; failed shader/program cleanup; dedicated shader prewarm not implemented |
+| 95 | Existing idle and hidden-tab loop suspension retained |
+| 96 | Shrink large GPU transient targets when hidden, preserve bounded reusable assets |
+| 97 | Adaptive quality hysteresis plus conservative offscreen mesh culling in local focus mode |
+| 98 | Existing desktop/mobile viewport tests extended; physical devices not tested |
+| 99 | Labelled result dialog, keyboard/touch detail controls, reduced-motion XP bars; full audit pending |
+| 100 | New deterministic result and rendering-budget tests, extended browser and profiling fixtures |
+
+Known outstanding scope across earlier batches is not silently closed. No numerical balance, account schema or production changes. Full CI, visual acceptance, physical-device performance and live publishing remain outstanding.

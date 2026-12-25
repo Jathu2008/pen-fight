@@ -91,11 +91,11 @@ let scratchW=0,scratchH=0,deskSource=null,active=false,failed=false,lost=false,q
 let shadowDraws=0,litFrames=0;
 let frames=0,penDraws=0,sceneryDraws=0,animeDraws=0,uploads=0,refractions=0,bytes=0,nativeAnimeDraws=0,vectorFallbacks=0,vectorRenderer;
 const meshes=new Map(),rgb=s=>{const n=typeof s==='number'?s:parseInt(s.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
-function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const info=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(info);}return s;}
 function makeProgram(v,f,names,attribute=false){
  const a=compile(gl.VERTEX_SHADER,v),b=compile(gl.FRAGMENT_SHADER,f),p=gl.createProgram();
  gl.attachShader(p,a);gl.attachShader(p,b);if(attribute)gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);gl.deleteShader(a);gl.deleteShader(b);
- if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const info=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw Error(info);}
  return {p,u:Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]))};
 }
 function texture(){
@@ -195,6 +195,8 @@ export function beginGpuScene(c,v,state=null,clock=0){
 export function isGpuScene(c){return active&&owner===c;}
 export function hideGpuScene(){active=false;owner=null;queue=null;if(canvas)canvas.style.display='none';}
 export function finishGpuScene(){if(active&&(lost||gl.isContextLost()))throw Error('Arena WebGL context lost');active=false;owner=null;queue=null;}
+// Release large transient render targets when leaving an active tab. Keep bounded mesh/program caches for fast resume.
+export function trimGpuScene(){if(!gl||lost||failed||active||gl.isContextLost())return;hideGpuScene();for(const tex of [scratch,deskTex,overlayTex,artTex,backTex,coreTex]){if(!tex)continue;gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);}if(depth){gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH24_STENCIL8,1,1);}scratchW=scratchH=0;deskSource=null;}
 export function gpuSceneStats(){return {frames,penDraws,sceneryDraws,animeDraws,shadowDraws,litFrames,impactDraws,activeLights:illumination?.lights.length||0,nativeAnimeDraws,vectorFallbacks,vectorTriangles:vectorRenderer?.stats()||0,uploads,refractions,bytes,meshCount:meshes.size,available:!!gl&&!lost&&!failed&&!gl.isContextLost(),visible:canvas?.style.display==='block',scratchPixels:scratchW*scratchH};}
 export function flushGpuOverlay(c){
  if(!isGpuScene(c))return;

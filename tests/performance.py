@@ -12,7 +12,7 @@ def run(root):
         page=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2,has_touch=True)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.goto(serve())
+        page.goto(serve()+'?perf=1')
         cdp=page.context.new_cdp_session(page)
         cdp.send("Emulation.setCPUThrottlingRate",{"rate":4})
         cdp.send("Performance.enable")
@@ -43,7 +43,11 @@ def run(root):
                     s.pens.forEach((p,k)=>{p.angle=i*.02+k*.4;p.x=130+(k%4)*220+Math.sin(i*.04+k)*12;});
                     t=performance.now();render();if(i>=20)times.push(performance.now()-t);
                 }
-                out.push({players:count,texture_cold_ms:cold,texture_warm_ms:warm,cache_reused:reused,draw:stats(times),cache:deskCacheStats?deskCacheStats():null});
+                const baseline=globalThis.PentemonPerformance.snapshot().stages;globalThis.PentemonPerformance.reset();
+                const effectTimes=[];s.casts=[{key:'polarity',x:s.pens[0].x,y:s.pens[0].y,angle:0,length:145,player:1,start:game.clock,duration:2100}];
+                for(let i=0;i<16;i++){game.clock=s.casts[0].start+300+i*30;t=performance.now();render();effectTimes.push(performance.now()-t);}
+                const effects=globalThis.PentemonPerformance.snapshot().stages;globalThis.PentemonPerformance.reset();
+                out.push({players:count,texture_cold_ms:cold,texture_warm_ms:warm,cache_reused:reused,draw:stats(times),effects:stats(effectTimes),stages:baseline,effect_stages:effects,cache:deskCacheStats?deskCacheStats():null});
             }
             return out;
         }""")

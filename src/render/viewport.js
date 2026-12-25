@@ -1,4 +1,5 @@
 import { $, canvas, container, game, lean, view } from '../runtime.js';
+import {timingTier} from './render-budget.js';
 import { projectionY, fitProjectedDesk } from './projection.js';
 import { wake } from '../game/loop.js';
 import { syncEdit } from '../game/placement.js';
@@ -34,12 +35,11 @@ function adapt(ms) {
     (game.state.phase !== 'moving' && !game.state.casts.length)
   )
     return;
-  ms=Math.min(150,ms);film.load = film.load ? 0.92 * film.load + 0.08 * ms : ms;
-  film.slow = film.load > (game.network?22:28) ? film.slow + 1 : 0;
-  film.fast = film.load < 19 ? film.fast + 1 : 0;
+  const next=timingTier(film,Math.min(150,ms),view.economy,!!game.network,lean);
+  film.load=next.load;film.slow=next.slow;film.fast=next.fast;
   if (game.state.drag.active || game.state.edit) return;
-  if ((!view.economy && film.slow > (game.network?12:22)) || (view.economy && !lean && film.fast > 155)) {
-    setTier(!view.economy);
+  if (next.change!==null) {
+    setTier(next.change);
     resizeCanvas();
   }
 }

@@ -182,7 +182,7 @@ export function drawPenMesh(c, p, options = {}) {
     while (slices.size && (slices.size >= MAX_SLICES || sliceBytes + bytes > SLICE_BUDGET)) {
       const oldest = slices.keys().next().value;
       sliceBytes -= slices.get(oldest).bytes;
-      slices.delete(oldest);
+      const stale=slices.get(oldest);slices.delete(oldest);stale.canvas.width=stale.canvas.height=1;
     }
     sliceBytes += bytes;
   }

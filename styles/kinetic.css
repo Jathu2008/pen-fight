@@ -838,3 +838,21 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
 
 /* Use the unavoidable perspective margins as a quiet, grounded arena surround. */
 :root body:not(.lobby) #arena-container{background:radial-gradient(ellipse at 40% 48%,color-mix(in srgb,var(--page) 88%,var(--text)),var(--page) 74%)!important}
+
+/* Results keep the primary actions in the existing fixed viewport. Expanded stats are separate. */
+:root #result-details-dialog{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:16px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow:auto;overscroll-behavior:contain}
+#result-details-dialog::backdrop{background:#101326b8}
+.result-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:var(--surface);padding-block:4px}
+#result-details-close,#btn-result-details{min-height:44px}
+#result-details-content h3{font-size:14px;margin:12px 0 6px}
+#result-details-content p{font-size:13px;line-height:1.45;margin:5px 0;overflow-wrap:anywhere}
+:root body #overlay-result.victory #result-panel>div:last-child>button{flex:0 1 auto}
+@media(max-height:540px) and (min-width:560px){:root body #overlay-result.victory #result-panel>div:last-child>button{font-size:11px;padding-inline:7px}}
+
+/* Keep the board area and its layout stable, but remove distracting live HUD from results. */
+body:has(#overlay-result:not(.hidden)) header,body:has(#overlay-result:not(.hidden)) #practice-tools{visibility:hidden}
+body:has(#overlay-result:not(.hidden)) :is(#power-dock,#action-banner,#power-toast,#ability-preview-info,#sandbox-controls,#camera-toggle,#touch-aim,#flick-meter){visibility:hidden}
+:root #result-summary>div{min-width:0;overflow-wrap:anywhere}
+#result-details-content .result-xp-bar{height:5px;border-radius:8px;background:var(--action);transform-origin:left center}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced) #result-details-content .result-xp-bar{animation:result-xp-reveal 450ms ease-out both}}
+@keyframes result-xp-reveal{from{transform:scaleX(0)}to{transform:scaleX(1)}}
