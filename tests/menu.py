@@ -797,6 +797,20 @@ def compact_footer(browser,url):
                     const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1;
                 });
             }"""),(w,h)
+        # Both anchors and buttons must use only the clipped text rollover, not old underlines.
+        for theme in ("dark","light"):
+            page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
+            for link in page.locator(".home-footer-links :is(button,a)").all():
+                link.hover()
+                assert link.evaluate("""el=>{
+                    const s=getComputedStyle(el),before=getComputedStyle(el,'::before'),after=getComputedStyle(el,'::after');
+                    const roll=el.querySelector('.pf-roll'),track=el.querySelector('.pf-roll-track');
+                    return s.textDecorationLine==='none'&&before.content==='none'&&after.content==='none'&&
+                      roll&&track&&getComputedStyle(roll).overflow==='hidden'&&
+                      Math.abs(new DOMMatrix(getComputedStyle(track).transform).m42+track.offsetHeight/2)<=1;
+                }""")
+                link.focus()
+                assert link.evaluate("el=>getComputedStyle(el).textDecorationLine==='none'")
         page.locator("#rules-reference").click()
         assert page.locator("#academy").is_visible()
         page.locator("#leave").click()

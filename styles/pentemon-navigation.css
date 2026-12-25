@@ -37,3 +37,14 @@
 @media(hover:none),(pointer:coarse){#home .menu-copy{translate:none!important}#home :is(button,a):active .menu-arrow{translate:4px 0}}
 @media(prefers-reduced-motion:reduce){#home .pf-roll-track,:root :is(#setup-tabs,.progress-tabs) .pf-gooey-blob,#pf-boot .pf-boot-orbit,#home button[data-loading=true] .menu-arrow{transition:none!important;animation:none!important}}
 body.reduced #home .pf-roll-track,:root[data-motion-speed=instant] #home .pf-roll-track,body.reduced #pf-boot .pf-boot-orbit,:root[data-motion-speed=instant] #pf-boot .pf-boot-orbit{transition:none!important;animation:none!important}
+
+/* Footer: one motion treatment for both native buttons and links; no legacy underline. */
+:root[data-theme] #home .home-footer-links :is(button,a),
+:root[data-theme] #home .home-footer-links :is(button,a):is(:hover,:focus-visible,:active){text-decoration:none!important;text-decoration-line:none!important;box-shadow:none!important;border:0!important}
+:root[data-theme] #home .home-footer-links :is(button,a)::before,
+:root[data-theme] #home .home-footer-links :is(button,a)::after{content:none!important;display:none!important}
+:root #home .home-footer-links .pf-roll{display:block;overflow:hidden;height:1.4em;line-height:1.4;text-decoration:none}
+:root #home .home-footer-links .pf-roll-track{display:block;transform:translateY(0);will-change:auto}
+:root #home .home-footer-links :is(button,a):is(:hover,:focus-visible,:active) .pf-roll-track{transform:translateY(-50%)}
+:root #home .home-footer-links .pf-roll-track>span{height:1.4em;line-height:1.4;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){:root #home .home-footer-links .pf-roll-track{transition:none!important}}
