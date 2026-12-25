@@ -9,6 +9,7 @@ import { film } from '../game/replay.js';
 import { createPen } from '../game/roster.js';
 import {validCount} from '../game/modes.js';
 import {paintFormation,bindRulerKeys} from './setup-formation.js';
+import {bindSwipe} from './swipe-navigation.js';
 import { previewMythic } from '../render/mythic.js';
 import { paintPenShowcase } from '../render/pen-showcase.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
@@ -196,6 +197,8 @@ function syncSetupCards(){
 function initSetup() {
   initSettings();
   bindRulerKeys($('seat-options'));
+  bindSwipe($('setup-tabs'),direction=>{const i=setupSteps.indexOf($('solo-grid').dataset.step);const next=setupSteps[i+direction];if(!next)return false;setStep(next);return true;});
+  bindSwipe($('seat-options'),direction=>{const s=$('solo-seats'),allowed=[...s.options].filter(o=>!o.disabled).map(o=>o.value),next=allowed[allowed.indexOf(s.value)+direction];if(!next)return false;choose(s,next);return true;});
   observeSlidingTab($('setup-tabs'));
   for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.onclick=()=>setStep(b.dataset.setupStep);
   $('setup-next').onclick=()=>setStep(setupSteps[Math.min(2,setupSteps.indexOf($('solo-grid').dataset.step)+1)]);

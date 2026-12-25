@@ -17,6 +17,7 @@ html=html.replace('<script defer src="./src/vendor/gsap.min.js"></script>','<scr
 for name,mime in [('pentemon.svg','image/svg+xml'),('pentemon-32.png','image/png'),('pentemon-180.png','image/png')]:
     asset=Path('assets')/name
     html=html.replace('./'+asset.as_posix(),'data:'+mime+';base64,'+base64.b64encode(asset.read_bytes()).decode())
+html=html.replace('<script type="module" async src="./src/ui/boot-particles.js"></script>','<script>'+bundle('src/ui/boot-particles.js').replace('</script','<\\/script')+'</script>')
 worker=json.dumps(bundle('src/ai/worker.js'))
 main=bundle('src/main.js')
 script=f'globalThis.PFWorker=URL.createObjectURL(new Blob([{worker}],{{type:"text/javascript"}}));\n{main}'

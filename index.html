@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.9.2" />
+  <meta name="pf-build" content="beta-3.9.2-r2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -69,11 +69,13 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/pentemon-minimal.css">
 <link rel="stylesheet" href="./styles/pentemon-navigation.css">
 <link rel="stylesheet" href="./styles/pentemon-setup-design.css">
+<link rel="stylesheet" href="./styles/pentemon-completion.css">
 <script defer src="./src/vendor/gsap.min.js"></script>
 </head>
 <body class="lobby">
   <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs><filter id="pf-gooey-filter" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -7"/></filter></defs></svg>
-  <div id="pf-boot" role="status" aria-label="Loading Pentemon"><svg class="pf-boot-logo" viewBox="0 0 112 112" aria-hidden="true"><defs><pattern id="pf-logo-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.68" fill="white"/></pattern><mask id="pf-logo-mask"><rect width="112" height="112" fill="url(#pf-logo-dots)"/></mask></defs><image href="./assets/pentemon.svg" width="112" height="112" mask="url(#pf-logo-mask)"/></svg><span class="pf-boot-orbit" aria-hidden="true"></span><strong>Pentemon</strong><small id="boot-stage">Preparing the arena</small><progress id="boot-progress" max="4" value="1" aria-label="Initialization progress"></progress><small id="boot-help" hidden>Initialization is taking longer than expected. <button id="boot-retry" type="button">Reload</button></small></div>
+  <div id="pf-boot" role="status" aria-label="Loading Pentemon"><svg class="pf-boot-logo" viewBox="0 0 112 112" aria-hidden="true"><defs><pattern id="pf-logo-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.68" fill="white"/></pattern><mask id="pf-logo-mask"><rect width="112" height="112" fill="url(#pf-logo-dots)"/></mask></defs><image href="./assets/pentemon.svg" width="112" height="112" mask="url(#pf-logo-mask)"/></svg><canvas id="pf-boot-particles" width="112" height="112" aria-hidden="true" hidden></canvas><span class="pf-boot-orbit" aria-hidden="true"></span><strong>Pentemon</strong><small id="boot-stage">Preparing the arena</small><progress id="boot-progress" max="4" value="1" aria-label="Initialization progress"></progress><small id="boot-help" hidden>Initialization is taking longer than expected. <button id="boot-retry" type="button">Reload</button></small></div>
+<script type="module" async src="./src/ui/boot-particles.js"></script>
 
   <!-- Top HUD -->
   <header class="arena-hud" aria-label="Match dashboard">
@@ -105,7 +107,7 @@ SOFTWARE. -->
   <main id="arena-container">
     <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pentemon desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens. On touch, return to the ring and lift to cancel, or tap the desk with another finger.</div>
 
-    <div id="touch-aim" role="status" aria-atomic="true" hidden></div><div id="flick-meter" hidden aria-label="Flick strength"><span>Strength</span><meter id="flick-meter-value" min="0" max="100" value="0"></meter><output id="flick-meter-text">0%</output></div>
+    <div id="tutorial-arena-ghost" aria-hidden="true" hidden></div><div id="touch-aim" role="status" aria-atomic="true" hidden></div><div id="flick-meter" hidden aria-label="Flick strength"><span>Strength</span><meter id="flick-meter-value" min="0" max="100" value="0"></meter><output id="flick-meter-text">0%</output></div>
     <button id="camera-toggle" type="button" aria-pressed="true" hidden>Full table</button>
     <aside id="sandbox-controls" hidden aria-label="Experimentation controls"><button id="sandbox-controls-toggle" type="button" aria-expanded="false" aria-controls="sandbox-controls-body">Lab tools</button><div id="sandbox-controls-body" hidden><label>Manual seat <select id="sandbox-seat"></select></label><label>Simulation speed <select id="sandbox-speed"><option value="1">Normal</option><option value="0.5">Half speed</option><option value="0.25">Quarter speed</option></select></label><div class="sandbox-lab-actions"><button id="sandbox-pause" type="button">Pause</button><button id="sandbox-step" type="button" disabled>Step</button><button id="sandbox-save" type="button">Checkpoint</button><button id="sandbox-undo" type="button" disabled>Undo</button></div><label><input id="sandbox-debug" type="checkbox"> Collision outlines and velocity</label><output id="sandbox-clock" role="status">Running</output><p id="sandbox-config-summary" aria-live="polite"></p></div></aside>
     <!-- Power Event Toast -->

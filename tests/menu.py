@@ -366,9 +366,11 @@ def batch2_setup_navigation(browser, url):
     page.locator('[data-count="12"]').click()
     assert page.input_value("#solo-seats")=="12"
     assert page.locator("#setup-formation .formation-pen").count()==12
+    page.evaluate("window.originalFormationSeat=document.querySelector('#setup-formation [data-seat=\\\"1\\\"]')")
     assert page.locator("#setup-formation-caption").inner_text().startswith("1 human · 11 CPU")
     page.locator('[data-count="12"]').press("ArrowLeft")
     assert page.input_value("#solo-seats")=="10"
+    assert page.evaluate("window.originalFormationSeat===document.querySelector('#setup-formation [data-seat=\\\"1\\\"]')")
     page.locator('[data-count="10"]').press("End")
     assert page.input_value("#solo-seats")=="12"
     page.locator("#setup-next").click()

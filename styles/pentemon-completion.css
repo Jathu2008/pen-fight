@@ -1,0 +1,33 @@
+/* Close outstanding presentation-only D30/D36/D43/D53/D56 work. Footer unchanged. */
+:root #setup-tabs,:root #seat-options{touch-action:pan-y}
+:root #setup-tabs[data-swiping] .pf-gooey-blob{translate:var(--swipe-offset,0px) 0}
+:root #seat-options[data-swiping] .ruler-number{translate:var(--swipe-offset,0px) 0}
+.formation-pen{animation:none!important;transform-box:view-box;transform-origin:0 0}
+.formation-pen-body{transform-box:view-box;transform-origin:0 0}
+#pf-boot-particles:not([hidden]){grid-row:1;grid-column:1;width:clamp(80px,22vw,128px);height:auto;align-self:center;justify-self:center}
+#pf-boot .pf-boot-logo{grid-row:1;grid-column:1}
+#tutorial-arena-ghost:not([hidden]){position:absolute;z-index:3;top:8px;left:8px;width:110px;display:grid;gap:2px;padding:5px 7px;background:var(--surface);color:var(--action);border:1px solid var(--border);border-radius:6px;pointer-events:none;text-align:center}
+#tutorial-arena-ghost svg{width:100%;height:43px}
+#tutorial-arena-ghost span{font:600 9px/1.2 var(--pf-mono);color:var(--text)}
+#tutorial-arena-ghost .ghost-touch{animation:pf-ghost-tap .9s ease-in-out 3}
+#tutorial-arena-ghost .ghost-move{animation-name:pf-ghost-move}
+#tutorial-arena-ghost .ghost-flick{animation-name:pf-ghost-flick}
+#tutorial-arena-ghost .ghost-rotate{animation:pf-ghost-tap .9s ease-in-out 3}
+@keyframes pf-ghost-tap{50%{opacity:.25}}
+@keyframes pf-ghost-move{65%{transform:translateX(45px);opacity:.7}}
+@keyframes pf-ghost-flick{45%{transform:translateX(-25px)}75%{opacity:0}}
+#tutorial-panel .pf-tutorial-outgoing{background:var(--page);z-index:2;overflow:hidden}
+#tutorial-panel[data-outcome=success] .tutorial-copy:not(.pf-tutorial-outgoing){animation:none}
+body:not(.tutorial-match) #tutorial-arena-ghost{display:none!important}
+@media(prefers-reduced-motion:reduce){#pf-boot-particles,#tutorial-arena-ghost{display:none!important}#setup-tabs .pf-gooey-blob,#seat-options .ruler-number{translate:none!important}}
+body.reduced #tutorial-arena-ghost,:root[data-motion-speed=instant] #tutorial-arena-ghost{display:none!important}
+@media(max-width:480px) and (orientation:portrait){
+ :root body div#overlay-result.victory #result-panel{gap:2px;padding:2px 0!important}
+ :root body #overlay-result.victory .victory-cup{--trophy-width:clamp(205px,26dvh,240px)}
+ :root body #overlay-result.victory #result-title{font-size:clamp(24px,7vw,34px)}
+ :root body #overlay-result.victory #result-subtitle{margin:2px auto 3px;font-size:12px;line-height:1.2}
+ :root body #overlay-result.victory #result-progression:not([hidden]){margin:2px auto 3px;padding:5px 8px;font-size:11px;line-height:1.25}
+ :root body #overlay-result.victory #result-summary{margin:3px auto;gap:4px}
+ :root body #overlay-result.victory #result-summary>div{padding:4px}
+ :root body #overlay-result.victory #result-panel>div:last-child{gap:4px}
+}
