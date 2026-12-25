@@ -8,6 +8,7 @@ import { startNewMatch, roll } from '../game/match.js';
 import { film } from '../game/replay.js';
 import { createPen } from '../game/roster.js';
 import {validCount} from '../game/modes.js';
+import {paintFormation,bindRulerKeys} from './setup-formation.js';
 import { previewMythic } from '../render/mythic.js';
 import { paintPenShowcase } from '../render/pen-showcase.js';
 import { resizeCanvas, setTier } from '../render/viewport.js';
@@ -185,14 +186,16 @@ function syncSetupCards(){
   $('seats-value').value=String(n);
   $('seats-minus').disabled=n<=allowed[0];$('seats-plus').disabled=n>=allowed.at(-1);
   const chips=$('seat-options'),key=allowed.join(',');
-  if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.textContent=String(value);b.dataset.count=String(value);b.onclick=()=>choose(seat,value);return b;}));}
-  for(const b of chips.children)b.setAttribute('aria-pressed',String(Number(b.dataset.count)===n));
+  if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.dataset.count=String(value);b.setAttribute('aria-label',value+' players');const label=document.createElement('span');label.className='ruler-number';label.textContent=String(value);const tick=document.createElement('span');tick.className='ruler-tick';tick.setAttribute('aria-hidden','true');b.append(label,tick);b.onclick=()=>choose(seat,value);return b;}));}
+  for(const b of chips.children){const selected=Number(b.dataset.count)===n;b.setAttribute('aria-pressed',String(selected));b.tabIndex=selected?0:-1;}
+  paintFormation($('setup-formation'),$('setup-formation-caption'),mode,n);
   for(const b of document.querySelectorAll('[data-difficulty]'))b.setAttribute('aria-pressed',String(b.dataset.difficulty===$('difficulty').value));
   syncSetupDetail();
-  $('setup-summary').textContent=(team?'Team Battle':mode==='chaos'?'Chaos':'Battle Royale')+' · '+n+' players';
+  $('setup-summary').textContent=(team?'Team Battle':mode==='chaos'?'Chaos':'Battle Royale')+' · '+n+' players'+(team?' · '+n/2+' teams':'');
 }
 function initSetup() {
   initSettings();
+  bindRulerKeys($('seat-options'));
   observeSlidingTab($('setup-tabs'));
   for(const b of $('setup-tabs').querySelectorAll(':scope > button'))b.onclick=()=>setStep(b.dataset.setupStep);
   $('setup-next').onclick=()=>setStep(setupSteps[Math.min(2,setupSteps.indexOf($('solo-grid').dataset.step)+1)]);

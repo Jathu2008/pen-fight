@@ -10,6 +10,7 @@ import {freeze,wake} from './loop.js';
 import {updateHUD,hideBanner} from '../ui/hud.js';
 import {sfx} from '../audio.js';
 import {LESSONS,lessonResult} from './tutorial-lessons.js';
+import {paintTutorialCue,clearTutorialCue} from '../ui/tutorial-cues.js';
 
 export function initTutorial(){
  let index=0,initial=null,status=null;
@@ -22,6 +23,7 @@ export function initTutorial(){
   $('tutorial-instruction').textContent=status==='success'?l.success:status==='retry'?'Not quite. Reset this objective and try again. '+l.instruction:l.instruction;
   next.hidden=status!=='success';next.textContent=index===LESSONS.length-1?'Finish tutorial':'Continue';
   retry.textContent=status==='retry'?'Try again':'Restart step';
+  paintTutorialCue(panel,l.id,index,LESSONS.length,status);
  }
  function setup(i){
   if(game.network)return;
@@ -48,12 +50,12 @@ export function initTutorial(){
    if(game.state!==s||status)return;
    const outcome=lessonResult(l.id,s,initial);
    if(!outcome)return;
-   status=outcome;game.paused=true;display();
+   status=outcome;game.paused=true;display();if(outcome==='success')sfx.play('ui',.7,1.22);
    (outcome==='success'?next:retry).focus({preventScroll:true});
   };
   updateHUD();wake();canvas.focus({preventScroll:true});
  }
- function leave(play=false){game.paused=false;game.tutorialTick=null;freeze();startNewMatch();if(play)$('single').click();else $('learn').focus({preventScroll:true});}
+ function leave(play=false){clearTutorialCue(panel);game.paused=false;game.tutorialTick=null;freeze();startNewMatch();if(play)$('single').click();else $('learn').focus({preventScroll:true});}
  $('learn').onclick=()=>{if(game.network||game.paused||game.state.phase!=='dice_roll'||game.state.dice)return;setup(0);};
  exit.onclick=()=>leave();retry.onclick=()=>setup(index);
  next.onclick=()=>{if(status!=='success')return;if(index+1<LESSONS.length)setup(index+1);else leave(true);};

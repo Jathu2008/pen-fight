@@ -87,12 +87,13 @@ export function experiment(key){
 function initSandboxControls(){
  const panel=$('sandbox-controls'),toggle=$('sandbox-controls-toggle'),details=$('sandbox-controls-body');
  const local=()=>!!(game.state.experiment&&!game.network&&!film.playing&&(!game.paused||game.sandboxPaused));
- const refresh=()=>{$('sandbox-pause').textContent=game.sandboxPaused?'Resume':'Pause';$('sandbox-step').disabled=!game.sandboxPaused;$('sandbox-undo').disabled=!checkpoints.length;$('sandbox-clock').textContent=game.sandboxPaused?'Paused':'Running';};
+ const summarize=()=>{const node=$('sandbox-config-summary'),s=game.state;if(!node||!s.experiment)return;node.textContent='P'+($('sandbox-seat').value||'1')+' · '+$('sandbox-speed').selectedOptions[0]?.textContent+' · '+($('sandbox-debug').checked?'Collision guides on':'Collision guides off');};
+ const refresh=()=>{summarize();$('sandbox-pause').textContent=game.sandboxPaused?'Resume':'Pause';$('sandbox-step').disabled=!game.sandboxPaused;$('sandbox-undo').disabled=!checkpoints.length;$('sandbox-clock').textContent=game.sandboxPaused?'Paused':'Running';};
  const resume=()=>{if(game.sandboxPaused){game.sandboxPaused=false;game.paused=false;game.lastFrame=null;game.accumulator=0;wake();}refresh();};
  toggle.onclick=()=>{details.hidden=!details.hidden;toggle.setAttribute('aria-expanded',String(!details.hidden));refresh();};
- $('sandbox-speed').onchange=()=>{if(local()){game.state.sandboxSpeed=Number($('sandbox-speed').value);game.accumulator=0;game.lastFrame=null;wake();}};
- $('sandbox-debug').onchange=()=>{if(local()){game.state.sandboxDebug=$('sandbox-debug').checked;render();}};
- $('sandbox-seat').onchange=()=>{if(!local())return;const s=game.state,id=Number($('sandbox-seat').value),target=s.pens.find(p=>p.player===id&&!p.eliminated);if(!target||!['aim','ai_thinking'].includes(s.phase)||s.drag.active||s.controlledPlayer||s.edit){$('sandbox-seat').value=String(s.pens.find(p=>!p.isCPU)?.player||1);return;}for(const p of s.pens)p.isCPU=p!==target;ready();showToast('Manual seat P'+id+' · Turn order unchanged');if(game.sandboxPaused)render();};
+ $('sandbox-speed').onchange=()=>{if(local()){game.state.sandboxSpeed=Number($('sandbox-speed').value);summarize();game.accumulator=0;game.lastFrame=null;wake();}};
+ $('sandbox-debug').onchange=()=>{if(local()){game.state.sandboxDebug=$('sandbox-debug').checked;summarize();render();}};
+ $('sandbox-seat').onchange=()=>{if(!local())return;const s=game.state,id=Number($('sandbox-seat').value),target=s.pens.find(p=>p.player===id&&!p.eliminated);if(!target||!['aim','ai_thinking'].includes(s.phase)||s.drag.active||s.controlledPlayer||s.edit){$('sandbox-seat').value=String(s.pens.find(p=>!p.isCPU)?.player||1);return;}for(const p of s.pens)p.isCPU=p!==target;summarize();ready();showToast('Manual seat P'+id+' · Turn order unchanged');if(game.sandboxPaused)render();};
  $('sandbox-pause').onclick=()=>{if(!local())return;if(game.sandboxPaused){resume();return;}if(game.paused)return;game.sandboxPaused=true;game.paused=true;freeze();game.accumulator=0;render();refresh();};
  $('sandbox-step').onclick=()=>{if(local()&&game.sandboxPaused){step(false);render();refresh();}};
  $('sandbox-save').onclick=()=>{if(!local())return;const ok=saveCheckpoint(checkpoints,game.state,game.clock);$('sandbox-clock').textContent=ok?'Checkpoint saved':'Save at a stationary manual turn';$('sandbox-undo').disabled=!checkpoints.length;};

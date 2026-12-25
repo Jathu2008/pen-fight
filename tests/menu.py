@@ -365,6 +365,12 @@ def batch2_setup_navigation(browser, url):
     page.locator('[data-mode=team-paired]').click()
     page.locator('[data-count="12"]').click()
     assert page.input_value("#solo-seats")=="12"
+    assert page.locator("#setup-formation .formation-pen").count()==12
+    assert page.locator("#setup-formation-caption").inner_text().startswith("1 human · 11 CPU")
+    page.locator('[data-count="12"]').press("ArrowLeft")
+    assert page.input_value("#solo-seats")=="10"
+    page.locator('[data-count="10"]').press("End")
+    assert page.input_value("#solo-seats")=="12"
     page.locator("#setup-next").click()
     assert page.locator('[data-setup-step=pen]').get_attribute("aria-current")=="step"
     page.locator('#editions [data-tier=mythic]').click()
@@ -718,6 +724,8 @@ def tutorial_match(browser,url):
         page.locator("#learn").click()
         page.locator("#tutorial-panel").wait_for(state="visible")
         assert not page.locator("#academy").is_visible()
+        assert page.locator("#tutorial-milestones span").count()==7
+        assert page.locator("#tutorial-panel").get_attribute("data-lesson")=="place"
         page.evaluate("""async()=>{
             const {game,view}=await import('./src/runtime.js');
             const {freeze,step}=await import('./src/game/loop.js');

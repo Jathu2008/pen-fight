@@ -1,0 +1,63 @@
+/* D41–D60. Editorial match controls, static schematic previews, nonblocking tutorial cues. */
+:root #solo-grid>.setup-rules{background:var(--page);border-radius:10px;border:1px solid var(--border)}
+:root #solo-grid .mode-cards{gap:6px}
+:root #solo-grid .mode-cards button[data-mode]{--mode-fill:var(--surface);--mode-ink:var(--text);--mode-outline:var(--border);min-height:92px;border-width:1px;border-top:3px solid var(--mode-outline);box-shadow:none}
+:root #solo-grid .mode-cards button[data-mode][aria-pressed=true]{--mode-fill:var(--m3-primary-container);--mode-ink:var(--m3-on-primary-container);--mode-outline:var(--action)}
+:root #solo-grid .mode-cards button[data-mode] strong{font-size:clamp(14px,1.65vw,19px);letter-spacing:-.025em}
+:root #solo-grid .mode-cards button[data-mode] small{font-size:11px}
+:root #solo-grid .player-card{background:transparent;border-radius:0;border-top:1px solid var(--border);padding:8px 0}
+:root #solo-grid #seat-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:0;align-items:end}
+:root #solo-grid #seat-options button,:root #solo-grid #seat-options button[aria-pressed=true]{background:transparent!important;color:var(--secondary)!important;border:0;border-radius:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:6px;padding:4px 1px;font-family:var(--pf-mono);font-weight:650}
+:root #solo-grid #seat-options button[aria-pressed=true]{color:var(--action)!important}
+#seat-options .ruler-number{display:block;font-size:13px;line-height:1;transition:scale var(--pf-motion-hover) var(--pf-motion-spring),translate var(--pf-motion-hover) var(--pf-motion-spring);transform-origin:bottom center}
+#seat-options [aria-pressed=true] .ruler-number{scale:1.55;translate:0 -2px}
+#seat-options .ruler-tick{display:block;width:2px;height:23px;background:currentColor;transform-origin:bottom;scale:1 .42;transition:scale var(--pf-motion-tab) var(--pf-motion-spring)}
+#seat-options [aria-pressed=true] .ruler-tick{scale:1 1}
+:root #solo-grid #seat-options button:hover{background:var(--raised)!important;color:var(--text)!important}
+:root #solo-grid #seat-options button[aria-pressed=true]:hover{color:var(--action)!important}
+:root #solo-grid #seat-options button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.setup-formation{margin:0;display:grid;gap:3px}
+.setup-formation svg{width:100%;height:clamp(76px,16dvh,132px);max-width:420px;justify-self:center}
+.setup-formation figcaption{font:500 10px/1.35 var(--pf-mono);color:var(--secondary);text-align:center}
+.formation-pen{animation:pf-formation-in 240ms var(--pf-motion-smooth) both}
+@keyframes pf-formation-in{from{opacity:.1}to{opacity:1}}
+:root #solo-grid :is(#team-order,.difficulty-cards) button{border-radius:6px;min-height:44px;box-shadow:none}
+:root #solo-grid :is(#team-order,.difficulty-cards) button[aria-pressed=true]{border-radius:6px}
+:root #solo-grid :is(#team-order,.difficulty-cards) button:active{scale:.97}
+:root #overlay-dice .arena-preview{border-radius:10px;border:1px solid var(--border);background:var(--surface)}
+:root #overlay-dice #desk-sample{border-radius:0}
+:root #overlay-dice .start-tray{border-radius:8px}
+:root #overlay-dice #setup-summary{font-weight:800}
+:root #overlay-dice #setup-detail{font:500 11px/1.4 var(--pf-mono)}
+:root #tutorial-panel:not([hidden]){position:relative;background:var(--page);border-bottom:1px solid var(--border);gap:10px}
+#tutorial-panel .tutorial-meta{font:500 10px/1.2 var(--pf-mono)}
+#tutorial-title{font-weight:800;letter-spacing:-.025em}
+#tutorial-instruction{color:var(--text);max-width:68ch}
+#tutorial-milestones{display:flex;gap:4px;max-width:160px;margin-top:5px}
+#tutorial-milestones span{height:3px;flex:1;background:var(--border);transition:background-color 180ms}
+#tutorial-milestones span[data-state=complete]{background:var(--action)}
+#tutorial-milestones span[data-state=current]{background:var(--secondary)}
+#tutorial-gesture{flex:0 0 84px;color:var(--action);pointer-events:none;overflow:hidden}
+#tutorial-gesture svg{width:100%;height:auto}
+#tutorial-gesture .cue-finger{animation:pf-gesture 1.1s ease-in-out 2}
+#tutorial-gesture[data-gesture=flick] .cue-finger{animation-name:pf-flick-gesture}
+@keyframes pf-gesture{50%{opacity:.35}}
+@keyframes pf-flick-gesture{50%{transform:translateX(-24px)}}
+#tutorial-panel[data-outcome=success]{border-bottom:2px solid var(--action)}
+#tutorial-panel[data-outcome=success] #tutorial-title{color:var(--action)}
+#tutorial-panel[data-outcome=retry]{border-bottom:2px solid var(--pf-damage)}
+#tutorial-panel .tutorial-actions button{border-radius:6px}
+body.tutorial-match:has(#tutorial-panel[data-lesson=move][data-outcome=active]) #move-pen,
+body.tutorial-match:has(#tutorial-panel[data-lesson=place][data-outcome=active]) #apply-place,
+body.tutorial-match:has(#tutorial-panel:is([data-lesson=power],[data-lesson=team])[data-outcome=active]) :is(#active-power-btn,#ability-preview-toggle){outline:2px solid var(--action);outline-offset:2px}
+#tutorial-panel[data-outcome=success] .tutorial-copy{animation:pf-cue-in 220ms var(--pf-motion-smooth) both}
+@keyframes pf-cue-in{from{opacity:.55;translate:0 3px}to{opacity:1;translate:0 0}}
+:root #sandbox-controls-body{border-radius:8px;gap:10px}
+:root #sandbox-controls-body select,:root #sandbox-controls-body button{min-height:40px;border-radius:5px}
+#sandbox-config-summary{border-top:1px solid var(--border);padding-top:6px;color:var(--secondary);font:500 10px/1.4 var(--pf-mono)}
+#sandbox-clock{color:var(--action)}
+@media(max-width:640px){:root #solo-grid .mode-cards button[data-mode]{min-height:62px}#tutorial-gesture{display:none}#tutorial-milestones{max-width:100px}#tutorial-panel .tutorial-actions button{min-height:36px}}
+@media(max-height:520px){#tutorial-gesture{display:none}.setup-formation svg{height:76px}#tutorial-milestones{margin-top:3px}}
+@media(prefers-reduced-motion:reduce){#seat-options .ruler-number,#seat-options .ruler-tick,#tutorial-milestones span{transition:none!important}.formation-pen,#tutorial-gesture .cue-finger,#tutorial-panel .tutorial-copy{animation:none!important}}
+body.reduced :is(.formation-pen,#tutorial-gesture .cue-finger,#tutorial-panel .tutorial-copy),:root[data-motion-speed=instant] :is(.formation-pen,#tutorial-gesture .cue-finger,#tutorial-panel .tutorial-copy){animation:none!important}
+body.reduced :is(#seat-options .ruler-number,#seat-options .ruler-tick),:root[data-motion-speed=instant] :is(#seat-options .ruler-number,#seat-options .ruler-tick){transition:none!important}

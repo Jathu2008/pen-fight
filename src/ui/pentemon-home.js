@@ -10,14 +10,16 @@ export function initPentemonHome(){
  function preview(e){const b=e.target.closest('button');if(!art||!b||b.disabled||!previews[b.id])return;art.dataset.preview=previews[b.id];art.dataset.previewMode=b.id;}
  function clearPreview(){if(!art)return;delete art.dataset.preview;delete art.dataset.previewMode;}
  for(const event of ['pointerover','focusin','pointerdown'])menu?.addEventListener(event,preview,{passive:true});
- menu?.addEventListener('pointerleave',clearPreview);menu?.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))clearPreview();});
+ menu?.addEventListener('pointerleave',()=>{if(menu.contains(document.activeElement))preview({target:document.activeElement});else clearPreview();});menu?.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))clearPreview();});
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canAnimate=()=>!motion.matches&&!document.body.classList.contains('reduced')&&document.documentElement.dataset.motionSpeed!=='instant'&&!document.hidden;
  const targets=()=>[...home.querySelectorAll('.home-tagline, .game-menu > button')];
  function cancel(){if(!timeline)return;timeline.kill();timeline=null;for(const el of [title,...targets()]){if(!el)continue;el.style.removeProperty('opacity');el.style.removeProperty('transform');el.style.removeProperty('clip-path');}}
  function refresh(){
   const next=document.body.classList.contains('lobby')&&!home.hidden&&home.getClientRects().length>0&&!document.hidden;
-  if(!next||!canAnimate()){cancel();clearPreview();visible=next;return;}
+  if(!next){cancel();clearPreview();visible=false;return;}
+  if(menu?.contains(document.activeElement))preview({target:document.activeElement});
+  if(!canAnimate()){cancel();visible=next;return;}
   if(visible)return;visible=true;const gsap=globalThis.gsap;if(!gsap)return;
   const elements=targets();
   timeline=gsap.timeline({onComplete:()=>{timeline=null;}});
