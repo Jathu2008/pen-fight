@@ -16,6 +16,7 @@ import { randomStream } from '../physics/terrain.js';
 import { paintDesk } from './desk.js';
 import { drawActiveFX, drawParticles, drawPowerPreviewsAndFX, ribbon } from './effects.js';
 import { drawPen } from './pens.js';
+import {lightingFrame} from './scene-lighting.js';
 import { drawCancelZone } from '../ui/touch-flick.js';
 import { contactMark } from '../ui/input.js';
 import { labels, paintLabels } from '../ui/status.js';
@@ -140,7 +141,7 @@ function renderFrame(direct=true) {
   arena();
   flushGpuOverlay(view.ctx);
 
-  const s = game.state;
+  const s = game.state,light=lightingFrame(s,game.clock,view);
   const busy=actionBusy(s,game.keyboard),blocked=animeBlocked(s,game.keyboard);
   const titleEvent=publicScenery(s.casts,game.clock).at(-1);
   const seq=titleEvent&&powerSequence(titleEvent,game.clock,busy,view.cinematics==='hybrid');
@@ -157,10 +158,10 @@ function renderFrame(direct=true) {
       const t=view.reduced?1:clamp((game.clock-shift.start)/620,0,1);
       const pose=relocationPose(pen,shift,t);
       if(!view.reduced)ribbon(pen,{x:shift.x,y:shift.y},t,'#83ffe5');
-      drawPen(pose);
+      drawPen(pose,light);
     } else {
       const pose=game.network?.visualPose?.(pen);
-      drawPen(pose?{...pen,...pose}:!game.network&&!view.reduced?liveMotionPose(pen,s,game.clock,DT,game.accumulator):pen);
+      drawPen(pose?{...pen,...pose}:!game.network&&!view.reduced?liveMotionPose(pen,s,game.clock,DT,game.accumulator):pen,light);
     }
   }
   finishPenBatch(view.ctx);

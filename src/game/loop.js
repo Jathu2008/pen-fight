@@ -8,7 +8,7 @@ import { advanceFall, film, playFrame, showResult } from './replay.js';
 import { clack } from '../physics/collisions.js';
 import { physics, shoot } from '../physics/motion.js';
 import { render } from '../render/scene.js';
-import { adapt } from '../render/viewport.js';
+import { adapt,stepCamera } from '../render/viewport.js';
 import { cancelDrag } from '../ui/input.js';
 import {captureMotion} from '../render/motion-pose.js';
 
@@ -71,6 +71,7 @@ function step(networkFrame=true) {
 }
 function needsFrame() {
   return (
+    view.cameraTransition ||
     game.network?.needsFrame() ||
     game.clock < game.state.introUntil ||
     game.state.dice ||
@@ -96,6 +97,7 @@ function loop(t) {
   }
   const begin=perfEnabled?performance.now():0,rawElapsed=game.lastFrame===null?0:Math.max(0,t-game.lastFrame);let renderMs=null;
   const elapsed=Math.min(250,rawElapsed);
+  const cameraChanged=stepCamera(t);
   adapt(elapsed);
   game.accumulator += elapsed;
   game.lastFrame = t;
@@ -118,7 +120,7 @@ function loop(t) {
   const stamp = idle ? game.state.phase + '-' + game.state.turn + '-' + game.state.due : '';
   if (
     game.state.phase !== 'dice_roll' &&
-    (!stamp || stamp !== game.lastStatic) &&
+    (cameraChanged || !stamp || stamp !== game.lastStatic) &&
     (!view.economy || t - game.lastPaint >= (game.network ? 15.5 : 31) || !needsFrame())
   ) {
     const renderStart=perfEnabled?performance.now():0;try{render();}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}if(perfEnabled)renderMs=performance.now()-renderStart;

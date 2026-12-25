@@ -1,8 +1,8 @@
 // Visual-only surface profiles. No mass, friction, dimensions or simulation data.
 import { artifacts } from './pen-artifacts.js';
 export const finishes=Object.freeze({
- polymer:[.48,.04,0,.12], rubber:[.92,0,1,.18], aluminum:[.3,.78,2,.34],
- steel:[.19,.94,2,.22], ceramic:[.24,.03,0,.08], carbon:[.48,.22,3,.34],
+ polymer:[.55,.025,0,.12], rubber:[.96,0,1,.22], aluminum:[.32,.82,2,.34],
+ steel:[.16,.96,2,.22], ceramic:[.24,.03,0,.08], carbon:[.48,.22,3,.34],
  resin:[.29,.06,4,.33], brass:[.25,.86,2,.25], wood:[.7,.02,5,.40],
  titanium:[.31,.86,6,.33], crystal:[.12,.08,7,.38], obsidian:[.16,.12,8,.26],
  pearl:[.27,.08,6,.32], enamel:[.25,.22,0,.14], leather:[.84,0,1,.28],

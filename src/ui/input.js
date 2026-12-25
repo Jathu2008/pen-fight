@@ -85,13 +85,14 @@ function hit(pt) {
     .map((p) => {
       if (game.state.phase === 'aim') {
         const cp = strikePoint(p, pt);
-        return { p, cp, d: dist(pt, cp) };
+        return {p,cp,d:projectedLength(view,pt.x-cp.x,pt.y-cp.y)};
       }
       const s = getPenEndpoints(p),
         cp = nearest(pt, s);
-      return { p, cp, d: dist(pt, cp) - s.r };
+      const distance=dist(pt,cp);
+      return {p,cp,d:distance?projectedLength(view,pt.x-cp.x,pt.y-cp.y)*Math.max(0,distance-s.r)/distance:0};
     })
-    .filter((h) => h.d <= (matchMedia('(pointer:coarse)').matches ? 28 : 10) / view.scale)
+    .filter((h) => h.d <= (matchMedia('(pointer:coarse)').matches ? 28 : 10))
     .sort((a, b) => a.d - b.d)[0];
 }
 function flickMeter(d){

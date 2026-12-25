@@ -11,12 +11,14 @@ export function poseSnapshot(p){
 }
 export function interpolatePose(a,b,t,maxJump=90){
  if(!a||!b||a.player!==b.player||a.eliminated!==!!b.eliminated||a.invisibleTurns!==(b.invisibleTurns||0)||
-   !!a.capless!==!!b.capless||Math.hypot(b.x-a.x,b.y-a.y)>maxJump||!!a.tip!==!!b.tip)return {...b};
+   !!a.capless!==!!b.capless||Math.hypot(b.x-a.x,b.y-a.y)>maxJump)return {...b};
  t=unit(t);
  const out={...b,x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),angle:a.angle+angleDelta(a.angle,b.angle)*t,
   rollAngle:(a.rollAngle||0)+angleDelta(a.rollAngle||0,b.rollAngle||0)*t,
   fallProgress:lerp(a.fallProgress||0,b.fallProgress||0,t)};
  if(a.tip&&b.tip&&Math.hypot(a.tip.x-b.tip.x,a.tip.y-b.tip.y)<4)out.tip={...b.tip,pitch:lerp(a.tip.pitch,b.tip.pitch,t),x:lerp(a.tip.x,b.tip.x,t),y:lerp(a.tip.y,b.tip.y,t)};
+ else if(!a.tip&&b.tip)out.tip={...b.tip,pitch:b.tip.pitch*t};
+ else if(a.tip&&!b.tip)out.tip=t<1?{...a.tip,pitch:a.tip.pitch*(1-t)}:null;
  return out;
 }
 let previous=null,owner=null,at=-1;
@@ -43,8 +45,8 @@ export function impactPose(p,reduced=false){
  if(reduced)return {roll:0,pitch:0};
  const co=Math.cos(p.angle),si=Math.sin(p.angle);
  const lateral=(p.vy||0)*co-(p.vx||0)*si,axial=(p.vx||0)*co+(p.vy||0)*si;
- const compression=unit(Math.abs(p.compression||0));
- return {roll:Math.atan(lateral*.065)*.54,pitch:Math.atan(axial*.025)*compression*.09};
+ const compression=unit(Math.abs(p.compression||0)),spin=(p.omega||0)*(p.spec?.length||100)*.5;
+ return {roll:Math.atan((lateral+spin*.18)*.065)*.54,pitch:Math.atan(axial*.025)*(.12+.88*compression)*.12};
 }
 // A full-board replay-only dolly. Never changes live input projection.
 export function replayCamera(v,progress){
@@ -54,4 +56,11 @@ export function replayCamera(v,progress){
  const width=v.vertical?v.DESK_H:v.DESK_W,height=v.vertical?v.DESK_W:v.DESK_H;
  return {elevation,tilt,scale,offsetX:v.offsetX+width*(v.scale-scale)/2,
   offsetY:v.offsetY+height*(v.scale*old-scale*tilt)/2};
+}
+
+// Screen-space drop remains independent of the playable desk and collision geometry.
+export function fallingPose(p){
+ const u=unit(p.eliminated?p.fallProgress||0:0),t=u*32,drop=.5*(9810/3600)*t*t*.29;
+ const fall=p.fall||{},side=(fall.vy||0)*Math.cos(p.angle)-(fall.vx||0)*Math.sin(p.angle);
+ return {t,drop,spin:(fall.spin||0)*t,roll:Math.atan(side*.08)*u*1.5,pitch:.72*u*u,scale:1/(1+drop/270),alpha:1-u**3*(4-3*u)};
 }

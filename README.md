@@ -551,3 +551,7 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 ### v3.8.0 Beta — Camera and arena batch (partial)
 - Extracted bounded projected desk framing; camera zoom and reset, settings preview using existing desk textures and pen mesh renderer, velocity-sensitive trails, expanded projection coverage and explicit touch interaction regression checks.
 - The complete new requirements #1–20 are not certified complete. See docs/v38-scope.md for remaining work and verification status. No physics, balance, production or account changes.
+
+### v3.8.0 Beta — candidate r2
+- Gameplay camera transitions, projected input hit assistance, shared preview, decorative desk fascia and contraction outline, material/lighting parity improvements, visual tipping/rolling/falling and screen-size LOD. All are presentation/input changes only.
+- Local deterministic regression: 62/62. Browser and build verification remain required; see docs/v38-scope.md. This is not a certified completed release.

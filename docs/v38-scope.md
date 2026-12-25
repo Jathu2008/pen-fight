@@ -10,26 +10,39 @@ Original v3.7 exclusions remain binding. New numbering is independent. No numeri
 | v3.8.3 | 61–80 | Pending |
 | v3.8.4 | 81–100 | Pending |
 
-## Batch 1
-1. Implemented: projected bounds fitting, pending verification.
-2. Partial: reduced framing margins; wide low-elevation composition needs screenshots.
-3. Existing 60° default retained; camera quality pending verification.
-4. Implemented: settings preview using real texture and mesh assets; pending browser verification.
-5. Partial: interruptible preview transitions only; gameplay camera remains immediate for precision.
-6. Implemented: expanded coordinate tests, pending CI.
-7. Partial: interaction regression uses projected positions and explicit state assertions; all angles require browser tests.
-8. Implemented: bounded 75–100% fit zoom and reset; pending verification.
-9. Existing desk extrusion and bevel; improvements pending.
-10. Pending: final desk contraction animation.
-11. Partial: adaptive framing; no altered collision dimensions.
-12. Existing lighting and shadow system; improvement pending.
-13. Existing material system; improvement pending.
-14. Existing detail tiers; audit pending.
-15. Existing axial roll; improvement pending.
-16. Existing tipping; improvement pending.
-17. Existing falling motion; improvement pending.
-18. Implemented: velocity-dependent bounded trail opacity, pending visual verification.
-19. Existing active-pen highlights; improvement pending.
-20. Pending cross-surface model/artwork verification.
+## Batch 1 — v3.8.0 candidate r2
 
-Prior v3.7.6 CI interaction failure at tests/interaction.py:313 remains unverified. Regression setup waits for aim, checks projected coordinates and each cancellation transition without changing game mechanics. No claim that the root cause is confirmed or tests have passed. Production untouched.
+Source candidate, not certified as a completed release. Original source checkpoint `a448400066263a8e1d81cad6e03370d83b14249b`. All changes are presentation or input-mapping/test changes; no physics kernel, power/trait definition, server, database or production modifications.
+
+| # | Source implementation | Verification |
+|---|---|---|
+| 1 | Complete-board projected bounds, reserved control area, stable orientation | Deterministic projection checks pass; browser matrix pending |
+| 2 | Tight bounded fit, quiet stage surround, preserve physically correct projection | Visual inspection pending |
+| 3 | 60° default retained; alternative angles and preferences preserved | Projection checks pass; tactical visual assessment pending |
+| 4 | Live material/mesh preview respects renderer, zoom, quality and camera | Browser preview verification pending |
+| 5 | Interruptible gameplay camera interpolation in existing render loop; freeze during pointer drag; reduced motion respected | Browser transition test authored, not run |
+| 6 | Continuous-angle and viewport corner/inverse tests | Deterministic tests pass; actual browser mapping test pending |
+| 7 | Screen-space pen selection and inverse projection; existing keyboard/touch/placement paths retained | Browser input regression pending, including original v3.7.6 drag issue |
+| 8 | Persisted bounded 75–100% fit zoom/reset; no playable-edge crop | Projection tests pass; browser persistence pending |
+| 9 | Decorative fascia, beveled edges and ambient underside shadows; actual board geometry unchanged | Visual inspection pending |
+| 10 | Old noninteractive outline contracts onto the immediately committed true playable edge; local/online common renderer | Visual and live multiplayer verification pending |
+| 11 | Contrasting pen highlights and rim response; no changed hit dimensions | Visual inspection pending |
+| 12 | Shared surface/power light profile and CPU fallback lighting/shadows | Deterministic lighting tests pass; renderer parity pending |
+| 13 | Distinct material roughness, optical/Fresnel fallback transparency and rim response | Model/material tests pass; browser pixel verification pending |
+| 14 | Gameplay LOD uses projected pixel width and quality; close-up geometry retained | Mesh/LOD tests pass; performance profiling pending |
+| 15 | Visual roll from lateral speed/angular movement, preserve exact capless physical roll | Motion checks pass; visual inspection pending |
+| 16 | Interpolated physical hinge onset and recovery | Motion/mesh checks pass; visual inspection pending |
+| 17 | Momentum-preserving falling pose with depth, rotation and fade | Motion checks pass; visual inspection pending |
+| 18 | Bounded velocity-dependent trails follow model size and body offset | Visual inspection pending |
+| 19 | Contrasting active-pen capsule without changing contact geometry | Visual inspection pending |
+| 20 | Shared pen model/mesh rendering for gameplay, preview, selection, collection and victory; camera preview uses same showcase | Source audit and mesh tests pass; cross-screen visual inspection pending |
+
+## Evidence and remaining gates
+
+- 62/62 deterministic regression suites passed locally using Node 22.16.0 (same file-selection rule as the CI model job; CI uses Node 24).
+- Projection: 6,750 world/screen round trips, 440 viewport/elevation/zoom/compact cases, additional continuous-angle cases; mesh: 96 distinct capped/uncapped model variants at two detail levels.
+- Expanded browser matrix is integrated into `tests/interaction.py`; not executed locally. The environment blocks local Chromium navigation with `net::ERR_BLOCKED_BY_ADMINISTRATOR`. Do not bypass that restriction.
+- Offline build not run successfully because esbuild is not installed and network access is unavailable.
+- Corrected old release-dependent version assertions in `tests/menu.py` and `tests/asset_cache.py`; the previous GitHub Actions browser failure was a stale `v3.7.6 Beta` assertion. This does not establish that the original drag cancellation failure is fixed.
+- No real-device frame times, before/after screenshots, live Cloudflare multiplayer, public build marker or live deployment verified. No claim that the 20-item release is complete.
+- Internal cache build marker `beta-3.8.0-r2`; public version remains v3.8.0 Beta. Production unchanged.

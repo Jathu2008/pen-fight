@@ -371,7 +371,6 @@ function finalDesk(left) {
   }
   game.state.contacts.clear();
   resizeCanvas();
-  if (!view.reduced) $('game-canvas').classList.add('close-in');
   showToast('Final desk • ' + left.length + ' pens left');
 }
 function result() {

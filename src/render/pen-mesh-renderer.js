@@ -2,7 +2,7 @@ import { penMesh } from './pen-meshes.js';
 import { view } from '../runtime.js';
 import { drawGpuPen } from './webgl-pen.js';
 import {queueScenePen} from './gpu-scene.js';
-import { materialProfile,hasTransmission } from './pen-materials.js';
+import { materialProfile,hasTransmission,opticalProfile } from './pen-materials.js';
 
 const slices = new Map();
 const MAX_SLICES = 48;
@@ -57,9 +57,10 @@ function seatColor(p) {
   return /^#[\da-f]{6}$/i.test(color) ? Number.parseInt(color.slice(1), 16) : 0xd6dcfb;
 }
 
-function shade(rgb, gain, white) {
-  const channel = n => Math.min(255, Math.round(n * gain + white * (255 - n)));
-  return 'rgb(' + channel(rgb >> 16) + ',' + channel((rgb >> 8) & 255) + ',' + channel(rgb & 255) + ')';
+function shade(rgb,gain,white,light,power,alpha=1){
+ const tint=light?.tint||[1,1,1],ambient=light?.ambient??1;
+ const channel=(n,i)=>Math.max(0,Math.min(255,Math.round((n*gain+white*(255-n))*(.55+.45*ambient)*(.76+.24*tint[i])+255*(power?.[i]||0)*(.12+.28*n/255))));
+ return 'rgba('+channel(rgb>>16,0)+','+channel((rgb>>8)&255,1)+','+channel(rgb&255,2)+','+alpha+')';
 }
 
 function project(mesh, pose) {
@@ -78,7 +79,7 @@ function project(mesh, pose) {
     const nz = dot(depth, f.nx, f.ny, f.nz);
     if (nz <= 0.0001) continue;
     const nx = dot(sx, f.nx, f.ny, f.nz), ny = dot(sy, f.nx, f.ny, f.nz);
-    const a=Number(pose.lightAngle)*DEG,key=Number.isFinite(a)?[Math.cos(a)*.65,Math.sin(a)*.65,.76]:[-.45,-.61,.65];
+    const a=Number(pose.lightAngle)*DEG,key=Number.isFinite(a)?[Math.cos(a)*.65,Math.sin(a)*.65,.76]:pose.lighting?[...pose.lighting.key,.82]:[-.45,-.61,.65];
     const diffuse = Math.max(0, key[0]*nx+key[1]*ny+key[2]*nz);
     const shine = Math.max(0, -0.25 * nx - 0.38 * ny + 0.89 * nz);
     function pigment(part) {
@@ -88,7 +89,10 @@ function project(mesh, pose) {
       const glint=shine**(3+40*(1-rough));
       const charge = part.material === 'emit' && pose.charge
         ? pose.charge * (0.14 + 0.42 * (0.5 + 0.5 * Math.cos(part.x * 0.1 - pose.charge * 9))) : 0;
-      return { ids: part.ids, color: shade(base, (ambient + diffuse * spread)*(1-metal*.12), glint * (specular+metal*.25) + charge) };
+      const [transmission,ior]=opticalProfile(mesh.designId,mesh.tier,part.material);
+      const f0=((ior-1)/(ior+1))**2,fresnel=f0+(1-f0)*(1-nz)**5;
+      const reflection=metal*(pose.lighting?.reflect??.25)*(1-rough)*.12+(1-nz)**2*(.025+.035*rough);
+      return {ids:part.ids,color:shade(base,(ambient+diffuse*spread)*(1-metal*.12),glint*(specular*(1-rough*.75)+metal*.30)+charge+reflection,pose.lighting,pose.powerLight,1-transmission*(1-fresnel)),translucent:transmission>0};
     }
     visible.push({ ...pigment(f), depth: dot(depth, f.x, f.y, f.z), decals: f.decals?.map(pigment) });
   }
@@ -100,7 +104,7 @@ function paint(c, { xy, visible }, low) {
   c.save();
   c.lineJoin = 'round';
   c.lineWidth = low ? 0.19 : 0.14;
-  function polygon({ ids, color }, stroke) {
+  function polygon({ ids, color,translucent }, stroke) {
     c.beginPath();
     const start = ids[0] * 2;
     c.moveTo(xy[start], xy[start + 1]);
@@ -112,7 +116,7 @@ function paint(c, { xy, visible }, low) {
     c.fillStyle = color;
     c.fill();
     // Cover antialias seams between adjacent facets without a full outline.
-    if (stroke) {
+    if (stroke&&!translucent) {
       c.strokeStyle = color;
       c.stroke();
     }
@@ -133,6 +137,10 @@ export function penPreviewBounds(p,options={}){
  const v=mesh.vertices;
  for(let i=0;i<v.length;i+=3){const x=origin[0]+dot(sx,v[i],v[i+1],v[i+2]),y=origin[1]+dot(sy,v[i],v[i+1],v[i+2]);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
  return {minX,maxX,minY,maxY};
+}
+// Only gameplay uses projected-size LOD; close-up previews opt into full detail.
+export function gameplayMeshLow(p,scale,pixelRatio,economy,quality){
+ return !!economy||((quality!=='high')&&p.spec.width*scale*pixelRatio<7);
 }
 export function drawPenMesh(c, p, options = {}) {
   const low = !!options.low;
@@ -157,7 +165,7 @@ export function drawPenMesh(c, p, options = {}) {
     pose.yaw = (index % ECONOMY_VIEWS) * step;
     if (!p.capless) pose.roll = Math.round((pose.roll || 0) * 4) / 4;
   }
-  const key = [gpu?'gpu':'cpu',p.spec.id, p.tier, mesh.L, mesh.W, !!p.capless, low, ratio, pose.seat, pose.yaw, pose.elevation, pose.roll, pose.height].join('/');
+  const key = [gpu?'gpu':'cpu',p.spec.id, p.tier, mesh.L, mesh.W, !!p.capless, low, ratio, pose.seat, pose.yaw, pose.elevation, pose.roll, pose.height,pose.lighting?.ambient,pose.lighting?.key?.join(','),pose.lighting?.tint?.join(','),pose.lighting?.reflect].join('/');
   let slice = slices.get(key);
   if (!slice) {
     const geo = project(mesh, pose);

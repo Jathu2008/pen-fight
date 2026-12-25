@@ -80,11 +80,11 @@ void main(){
  float glint=pow(max(0.,dot(n,normalize(vec3(-.25,-.38,.89)))),exponent);
  float rim=pow(1.-n.z,2.);
  // Analytic studio-light bands, not sampled environment reflections.
- float reflection=pow(max(0.,1.-abs(n.y+.22)*3.),mix(4.,1.,rough));
+ float reflection=pow(max(0.,1.-abs(n.y+.22)*3.),mix(5.,1.,rough));
  vec3 spec=mix(vec3(.78),base,metal);
  vec3 lit=base*(vLight.x+diffuse*vLight.y)*(1.-metal*.26);
  lit+=spec*(glint*(.15+vLight.z)*(1.-rough*.65)+reflection*metal*.35);
- lit+=mix(base,vec3(.72,.85,1.),.45)*rim*(kind==7.? .24:.07);
+ lit+=mix(base,vec3(.72,.85,1.),.45)*rim*(kind==7.? .24:.05+.06*rough);
  lit+=base*vEmission+vec3(vEmission*.13);
  if(transparent){
   float ior=vOptics.y;

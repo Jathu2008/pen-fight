@@ -207,7 +207,7 @@ function prepareDesk(){
  if(bytes<=deskBudget){deskLayers.set(key,layer);deskBytes+=bytes;}
  view.cache=layer;view.cacheRound=key;
 }
-let materialLayer;
+let materialLayer,lastFrame;
 function paintDesk(){
  prepareDesk();
  const face=view.cache;
@@ -220,7 +220,16 @@ function paintDesk(){
  // Screen-space extrusion stays downward in portrait AND landscape. The top
  // face is exactly aligned with world coordinates; the thickness is decorative.
  const dw=(vertical?h:w)*scale,dh=(vertical?w:h)*scale*view.tilt,m=materials[game.state.surface.kind]||materials.formica;
- layer.style.cssText='width:'+dw+'px;height:'+dh+'px;transform:translate('+offsetX+'px,'+offsetY+'px);--table-edge:'+m.edge+';--table-depth:'+Math.max(view.renderer!=='2d'?6:5,Math.min(view.renderer!=='2d'?16:13,dw*(view.renderer!=='2d'?.022:.022)))+'px';
+ const depth=Math.max(5,Math.min(view.renderer==='2d'?10:18,dw*.024));
+ const prev=lastFrame;lastFrame={w,h,dw,dh,offsetX,offsetY};
+ layer.style.cssText='width:'+dw+'px;height:'+dh+'px;transform:translate('+offsetX+'px,'+offsetY+'px);--table-edge:'+m.edge+';--table-depth:'+depth+'px';
+ if(prev&&w<prev.w&&h<prev.h&&game.state.compact&&!view.reduced&&document.documentElement.dataset.motionSpeed!=='instant'&&layer.animate){
+  // The solid surface always represents the new authoritative playable edge.
+  // A temporary, non-interactive old boundary contracts onto it and dissolves.
+  const outline=document.createElement('div');outline.className='desk-contraction-outline';outline.setAttribute('aria-hidden','true');layer.querySelector('.desk-contraction-outline')?.remove();layer.append(outline);
+  const animation=outline.animate([{transform:'translate('+(prev.offsetX-offsetX)+'px,'+(prev.offsetY-offsetY)+'px) scale('+prev.dw/dw+','+prev.dh/dh+')',opacity:.8},{transform:'none',opacity:0}],{duration:520,easing:'cubic-bezier(.18,.8,.25,1)'});
+  animation.onfinish=animation.oncancel=()=>outline.remove();
+ }
  face.style.cssText='position:absolute;left:0;top:0;width:'+w*scale+'px;height:'+h*scale+'px;max-width:none;max-height:none;transform-origin:0 0;transform:'+('scaleY('+view.tilt+') '+(vertical?'translateX('+h*scale+'px) rotate(90deg)':''));
 }
 export {paintDesk,prepareDesk,drawDesk,texture,deskCacheStats};

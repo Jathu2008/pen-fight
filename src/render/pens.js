@@ -1,9 +1,10 @@
 import { flourish } from '../render/mythic.js';
 import { model } from './models.js';
-import { drawPenMesh } from './pen-mesh-renderer.js';
+import { drawPenMesh,gameplayMeshLow } from './pen-mesh-renderer.js';
 import { PREVIEW_ELEVATION, screenAnchor } from './projection.js';
 import {nativeShadows} from './gpu-scene.js';
-import {entrancePose,impactPose} from './motion-pose.js';
+import {lightProfiles,lightingFrame,lightAt} from './scene-lighting.js';
+import {entrancePose,impactPose,fallingPose} from './motion-pose.js';
 import { game, view } from '../runtime.js';
 import { bodyOffset, moving, sizeOf } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
@@ -39,13 +40,12 @@ function coat(c, p, L, W) {
 function finishBarrel(p, L, W, c = view.ctx) {
   model(p, L, W, c);
 }
-function drawPen(pen) {
+function drawPen(pen,light) {
   const L = pen.spec.length - (pen.capless ? pen.spec.loss : 0);
   const W = pen.spec.width;
   const baseScale = sizeOf(pen);
-  const u = pen.eliminated ? pen.fallProgress : 0,
-    t = u * 32;
-  const alpha = 1 - u ** 3 * (4 - 3 * u);
+  const u = pen.eliminated ? pen.fallProgress : 0;
+  const {t,drop,spin,alpha}=fallingPose(pen);
   if (pen.eliminated && pen.fallProgress >= 1) return;
 
   const activeControlId = game.state.controlledPlayer || game.state.turn;
@@ -53,12 +53,11 @@ function drawPen(pen) {
   if (pen.invisibleTurns) return;
   view.ctx.save();
   view.ctx.globalAlpha *= alpha;
-  const drop = 0.5 * (9810 / 3600) * t * t * 0.29;
   const fall = pen.fall;
-  const spin = (fall?.spin || 0) * t;
+  const groundDrop=view.renderer==='2d'?drop:0;
   view.ctx.translate(
-    pen.x + (fall?.vx || 0) * t + (view.vertical ? drop : 0),
-    pen.y + (fall?.vy || 0) * t + (view.vertical ? 0 : drop),
+    pen.x + (fall?.vx || 0) * t + (view.vertical ? groundDrop : 0),
+    pen.y + (fall?.vy || 0) * t + (view.vertical ? 0 : groundDrop),
   );
   if (pen.tip) {
     const { x, y, nx, ny, pitch, rate } = pen.tip;
@@ -74,7 +73,8 @@ function drawPen(pen) {
     for (let i = 1; i <= 3; i++) {
       c.save();
       c.translate(-pen.vx * i * 0.62, -pen.vy * i * 0.62);
-      c.rotate(pen.angle - pen.omega * i * 0.62);
+      c.rotate(pen.angle - (pen.omega||0) * i * 0.62);
+      c.scale(baseScale,baseScale);c.translate(bodyOffset(pen),0);
       c.globalAlpha *= Math.min(0.12,Math.max(0,Math.hypot(pen.vx,pen.vy)-5)*0.012) * (4 - i)/3;
       c.fillStyle = pen.colorAccent;
       roundRect(c, -L / 2, -W / 2, L, W, W / 2);
@@ -105,9 +105,10 @@ function drawPen(pen) {
             ? '#d9afff'
             : pen.colorAccent;
     c.save();
-    c.fillStyle = color + '52';
+    c.fillStyle = color + (mine?'25':'45');
     roundRect(c, -L / 2 - 7, -W / 2 - 6, L + 14, W + 12, W / 2 + 6);
     c.fill();
+    if(mine){c.lineWidth=2/Math.max(.001,view.scale*baseScale);c.strokeStyle='#17222dd9';c.stroke();c.lineWidth=1/Math.max(.001,view.scale*baseScale);c.strokeStyle='#fffde8';c.stroke();}
     for (let sign of [-1, 1]) {
       c.save();
       c.translate(sign * (L / 2 + 9), 0);
@@ -143,7 +144,7 @@ function drawPen(pen) {
     view.ctx.restore();
   }
   if (view.renderer !== '2d') {
-    drawArenaMesh(pen, t, drop, lift, spin, baseScale);
+    drawArenaMesh(pen, t, drop, lift, spin, baseScale,light);
   } else {
     // A slight camera-facing lift, separate from the grounded shadow.
     if (lift) {
@@ -162,7 +163,7 @@ function drawPen(pen) {
   view.ctx.restore();
 }
 
-function drawArenaMesh(pen, t, drop, lift, spin, size) {
+function drawArenaMesh(pen, t, drop, lift, spin, size, light=lightingFrame(game.state,game.clock,view)) {
   const c = view.ctx;
   const angle = pen.angle + spin + (pen.spec.rear ? Math.PI : 0);
   const co = Math.cos(angle), si = Math.sin(angle);
@@ -173,7 +174,8 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
   const yaw = angle + (view.vertical ? Math.PI / 2 : 0);
   const tip = pen.tip;
   const impact=impactPose(pen,view.reduced);
-  const roll = (pen.capless ? -(pen.rollAngle || 0) : -impact.roll) - (view.reduced ? 0 : t * 0.055);
+  const fallPose=fallingPose(pen);
+  const roll = (pen.capless ? -(pen.rollAngle || 0) : -impact.roll) + (view.reduced ? 0 : fallPose.roll);
   const entrance = !view.reduced && pen.tier === 'mythic' && !pen.eliminated && pen.entrance != null
     ? clamp((game.clock - pen.entrance) / 1350, 0, 1) : 1;
   const intro=entrancePose(entrance,pen.spec.index);
@@ -184,15 +186,18 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
   screenAnchor(c, view, x, y);
   const scale = view.scale * size / (1 + drop / 270);
   c.scale(scale, scale);
-  c.translate(0, drop * view.tilt);
+  const elevation=view.cameraTransition?.current??view.elevation??PREVIEW_ELEVATION;
+  const screenDrop=drop*Math.max(.12,Math.cos(elevation*Math.PI/180));
+  c.translate(0,screenDrop);
+
   const options = {
-    yaw, elevation: view.elevation||PREVIEW_ELEVATION, roll:roll+intro.roll+(pen.visualRoll||0),
+    yaw, elevation, lighting:light, powerLight:lightAt(light,x/view.DESK_W,y/view.DESK_H), roll:roll+intro.roll+(pen.visualRoll||0),
     shadowStrength:pen.eliminated?Math.max(0,1-(pen.fallProgress/.38)**.7):1,
-    shadowDrop:drop*view.tilt,
+    shadowDrop:screenDrop,
     height: pen.spec.width * 0.45 + lift + intro.lift,
-    pitch: tip ? tip.pitch + tip.rate * t : t * 0.024+intro.pitch+impact.pitch+(pen.visualPitch||0),
+    pitch: tip ? tip.pitch + tip.rate * t : (view.reduced?0:fallPose.pitch)+intro.pitch+impact.pitch+(pen.visualPitch||0),
     charge,
-    low: view.economy || scale * view.pixelRatio < 0.64,
+    low: gameplayMeshLow(pen,scale,view.pixelRatio,view.economy,view.quality),
   };
   if (tip) {
     options.nx = tip.nx * co + tip.ny * si;
@@ -201,7 +206,7 @@ function drawArenaMesh(pen, t, drop, lift, spin, size) {
     options.pivotX = dx * co + dy * si - offset;
     options.pivotY = dy * co - dx * si;
   }
-  if ((!moving(pen) || (options.low && !pen.capless)) && !lift && !charge && entrance===1 && !pen.eliminated)
+  if ((!moving(pen) || (options.low && !pen.capless)) && !light.lights.length && !lift && !charge && entrance===1 && !pen.eliminated)
     options.cacheRatio = scale * view.pixelRatio;
   drawPenMesh(c, pen, options);
   c.restore();
@@ -314,8 +319,9 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
     }
     shadows.delete(id);shadows.set(id,layer);
     const lamp = pen && game.state.surface.kind === 'night';
-    const dx = lamp ? (pen.x / view.DESK_W - 0.29) * offset * 2.5 : 0.62 * offset;
-    const dy = lamp ? (pen.y / view.DESK_H - 0.22) * offset * 2.5 : offset;
+    const key=view.lighting==='classic'?[-.45,-.61]:(lightProfiles[game.state.surface.kind]?.key||[-.45,-.61]);
+    const dx = lamp ? (pen.x / view.DESK_W - 0.29) * offset * 2.5 : -key[0]*offset*1.4;
+    const dy = lamp ? (pen.y / view.DESK_H - 0.22) * offset * 2.5 : -key[1]*offset*1.4;
     c.drawImage(layer, -L / 2 - 18 + co * dx + si * dy, -W / 2 - 18 + co * dy - si * dx, L + 36, W + 36);
   }
 }

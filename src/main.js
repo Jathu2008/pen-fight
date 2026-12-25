@@ -18,7 +18,7 @@ import { active, living } from './game/roster.js';
 import { dist } from './physics/body.js';
 import { clamp } from './physics/geometry.js';
 import { makeSurface } from './physics/terrain.js';
-import { resizeCanvas } from './render/viewport.js';
+import { resizeCanvas,requestCameraElevation } from './render/viewport.js';
 import { initCameraPreview } from './ui/camera-preview.js';
 import { powerButton, showToast, updateHUD } from './ui/hud.js';
 import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/input.js';
@@ -259,13 +259,13 @@ document.body.classList.toggle('reduced', view.reduced);
 try{const saved=localStorage.getItem('pf.renderer');if(['2d','25d','25d-cpu'].includes(saved))view.renderer=saved;}catch{}
 $('renderer').value=view.renderer;
 $('renderer').onchange=e=>{
- view.renderer=['25d','25d-cpu'].includes(e.target.value)?e.target.value:'2d';
+ view.cameraTransition=null;view.renderer=['25d','25d-cpu'].includes(e.target.value)?e.target.value:'2d';
  try{localStorage.setItem('pf.renderer',view.renderer);}catch{}
  resizeCanvas();
 };
 try{const angle=Number(localStorage.getItem('pf.elevation'));if([35,45,60,75,90].includes(angle))view.elevation=angle;if(localStorage.getItem('pf.lighting')==='classic')view.lighting='classic';}catch{}
 $('camera-elevation').value=String(view.elevation);
-$('camera-elevation').onchange=e=>{const n=Number(e.target.value);if(![35,45,60,75,90].includes(n))return;view.elevation=n;try{localStorage.setItem('pf.elevation',String(n));}catch{}resizeCanvas();};
+$('camera-elevation').onchange=e=>{const n=Number(e.target.value);if(![35,45,60,75,90].includes(n))return;try{localStorage.setItem('pf.elevation',String(n));}catch{}requestCameraElevation(n);};
 try{if(localStorage.getItem('pf.replayCamera')==='fixed')view.replayCamera='fixed';}catch{}
 $('replay-camera').value=view.replayCamera;
 $('replay-camera').onchange=e=>{view.replayCamera=e.target.value==='fixed'?'fixed':'cinematic';try{localStorage.setItem('pf.replayCamera',view.replayCamera);}catch{}};

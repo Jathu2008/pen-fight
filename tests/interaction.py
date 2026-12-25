@@ -356,6 +356,67 @@ def interact(browser,url):
     assert page.workers and page.workers[0].evaluate("typeof onmessage")== 'function'
     assert not errors,errors
     print('Theme, twist, continuous rotation, mouse and touch gain, inspection, privacy and worker passed.')
+def camera_acceptance(browser, url):
+    page=browser.new_page(has_touch=True,viewport={'width':390,'height':844},reduced_motion='no-preference')
+    errors=[]
+    page.on('pageerror',lambda error:errors.append(error.stack))
+    try:
+        page.goto(url)
+        page.wait_for_selector('#practice',state='visible')
+        page.evaluate("""async()=>{
+          const {game,view}=await import('./src/runtime.js');
+          const {practice}=await import('./src/game/practice.js');
+          const {freeze}=await import('./src/game/loop.js');
+          const {resizeCanvas,requestCameraElevation,stepCamera}=await import('./src/render/viewport.js');
+          const {screenPoint}=await import('./src/render/projection.js');
+          const {toDesk}=await import('./src/ui/input.js');
+          const {render}=await import('./src/render/scene.js');
+          Object.assign(window,{game,view,practice,freeze,resizeCanvas,requestCameraElevation,stepCamera,screenPoint,toDesk,render});
+          practice('freezer');freeze();game.paused=true;
+        }""")
+        for width,height in [(1920,1080),(1828,955),(1536,864),(1366,768),(1280,720),(1024,768),(768,1024),(430,932),(390,844),(360,800),(844,390)]:
+            page.set_viewport_size({'width':width,'height':height})
+            assert page.evaluate("""()=>{
+              const cv=document.getElementById('game-canvas');
+              for(const renderer of ['2d','25d-cpu','25d'])for(const elevation of [35,45,60,75,90])for(const zoom of [.75,.85,.95,1]){
+                Object.assign(view,{renderer,elevation,cameraZoom:zoom,cameraTransition:null});resizeCanvas();
+                const rect=cv.getBoundingClientRect();
+                for(const [x,y] of [[0,0],[view.DESK_W,0],[0,view.DESK_H],[view.DESK_W,view.DESK_H],[view.DESK_W/2,view.DESK_H/2]]){
+                  const s=screenPoint(view,x,y),px=view.offsetX+s.x,py=view.offsetY+s.y;
+                  if(px<-.01||py<-.01||px>rect.width+.01||py>rect.height+.01)return false;
+                  const p=toDesk({clientX:rect.left+px,clientY:rect.top+py});
+                  if(Math.hypot(p.x-x,p.y-y)>1e-6)return false;
+                }
+              }
+              return true;
+            }"""), (width,height,'actual viewport fit and pointer inverse')
+        # Exercise mid-transition, retargeting and reduced-motion without a physics tick.
+        assert page.evaluate("""()=>{
+          view.renderer='25d-cpu';view.elevation=60;view.reduced=false;resizeCanvas();
+          requestCameraElevation(35);stepCamera(0);stepCamera(160);
+          const current=view.cameraTransition?.current;if(!(current>35&&current<60))return false;
+          requestCameraElevation(75);stepCamera(200);if(Math.abs(view.cameraTransition.current-current)>1e-6)return false;
+          stepCamera(520);if(view.cameraTransition||Math.abs(view.tilt-Math.sin(75*Math.PI/180))>1e-6)return false;
+          view.reduced=true;requestCameraElevation(90);return !view.cameraTransition&&view.tilt===1;
+        }""")
+        # The same real pointer capture and drag path must work at each elevation.
+        page.set_viewport_size({'width':1280,'height':720})
+        for renderer in ['2d','25d-cpu','25d']:
+            for angle in [35,45,60,75,90]:
+                x,y=page.evaluate("""([renderer,elevation])=>{
+                  view.renderer=renderer;view.elevation=elevation;view.cameraZoom=1;view.cameraTransition=null;game.paused=false;resizeCanvas();freeze();render();
+                  const p=game.state.pens[0],q=screenPoint(view,p.x,p.y),r=document.getElementById('game-canvas').getBoundingClientRect();
+                  return [r.left+view.offsetX+q.x,r.top+view.offsetY+q.y];
+                }""",[renderer,angle])
+                page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+35,y)
+                assert page.evaluate('game.state.drag.active && game.state.drag.aim'),(renderer,angle,'pointer capture')
+                page.locator('#game-canvas').press('Escape');page.mouse.up()
+                assert page.evaluate("!game.state.drag.active && game.state.phase==='aim'"),(renderer,angle,'cancelled without firing')
+        assert not errors,errors
+        print('Camera viewport matrix, interruptible transitions and real mouse cancellation passed.')
+    finally:
+        page.close()
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     handler = partial(QuietHandler, directory=str(root))
@@ -363,6 +424,7 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"])
         try:
+            camera_acceptance(browser, f"http://127.0.0.1:{server.server_port}/")
             interact(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()

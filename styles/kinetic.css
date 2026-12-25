@@ -812,3 +812,12 @@ body.reduced .pf-gooey-layer[data-burst]{filter:none}
  
 }
 @media(max-height:550px) and (min-width:611px){}
+
+/* Real front fascia plus bevel and grounded underside, never part of collision bounds. */
+:root #material{isolation:isolate;box-shadow:0 calc(var(--table-depth,7px) + 5px) 12px #0005,0 calc(var(--table-depth,7px) + 10px) 26px #0003}
+:root #material::before{content:"";position:absolute;inset:100% 0 auto;height:var(--table-depth,7px);background:linear-gradient(to bottom,#ffffff32 0%,transparent 18%,#0002 55%,#0008 100%),var(--table-edge,#444);border-radius:0 0 3px 3px;pointer-events:none;box-shadow:0 1px 0 #0005;z-index:-1}
+:root #material::after{content:"";position:absolute;inset:0;border-radius:3px;border-top:1px solid #fff5;border-left:1px solid #fff3;border-right:1px solid #0004;border-bottom:1px solid #0006;pointer-events:none;box-sizing:border-box}
+.desk-contraction-outline{position:absolute;inset:0;transform-origin:0 0;border:2px dashed #ffdd9c;box-shadow:0 0 12px #ffdd9c70;pointer-events:none;z-index:2;box-sizing:border-box}
+
+/* Use the unavoidable perspective margins as a quiet, grounded arena surround. */
+:root body:not(.lobby) #arena-container{background:radial-gradient(ellipse at 40% 48%,color-mix(in srgb,var(--page) 88%,var(--text)),var(--page) 74%)!important}

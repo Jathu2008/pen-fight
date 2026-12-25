@@ -25,3 +25,12 @@ for(const [width,height] of [[1920,1080],[1828,955],[1536,864],[1366,768],[1280,
  }
 }
 console.log('Adaptive camera framing: all viewport, elevation, zoom and compact combinations passed');
+
+for(let angle=35;angle<=90;angle+=.5){
+ const tilt=projectionY('25d',angle);assert.ok(Math.abs(tilt-Math.sin(angle*Math.PI/180))<1e-12);
+ for(const orientation of [true,false]){
+  const f=fitProjectedDesk({width:390,height:844,deskW:1600,deskH:1000,tilt,top:36,bottom:184,inset:6,orientation});
+  assert.equal(f.vertical,orientation);assert.ok(f.offsetX>=6-1e-9&&f.offsetY>=42-1e-9&&f.offsetX+f.projectedW<=384+1e-9&&f.offsetY+f.projectedH<=654+1e-9);
+ }
+}
+console.log('Interpolated elevation framing and fixed orientation verified');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { PEN_TYPES } from '../src/data/pens.js';
 import { penMesh } from '../src/render/pen-meshes.js';
-import { penProjection } from '../src/render/pen-mesh-renderer.js';
+import { penProjection,gameplayMeshLow } from '../src/render/pen-mesh-renderer.js';
 
 const models = Object.values(PEN_TYPES);
 const tiers = ['standard', 'epic', 'mythic'];
@@ -45,3 +45,6 @@ for (const yaw of [0, 0.7, Math.PI / 2]) {
   assert.ok(project(tipped, pivot).every((v, i) => Math.abs(v - project({ yaw }, pivot)[i]) < 1e-6));
 }
 console.log('96 distinct capped/uncapped designs at two detail levels, roll and edge hinge verified.');
+
+for(const spec of models){const p={spec};assert.equal(gameplayMeshLow(p,.2,1,false,'auto'),true);assert.equal(gameplayMeshLow(p,2,2,false,'auto'),false);assert.equal(gameplayMeshLow(p,.2,1,false,'high'),false);assert.equal(gameplayMeshLow(p,2,2,true,'low'),true);}
+console.log('Gameplay mesh LOD tracks screen size and quality; close-up full geometry retained.');
