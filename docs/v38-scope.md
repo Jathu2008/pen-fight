@@ -50,3 +50,7 @@ Source candidate, not certified as a completed release. Original source checkpoi
 ### R2 CI follow-up
 - GitHub Actions run 51741787719: model regression passed; browser camera viewport matrix, interrupted transitions and mouse cancellation passed. The touch cancellation test progressed past the original failure, then the Classic-to-2.5D desk alignment assertion failed. Deployment skipped.
 - Follow-up forces a render on changed projection/backing-canvas geometry, including economy mode; the test explicitly selects a non-overhead elevation and waits for the actual aligned rendered frame with unchanged geometric tolerance and diagnostic output on failure. Root cause not confirmed until rerun. No release completion or live deployment claimed.
+
+### Victory overflow follow-up
+- Run 51742829816: model regression, offline build, asset cache, camera viewport matrix and existing mouse/touch interaction checks passed. Browser feedback regression failed because Replay left the viewport; deployment skipped.
+- Compact victory layout now assigns the match summary and all six rows explicitly, uses fractional tracks rather than percentage columns plus gap, supports narrow landscape, preserves 44px touch targets and allows unusually long summary content to scroll locally. Expanded viewport checks preserve original bounds assertions. Candidate needs CI verification; not the later victory redesign batch.

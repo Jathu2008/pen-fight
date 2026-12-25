@@ -326,10 +326,27 @@ body.reduced *{animation:none!important;transition:none!important}
  :root body #overlay-result.victory #result-panel button{min-height:44px;padding-block:6px}
  :root body #overlay-result.victory .victory-cup{margin-bottom:2px}
 }
-@media(max-height:430px) and (min-width:640px){
- :root body div#overlay-result.victory #result-panel{grid-template-columns:40% minmax(0,60%);grid-template-rows:repeat(5,auto);align-items:center;align-content:center;column-gap:8px}
- :root body #overlay-result.victory .champion-emblem{grid-column:1;grid-row:1/6}
- :root body #overlay-result.victory :is(#result-badge,#result-title,#result-subtitle,#result-progression,.glass-panel>div:last-child){grid-column:2;min-width:0}
+/* The match summary is a sixth content row, not an auto-placed seventh
+   grid item. Fractional columns share the space remaining after the gap. */
+:root body #overlay-result.victory #result-panel>div:last-child{flex-wrap:wrap;min-width:0;gap:6px}
+:root body #overlay-result.victory #result-panel>div:last-child>button{min-height:44px;min-width:0;white-space:normal}
+@media(max-height:540px) and (min-width:560px){
+ :root body div#overlay-result.victory #result-panel{
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  grid-template-rows:auto auto auto auto minmax(0,auto) auto;
+  align-items:center;align-content:center;column-gap:8px;row-gap:3px;
+  max-width:940px;max-height:100%;min-height:0;margin:auto;
+ }
+ :root body #overlay-result.victory .champion-emblem{grid-column:1;grid-row:1/7;min-width:0;min-height:0;max-height:100%;align-content:center}
+ :root body #overlay-result.victory .victory-cup{--trophy-width:min(100%,70vh,340px);max-width:100%}
+ :root body #overlay-result.victory #result-badge{grid-area:1/2;margin:0}
+ :root body #overlay-result.victory #result-title{grid-area:2/2;min-width:0;margin:0;font-size:clamp(26px,6.5vh,42px);overflow-wrap:anywhere}
+ :root body #overlay-result.victory #result-subtitle{grid-area:3/2;margin:0}
+ :root body #overlay-result.victory #result-progression{grid-area:4/2;min-width:0;margin:0}
+ :root body #overlay-result.victory #result-summary{grid-area:5/2;min-width:0;min-height:0;width:100%;margin:0;overflow:auto;overscroll-behavior:contain}
+ :root body #overlay-result.victory #result-summary>div{flex:1 1 80px;padding:4px;min-width:0}
+ :root body #overlay-result.victory #result-panel>div:last-child{grid-area:6/2;min-width:0;align-self:end}
+ :root body #overlay-result.victory #result-panel>div:last-child>button{padding-inline:10px}
 }
 
 /* 2.3.1 — keep action names intact at every actual menu width, not just

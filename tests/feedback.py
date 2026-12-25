@@ -234,12 +234,18 @@ def feedback(browser,url,bundle=False):
     page.wait_for_selector('#overlay-result.victory .victory-wings')
     page.wait_for_selector('#victory-pen:visible')
     page.wait_for_timeout(1800)
-    for w,h in [(390,844),(844,390),(575,505),(1440,900)]:
+    for w,h in [(390,844),(844,390),(575,505),(1440,900),(360,800),(932,430),(768,1024)]:
         page.set_viewport_size(dict(width=w,height=h))
-        assert page.locator('.victory-cup').bounding_box()['width']>200
+        assert page.locator('.victory-cup').bounding_box()['width']>200,(w,h,'trophy')
         for name in ['btn-replay','btn-play-again','btn-open-setup-from-result']:
             rect=page.locator('#'+name).bounding_box()
-            assert rect and 0<=rect['x']<=w-rect['width'] and 0<=rect['y']<=h-rect['height'],(name,rect)
+            assert rect and 0<=rect['x']<=w-rect['width'] and 0<=rect['y']<=h-rect['height'],(w,h,name,rect)
+            assert rect['height']>=44,(w,h,name,'touch target',rect)
+        # Catch a phantom grid track or clipped action even if the overall
+        # viewport assertion happens to pass while the arena is smaller.
+        panel=page.locator('#result-panel').bounding_box()
+        actions=page.locator('#result-panel>div:last-child').bounding_box()
+        assert panel and actions and actions['y']+actions['height']<=panel['y']+panel['height']+1,(w,h,panel,actions)
     assert not errors,errors
     page.close()
 
