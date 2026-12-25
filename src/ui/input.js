@@ -1,5 +1,6 @@
 import { deskPoint, projectedLength, screenAnchor } from '../render/projection.js';
 import { touchPull } from './touch-flick.js';
+import { syncCameraButton } from '../render/viewport.js';
 import { $, MIN_PULL, MAX_PULL, canvas, game, view } from '../runtime.js';
 import {launchMultiplier} from '../physics/kernel.js';
 import { sfx } from '../audio.js';
@@ -119,6 +120,7 @@ function begin(pt, id, pointerType) {
     if (id !== 'keys') {
       canvas.setPointerCapture(id);
       game.state.edit.pointer = id;
+      syncCameraButton();
     }
     return movePreview(pt);
   }
@@ -155,6 +157,7 @@ function begin(pt, id, pointerType) {
   };
   if (touch) touchCue(game.state.drag);
   canvas.classList.add('dragging');
+  syncCameraButton();
   updateBar();
 }
 function dragTo(pt, id) {
@@ -179,6 +182,7 @@ function dragTo(pt, id) {
 function cancelDrag() {
   const d = game.state.drag;
   game.state.drag = { active: false };flickMeter(null);
+  syncCameraButton();
   if (d.id === 'keys') game.keyboard = null;
   if (d.touch) $('touch-aim').hidden = true;
   if (d.active && d.id !== 'keys' && canvas.hasPointerCapture(d.id)) canvas.releasePointerCapture(d.id);

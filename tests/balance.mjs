@@ -15,7 +15,7 @@ globalThis.cancelAnimationFrame = noop;
 const skip = {
   'ui/hud': 'banner displayOrder hideBanner humanSlots showToast updateBar updateHUD',
   'ui/lobby': 'showDeskInfo',
-  'render/viewport': 'resizeCanvas adapt stepCamera stepPlayerCamera',
+  'render/viewport': 'resizeCanvas adapt stepCamera stepPlayerCamera syncCameraButton',
   'render/effects': 'spawnSparks',
   'render/scene': 'render cosmeticRandom roundRect',
   'render/pens': 'updateInk',

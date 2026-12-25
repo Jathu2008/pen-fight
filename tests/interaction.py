@@ -482,8 +482,8 @@ def player_camera_acceptance(browser,url):
           const {resizeCanvas,stepPlayerCamera,setCameraMode}=await import('./src/render/viewport.js');
           const {screenPoint}=await import('./src/render/projection.js');
           const {render}=await import('./src/render/scene.js');
-          const {toDesk}=await import('./src/ui/input.js');
-          Object.assign(window,{game,view,freeze,resizeCanvas,stepPlayerCamera,setCameraMode,screenPoint,render,toDesk});
+          const {toDesk,cancelDrag}=await import('./src/ui/input.js');
+          Object.assign(window,{game,view,freeze,resizeCanvas,stepPlayerCamera,setCameraMode,screenPoint,render,toDesk,cancelDrag});
           // A deterministic, noncompetitive fixture with one human seat.
           practice('freezer');freeze();
           game.paused=true;game.state.practice=false;game.state.pens.forEach(p=>p.isCPU=p.player!==1);
@@ -517,12 +517,18 @@ def player_camera_acceptance(browser,url):
           return Math.abs(view.scale-view.cameraLayout.frame.scale)<1e-9;
         }""")
         # Re-establish an aim frame and verify that an active drag freezes it.
-        assert page.evaluate("""()=>{
+        lock=page.evaluate("""()=>{
           game.state.turn=1;game.state.phase='aim';stepPlayerCamera(400);render();
           const prev=[view.scale,view.offsetX,view.offsetY];
-          game.state.drag.active=true;stepPlayerCamera(500);game.state.drag.active=false;
-          return prev.every((x,i)=>x===[view.scale,view.offsetX,view.offsetY][i]);
+          // The fixture is paused, so a manually toggled flag would never
+          // receive an animation frame. Use the real drag cleanup path.
+          game.state.drag={active:true,id:'keys'};stepPlayerCamera(500);
+          const locked=document.getElementById('camera-toggle').disabled;
+          const stationary=prev.every((x,i)=>x===[view.scale,view.offsetX,view.offsetY][i]);
+          cancelDrag();
+          return {locked,stationary,unlocked:!document.getElementById('camera-toggle').disabled,dragEnded:!game.state.drag.active};
         }""")
+        assert all(lock.values()),lock
         page.locator('#camera-toggle').click()
         assert page.evaluate("view.cameraMode==='overview' && Math.abs(view.scale-view.cameraLayout.frame.scale)<1e-9")
         assert page.evaluate("localStorage.getItem('pf.cameraMode')")== 'overview'

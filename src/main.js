@@ -18,7 +18,7 @@ import { active, living } from './game/roster.js';
 import { dist } from './physics/body.js';
 import { clamp } from './physics/geometry.js';
 import { makeSurface } from './physics/terrain.js';
-import { resizeCanvas,requestCameraElevation } from './render/viewport.js';
+import { resizeCanvas,requestCameraElevation,syncCameraButton } from './render/viewport.js';
 import { initCameraPreview } from './ui/camera-preview.js';
 import { powerButton, showToast, updateHUD } from './ui/hud.js';
 import { begin, cancelDrag, dragTo, finishDrag, selectable, toDesk } from './ui/input.js';
@@ -130,6 +130,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (game.state.edit?.pointer === e.pointerId) {
     movePreview(toDesk(e));
     delete game.state.edit.pointer;
+    syncCameraButton();wake();
     return;
   }
   if (game.state.drag.id === e.pointerId) {
@@ -139,7 +140,7 @@ canvas.addEventListener('pointerup', (e) => {
 });
 for (const ev of ['pointercancel', 'lostpointercapture'])
   canvas.addEventListener(ev, (e) => {
-    if (game.state.edit?.pointer === e.pointerId) delete game.state.edit.pointer;
+    if (game.state.edit?.pointer === e.pointerId) {delete game.state.edit.pointer;syncCameraButton();wake();}
     if (game.state.drag.id === e.pointerId) cancelDrag();
   });
 canvas.addEventListener('pointerleave', () => {

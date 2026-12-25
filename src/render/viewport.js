@@ -67,7 +67,7 @@ export function stepCamera(now){
 // One view transform is consumed by Canvas, WebGL, input and labels.
 // No extra rendering loop or network traffic is introduced.
 function followEnabled(){return view.cameraMode==='focus'&&view.renderer!=='2d'&&!film.playing;}
-function syncCameraButton(){
+export function syncCameraButton(){
  const button=$('camera-toggle');if(!button)return;
  const enabled=view.renderer!=='2d'&&!game.state?.practice&&!['dice_roll','match_over','replay'].includes(game.state?.phase)&&!film.playing;
  if(button.hidden===enabled)button.hidden=!enabled;
@@ -94,7 +94,7 @@ export function stepPlayerCamera(now){
  const subject=followEnabled()?cameraSubject(s,follow.seat):null;
  syncCameraButton();
  if(s.drag?.active||s.edit?.pointer!=null||(game.keyboard&&s.phase==='aim')){
-  follow.last=now;follow.settling=false;return false;
+  follow.last=null;follow.settling=false;return false;
  }
  const dt=follow.last==null?16:Math.max(0,now-follow.last);
  if(view.economy&&subject&&!view.reduced&&motionDuration(320)&&follow.last!=null&&dt<30){return false;}
