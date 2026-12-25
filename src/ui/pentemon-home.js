@@ -7,7 +7,7 @@ export function initPentemonHome(){
  const title=home.querySelector('#wordmark');
  const art=home.querySelector('.home-art'),menu=home.querySelector('.game-menu');
  const previews={single:'01 / SOLO · BATTLE THE CPU', 'private-rooms':'02 / ONLINE · PLAY WITH FRIENDS',practice:'03 / LAB · EXPERIMENT FREELY','progress-open':'04 / CAREER · TRACK PROGRESS',learn:'05 / TRAINING · LEARN BY PLAYING','open-config':'06 / OPTIONS · MAKE IT YOURS'};
- function preview(e){const b=e.target.closest('button');if(!art||!b||b.disabled||!previews[b.id])return;art.dataset.preview=previews[b.id];art.dataset.previewMode=b.id;}
+ function preview(e){const b=e.target.closest('button');if(!art||!b||b.disabled||!previews[b.id])return;if(art.dataset.previewMode===b.id)return;art.dataset.preview=previews[b.id];art.dataset.previewMode=b.id;}
  function clearPreview(){if(!art)return;delete art.dataset.preview;delete art.dataset.previewMode;}
  for(const event of ['pointerover','focusin','pointerdown'])menu?.addEventListener(event,preview,{passive:true});
  menu?.addEventListener('pointerleave',()=>{if(menu.contains(document.activeElement))preview({target:document.activeElement});else clearPreview();});menu?.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))clearPreview();});
@@ -18,7 +18,7 @@ export function initPentemonHome(){
  function refresh(){
   const next=document.body.classList.contains('lobby')&&!home.hidden&&home.getClientRects().length>0&&!document.hidden;
   if(!next){cancel();clearPreview();visible=false;return;}
-  if(menu?.contains(document.activeElement))preview({target:document.activeElement});
+  const hovered=menu?.querySelector('button:hover');if(hovered)preview({target:hovered});else if(menu?.contains(document.activeElement))preview({target:document.activeElement});
   if(!canAnimate()){cancel();visible=next;return;}
   if(visible)return;visible=true;const gsap=globalThis.gsap;if(!gsap)return;
   const elements=targets();

@@ -1,0 +1,49 @@
+/* Home interaction corrections. Deliberately excludes the approved footer. */
+:root #home .game-menu>button>svg,
+:root #home .game-menu .links>button>svg,
+:root #home #account-open>.account-entry-avatar{
+ translate:var(--pf-icon-x,0px) var(--pf-icon-y,0px)!important;
+ transform:none!important;rotate:none!important;scale:1!important;
+ transition:translate var(--pf-motion-hover) cubic-bezier(.22,1,.36,1)!important;
+}
+:root #home .game-menu>button>.menu-arrow,
+:root #home #account-open #account-entry-cta>svg{
+ translate:var(--pf-arrow-x,0px) var(--pf-arrow-y,0px)!important;
+ transform:none!important;rotate:none!important;
+ transition:translate var(--pf-motion-hover) cubic-bezier(.22,1,.36,1)!important;
+}
+/* Keep text, focus outlines and input geometry still. One visual hover channel. */
+:root #home .game-menu>button .menu-copy,
+:root #home .game-menu>button#single .menu-copy,
+:root #home .game-menu>button#private-rooms .menu-copy{translate:none!important;transform:none!important}
+:root[data-theme] #home .game-menu>button,
+:root[data-theme] #home .game-menu .links>button,
+:root[data-theme] #home #account-entry>#account-open{
+ transition:background-color var(--pf-motion-hover) var(--pf-motion-smooth),border-color var(--pf-motion-hover) var(--pf-motion-smooth)!important;
+}
+:root #home .game-menu>button::before,:root #home .game-menu .links>button::before{
+ content:none!important;display:none!important;animation:none!important;
+}
+:root #home .game-menu .links>button:is(:hover,:focus-visible,:active){text-decoration:none!important}
+:root[data-theme] #home #account-entry>#account-open,
+:root[data-theme] #home #account-entry>#account-open:enabled:is(:hover,:focus-visible,:active){
+ color:var(--text)!important;-webkit-text-fill-color:currentColor!important;
+ background:var(--surface)!important;background-image:none!important;opacity:1;
+ border:0;border-bottom:1px solid var(--border);box-shadow:none;
+ transform:none!important;scale:1!important;text-decoration:none!important;
+}
+:root[data-theme] #home #account-entry>#account-open:enabled:is(:hover,:focus-visible){background:var(--raised)!important;border-bottom-color:var(--action)}
+:root[data-theme] #home #account-entry>#account-open:enabled:active{background:var(--m3-low)!important}
+:root[data-theme] #home #account-entry>#account-open .account-entry-copy strong{color:var(--text)!important;opacity:1}
+:root[data-theme] #home #account-entry>#account-open .account-entry-copy small{color:var(--secondary)!important;opacity:1}
+:root[data-theme] #home #account-entry>#account-open #account-entry-cta{color:var(--action)!important;opacity:1}
+:root[data-theme] #home #account-entry>#account-open #account-entry-cta>svg{stroke:currentColor!important}
+:root[data-theme] #home #account-entry>#account-open::before,:root[data-theme] #home #account-entry>#account-open::after{content:none!important;display:none!important}
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){
+ :root #home .game-menu>button>svg,:root #home .game-menu .links>button>svg,:root #home #account-open>.account-entry-avatar,:root #home .game-menu>button>.menu-arrow,:root #home #account-open #account-entry-cta>svg{translate:none!important;transition:none!important}
+}
+:root[data-motion-speed=instant] #home .game-menu :is(button>svg,.menu-arrow,.account-entry-avatar,#account-entry-cta>svg),
+:root body.reduced #home .game-menu :is(button>svg,.menu-arrow,.account-entry-avatar,#account-entry-cta>svg){translate:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ :root[data-theme] #home .game-menu>button,:root[data-theme] #home .game-menu .links>button,:root[data-theme] #home #account-entry>#account-open{transition:none!important}
+}

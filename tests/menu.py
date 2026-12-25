@@ -81,6 +81,40 @@ def menu_card_contrast(browser, url):
     page.close()
 
 
+def account_hover_contrast(browser,url):
+    # Account is gated to the actual Beta origin; expose only the existing markup
+    # on localhost to test CSS without creating or authenticating an account.
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
+    try:
+        page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
+        page.evaluate("document.getElementById('account-entry').hidden=false")
+        account=page.locator("#account-open")
+        for theme in ("dark","light"):
+            page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
+            page.mouse.move(0,0)
+            account.evaluate("el=>el.blur()")
+            normal=account.evaluate("el=>getComputedStyle(el).backgroundColor")
+            account.hover()
+            assert account.evaluate("el=>getComputedStyle(el).backgroundColor")!=normal
+            for action in ("hover","focus","press"):
+                if action=="focus":account.focus()
+                if action=="press":page.mouse.down()
+                assert account.evaluate("""el=>{
+                    const lum=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+                    const bg=lum(getComputedStyle(el).backgroundColor);
+                    return ['#account-entry-name','#account-entry-detail','#account-entry-cta'].every(sel=>{
+                        const n=el.querySelector(sel),fg=lum(getComputedStyle(n).color);
+                        return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)>=4.5;
+                    });
+                }"""),(theme,action)
+                if action=="press":
+                    page.mouse.move(0,0)
+                    page.mouse.up()
+    finally:
+        page.close()
+
+
 def home_motion(browser, url):
     page = browser.new_page(viewport={"width":1280,"height":800}, reduced_motion="no-preference", has_touch=False)
     page.goto(url)
@@ -97,7 +131,27 @@ def home_motion(browser, url):
     page.locator('#single').hover()
     page.mouse.move(*page.locator('#single').evaluate('el=>{const r=el.getBoundingClientRect();return [r.left+r.width*.75,r.top+r.height*.25]}'))
     page.wait_for_function("document.querySelector('#single').hasAttribute('data-pf-hover')")
-    assert page.evaluate("Math.abs(parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-icon-x'))) <= 4")
+    assert page.evaluate("parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-icon-x')) > 0")
+    assert page.evaluate("parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-arrow-x')) < 0")
+    assert page.evaluate("Math.hypot(...['x','y'].map(k=>parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-icon-'+k))))<=7.002")
+    # All navigation icons follow the cursor from their own neutral centre.
+    for sel in ("#single","#private-rooms","#practice","#progress-open","#learn","#open-config"):
+        card=page.locator(sel)
+        icon=card.locator(":scope > svg")
+        page.mouse.move(0,0)
+        page.wait_for_function("(sel)=>{const s=getComputedStyle(document.querySelector(sel+' > svg')).translate;return s==='none'||s==='0px'||s==='0px 0px'}",arg=sel)
+        r=card.bounding_box(); ir=icon.bounding_box()
+        px=min(r['x']+r['width']-3,ir['x']+ir['width']/2+35)
+        py=r['y']+r['height']/2
+        page.mouse.move(px,py)
+        page.wait_for_function("(sel)=>document.querySelector(sel).hasAttribute('data-pf-hover')",arg=sel)
+        assert card.evaluate("el=>parseFloat(el.style.getPropertyValue('--pf-icon-x'))>0"),sel
+        page.wait_for_function("(sel)=>parseFloat(getComputedStyle(document.querySelector(sel+' > svg')).translate)>0",arg=sel)
+        after=card.bounding_box()
+        assert abs(after['x']-r['x'])<1 and abs(after['y']-r['y'])<1,sel
+        page.mouse.move(0,0)
+        page.wait_for_function("(sel)=>!document.querySelector(sel).hasAttribute('data-pf-hover')",arg=sel)
+        page.wait_for_function("(sel)=>{const s=getComputedStyle(document.querySelector(sel+' > svg')).translate;return s==='none'||s==='0px'||s==='0px 0px'}",arg=sel)
     page.locator('#single').click()
     page.wait_for_function("document.querySelector('#setup-tabs').hasAttribute('data-sliding-ready')")
     page.locator('[data-setup-step=pen]').click()
@@ -865,6 +919,7 @@ if __name__ == "__main__":
             compact_footer(browser, f"http://127.0.0.1:{server.server_port}/")
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
+            account_hover_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
             v37_home_worker(browser, f"http://127.0.0.1:{server.server_port}/")

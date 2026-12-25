@@ -15,3 +15,12 @@ export function springRest(state,target){return Math.abs(state.x-target)<.015&&M
 export function pointerTarget(x,y,w,h){
  return {x:Math.max(-1,Math.min(1,2*x/Math.max(1,w)-1)),y:Math.max(-1,Math.min(1,2*y/Math.max(1,h)-1))};
 }
+
+// Attractive displacement from the untransformed icon centre, not the button centre.
+// A smooth radial cap keeps distant pointers from displacing icons excessively.
+export function magneticOffset(px,py,cx,cy,limit=7){
+ const dx=px-cx,dy=py-cy,d=Math.hypot(dx,dy);
+ if(!Number.isFinite(d)||d===0||limit<=0)return {x:0,y:0};
+ const strength=limit*Math.tanh(d/55)/d;
+ return {x:dx*strength,y:dy*strength};
+}
