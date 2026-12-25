@@ -42,14 +42,15 @@ export function initPrivateRooms(){
   }
   function remember(s){for(const storage of ['localStorage','sessionStorage'])try{if(s)window[storage].setItem(KEY,JSON.stringify(s));else window[storage].removeItem(KEY);}catch{}}
   function stop(){clearTransport();onlineMatch.offline();clearTimeout(retry);retry=null;const old=socket;socket=null;if(old)try{old.close(1000,"Lobby closed");}catch{}}
-  function reset(message="",show=true){thumbnailCache.clear();epoch++;stop();onlineMatch.reset();inMatch=false;session=null;room=null;recoverUntil=0;reconnect.hidden=true;remember(null);lobby.hidden=true;form.hidden=false;setBusy(false);tell(message);if(show&&!dialog.open)dialog.showModal();if(!show&&dialog.open)dialog.close();}
+  function reset(message="",show=true){thumbnailCache.clear();epoch++;stop();onlineMatch.reset();inMatch=false;session=null;room=null;recoverUntil=0;reconnect.hidden=true;remember(null);lobby.hidden=true;form.hidden=false;dialog.classList.remove('room-workspace');setBusy(false);tell(message);if(show&&!dialog.open)dialog.showModal();if(!show&&dialog.open)dialog.close();}
   function display(r){
     if(!session||r.code!==session.code||!Array.isArray(r.members)||!r.members.some(m=>m.id===session.id)){reset("Your room session ended.");return;}
     if(room&&r.revision<room.revision)return;
+    if(session.expiresAt!==r.expiresAt&&Number.isFinite(r.expiresAt)){session={...session,expiresAt:r.expiresAt};remember(session);}
     room=r;
     // The lobby is hidden during a match; avoid rebuilding 8–12 DOM rows per action.
     if(r.match&&inMatch){onlineMatch.refresh(r,session.id,socket?.readyState===WebSocket.OPEN);return;}
-    form.hidden=true;lobby.hidden=false;$("rooms-current-code").textContent=r.code;
+    form.hidden=true;lobby.hidden=false;dialog.classList.add('room-workspace');$("rooms-current-code").textContent=r.code;
     const players=r.members.filter(m=>!m.spectator),spectators=r.members.filter(m=>m.spectator);
     $("rooms-count").textContent=players.length+" / "+r.capacity+" players · "+spectators.length+" watching";
     const readyCount=players.filter(m=>m.ready&&m.online).length;$("rooms-ready-count").textContent=readyCount+" ready";$("rooms-summary").textContent=(r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-players.length))+" CPU seats";lobby.dataset.teamMode=String(teamMode(r.settings.mode));
@@ -73,6 +74,9 @@ export function initPrivateRooms(){
         }li.append(actions);
       }list.append(li);
     }
+    // Vacant CPU seats are explicitly provisional until the authoritative match starts.
+    const cpuCount=r.settings.fillCPU===false?0:Math.max(0,(r.settings.seats||8)-players.length);
+    for(let i=0;i<cpuCount;i++){const li=document.createElement('li'),label=document.createElement('span'),badge=document.createElement('small');li.dataset.cpu='true';label.className='room-member-name';label.textContent='CPU seat '+(i+1);badge.className='room-member-status';badge.textContent='Auto-fill on start';li.append(label,badge);list.append(li);}
     onlineMatch.refresh(r,session.id,socket?.readyState===WebSocket.OPEN);
   }
   function connect(){
@@ -122,7 +126,7 @@ export function initPrivateRooms(){
   }
   function open(){
     if(dialog.open)return;
-    dialog.showModal();session=stored();room=null;retries=0;recoverUntil=0;
+    dialog.classList.remove('room-workspace');dialog.showModal();session=stored();room=null;retries=0;recoverUntil=0;
     if(session){form.hidden=true;lobby.hidden=false;onlineMatch.reset();connect();}
     else{form.hidden=false;lobby.hidden=true;setBusy(false);tell("");name.focus();}
   }

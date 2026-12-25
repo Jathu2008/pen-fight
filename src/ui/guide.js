@@ -6,6 +6,7 @@ import { $, MIN_PULL, config, game, view } from '../runtime.js';
 import { PEN_TYPES, traits, tips } from '../data/pens.js';
 import { OPEN } from '../data/desks.js';
 import { POWER_KEYS, POWER_META, passive } from '../data/powers.js';
+import {allies,lastSide} from '../game/modes.js';
 import { practice as startPractice } from '../game/practice.js';
 import { createPen, types } from '../game/roster.js';
 import { moving } from '../physics/body.js';
@@ -72,7 +73,7 @@ function initGuide() {
     'Pick your power',
     'Check your reach',
     'Your first turn',
-    'Survive the round',
+    'Round 1 and Round 2',
     'Win the match',
   ];
   $('learn').onclick = () => {
@@ -124,9 +125,11 @@ function initGuide() {
       </svg>
       <label class="range-control">Move the red pen<input id="reach" type="range" min="170" max="365" value="338"></label>
       <p role="status" id="in-range"></p>
-      <p>This example uses one pen length. Each power sets its own range. You see the area when you cast. A miss costs a use.</p>`,
+      <p>This example uses one pen length. Each power sets its own range. Preview the range before casting. A targeted power stays unspent if no eligible target can be chosen. Some area casts can still be confirmed with no opponents in reach.</p>`,
     );
+    body.insertAdjacentHTML('beforeend','<button id="target-demo" type="button">Confirm target</button><p id="target-receipt" role="status"></p>');
     const slider = $('reach');
+    $('target-demo').onclick=()=>{$('target-receipt').textContent=Number(slider.value)>325?'Out of reach · Charge retained':'Eligible target · One confirmed hit';};
     slider.oninput = () => {
       const x = Number(slider.value);
       $('rival').setAttribute('transform', 'translate(' + x + ' 0)');
@@ -183,7 +186,7 @@ function initGuide() {
         1,
         'Relocating uses the whole move.',
       );
-    else if (step === 5)
+    else if (step === 5) {
       quiz(
         [
           'Round one is for positioning. Stay on the desk.',
@@ -197,6 +200,9 @@ function initGuide() {
         0,
         'Your rival returns. Save the big hits for round two.',
       );
+      body.insertAdjacentHTML('beforeend','<div class="trial"><button id="round-one-demo">Try Round 1</button><button id="round-two-demo">Try Round 2</button></div><div id="round-demo-body"></div>');
+      $('round-one-demo').onclick=()=>ruleDemo('round1');$('round-two-demo').onclick=()=>ruleDemo('round2');
+    }
     else if (step === 6) {
       quiz(
         [
@@ -209,6 +215,7 @@ function initGuide() {
         0,
         'You delivered the last hit.',
       );
+      body.insertAdjacentHTML('beforeend','<div class="trial"><button id="team-demo">Team play</button><button id="final-demo">Final hit</button></div><div id="round-demo-body"></div>');$('team-demo').onclick=()=>ruleDemo('team');$('final-demo').onclick=()=>ruleDemo('final');
       body.insertAdjacentHTML(
         'beforeend',
         '<button id="try-power">Practice ' + (POWER_META[power]?.name || 'a power') + '</button>',
@@ -265,6 +272,26 @@ function initGuide() {
     }
     body.scrollTop = 0;
     $('lesson').focus({ preventScroll: true });
+  }
+  function ruleDemo(kind){
+    const node=$('round-demo-body');node.replaceChildren();
+    const title=document.createElement('h3'),note=document.createElement('p'),action=document.createElement('button'),result=document.createElement('p');
+    title.textContent=({round1:'Round 1 · positioning',round2:'Round 2 · powers unlocked',team:'Team Battle · shared abilities',final:'Final hit · simultaneous knockout'})[kind];
+    note.textContent=kind==='team'?'Blue P1 and P2 are teammates. They can collide, but cannot eliminate each other. The team shares its power and passive charges.':kind==='final'?'Two remaining pens both fall after P1 lands the final hit.':kind==='round1'?'P1 strikes P2 off the desk before powers unlock.':'P1 strikes P2 off the desk after powers unlock.';
+    action.type='button';action.textContent=kind==='team'?'Use team charge as P2':kind==='final'?'Resolve final hit':'Resolve knockout';result.setAttribute('role','status');
+    const art=document.createElementNS('http://www.w3.org/2000/svg','svg');art.setAttribute('viewBox','0 0 300 120');art.setAttribute('aria-hidden','true');
+    const pen=(x,y,color)=>{const r=document.createElementNS(art.namespaceURI,'rect');for(const [k,v] of Object.entries({x,y,width:55,height:10,rx:4,fill:color}))r.setAttribute(k,v);art.append(r);return r;};
+    const desk=document.createElementNS(art.namespaceURI,'rect');for(const [k,v] of Object.entries({x:12,y:12,width:245,height:96,rx:5,fill:'#947653'}))desk.setAttribute(k,v);art.append(desk);
+    const a=pen(40,44,'#6cb9ff'),b=pen(180,44,kind==='team'?'#6cb9ff':'#ff957b');
+    const p={player:1,team:kind==='team'?1:null,eliminated:false},q={player:2,team:kind==='team'?1:null,eliminated:false};let charges=1;
+    action.onclick=()=>{
+      if(kind==='team'){if(!allies(p,q))return;charges=Math.max(0,charges-1);result.textContent='Shared charges: '+charges+' · Both teammates remain safe from friendly elimination.';}
+      else if(kind==='round1'){a.setAttribute('x','260');b.setAttribute('x','180');result.textContent='P2 returns. P1 is eliminated by the Round 1 penalty.';}
+      else if(kind==='round2'){b.setAttribute('x','260');result.textContent='P2 is eliminated. P1 remains. Powers and traits are unlocked.';}
+      else{a.setAttribute('x','-60');b.setAttribute('x','260');p.eliminated=q.eliminated=true;result.textContent=lastSide([p,q])?'Both fell. P1 wins because P1 delivered the final blow.':'';}
+      action.disabled=true;
+    };
+    node.append(title,note,art,action,result);
   }
   function showModel(el) {
     const spec = PEN_TYPES[model],

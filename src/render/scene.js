@@ -11,7 +11,7 @@ import { DT, MAX_PULL, MIN_PULL, canvas, game, view } from '../runtime.js';
 import {liveMotionPose,relocationPose} from './motion-pose.js';
 import { draftPen, legal } from '../game/placement.js';
 
-import { lengthOf, moving, sizeOf, visible } from '../physics/body.js';
+import { lengthOf, bodyOffset, moving, sizeOf, visible } from '../physics/body.js';
 import { clamp } from '../physics/geometry.js';
 import { randomStream } from '../physics/terrain.js';
 import { paintDesk } from './desk.js';
@@ -190,6 +190,7 @@ function renderFrame(direct=true) {
     view.ctx.restore();
     vector(grab.x, grab.y, base + (angle * Math.PI) / 180, len, 0, true);
   }
+  if(s.experiment&&!game.network&&s.sandboxDebug){const c=view.ctx;c.save();c.strokeStyle='#f9d47c';c.lineWidth=1.5/Math.max(view.scale,.001);for(const p of s.pens){if(!visible(p))continue;const l=lengthOf(p),r=p.spec.width/2;c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.beginPath();c.roundRect(bodyOffset(p)-l/2,-r,l,2*r,r);c.stroke();c.restore();c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+(p.vx||0)*.16,p.y+(p.vy||0)*.16);c.stroke();}c.restore();}
   frostPens();
   paintLabels();
   drawActiveFX();

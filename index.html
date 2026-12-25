@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.8.2-r1" />
+  <meta name="pf-build" content="beta-3.8.3-r1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -103,6 +103,7 @@ SOFTWARE. -->
 
     <div id="touch-aim" role="status" aria-atomic="true" hidden></div><div id="flick-meter" hidden aria-label="Flick strength"><span>Strength</span><meter id="flick-meter-value" min="0" max="100" value="0"></meter><output id="flick-meter-text">0%</output></div>
     <button id="camera-toggle" type="button" aria-pressed="true" hidden>Full table</button>
+    <aside id="sandbox-controls" hidden aria-label="Experimentation controls"><button id="sandbox-controls-toggle" type="button" aria-expanded="false" aria-controls="sandbox-controls-body">Lab tools</button><div id="sandbox-controls-body" hidden><label>Manual seat <select id="sandbox-seat"></select></label><label>Simulation speed <select id="sandbox-speed"><option value="1">Normal</option><option value="0.5">Half speed</option><option value="0.25">Quarter speed</option></select></label><div class="sandbox-lab-actions"><button id="sandbox-pause" type="button">Pause</button><button id="sandbox-step" type="button" disabled>Step</button><button id="sandbox-save" type="button">Checkpoint</button><button id="sandbox-undo" type="button" disabled>Undo</button></div><label><input id="sandbox-debug" type="checkbox"> Collision outlines and velocity</label><output id="sandbox-clock" role="status">Running</output></div></aside>
     <!-- Power Event Toast -->
     <div id="power-toast" role="status" class="hidden"></div><div id="ability-preview-info" role="status" hidden></div>
 
@@ -168,7 +169,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.2 Beta">v3.8.2 Beta</span></div></footer>
+        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.3 Beta">v3.8.3 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -324,7 +325,7 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentemon <span class="app-version">v3.8.2 Beta</span></p>
+      <p class="settings-version">Pentemon <span class="app-version">v3.8.3 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>

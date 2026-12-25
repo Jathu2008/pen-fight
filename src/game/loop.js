@@ -1,3 +1,4 @@
+import {sandboxSpeed} from './sandbox-tools.js';
 import {perfEnabled,recordFrame} from '../ui/performance.js';
 import { $, DT, game, view } from '../runtime.js';
 import { relocate } from './placement.js';
@@ -101,7 +102,7 @@ function loop(t) {
   const elapsed=Math.min(250,rawElapsed);
   let cameraChanged=stepCamera(t);
   adapt(elapsed);
-  game.accumulator += elapsed;
+  game.accumulator += elapsed*sandboxSpeed(game.state,game.network);
   game.lastFrame = t;
   while (game.accumulator >= DT) {
     game.accumulator -= DT;

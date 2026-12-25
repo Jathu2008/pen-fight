@@ -256,7 +256,7 @@ function rosterChip(el, p) {
   }
   if(game.network&&p.guestName){
     const who=el.querySelector('.who');
-    if(who?.lastChild)who.lastChild.textContent=p.remoteCPU?tag(p.player):p.isCPU?p.guestName:tag(p.player);
+    if(who?.lastChild)who.lastChild.textContent=tag(p.player);
   }
   if(p.team!=null){const who=el.querySelector('.who');if(who?.lastChild){const txt=who.lastChild.textContent;if(!txt.startsWith('T'+p.team+' · '))who.lastChild.textContent='T'+p.team+' · '+txt;}}
   const text = [

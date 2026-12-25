@@ -37,6 +37,7 @@ export function runControllerHarness(source,assert,projection,timeline){
  update({last:{type:'hold',actionSeq:room.match.seq+1}});
  api.offline();game.clock+=1000;api.step();ok(!api.canAct(),'queued clip cannot restore connection after disconnect');
  api.apply(room,'a',true);ok(api.canAct(),'fresh authenticated update restores input');
+ update({last:{type:'flick',ticks:120,frameTicks:[0,120],frames:[[[300,450,0,0,1,0,0,0,0,null],[600,450,0,0,0,0,0,0,0,null]],[[400,450,0,0,0,0,0,0,0,null],[600,450,0,0,0,0,0,0,0,null]]]}});eq(game.state.phase,'moving','clip before same-sequence reconnect');api.offline();api.apply(room,'a',true);ok(api.canAct(),'same-sequence reconnect discards incomplete animation and restores authoritative aim');
  view.reduced=true;
  update({phase:'over',reaction:null,turn:null,active:null,winner:1,due:null,last:null,results:[{player:1,rank:1,eliminations:1}]});eq(results,1,'original result');eq(summary,{row:{player:1,rank:1,eliminations:1},xp:0},'server summary does not grant client account XP');api.rematch();eq(sent.at(-1),{type:'restart',matchId:'deadbeef'},'host rematch');
  api.apply({...room,members:[...room.members,{id:'watch',spectator:true}]},'watch',true);ok(!api.canInput(),'spectator cannot input');ok(!api.action('hold'),'spectator cannot act');api.rematch();eq(leaves,1,'spectator leaves without rematch');

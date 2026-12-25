@@ -63,3 +63,16 @@ body.online-match #network-hud{position:relative;inset:auto;z-index:15;flex:0 0 
 
 #roster-bar [data-team="5"]{--team-accent:#cfb76a}#roster-bar [data-team="6"]{--team-accent:#56b7bd}
 #rooms-pen-selection label[for="solo-mode"],#rooms-pen-selection label[for="solo-seats"],#rooms-pen-selection #solo-mode,#rooms-pen-selection #solo-seats,#rooms-pen-selection #solo-mode-note{display:none!important}
+
+/* Full-screen room workspace on join/create, retaining dialog lifecycle and shared setup. */
+:root #rooms-dialog.room-workspace[open]{width:min(1240px,100vw);height:min(900px,100dvh);max-width:100vw;max-height:100dvh;margin:auto;border-radius:18px;overflow:auto;overscroll-behavior:contain}
+:root #rooms-dialog.room-workspace .rooms-panel{max-width:none;width:100%;min-height:100%;padding:clamp(12px,2vw,24px)}
+:root #rooms-dialog.room-workspace #rooms-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));max-height:none;overflow:visible;gap:8px}
+:root #rooms-dialog.room-workspace #rooms-members li{display:flex;flex-direction:column;align-items:flex-start;min-width:0;border-radius:14px;padding:10px}
+:root #rooms-dialog.room-workspace #rooms-members li[data-cpu=true]{border-style:dashed;opacity:.8}
+:root #rooms-dialog.room-workspace #rooms-members li[data-ready=true][data-online=true]{border-inline-start:3px solid #4cae8a}
+:root #rooms-dialog.room-workspace #rooms-members li[data-spectator=true]{opacity:.75}
+:root #rooms-dialog.room-workspace #rooms-members .room-member-status{white-space:normal;text-align:left}
+@media(min-width:900px){:root #rooms-dialog.room-workspace #rooms-setup:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px}:root #rooms-dialog.room-workspace #rooms-host-settings:not([hidden]){grid-column:2;grid-row:1/4}:root #rooms-dialog.room-workspace #rooms-pen-selection{grid-column:1}:root #rooms-dialog.room-workspace #rooms-start-hint{grid-column:1/-1}}
+@media(max-width:720px){:root #rooms-dialog.room-workspace[open]{width:100vw;height:100dvh;border:0;border-radius:0}:root #rooms-dialog.room-workspace .rooms-panel{padding:12px 12px max(16px,env(safe-area-inset-bottom))}}
+body.online-match[data-session-kind=lab] #network-status::before{content:'LAB · ';font-weight:800;color:var(--warning)}

@@ -40,6 +40,8 @@ function setDesk({ w, h }) {
 }
 function startNewMatch(keepPreview = false, practice = false) {
   if (game.network) return game.network.leave();
+  if(game.sandboxPaused){game.sandboxPaused=false;game.paused=false;}
+  if($('sandbox-controls'))$('sandbox-controls').hidden=true;
   if(game.state?.experiment&&game.state.experimentPriorDifficulty)config.aiDifficulty=game.state.experimentPriorDifficulty;
   endPlayback(false);
   resetFilm();

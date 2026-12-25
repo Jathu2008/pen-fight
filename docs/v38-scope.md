@@ -124,3 +124,31 @@ R4 run 51762793292 passed model and browser regression. The Cloudflare publish a
 | 60 | Persistent detailed match summary across setup steps |
 
 R1 is a source candidate, not a verified 20/20 release. Do not advance while remaining implementation and CI checks are unresolved. No production promotion.
+
+## Batch 4 — v3.8.3 R1 source candidate
+v3.8.2 run 51767118229 passed model and browser regression; publishing and live build verification skipped. User requested the next batch. No production promotion.
+
+| # | Source evidence / limitations |
+|---|---|
+| 61 | Explicit Round 1 and Round 2 tutorial demonstrations |
+| 62 | Interactive elimination rule demonstration plus existing physical flick drill; new rule diagrams illustrate rather than simulate full match |
+| 63 | Confirm target in reach lesson and existing playable power drills |
+| 64 | Interactive shared-charge team rule demonstration using ally predicate |
+| 65 | Interactive mutual-knockout/final-hit diagram using last-side predicate; full physical scenario not added |
+| 66 | Separate collapsible lab control panel |
+| 67 | Select manual seat at a stationary turn; turn order unchanged |
+| 68 | Pause/resume, single fixed tick, half/quarter simulation speed local only |
+| 69 | Six manual stationary checkpoints, restores board/RNG/clock; external CPU memory is not rewound |
+| 70 | Local collision outlines and velocity vectors; trajectory prediction not implemented |
+| 71 | Responsive full-size room workspace retains native dialog lifecycle, not a new routed page |
+| 72 | Existing shared pen setup retained |
+| 73 | Provisional CPU cards and responsive member card grid |
+| 74 | Ready/online/host/spectator card distinctions |
+| 75 | Explicit lab session marker; existing no-reward authority retained |
+| 76 | Separate lab-control and original seat labels; disconnected humans keep player identity |
+| 77 | Cancel stale clips on connection loss, refresh stored room expiry |
+| 78 | Keep authoritative sequence checks; no speculative state on reconnect |
+| 79 | Same-sequence reconnect during incomplete clip regression added; other reaction cases retained |
+| 80 | Existing multiplayer model/controller tests retained; independent live browser clients still unverified |
+
+R1 is not a verified 20/20 release. Full model/browser regression and real-device/live-room verification required. No numerical balance or account changes.
