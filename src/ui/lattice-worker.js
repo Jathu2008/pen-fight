@@ -35,7 +35,7 @@ export function installWorkerLattice(canvas,host,installFallback){
  }
  function post(message){if(failed)return;try{worker.postMessage(message);}catch{fallback();}}
  const shown=()=>host.isConnected&&host.getClientRects().length>0&&!host.hidden&&document.body.classList.contains('lobby')&&!document.hidden;
- const allowed=()=>shown()&&!motion.matches&&!document.body.classList.contains('reduced')&&document.documentElement.dataset.motionSpeed!=='instant'&&document.documentElement.dataset.backgroundIntensity!=='off';
+ const allowed=()=>shown()&&!document.querySelector('dialog[open]')&&!motion.matches&&!document.body.classList.contains('reduced')&&document.documentElement.dataset.motionSpeed!=='instant'&&document.documentElement.dataset.backgroundIntensity!=='off';
  function refresh(){if(failed||!ready)return;const visible=shown(),next=allowed();if(next!==enabled){enabled=next;post({kind:'enable',value:next});if(!next){touch=null;clearPointer();}}
   if(!visible)return;const r=canvas.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height);if(!w||!h)return;const ink=getComputedStyle(host).getPropertyValue('--action').trim()||'#b7a6ff',scale=Math.min(1.5,devicePixelRatio||1),key=[w,h,ink,scale].join('/');
   if(signature!==key){signature=key;post({kind:'resize',w,h,ink,scale});}
@@ -51,7 +51,7 @@ export function installWorkerLattice(canvas,host,installFallback){
   else if(m.kind==='active')canvas.toggleAttribute('data-lattice-active',m.value);
   else if(m.kind==='layout'){canvas.dataset.dotCount=String(m.count);canvas.dataset.renderScale=String(m.scale);canvas.dataset.layoutRevision=String(m.revision);}
  };worker.postMessage({kind:'init',canvas:offscreen},[offscreen]);timeout=setTimeout(()=>{if(!ready)fallback();},4000);
- ro=new ResizeObserver(refresh);ro.observe(host);mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-motion-speed','data-background-intensity']});
+ ro=new ResizeObserver(refresh);ro.observe(host);mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-motion-speed','data-background-intensity']});for(const d of document.querySelectorAll('dialog'))mo.observe(d,{attributes:true,attributeFilter:['open']});
  host.addEventListener('pointerdown',e=>{if(ready&&allowed()&&e.pointerType==='touch'&&e.isPrimary&&touch===null){touch=e.pointerId;point(e,true);}},{passive:true,signal});
  host.addEventListener('pointermove',e=>{if(!ready||!allowed())return;if(e.pointerType==='touch'?e.pointerId===touch:e.pointerType==='mouse'&&fine.matches&&touch===null)point(e);},{passive:true,signal});
  host.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')release(e);else if(touch===null){clearPointer();post({kind:'pointer',point:null});}},{passive:true,signal});

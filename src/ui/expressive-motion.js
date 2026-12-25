@@ -26,10 +26,10 @@ export function initPresentationMotion(){
 function gooeyLayer(nav,info){if(info.layer?.isConnected)return info.layer;const layer=document.createElement('span');layer.className='pf-gooey-layer';layer.setAttribute('aria-hidden','true');const blob=document.createElement('span');blob.className='pf-gooey-blob';layer.append(blob);nav.append(layer);info.layer=layer;nav.setAttribute('data-gooey-ready','');return layer;}
 function gooeyBurst(layer,selected){
  for(const p of layer.querySelectorAll('.pf-gooey-dot'))p.remove();
- if(reduced()||!layer.animate){layer.removeAttribute('data-burst');return;}
+ if(reduced()||!layer.animate||document.body.classList.contains('economy-ui')){layer.removeAttribute('data-burst');return;}
  layer.setAttribute('data-burst','');const x=selected.offsetLeft+selected.offsetWidth/2,y=selected.offsetTop+selected.offsetHeight/2;
- for(let i=0;i<15;i++){const p=document.createElement('span');p.className='pf-gooey-dot';p.style.left=x+'px';p.style.top=y+'px';const size=7+(i%4)*2;p.style.width=p.style.height=size+'px';layer.append(p);const angle=i*Math.PI*2/15,rx=selected.offsetWidth*.32+5+(i%3)*4,ry=selected.offsetHeight*.38;const dx=Math.cos(angle)*rx,dy=Math.sin(angle)*ry;
- const anim=p.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.8)',opacity:0},{transform:'translate(-50%,-50%) translate('+dx*.55+'px,'+dy*.55+'px) scale(1.15)',opacity:1,offset:.24},{transform:'translate(-50%,-50%) scale(.35)',opacity:1}],{duration:motionDuration(600+(i%3)*75),easing:EASE.smooth});anim.onfinish=()=>{p.remove();if(!layer.querySelector('.pf-gooey-dot'))layer.removeAttribute('data-burst');};}
+ for(let i=0;i<9;i++){const p=document.createElement('span');p.className='pf-gooey-dot';p.style.left=x+'px';p.style.top=y+'px';const size=7+(i%4)*2;p.style.width=p.style.height=size+'px';layer.append(p);const angle=i*Math.PI*2/9,rx=selected.offsetWidth*.32+5+(i%3)*4,ry=selected.offsetHeight*.38;const dx=Math.cos(angle)*rx,dy=Math.sin(angle)*ry;
+ const anim=p.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.8)',opacity:0},{transform:'translate(-50%,-50%) translate('+dx*.55+'px,'+dy*.55+'px) scale(1.15)',opacity:1,offset:.24},{transform:'translate(-50%,-50%) scale(.35)',opacity:1}],{duration:motionDuration(600+(i%3)*75),easing:EASE.smooth});anim.onfinish=anim.oncancel=()=>{p.remove();if(!layer.querySelector('.pf-gooey-dot'))layer.removeAttribute('data-burst');};}
 }
 let surface=null;
 export function syncSlidingTab(nav){

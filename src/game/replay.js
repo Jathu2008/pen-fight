@@ -39,6 +39,7 @@ export function paintResultSummary(){
  const box=$('result-summary');if(!box)return;const state=game.state,live=state.pens.filter(p=>!p.eliminated);
  const values=[['Round',state.round],['Pens remaining',live.length+' / '+(state.order?.length||state.pens.length)]];
  if(state.winner?.spec?.name)values.push(['Winning pen',state.winner.spec.name]);
+ const label=$('result-progression'),rank=!label?.hidden&&label?.textContent.match(/Rank:\s*(\d+|Draw)\b/);if(rank){values.push(['Your placement',rank[1]==='Draw'?'Draw':'#'+rank[1]]);document.getElementById('overlay-result').dataset.placement=rank[1]==='1'?'win':rank[1]==='Draw'?'draw':'defeat';}else delete document.getElementById('overlay-result').dataset.placement;
  const fragment=document.createDocumentFragment();for(const [label,value] of values){const item=document.createElement('div'),name=document.createElement('small'),number=document.createElement('strong');name.textContent=label;number.textContent=String(value);item.append(name,number);fragment.append(item);}box.replaceChildren(fragment);
 }
 function showResult() {

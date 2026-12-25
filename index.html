@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.7.5" />
+  <meta name="pf-build" content="beta-3.7.6" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -65,6 +65,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/pentemon-motion.css">
 <link rel="stylesheet" href="./styles/pentemon-player.css">
 <link rel="stylesheet" href="./styles/pentemon-arena.css">
+<link rel="stylesheet" href="./styles/pentemon-refinement.css">
 <script defer src="./src/vendor/gsap.min.js"></script>
 </head>
 <body class="lobby">
@@ -99,7 +100,7 @@ SOFTWARE. -->
   <main id="arena-container">
     <canvas id="game-canvas" tabindex="0" role="application" aria-label="Pentemon desk" aria-describedby="keys">Use arrows, Enter and Escape to play.</canvas><div id="keys" class="sr">Arrows move. Shift for larger steps. Alt for precision. Tab to choose controls. Enter picks up and releases. Escape cancels. N cycles eligible pens. On touch, return to the ring and lift to cancel, or tap the desk with another finger.</div>
 
-    <div id="touch-aim" role="status" aria-atomic="true" hidden></div>
+    <div id="touch-aim" role="status" aria-atomic="true" hidden></div><div id="flick-meter" hidden aria-label="Flick strength"><span>Strength</span><meter id="flick-meter-value" min="0" max="100" value="0"></meter><output id="flick-meter-text">0%</output></div>
     <!-- Power Event Toast -->
     <div id="power-toast" role="status" class="hidden"></div>
 
@@ -165,7 +166,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open"><span class="pf-roll-label" data-roll="Progression">Progression</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.7.5 Beta">v3.7.5 Beta</span></div></footer>
+        <footer class="home-footer"><div class="home-footer-brand">Pentemon</div><nav class="home-footer-links" aria-label="Footer"><a href="#single" data-home-target="single"><span class="pf-roll-label" data-roll="Play">Play</span></a><a href="#progress-open" data-home-target="progress-open"><span class="pf-roll-label" data-roll="Progression">Progression</span></a><a href="#learn" data-home-target="learn"><span class="pf-roll-label" data-roll="How to Play">How to Play</span></a><a href="#open-config" data-home-target="open-config"><span class="pf-roll-label" data-roll="Settings">Settings</span></a><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.7.6 Beta">v3.7.6 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">
@@ -320,13 +321,13 @@ SOFTWARE. -->
       <label>Cinematics<input id="volume-cinematics" type="range" min="0" max="100" value="100"><output id="level-cinematics"></output></label>
       <label>Interface<input id="volume-ui" type="range" min="0" max="100" value="100"><output id="level-ui"></output></label>
       </section>
-      <p class="settings-version">Pentemon <span class="app-version">v3.7.5 Beta</span></p>
+      <p class="settings-version">Pentemon <span class="app-version">v3.7.6 Beta</span></p>
       <button id="btn-close-setup" class="primary">Done</button>
       <button id="exit-game" hidden>Leave game</button>
     </div>
   </dialog>
 <dialog id="academy" aria-labelledby="lesson">
-<div class="ga-top"><strong>How to Play</strong><div id="guide-steps" aria-hidden="true"></div><button id="leave">Close</button></div>
+<div class="ga-top"><strong>How to Play</strong><div id="guide-steps" role="progressbar" aria-label="Tutorial progress" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"></div><button id="leave">Close</button></div>
 <div id="ga-body"></div>
 <div class="ga-bottom"><button id="prev">Back</button><span id="progress"></span><button id="advance"></button></div>
 </dialog>

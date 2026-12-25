@@ -20,7 +20,7 @@ function installLattice(canvas,host,options={}){
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const spacing=options.spacing||21,cap=options.cap||2400,radius=options.radius||150,max=options.max||22,dotRadius=options.dotRadius||1.55;
  let points=[],width=0,height=0,pointer=null,touchId=null,frame=0,last=0,ink='#7e69af',rect=null,dpr=1,slowFrames=0,dirty=null,disturbed=false,repaintPending=false;
- const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden;
+ const shown=()=>host.isConnected&&host.getClientRects().length>0&&(!options.enabled||options.enabled())&&!document.hidden&&(!document.querySelector('dialog[open]')||host.matches('dialog[open]'));
  function paint(full=true){
   if(!width||!height)return;
   // Restore only the previous and current disturbed regions. At rest, repaint once
@@ -88,7 +88,7 @@ function installLattice(canvas,host,options={}){
  const refresh=()=>{if(!shown()||!motion()||document.documentElement.dataset.backgroundIntensity==='off')reset();resize();};
  const ro=new ResizeObserver(resize);ro.observe(host);
  const mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','open','data-mode','data-sandbox']});
- mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-background-intensity','data-motion-speed']});
+ mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-background-intensity','data-motion-speed']});for(const d of document.querySelectorAll('dialog'))mo.observe(d,{attributes:true,attributeFilter:['open']});
  reducedQuery?.addEventListener('change',refresh);mouseQuery?.addEventListener('change',refresh);
  window.addEventListener('blur',reset);document.addEventListener('visibilitychange',refresh);resize();
 }

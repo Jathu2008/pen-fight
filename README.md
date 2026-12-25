@@ -544,3 +544,6 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 
 ### v3.7.5 Beta — Batch 4 (#68–87)
 - Native accessible range inputs with Material-inspired segmented tracks and vertical handles, updated settings controls, compact action dock and roster, lab preview batching, replay elapsed time and match-summary presentation. Preserves all original rules and renderers. See docs/v37-scope.md for remaining partials and verification status.
+
+### v3.7.6 Beta — Batch 5 (#88–90, #92–100)
+- Tutorial progress, loading reveal, modal-aware decorative rendering, bounded local performance diagnostics (`?perf=1`, console `PentemonPerformance.snapshot()`), animation conflict cleanup, resize batching and strength/placement display. Both original 20/12 delivery batches are represented in source; incomplete work and validation status are recorded in docs/v37-scope.md. No database, production or balance changes.

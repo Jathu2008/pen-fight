@@ -1,6 +1,7 @@
 import { deskPoint, projectedLength, screenAnchor } from '../render/projection.js';
 import { touchPull } from './touch-flick.js';
-import { $, MIN_PULL, canvas, game, view } from '../runtime.js';
+import { $, MIN_PULL, MAX_PULL, canvas, game, view } from '../runtime.js';
+import {launchMultiplier} from '../physics/kernel.js';
 import { sfx } from '../audio.js';
 import { wake } from '../game/loop.js';
 import { legal, movePreview, placeAt } from '../game/placement.js';
@@ -93,6 +94,15 @@ function hit(pt) {
     .filter((h) => h.d <= (matchMedia('(pointer:coarse)').matches ? 28 : 10) / view.scale)
     .sort((a, b) => a.d - b.d)[0];
 }
+function flickMeter(d){
+ const host=$('flick-meter');if(!host)return;
+ const enabled=!!(d?.active&&d.aim&&!(d.touch&&d.cancel));
+ host.hidden=!enabled;if(!enabled)return;
+ const pull=Math.hypot(d.grabWorldX-d.currX,d.grabWorldY-d.currY),ratio=pull<MIN_PULL?0:Math.min(game.state.limit,pull/MAX_PULL),multiplier=launchMultiplier(d.pen);
+ const meter=$('flick-meter-value'),label=$('flick-meter-text'),value=Math.round(ratio*multiplier*100);
+ meter.max=Math.max(100,Math.ceil(game.state.limit*multiplier*100));meter.value=value;
+ if(label.value!==value+'%')label.value=value+'%';
+}
 function touchCue(d) {
   const cue = $('touch-aim');
   cue.hidden = false;
@@ -158,11 +168,11 @@ function dragTo(pt, id) {
   d.currY = d.grabWorldY + dy * gain;
   d.point = { x: d.origin.x + dx, y: d.origin.y + dy };
   if (!d.aim) d.valid = legal({ ...d.pen, ...d.point });
-  wake();
+  flickMeter(d);wake();
 }
 function cancelDrag() {
   const d = game.state.drag;
-  game.state.drag = { active: false };
+  game.state.drag = { active: false };flickMeter(null);
   if (d.id === 'keys') game.keyboard = null;
   if (d.touch) $('touch-aim').hidden = true;
   if (d.active && d.id !== 'keys' && canvas.hasPointerCapture(d.id)) canvas.releasePointerCapture(d.id);

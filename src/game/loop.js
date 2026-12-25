@@ -1,3 +1,4 @@
+import {perfEnabled,recordFrame} from '../ui/performance.js';
 import { $, DT, game, view } from '../runtime.js';
 import { relocate } from './placement.js';
 import { cpu } from '../ai/strategy.js';
@@ -93,7 +94,8 @@ function loop(t) {
     playFrame(t);
     return;
   }
-  const elapsed = game.lastFrame === null ? 0 : Math.min(250, Math.max(0, t - game.lastFrame));
+  const begin=perfEnabled?performance.now():0,rawElapsed=game.lastFrame===null?0:Math.max(0,t-game.lastFrame);let renderMs=null;
+  const elapsed=Math.min(250,rawElapsed);
   adapt(elapsed);
   game.accumulator += elapsed;
   game.lastFrame = t;
@@ -119,10 +121,11 @@ function loop(t) {
     (!stamp || stamp !== game.lastStatic) &&
     (!view.economy || t - game.lastPaint >= (game.network ? 15.5 : 31) || !needsFrame())
   ) {
-    try{render();}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}
+    const renderStart=perfEnabled?performance.now():0;try{render();}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}if(perfEnabled)renderMs=performance.now()-renderStart;
     game.lastPaint = t;
     game.lastStatic = stamp;
   }
+  if(perfEnabled)recordFrame(rawElapsed,renderMs,performance.now()-begin);
   if (needsFrame()) wake();
   else {game.lastFrame = null;game.accumulator=0;}
 }

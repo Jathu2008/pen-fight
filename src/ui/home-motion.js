@@ -7,7 +7,7 @@ export function initHomeMotion(){
  if(!home||!cover)return;
  const motion=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(hover: hover) and (pointer: fine)');
  let x={x:0,v:0},y={x:0,v:0},target={x:0,y:0},frame=0,last=0,card=null,pointer=null;
- function allowed(){return document.documentElement.dataset.motionSpeed!=='instant'&&fine.matches&&!motion.matches&&!document.body.classList.contains('reduced')&&!home.hidden&&document.body.classList.contains('lobby')&&!document.hidden;}
+ function allowed(){return document.documentElement.dataset.motionSpeed!=='instant'&&fine.matches&&!motion.matches&&!document.body.classList.contains('reduced')&&!home.hidden&&document.body.classList.contains('lobby')&&!document.hidden&&!document.querySelector('dialog[open]');}
  function paint(){cover.style.setProperty('--pf-parallax-x',x.x.toFixed(4));cover.style.setProperty('--pf-parallax-y',y.x.toFixed(4));}
  function clearCard(){if(!card)return;for(const key of ['--pf-glow-x','--pf-glow-y','--pf-icon-x','--pf-icon-y','--kinetic-magnet-x','--kinetic-magnet-y'])card.style.removeProperty(key);card.removeAttribute('data-pf-hover');card=null;pointer=null;}
  function paintCard(){if(!card||!pointer)return;const r=card.getBoundingClientRect(),dx=pointer.x-r.left,dy=pointer.y-r.top;card.style.setProperty('--pf-glow-x',dx+'px');card.style.setProperty('--pf-glow-y',dy+'px');card.style.setProperty('--pf-icon-x',Math.max(-4,Math.min(4,(dx-r.width/2)*.15))+'px');card.style.setProperty('--pf-icon-y',Math.max(-4,Math.min(4,(dy-r.height/2)*.15))+'px');if(card.id==='single'){card.style.setProperty('--kinetic-magnet-x',Math.max(-7,Math.min(7,(dx-r.width/2)*.065))+'px');card.style.setProperty('--kinetic-magnet-y',Math.max(-5,Math.min(5,(dy-r.height/2)*.18))+'px');}card.setAttribute('data-pf-hover','');}
@@ -30,5 +30,5 @@ export function initHomeMotion(){
  motion.addEventListener('change',refresh);fine.addEventListener('change',refresh);
  const observer=new MutationObserver(refresh);
  observer.observe(home,{attributes:true,attributeFilter:['hidden']});
- observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+ observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion-speed']});for(const d of document.querySelectorAll('dialog'))observer.observe(d,{attributes:true,attributeFilter:['open']});
 }

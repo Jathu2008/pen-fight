@@ -62,8 +62,10 @@ function initGuide() {
   function leave() {
     sfx.stopPreview();
     cancelAnimationFrame(animation);
-    dialog.close();
+    if(dialog.open)dialog.close();
   }
+  dialog.addEventListener('close',()=>{sfx.stopPreview();cancelAnimationFrame(animation);});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){sfx.stopPreview();cancelAnimationFrame(animation);}});
   const chapters = [
     'Try a flick',
     'Pick your pen',
@@ -161,7 +163,7 @@ function initGuide() {
     sfx.stopPreview();
     cancelAnimationFrame(animation);
     back.disabled = !step;
-    $('progress').textContent = step + 1 + ' / ' + chapters.length;const track=$('guide-steps');track.replaceChildren(...chapters.map((_,i)=>{const e=document.createElement('span');e.dataset.done=String(i<=step);return e;}));
+    $('progress').textContent = step + 1 + ' / ' + chapters.length;const track=$('guide-steps');track.setAttribute('aria-valuenow',String(step+1));track.setAttribute('aria-valuetext','Lesson '+(step+1)+' of '+chapters.length);track.replaceChildren(...chapters.map((_,i)=>{const e=document.createElement('span');e.dataset.done=String(i<=step);return e;}));
     next.textContent = ['Pens', 'Powers', 'Range', 'First turn', 'Rounds', 'Winning', 'Single Player →'][
       step
     ];

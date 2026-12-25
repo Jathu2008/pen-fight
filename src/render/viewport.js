@@ -28,11 +28,11 @@ function adapt(ms) {
   if (
     view.quality !== 'auto' ||
     ms <= 0 ||
-    ms > 150 ||
+    ms > 1000 ||
     (game.state.phase !== 'moving' && !game.state.casts.length)
   )
     return;
-  film.load = film.load ? 0.92 * film.load + 0.08 * ms : ms;
+  ms=Math.min(150,ms);film.load = film.load ? 0.92 * film.load + 0.08 * ms : ms;
   film.slow = film.load > (game.network?22:28) ? film.slow + 1 : 0;
   film.fast = film.load < 19 ? film.fast + 1 : 0;
   if (game.state.drag.active || game.state.edit) return;

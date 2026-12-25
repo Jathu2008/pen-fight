@@ -159,8 +159,8 @@
 @keyframes pf-panel-in{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
 @keyframes pf-state-in{from{opacity:.45;scale:.97}to{opacity:1;scale:1}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.reduced) :is(#home .home-layout,#overlay-dice .solo-layout,dialog[open]){animation:pf-surface-in var(--ui-slow) var(--ui-spatial) both}
- body:not(.reduced) :is(#power-dock #move-mode,#power-dock #edit-box,#power-dock #strings-control,#power-dock #ability-row,#network-actions,#power-toast,#action-banner,#ga-body>*){animation:pf-panel-in var(--ui-mid) var(--ui-effects) both}
+ body:not(.reduced) dialog[open]{animation:pf-surface-in var(--ui-slow) var(--ui-effects) both}
+ body:not(.reduced) :is(#power-dock #move-mode,#power-dock #edit-box,#power-dock #strings-control,#power-dock #ability-row,#network-actions,#power-toast,#action-banner){animation:pf-panel-in var(--ui-mid) var(--ui-effects) both}
  body:not(.reduced) :is(button,select,[role=button]){transition:scale var(--ui-fast) var(--ui-spatial),border-radius var(--ui-mid) var(--ui-spatial),background-color var(--ui-fast) var(--ui-effects),color var(--ui-fast) var(--ui-effects),border-color var(--ui-fast) var(--ui-effects),opacity var(--ui-fast) var(--ui-effects)}
  body:not(.reduced) button:enabled:active{scale:.96;transform:none}
  body:not(.reduced) .turn-island{transition:background-color var(--ui-mid) var(--ui-effects),border-color var(--ui-mid) var(--ui-effects)}
@@ -172,4 +172,4 @@
 body.reduced *{animation:none!important;transition:none!important}
 
 /* Navigation foreground must change synchronously with the theme surface. */
-:root body #home .links button{transition:scale var(--ui-fast) var(--ui-spatial),border-radius var(--ui-mid) var(--ui-spatial)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor}
+:root body #home .links button{color:var(--text)!important;-webkit-text-fill-color:currentColor}

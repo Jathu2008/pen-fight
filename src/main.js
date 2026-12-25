@@ -27,6 +27,7 @@ import {attachPicker,syncPicker} from './ui/choice-picker.js';
 
 import { initControls } from './ui/controls.js';
 import {initExpressiveRanges} from './ui/expressive-range.js';
+import {initPerformance} from './ui/performance.js';
 import { initPreferences } from './ui/preferences.js';
 import { initAccount } from './ui/account.js';
 import {initProgression} from './ui/progression.js';
@@ -249,8 +250,9 @@ document.addEventListener('visibilitychange', () => {
   else wake();
 });
 window.addEventListener('blur', cancelDrag);
-window.addEventListener('resize', resizeCanvas);
-new ResizeObserver(resizeCanvas).observe(container);
+let resizeFrame=0;const queueResize=()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resizeCanvas();});};
+window.addEventListener('resize',queueResize,{passive:true});
+new ResizeObserver(queueResize).observe(container);
 // The arena reserves a stable control area; phase changes do not reposition touch targets.
 document.body.classList.toggle('reduced', view.reduced);
 try{const saved=localStorage.getItem('pf.renderer');if(['2d','25d','25d-cpu'].includes(saved))view.renderer=saved;}catch{}
@@ -277,7 +279,7 @@ $('cinematics').onchange=e=>{
 };
 startNewMatch();
 resizeCanvas();
-initProgression();initKineticUI();initAccount();initExpressiveRanges();endBoot();initPentemonHome();initPresentationMotion();
+initProgression();initKineticUI();initAccount();initExpressiveRanges();initPerformance();endBoot();initPentemonHome();initPresentationMotion();
 // Optional feature modules load once, on demand. Account restoration stays eager.
 // Invite links and saved room sessions retain automatic startup recovery.
 function homeAvailable(){return document.body.classList.contains('lobby')&&!$('home').hidden&&!game.paused&&!document.querySelector('dialog[open]');}
@@ -288,7 +290,7 @@ function lazyFeature(button,load,ready,auto=false){
   button.setAttribute('aria-busy','true');
   pending=load();
   try{const module=await pending;opened=true;button.removeEventListener('click',launch);const open=ready(module);if(event&&homeAvailable())open?.();}
-  catch(error){console.error('Feature load failed',error);showToast('Unable to load this screen. Try again.');}
+  catch(error){console.error('Feature load failed',error);opened=false;button.addEventListener('click',launch);button.title='Unable to load this screen. Click to retry.';showToast('Unable to load this screen. Try again.');}
   finally{pending=null;button.removeAttribute('aria-busy');}
  };
  button.addEventListener('click',launch);
