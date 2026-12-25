@@ -1,0 +1,2 @@
+# r7 — selection guard
+The user reproduced native Android selection on footer metadata despite the r5 CSS. The exact deployed CSS/browser cause is unconfirmed. Add inline critical selection rules, a versioned stylesheet, and scoped selectstart/selectionchange guards with editable exceptions. Preserve footer layout and animations. Regression coverage includes nested footer nodes, desktop drag, mobile CDP long press and editable selection. Also repair the duplicate export in the r6 ability engine that blocked deployment. CI and real Brave verification required.

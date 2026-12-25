@@ -181,6 +181,14 @@ def menu_icon_input_polish(browser,url):
             card.hover()
             assert card.evaluate("el=>[...el.querySelectorAll('[data-icon-part]')].some(n=>getComputedStyle(n).animationName.startsWith('pf-icon-'))"),sel
             assert card.evaluate("el=>getComputedStyle(el).userSelect==='none'"),sel
+        footer=page.locator(".home-footer-meta")
+        footer.scroll_into_view_if_needed()
+        r=footer.bounding_box()
+        page.mouse.move(r["x"]+2,r["y"]+r["height"]/2)
+        page.mouse.down()
+        page.mouse.move(r["x"]+r["width"]-2,r["y"]+r["height"]/2,steps=10)
+        page.mouse.up()
+        assert page.evaluate("getSelection().isCollapsed")
         page.mouse.move(0,0)
         page.locator("#single").evaluate("el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'}));el.focus();}")
         assert page.locator("#single").evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
@@ -195,6 +203,22 @@ def menu_icon_input_polish(browser,url):
         page.goto(url)
         page.wait_for_function("!document.querySelector('#pf-boot')")
         assert page.locator("#wordmark").evaluate("el=>getComputedStyle(el).userSelect==='none'")
+        for sel in ("#wordmark",".home-footer-meta",".home-footer-meta .app-version",".home-footer-meta .pf-roll-track > span"):
+            node=page.locator(sel).first
+            assert node.evaluate("el=>getComputedStyle(el).userSelect==='none'"),sel
+            assert node.evaluate("el=>!el.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))"),sel
+            node.evaluate("el=>{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);}")
+            page.wait_for_function("getSelection().isCollapsed")
+        # Actual long touch against the footer in the mobile Chromium context.
+        foot=page.locator(".home-footer-meta .app-version")
+        foot.scroll_into_view_if_needed()
+        bounds=foot.bounding_box()
+        session=page.context.new_cdp_session(page)
+        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":bounds["x"]+bounds["width"]/2,"y":bounds["y"]+bounds["height"]/2}]})
+        page.wait_for_timeout(850)
+        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+        assert page.evaluate("getSelection().isCollapsed")
+        assert page.evaluate("""()=>{const n=document.createElement('textarea');document.body.append(n);n.value='editable';const ok=n.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}));n.remove();return ok;}""")
         assert page.locator("#single").evaluate("el=>getComputedStyle(el).webkitTapHighlightColor==='rgba(0, 0, 0, 0)'")
         page.locator("#single").evaluate("el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));el.focus();}")
         assert page.locator("#single").evaluate("el=>getComputedStyle(el).outlineStyle==='none'")

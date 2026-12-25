@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.9.4-r6" />
+  <meta name="pf-build" content="beta-3.9.4-r7" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -100,7 +100,12 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/pentemon-finish.css">
 <link rel="stylesheet" href="./styles/pentemon-hover.css">
 <link rel="stylesheet" href="./styles/pentemon-power-motion.css">
-<link rel="stylesheet" href="./styles/pentemon-input-polish.css">
+<link rel="stylesheet" href="./styles/pentemon-input-polish.css?v=3.9.4-r7">
+<style id="pf-selection-critical">
+/* Prevent accidental UI text selection, including nested footer text. */
+:root,body,:root body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+:root body :is(input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=file],[type=color]),textarea,[contenteditable]:not([contenteditable=false]),[data-selectable]),:root body :is([contenteditable]:not([contenteditable=false]),[data-selectable]) *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+</style>
 <script defer src="./src/vendor/gsap.min.js"></script>
 </head>
 <body class="lobby">
