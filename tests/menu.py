@@ -427,6 +427,8 @@ def menu(browser, url):
     assert page.locator("#private-rooms").is_enabled()
     assert "v1." not in page.locator("#private-rooms").inner_text()
     assert page.locator(".home-footer .app-version").inner_text() == f"v{EXPECTED_VERSION} Beta"
+    assert page.locator(".home-masthead, .home-brandmark").count()==0
+    assert page.locator("#learn").inner_text().strip()=="Tutorial Match"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -722,6 +724,7 @@ def tutorial_match(browser,url):
         page.locator("#apply-place").click()
         page.locator("#tutorial-next").wait_for(state="visible")
         assert page.evaluate("game.state.pens.some(p=>p.player===1) && game.paused")
+        assert page.evaluate("(game.state.hudEvents||[]).some(e=>e.text==='Your turn · Round 1')")
         page.locator("#tutorial-next").click()
         page.locator("#move-pen").click()
         page.evaluate("movePreview({x:260,y:300})")
@@ -770,12 +773,35 @@ def tutorial_match(browser,url):
         page.close()
 
 
+def compact_footer(browser,url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
+    try:
+        page.goto(url)
+        assert page.locator(".home-masthead, .home-brandmark").count()==0
+        assert page.locator("#learn").inner_text().strip()=="Tutorial Match"
+        for w,h in [(1280,800),(844,390),(678,694),(390,844),(320,568)]:
+            page.set_viewport_size({"width":w,"height":h})
+            page.locator(".home-footer").scroll_into_view_if_needed()
+            assert page.evaluate("""()=>{
+                const f=document.querySelector('.home-footer'),r=f.getBoundingClientRect();
+                const children=[...f.querySelectorAll('.home-footer-meta,#rules-reference,.home-footer-links a')];
+                return f.scrollWidth<=f.clientWidth+1&&r.left>=-1&&r.right<=innerWidth+1&&children.every(el=>{
+                    const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1;
+                });
+            }"""),(w,h)
+        page.locator("#rules-reference").click()
+        assert page.locator("#academy").is_visible()
+        page.locator("#leave").click()
+    finally:
+        page.close()
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
+            compact_footer(browser, f"http://127.0.0.1:{server.server_port}/")
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")

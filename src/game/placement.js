@@ -75,7 +75,9 @@ function nextPlacement() {
     game.state.placementQueue.shift();
   }
   game.state.remaining = new Set(game.state.order);
-  showToast(tag(game.state.turn) + ' starts • Round 1');
+  const seat=game.state.turn;
+  const yours=game.state.tutorial?seat===game.state.tutorialSeat:!game.state.practice&&config.humanCount===1&&seat===1;
+  showToast((yours?'Your turn':tag(seat)+' starts')+' · Round 1');
   beginTurn();
 }
 // Keep the preview separate from the physics world until confirmed.

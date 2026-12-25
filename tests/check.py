@@ -21,7 +21,7 @@ def check(browser, url):
     page.on("response", lambda r: issues.append(r.url) if r.status >= 400 else None)
     page.on("requestfailed", lambda r: issues.append((r.url, r.failure)))
     page.goto(url)
-    page.tap("#learn")
+    page.tap("#rules-reference")
     page.tap("#advance")
     assert page.locator(".ga-menu button").count() == 16
     page.tap('button[data-key="normal"]')

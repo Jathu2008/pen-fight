@@ -7,8 +7,7 @@
 :root body:not(.lobby) #home,:root body #home[hidden]{display:none!important}
 :root body.lobby #home{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto;overscroll-behavior:contain;padding:clamp(14px,3.4vw,52px);background:var(--page);color:var(--text);z-index:5;isolation:isolate}
 #home .pf-lattice{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:0;opacity:.24}
-#home .home-layout{width:min(1240px,100%);min-width:0;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-areas:"mast mast" "word art" "menu art" "foot foot";gap:clamp(12px,2vw,28px) clamp(24px,5vw,74px);align-items:center;margin:auto 0}
-.home-masthead{grid-area:mast;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;color:var(--secondary);font:650 10px/1.3 var(--pf-font);letter-spacing:.12em}
+#home .home-layout{width:min(1240px,100%);min-width:0;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-areas:"word art" "menu art" "foot foot";gap:clamp(12px,2vw,28px) clamp(24px,5vw,74px);align-items:center;margin:auto 0}
 #home .word{grid-area:word;display:flex;flex-direction:column;gap:8px;min-width:0;align-self:end;text-align:left}
 :root #home #wordmark{font:900 clamp(47px,7.1vw,100px)/.93 var(--pf-font);letter-spacing:-.035em;width:auto;max-width:100%;margin:0;color:var(--text);transform:none;white-space:nowrap}
 #home .home-tagline{font:italic 700 clamp(23px,3.2vw,46px)/1.02 var(--pf-display);letter-spacing:-.045em;color:var(--action)}
@@ -48,15 +47,14 @@
 #home .links button:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:4px}
 #home #open-config:is(:hover,:focus-visible,:active) svg{transform:rotate(75deg)}
 #home #learn:is(:hover,:focus-visible,:active) svg{transform:rotate(-9deg) scale(1.12)}
-#home .home-footer{grid-area:foot;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;border-top:1px solid var(--border);padding:16px 0 0;min-width:0;color:var(--secondary)}
-.home-footer-brand{font:900 clamp(27px,4.8vw,61px)/.95 var(--pf-font);letter-spacing:-.035em;color:var(--text)}
-.home-footer-links{display:flex;gap:8px 14px;flex-wrap:wrap;align-content:center;justify-content:flex-end}
+#home .home-footer{grid-area:foot;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--border);padding:8px 0 0;min-width:0;color:var(--secondary);width:100%}
+#home .home-footer-links{display:flex;flex:0 1 auto;min-width:0;width:auto;margin:0;padding:0;gap:4px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .home-footer-links a{font-size:12px;font-weight:650;color:var(--text);text-decoration:none;position:relative;padding:5px 0}
 .home-footer-links a::after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:var(--action);transform:scaleX(0);transform-origin:left;transition:transform var(--pf-reveal) var(--pf-ease)}
 .home-footer-links a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
-.home-footer-meta{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+#home .home-footer-meta{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums;min-width:0} #home .footer-name{font-weight:650}
 @media(max-width:700px){
- #home .home-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"mast" "word" "art" "menu" "foot";width:min(480px,100%);gap:12px;margin:0 auto}
+ #home .home-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"word" "art" "menu" "foot";width:min(480px,100%);gap:12px;margin:0 auto}
  :root #home #wordmark{font-size:clamp(43px,13vw,68px)}
  #home .home-tagline{font-size:clamp(22px,6vw,30px)}
  :root #home #cover{padding:8px;height:clamp(88px,17dvh,156px);width:100%;border-radius:32px 20px 36px 24px}
@@ -67,9 +65,8 @@
  #home .menu-copy strong{font-size:clamp(12px,3.7vw,16px)}
  #home .menu-copy small{font-size:10px}
  #home .game-menu>button>svg,#home .game-menu>button>span[aria-hidden=true]:first-child{width:19px;height:19px}
- #home .home-footer{grid-template-columns:1fr;gap:6px;padding-top:12px}
- .home-footer-links{justify-content:flex-start}
- .home-masthead{font-size:9px;letter-spacing:.06em}
+ #home .home-footer{gap:2px 12px;padding-top:8px}
+ #home .home-footer-links{justify-content:flex-start}
 }
 @media(max-height:550px) and (min-width:701px){
  :root body.lobby #home{padding:12px 20px}
@@ -91,9 +88,6 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 /* Batch 1: a single Pentemon identity and a responsive, opaque home interface. */
 :root{--pf-space-1:4px;--pf-space-2:8px;--pf-space-3:12px;--pf-space-4:16px;--pf-space-6:24px;--pf-space-8:32px;--pf-surface:var(--surface);--pf-surface-hover:var(--raised);--pf-energy:#246C55;--pf-damage:#B53F39;--pf-rule:var(--border)}
 :root[data-theme=dark]{--pf-energy:#BDE7D2;--pf-damage:#FF8178}
-#home .home-brandmark{display:inline-flex;gap:7px;align-items:center;color:var(--text);font:800 14px/1 var(--pf-font);letter-spacing:-.035em;text-decoration:none}
-#home .home-brandmark svg{width:23px;height:23px;fill:none;stroke:var(--action)}
-.home-masthead-edition{align-self:center;text-align:right}
 #home #wordmark{font-variation-settings:"wght" 800,"wdth" 94;letter-spacing:-.015em;font-stretch:94%;text-rendering:optimizeLegibility}
 #home .home-art{grid-area:art;position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-width:0;align-self:stretch;isolation:isolate;overflow:visible;background:transparent}
 :root[data-theme] #home .game-menu>button:not(#single){--button-bg:var(--surface);--button-ink:var(--text)}
@@ -110,13 +104,11 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 #home #account-open .account-entry-copy strong,#home #account-open .account-entry-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #home #account-entry-cta{flex:none;display:flex;align-items:center;gap:4px;font-size:11px}
 #home #account-entry-cta svg{width:14px;height:14px}
-#home .home-footer-links a:focus-visible,#home .home-brandmark:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 :root[data-background-intensity=off] #home .pf-lattice{opacity:0!important}
 :root[data-background-intensity=low] #home .pf-lattice{opacity:.12!important}
 :root[data-background-intensity=high] #home .pf-lattice{opacity:.40!important}
 @media(max-width:700px){
  #home .home-art{grid-template-rows:minmax(0,1fr);min-height:0}
- #home .home-masthead-edition{font-size:8px}
  #home .links button{font-size:11px;padding:6px 4px;gap:5px}
  #home .links button svg{width:16px;height:16px}
 }
@@ -127,10 +119,14 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 @media(max-width:700px){:root #home #wordmark{font-size:clamp(38px,11vw,66px)}}
 
 /* Compact setup overview; use existing controls rather than new duplicate navigation. */
-:root .home-footer{grid-template-columns:1fr auto}
 :root #setup-detail{display:block;max-width:100%;color:var(--secondary);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
 :root .start-tray>div{min-width:0}
 :root #desk-preview-pens{min-height:36px;margin-top:5px;font-size:12px}
 :root #choice-filters:not([hidden]){display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}
 :root #choice-filters button{min-height:36px;padding:5px 10px;border-radius:14px;font-size:11px}
 :root #choice-filters button[aria-pressed=true]{background:var(--action);color:var(--on-action)}
+
+/* Footer links are one quiet, consistently aligned navigation group. */
+:root[data-theme] #home .home-footer-links :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:44px;min-width:0;width:auto;padding:6px 2px;border:0;border-radius:4px;background:transparent!important;box-shadow:none!important;color:var(--text)!important;font:650 12px/1.3 var(--pf-font);white-space:nowrap;text-decoration:none;transform:none}
+:root[data-theme] #home .home-footer-links :is(button,a):is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px;color:var(--action)!important}
+#home .home-footer-links :is(button,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
