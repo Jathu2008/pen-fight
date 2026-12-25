@@ -97,7 +97,7 @@ export function stepPlayerCamera(now){
   follow.last=now;follow.settling=false;return false;
  }
  const dt=follow.last==null?16:Math.max(0,now-follow.last);
- if(view.economy&&subject&&follow.last!=null&&dt<30){return false;}
+ if(view.economy&&subject&&!view.reduced&&motionDuration(320)&&follow.last!=null&&dt<30){return false;}
  follow.last=now;
  if(subject)follow.seat=subject.seat;
  const visual=p=>{const pose=game.network?.visualPose?.(p);return pose?{...p,...pose}:p;};
@@ -105,8 +105,12 @@ export function stepPlayerCamera(now){
  const instant=!subject||view.reduced||!motionDuration(320);
  const pose=smoothPlayerPose(follow.pose,goal,dt,instant);
  follow.pose=pose;follow.settling=!!subject&&(pose.zoom!==goal.zoom||pose.x!==goal.x||pose.y!==goal.y);
- const next=projectPlayerFrame(fit,frame,pose);
- const changed=Math.abs(next.scale-view.scale)>.000001||Math.abs(next.offsetX-view.offsetX)>.01||Math.abs(next.offsetY-view.offsetY)>.01;
+ const candidate=projectPlayerFrame(fit,frame,pose);
+ // Never publish a non-finite transform to rendering or pointer input.
+ const valid=[candidate.scale,candidate.offsetX,candidate.offsetY,candidate.projectedW,candidate.projectedH].every(Number.isFinite)&&candidate.scale>0;
+ if(!valid){follow.pose=overviewPose(fit);follow.settling=false;}
+ const next=valid?candidate:frame;
+ const changed=![view.scale,view.offsetX,view.offsetY].every(Number.isFinite)||Math.abs(next.scale-view.scale)>.000001||Math.abs(next.offsetX-view.offsetX)>.01||Math.abs(next.offsetY-view.offsetY)>.01;
  if(changed){Object.assign(view,next);game.projectionDirty=true;game.lastStatic='';}
  return changed;
 }
@@ -143,7 +147,7 @@ function resizeCanvas() {
   view.sceneHeight = h - bottom + Math.min(42, bottom * 0.25);
   // Reserve a small clearance around every projected edge, including the
   // decorative underside. Never stretch the board to compensate for tilt.
-  const fit={width:w,height:h,deskW:view.DESK_W,deskH:view.DESK_H,top,bottom,right:reserved,inset:portrait?6:9,portrait,zoom:view.cameraZoom,compact:game.state.compact};
+  const fit={width:w,height:h,deskW:view.DESK_W,deskH:view.DESK_H,tilt:view.tilt,top,bottom,right:reserved,inset:portrait?6:9,portrait,zoom:view.cameraZoom,compact:game.state.compact};
   // Stable orientation across elevation transitions; select at the tactical default.
   const orientation=fitProjectedDesk({...fit,tilt:projectionY(view.renderer,60)}).vertical;
   const frame=fitProjectedDesk({...fit,tilt:view.tilt,orientation});

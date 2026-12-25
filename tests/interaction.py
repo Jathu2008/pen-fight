@@ -493,12 +493,18 @@ def player_camera_acceptance(browser,url):
         }""")
         baseline=page.evaluate("view.scale")
         page.locator('#camera-toggle').click()
-        assert page.evaluate("""()=>{
-          stepPlayerCamera(100);render();
+        focused=page.evaluate("""()=>{
+          stepPlayerCamera(performance.now());render();
           const p=game.state.pens[0],q=screenPoint(view,p.x,p.y),r=document.getElementById('game-canvas').getBoundingClientRect();
           const inverse=toDesk({clientX:r.left+view.offsetX+q.x,clientY:r.top+view.offsetY+q.y});
-          return view.cameraMode==='focus'&&view.playerCamera.seat===1&&Math.hypot(inverse.x-p.x,inverse.y-p.y)<1e-6;
+          return {mode:view.cameraMode,seat:view.playerCamera?.seat,tilt:view.cameraLayout.fit.tilt,renderTilt:view.tilt,
+            scale:view.scale,offsetX:view.offsetX,offsetY:view.offsetY,
+            finite:[view.scale,view.offsetX,view.offsetY,view.projectedW,view.projectedH,inverse.x,inverse.y].every(Number.isFinite),
+            error:Math.hypot(inverse.x-p.x,inverse.y-p.y)};
         }""")
+        assert focused['mode']=='focus' and focused['seat']==1 and focused['finite'],focused
+        assert focused['tilt']==focused['renderTilt'] and 0<focused['tilt']<=1,focused
+        assert focused['error']<1e-6,focused
         assert page.evaluate('view.scale')>baseline*1.5
         # Other players' idle turns do not steal the player's camera.
         assert page.evaluate("""()=>{
