@@ -47,3 +47,6 @@
 @media(prefers-reduced-motion:reduce){
  :root[data-theme] #home .game-menu>button,:root[data-theme] #home .game-menu .links>button,:root[data-theme] #home #account-entry>#account-open{transition:none!important}
 }
+
+/* Hover cannot inherit global transform/translate/scale from generic controls. */
+:root[data-theme] #home .game-menu>button,:root[data-theme] #home .game-menu .links>button{transform:none!important;translate:none!important;scale:1!important;box-sizing:border-box}

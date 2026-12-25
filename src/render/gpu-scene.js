@@ -84,7 +84,7 @@ const nativeExitFS=`#version 300 es
 precision highp float;
 in vec2 uv;out vec4 color;
 uniform sampler2D tex;uniform vec2 uvScale;uniform vec3 accent;uniform float progress,opacity;
-void main(){vec4 s=texture(tex,uv);vec2 p=uv/uvScale;float tail=smoothstep(.73,1.,progress);float sweep=exp(-pow((p.x+p.y*.35-progress*1.5)/.12,2.));float grain=fract(sin(dot(floor(p*170.),vec2(12.9898,78.233)))*43758.5453);float keep=1.-smoothstep(grain-.14,grain+.14,tail);s.rgb=min(vec3(s.a),s.rgb+accent*sweep*.13*s.a);color=s*(opacity*mix(1.,keep,tail));}`;
+void main(){vec4 s=texture(tex,uv);vec2 p=uv/uvScale;float sweep=exp(-pow((p.x+p.y*.35-progress*1.5)/.12,2.));s.rgb=min(vec3(s.a),s.rgb+accent*sweep*.07*s.a);color=s*opacity;}`;
 let impactVAO,impactBuffer,impactDraws=0;
 let gl,canvas,programs,quadVAO,triVAO,penVAO,framebuffer,depth,scratch,deskTex,overlayTex,artTex,backTex,coreTex;
 let scratchW=0,scratchH=0,deskSource=null,active=false,failed=false,lost=false,queue=null,owner=null,w=0,h=0;

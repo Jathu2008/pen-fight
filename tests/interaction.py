@@ -116,12 +116,13 @@ def interact(browser,url):
         if(box.w!==390||box.h!==500)return false;
         for(const key of POWER_KEYS){
             c.clearRect(0,0,390,600);
-            if(!paintAnimePanel(c,{...e,key},.5,v)||cv.toDataURL()===blank)return false;
+            if(!paintAnimePanel(c,{...e,key},.5,v)||cv.toDataURL()===blank||c.getImageData(195,250,1,1).data[3]!==255)return false;
         }
         if(gpuSceneryStats().animeDraws-before!==30)return false;
         c.clearRect(0,0,390,600);
         if(paintAnimePanel(c,e,.5,{...v,reduced:true})||cv.toDataURL()!==blank)return false;
         if(!paintAnimePanel(c,e,.5,{...v,renderer:'2d'})||cv.toDataURL()===blank)return false;
+        if(c.getImageData(195,250,1,1).data[3]!==255)return false;
         return gpuSceneryStats().animeDraws-before===30;
     }""")
     # Direct arena GPU rendering bypasses per-pen Canvas compositing.
@@ -244,6 +245,31 @@ def interact(browser,url):
     page.wait_for_selector('#gain',state='visible')
     page.wait_for_timeout(450)
     snap('aim')
+    # Real move-mode handlers: switch and immediately cancel, including a rapid reversal.
+    assert page.evaluate("""()=>{
+        const dock=document.getElementById('power-dock');
+        const before=game.state.turn;
+        document.getElementById('move-pen').click();
+        if(game.state.phase!=='relocate'||!game.state.edit||document.getElementById('edit-box').hidden)return false;
+        const enter=document.getElementById('edit-box').getAnimations().some(a=>a.playState==='running');
+        document.getElementById('undo-place').click();
+        const back=document.getElementById('move-mode').getAnimations().some(a=>a.playState==='running');
+        return enter&&back&&game.state.phase==='aim'&&!game.state.edit&&game.state.turn===before&&!document.getElementById('move-mode').hidden;
+    }""")
+    page.wait_for_timeout(300)
+    # Render the actual timed-reaction phase and confirmed cast without advancing time.
+    assert page.evaluate("""async()=>{
+        const {render}=await import('./src/render/scene.js');
+        const s=game.state,before={phase:s.phase,casts:s.casts};
+        const root=document.getElementById('reaction-cinematic'),c=document.getElementById('reaction-cinematic-art').getContext('2d');
+        let visible=false;
+        try{
+            s.phase='melter_escape';s.casts=[{key:'melter',player:s.turn,x:150,y:150,start:game.clock-650,duration:2100}];
+            render();
+            visible=!root.hidden&&getComputedStyle(root).pointerEvents==='none'&&c.getImageData(150,60,1,1).data[3]===255&&document.getElementById('reaction-cinematic-title').textContent==='MELTER';
+        }finally{s.phase=before.phase;s.casts=before.casts;render();}
+        return visible&&root.hidden;
+    }""")
     board=page.locator('#game-canvas')
     board.press('Enter')
     for _ in range(3):

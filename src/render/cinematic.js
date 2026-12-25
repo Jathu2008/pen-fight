@@ -54,7 +54,7 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
   const impact = key === 'ringstealer' && result === 0 ? 0 : unit(1 - Math.abs(t - beat) / 0.058);
   const push = 0.91 + 0.10 * enter + 0.04 * impact + 0.025 * leave;
   at(c, w / 2, h / 2, 0, z);
-  c.globalAlpha *= Math.min(1, open * 4) * (backdrop ? 0.7 : 1);
+  c.globalAlpha = 1; // Solid illustration, including the opening and closing mask.
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.beginPath();
@@ -83,7 +83,7 @@ export function cutIn(c, key, ms, w, h, lean = false, result, backdrop = false, 
   shade.addColorStop(1, ink + 'ba');
   c.fillStyle = shade;
   c.fillRect(-b, -y, b * 2, y * 2);
-  c.beginPath();c.roundRect(-b+1,-y+1,Math.max(0,b*2-2),Math.max(0,y*2-2),Math.min(20,Math.max(0,y-1)));c.strokeStyle=rim;c.lineWidth=2;c.stroke();
+  c.beginPath();c.roundRect(-b+1,-y+1,Math.max(0,b*2-2),Math.max(0,y*2-2),Math.min(20,Math.max(0,y-1),Math.max(0,b-1)));c.strokeStyle=rim;c.lineWidth=2;c.stroke();
   if (!backdrop && t > 0.31) {
     const show = ease((t - 0.31) * 6);
     at(c, 0, Math.min(y-19,height-24)+9*(1-show));

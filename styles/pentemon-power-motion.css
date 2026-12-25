@@ -1,0 +1,11 @@
+/* Solid reaction art in the existing action rail; never over the interactive canvas. */
+:root body:not(.lobby) #power-dock #reaction-cinematic:not([hidden]){display:grid;position:relative;min-width:0;justify-items:center;gap:3px;padding:4px;background:#101110;color:#f0f2ed;border:1px solid #41473f;border-radius:6px;pointer-events:none!important}
+#reaction-cinematic[hidden],body.lobby #reaction-cinematic{display:none!important}
+#reaction-cinematic-art{display:block;width:min(100%,240px);height:auto;max-height:96px;object-fit:contain;pointer-events:none}
+#reaction-cinematic-title{font:700 10px/1.2 var(--pf-mono);letter-spacing:.09em;color:#f0f2ed}
+:root #power-dock #edit-box{border-radius:6px}
+:root body:not(.lobby) #power-dock #move-mode .move-actions button{border-radius:6px!important;transition:background-color 160ms,color 160ms}
+:root body:not(.lobby) #power-dock #move-mode .move-actions button[aria-pressed=true]{border-radius:6px!important}
+@media(max-width:999px) and (min-height:521px){#reaction-cinematic-art{max-height:60px;width:auto;max-width:100%}}
+@media(max-height:520px){#reaction-cinematic-art{max-height:48px;width:auto;max-width:100%}}
+@media(prefers-reduced-motion:reduce){#reaction-cinematic{display:none!important}:root #power-dock #move-mode .move-actions button{transition:none!important}}

@@ -1,5 +1,5 @@
 import {syncRange} from './expressive-range.js';
-import {presentHUD,presentNotice} from './gameplay-presentation.js';
+import {presentHUD,presentNotice,captureDockLayout,presentDockTransition} from './gameplay-presentation.js';
 import { dimensionOpen } from '../physics/body.js';
 import { flickLimit } from '../game/traits.js';
 import { $, canvas, config, game } from '../runtime.js';
@@ -303,7 +303,7 @@ function updateHUD() {
   const p = active(),
     id = p?.player;
   const phase = game.state.phase;
-  const dock=$('power-dock');
+  const dock=$('power-dock'),previousDock=captureDockLayout(dock,phase);
   const canAct=!game.network||game.network.canAct();
   dock.dataset.mode=game.state.edit?'edit':phase==='redirect'&&game.state.redirect?'redirect':phase==='aim'&&!p?.isCPU&&canAct?'aim':'waiting';
   const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):dock.dataset.mode==='redirect'?'Redirect shot':dock.dataset.mode==='aim'?'Choose your move':'';
@@ -430,6 +430,7 @@ function updateHUD() {
   $('power-dock').classList.toggle('placing', !!game.state.edit);
   $('power-dock').classList.toggle('hidden', ['dice_roll', 'match_over'].includes(phase));
   updateBar();
+  presentDockTransition(dock,previousDock);
 }
 function humanSlots() {
   if (config.humanCount === 1) return 'You are ' + tag(1) + ' (blue)';

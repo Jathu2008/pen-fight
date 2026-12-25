@@ -24,7 +24,7 @@ export function initPentemonHome(){
   const elements=targets();
   timeline=gsap.timeline({onComplete:()=>{timeline=null;}});
   if(title)timeline.fromTo(title,{clipPath:'inset(0 100% 0 0)',opacity:.7},{clipPath:'inset(0 0% 0 0)',opacity:1,duration:motionDuration(540)/1000,ease:'power3.out',clearProps:'clipPath,opacity'},0);
-  timeline.fromTo(elements,{opacity:.65,y:8},{opacity:1,y:0,duration:motionDuration(420)/1000,stagger:Math.min(.055,motionDuration(300)/1000/Math.max(1,elements.length)),ease:'power3.out',clearProps:'opacity,transform'},motionDuration(100)/1000);
+  timeline.fromTo(elements,{opacity:.65},{opacity:1,duration:motionDuration(420)/1000,stagger:Math.min(.055,motionDuration(300)/1000/Math.max(1,elements.length)),ease:'power3.out',clearProps:'opacity'},motionDuration(100)/1000);
  }
  const observer=new MutationObserver(refresh);observer.observe(home,{attributes:true,attributeFilter:['hidden','class']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion-speed']});
  document.addEventListener('visibilitychange',refresh);motion.addEventListener('change',refresh);

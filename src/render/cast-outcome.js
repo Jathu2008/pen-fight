@@ -13,5 +13,6 @@ export function outcomeCaption(e){
  if(o.theft)return o.theft+' '+(o.theft===1?'power':'powers')+' stolen';
  return o.hits?o.hits+' hit'+(o.hits===1?'':'s'):'Activated';
 }
-export function cinematicOpacity(t,busy=false){return Math.max(0,Math.min(1,t*7,(1-t)*5))*(busy?.36:.64);}
+// The card is opaque throughout its geometric reveal and close; arena effects have their own opacity.
+export function cinematicOpacity(t,busy=false){return t>0&&t<1?1:0;}
 export function outcomeIntensity(e){return ['blocked','missed'].includes(e.outcome?.kind)?.25:e.outcome?.kind==='mixed'?.68:1;}

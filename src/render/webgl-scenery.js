@@ -117,11 +117,8 @@ void main(){
  graded=mix(graded,accent,clamp(nearby-alpha,0.,1.)*.55);
  float sweep=exp(-pow((uv.x+uv.y*.35-progress*1.5)/.12,2.))*.13;
  graded=clamp(graded+accent*sweep*l,0.,1.);
- // Stable spatial dissolve at the tail (no strobe or global flash).
- float noise=fract(sin(dot(floor(uv/texel/4.),vec2(12.9898,78.233)))*43758.5453);
- float exit=smoothstep(.72,1.,progress);
- float keep=1.-smoothstep(noise-.14,noise+.14,exit);
- alpha*=mix(1.,keep,exit);
+ // Preserve alpha from the vector card. The geometric mask handles the exit.
+ // No random pixel holes or translucent cross-layer dissolve.
  color=vec4(graded*alpha,alpha);
 }`;
 let gl,canvas,program,uniforms,vao,manifestProgram,manifestUniforms,animeProgram,animeUniforms,animeTexture,attempted=false,lost=false,draws=0,manifests=0,animeDraws=0;

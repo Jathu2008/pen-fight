@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.9.4-r3" />
+  <meta name="pf-build" content="beta-3.9.4-r4" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -99,6 +99,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/pentemon-gameplay.css">
 <link rel="stylesheet" href="./styles/pentemon-finish.css">
 <link rel="stylesheet" href="./styles/pentemon-hover.css">
+<link rel="stylesheet" href="./styles/pentemon-power-motion.css">
 <script defer src="./src/vendor/gsap.min.js"></script>
 </head>
 <body class="lobby">
@@ -216,6 +217,7 @@ SOFTWARE. -->
     <!-- Bottom Power Bar & Hint -->
     <aside id="power-dock" aria-label="Match actions">
       <div class="dock-heading"><strong id="dock-title">Your move</strong><span id="dock-context"></span><button id="ability-preview-toggle" type="button" aria-controls="ability-preview-info" aria-pressed="false" hidden>Preview range</button></div>
+      <div id="reaction-cinematic" hidden aria-hidden="true"><canvas id="reaction-cinematic-art" width="300" height="120"></canvas><span id="reaction-cinematic-title"></span></div>
       <div id="strings-control" hidden role="group" aria-label="Puppet Strings">
         <label for="bend" id="puppeteer"></label>
         <input type="range" min="-45" max="45" value="0" id="bend" aria-label="Redirect angle">
