@@ -234,6 +234,12 @@ def feedback(browser,url,bundle=False):
     page.wait_for_selector('#overlay-result.victory .victory-wings')
     page.wait_for_selector('#victory-pen:visible')
     page.wait_for_timeout(1800)
+    assert page.locator('#result-summary>div').count()>=2
+    assert page.locator('#result-title').evaluate("el=>getComputedStyle(el).color==='rgb(240, 242, 237)'")
+    assert page.locator('#result-summary>div').first.evaluate("el=>getComputedStyle(el).borderRadius==='6px'")
+    reward=page.locator('#result-progression')
+    if reward.is_visible() and reward.get_attribute('data-reward-text'):
+        assert reward.inner_text().startswith(reward.get_attribute('data-reward-text'))
     for w,h in [(390,844),(844,390),(575,505),(1440,900),(360,800),(932,430),(768,1024)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert page.locator('.victory-cup').bounding_box()['width']>200,(w,h,'trophy')

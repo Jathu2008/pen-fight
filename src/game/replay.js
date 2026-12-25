@@ -1,4 +1,5 @@
 import {syncRange} from '../ui/expressive-range.js';
+import {presentResult} from '../ui/result-motion.js';
 import {resultDetails,winningPens} from './result-details.js';
 import { finale } from '../render/mythic.js';
 import { $, game, view } from '../runtime.js';
@@ -28,7 +29,7 @@ function captureFrame(final = false) {
     melter: game.state.melter,
     time: game.clock,
     casts: game.state.casts.map((e) => ({ ...e, to: e.to && { ...e.to } })),
-    particles: view.economy ? [] : game.state.particles.map((e) => ({ ...e })),
+    particles: view.economy ? [] : game.state.particles.map((e) => ({ ...e,impact:e.impact?{...e.impact}:undefined })),
     fxBolts: game.state.fxBolts.map((e) => ({ ...e })),
   });
   if (film.frames.length > 300) film.frames.shift();
@@ -53,7 +54,7 @@ function openResultDetails(){
  for(const r of data.ranking)add('p',(r.rank==null?'Draw':'#'+r.rank)+' · '+r.name+' · '+(game.state.pens.find(p=>p.player===r.player)?.spec?.name||'Pen')+' · '+r.eliminations+' eliminations');
  add('h3','Elimination order');if(data.timeline.length)add('p',data.timeline.join(' → '));else add('p',data.completeTimeline?'No recorded eliminations.':'The server did not provide a complete elimination history.');
  const reward=$('result-progression');add('h3','Progression');
- if(reward&&!reward.hidden){add('p',reward.textContent);let breakdown=[];try{breakdown=JSON.parse(reward.dataset.xpBreakdown||'[]');}catch{}const total=Math.max(1,...breakdown.map(([,xp])=>xp));for(const [label,xp] of breakdown){add('p',label+' · +'+xp+' XP');if(xp>0){const bar=add('div','');bar.className='result-xp-bar';bar.style.width=100*xp/total+'%';bar.setAttribute('aria-hidden','true');}}}
+ if(reward&&!reward.hidden){add('p',reward.dataset.rewardText||reward.textContent);let breakdown=[];try{breakdown=JSON.parse(reward.dataset.xpBreakdown||'[]');}catch{}const total=Math.max(1,...breakdown.map(([,xp])=>xp));for(const [label,xp] of breakdown){add('p',label+' · +'+xp+' XP');if(xp>0){const bar=add('div','');bar.className='result-xp-bar';bar.style.width=100*xp/total+'%';bar.setAttribute('aria-hidden','true');}}}
  else add('p',game.state.practice||game.state.experiment||game.state.lab?'Practice and lab sessions do not earn XP.':'No credited player reward available.');
  content.replaceChildren(fragment);dialog.showModal();
  $('result-details-close').onclick=()=>dialog.close();
@@ -61,7 +62,7 @@ function openResultDetails(){
 function showResult() {
   if(game.state.tutorial)return;
   $('overlay-result').classList.remove('hidden');
-  paintResultSummary();finale(game.state.winner,winningPens(game.state));
+  paintResultSummary();finale(game.state.winner,winningPens(game.state));presentResult($('overlay-result'),game.state);
   $('btn-play-again').focus({ preventScroll: true });
 }
 function playFrame(t) {

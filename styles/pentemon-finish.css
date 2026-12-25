@@ -1,0 +1,35 @@
+/* D81–D100: restrained finish, preserving original trophy and collectible art. */
+:root body div#overlay-result.victory{background:radial-gradient(ellipse at 50% 38%,#30382e 0,#191d19 44%,#101110 85%)!important}
+:root body #overlay-result.victory #result-title{font-family:var(--pf-font);font-weight:750;letter-spacing:-.035em;color:#f0f2ed!important;text-shadow:none}
+:root body #overlay-result.victory #result-badge{color:#c0e8b7!important;font-family:var(--pf-mono);letter-spacing:.13em}
+:root body #overlay-result.victory #result-badge::before,:root body #overlay-result.victory #result-badge::after{background:linear-gradient(90deg,transparent,#c0e8b7)}
+:root body #overlay-result.victory #result-subtitle{color:#d1d8cf!important}
+:root #overlay-result.victory #result-summary>div{background:#191b19;color:#f0f2ed;border:1px solid #41473f;border-radius:6px;box-shadow:none}
+:root #overlay-result.victory #result-summary small{color:#b2b8af}
+:root #overlay-result #result-summary strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:root #overlay-result :is(#btn-play-again,#btn-replay,#btn-open-setup-from-result,#btn-result-details){border-radius:6px;min-height:44px}
+:root #overlay-result.victory #btn-play-again{background:#c0e8b7!important;color:#142013!important;border-color:#c0e8b7!important}
+:root #overlay-result.victory #result-progression:not([hidden]){background:#191b19;color:#f0f2ed;border:1px solid #41473f;border-radius:6px}
+.pf-result-xp{color:inherit;font-weight:800;font-variant-numeric:tabular-nums}
+:root #overlay-result .pf-unlock-note{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+:root #overlay-result .pf-reward-item{border-radius:4px}
+:root #overlay-result #pf-victory-pulse{opacity:.18;pointer-events:none}
+:root #progress-dialog,:root #account-dialog{background:var(--page);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:none}
+:root :is(#progress-dialog,#account-dialog) .account-heading{border-bottom:1px solid var(--border);padding-bottom:8px}
+:root :is(#progress-dialog,#account-dialog) .account-heading>strong{font:750 19px/1.2 var(--pf-font);letter-spacing:-.025em}
+:root #progress-content .compact-hero{border-radius:6px;background:var(--surface);box-shadow:none;border:1px solid var(--border)}
+:root #progress-content .progress-rank-copy h2{letter-spacing:-.03em}
+:root #progress-content .progress-compare{font-variant-numeric:tabular-nums}
+:root #progress-content .progress-compare th{color:var(--text)}
+:root #progress-content .progress-compare td{color:var(--text)}
+:root #progress-content .progress-compare th,:root #progress-content .progress-compare td{border-bottom:1px solid var(--border)}
+:root #progress-content .player-level-bar{accent-color:var(--action);height:6px}
+:root :is(#account-dialog,#settings) :is(.account-tabs,#settings-nav)>button{border-radius:6px;min-height:44px}
+:root :is(#account-dialog,#settings) :is(.account-tabs,#settings-nav)>button:is([aria-selected=true],[aria-pressed=true]){background:var(--m3-primary-container);color:var(--m3-on-primary-container)}
+:root #account-status:not([hidden]){border-inline-start:3px solid var(--action);padding:8px 10px;background:var(--surface);color:var(--text);border-radius:4px}
+:root #account-status[data-tone=error]{border-inline-start-color:#d57e87}
+:root #account-dialog :is(input,select,button):focus-visible,:root #progress-dialog :is(button,select,summary):focus-visible,:root #settings :is(button,input,select):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+:root :is(#progress-dialog,#account-dialog,#settings) :is(.account-footnote,.progress-privacy){color:var(--secondary)}
+@media(max-width:480px){:root :is(#account-dialog,#progress-dialog) .account-sheet{min-width:0}:root #progress-content .progress-compare{width:100%;table-layout:fixed}:root #progress-content .progress-compare :is(th,td){overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){#overlay-result .pf-unlock-burst,#pf-victory-pulse{display:none!important}}
+body.reduced #overlay-result .pf-unlock-burst,:root[data-motion-speed=instant] #overlay-result .pf-unlock-burst{display:none!important}

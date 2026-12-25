@@ -115,24 +115,27 @@ export function initDecorativeFX(){
  document.addEventListener('visibilitychange',clear);window.addEventListener('blur',clear);
  reducedQuery?.addEventListener('change',clear);
  const result=document.getElementById('overlay-result');
- if(result)new MutationObserver(()=>{if(!result.classList.contains('hidden')&&result.dataset.unlockPending==='true'){delete result.dataset.unlockPending;converge(document.getElementById('result-progression'));}}).observe(result,{attributes:true,attributeFilter:['class','data-unlock-pending']});
+ if(result)new MutationObserver(()=>{if(result.classList.contains('hidden'))clearBursts();else if(result.dataset.unlockPending==='true'){delete result.dataset.unlockPending;converge(document.getElementById('result-progression'));}}).observe(result,{attributes:true,attributeFilter:['class','data-unlock-pending']});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearBursts();});reducedQuery?.addEventListener('change',()=>{if(!motion())clearBursts();});const burstObserver=new MutationObserver(()=>{if(!motion())clearBursts();});burstObserver.observe(document.body,{attributes:true,attributeFilter:['class']});burstObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion-speed']});
 }
 export function bootStage(value,message){const label=document.getElementById('boot-stage');if(label)label.textContent=message;const pending=document.getElementById('pf-startup-message');if(pending)pending.textContent=message;}
 export function endBoot(){
  // Readiness is informational only: it cannot terminate the fixed-duration intro.
  document.documentElement.dataset.appReady='true';const stage=document.getElementById('boot-stage');if(stage)stage.textContent='Entering Pentemon';document.dispatchEvent(new Event('pf-app-ready'));
 }
+const bursts=new Set();
+function clearBursts(){for(const layer of bursts){for(const a of layer.getAnimations({subtree:true}))a.cancel();layer.remove();}bursts.clear();}
 export function converge(host){
  if(!host||!motion()||!host.animate||!host.getClientRects().length)return;
- host.querySelector('.pf-unlock-burst')?.remove();
- const layer=document.createElement('span');layer.className='pf-unlock-burst';layer.setAttribute('aria-hidden','true');host.append(layer);
- const rarity=host.closest('#overlay-result')?.dataset.unlockRarity||'standard',count=rarity==='mythic'?27:rarity==='epic'?21:15;
+ clearBursts();
+ const layer=document.createElement('span');layer.className='pf-unlock-burst';layer.setAttribute('aria-hidden','true');host.append(layer);bursts.add(layer);
+ const rarity=host.closest('#overlay-result')?.dataset.unlockRarity||'standard',base=rarity==='mythic'?27:rarity==='epic'?21:15,count=document.body.classList.contains('economy-ui')?Math.ceil(base/2):base;
  const colors=rarity==='mythic'?['#fff3b0','#e3ab51','var(--action)']:rarity==='epic'?['#c4a8ff','var(--action)','#e3ab51']:['var(--action)','#e3ab51','var(--m3-on-secondary-container)'];
  for(let i=0;i<count;i++){
   const p=document.createElement('span');p.className='pf-unlock-particle';p.style.background=colors[i%colors.length];layer.append(p);
   const angle=i*2*Math.PI/count,rx=32+(i%3)*22,ry=18+(i%3)*10,x=Math.cos(angle)*rx,y=Math.sin(angle)*ry;
   const anim=p.animate([{transform:'translate('+x+'px,'+y+'px) scale(.35)',opacity:0},{transform:'translate('+x*.48+'px,'+y*.48+'px) scale(1)',opacity:.9,offset:.34},{transform:'translate(0,0) scale(.15)',opacity:0}],{duration:motionDuration(1100+(i%3)*100),easing:'cubic-bezier(.16,1,.3,1)'});
-  anim.onfinish=()=>{p.remove();if(!layer.childElementCount)layer.remove();};
+  anim.onfinish=()=>{p.remove();if(!layer.childElementCount){layer.remove();bursts.delete(layer);}};
  }
 }
 export function setResultUnlocks(labels,levelUp=false){
@@ -142,5 +145,6 @@ export function setResultUnlocks(labels,levelUp=false){
  result.dataset.levelUp=String(!!levelUp);result.dataset.unlockRarity=labels.some(s=>/\bMythic\b/.test(s))?'mythic':labels.some(s=>/\bEpic\b/.test(s))?'epic':'standard';result.dataset.unlockPending='true';
 }
 export function clearResultUnlocks(){
+ clearBursts();
  const result=document.getElementById('overlay-result');if(result){delete result.dataset.levelUp;delete result.dataset.unlockPending;delete result.dataset.unlockRarity;}
 }

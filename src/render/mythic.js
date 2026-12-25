@@ -252,7 +252,7 @@ export function finale(winner,winners=winner?[winner]:[]) {
   const el=document.getElementById('mythic-finale'),model=document.getElementById('victory-pen');
   if(!el?.getContext||!model?.getContext)return;
   cancelAnimationFrame(finaleFrame);model.hidden=!winner;
-  const animated=!!winner&&!view.reduced,sparkles=animated&&winner.tier==='mythic';
+  const animated=!!winner&&!view.reduced&&!document.hidden&&document.documentElement.dataset.motionSpeed!=='instant'&&!matchMedia('(prefers-reduced-motion: reduce)').matches,sparkles=animated&&winner.tier==='mythic';
   el.hidden=!sparkles;if(!winner)return;
   const portrait=model.getContext('2d'),c=el.getContext('2d');
   // Render both winning teammates using the same model renderer, not duplicate portraits.

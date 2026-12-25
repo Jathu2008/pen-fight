@@ -5,7 +5,7 @@ export function recordStage(name,ms){if(!perfEnabled)return;if(!stages.has(name)
 const add=(a,n)=>{if(Number.isFinite(n)&&n>=0){a.push(n);if(a.length>CAP)a.shift();}};
 const stats=a=>{if(!a.length)return null;const sorted=[...a].sort((a,b)=>a-b);return {count:a.length,p50:+sorted[Math.floor((a.length-1)*.5)].toFixed(2),p95:+sorted[Math.ceil(a.length*.95)-1].toFixed(2),max:+sorted.at(-1).toFixed(2),over33:a.filter(x=>x>33.4).length};};
 let overlay,last=0,observer;
-export function perfSnapshot(){return {frame:stats(frames),renderCPU:stats(draw),workCPU:stats(work),longTasks:stats(long),stages:Object.fromEntries([...stages].map(([k,a])=>[k,stats(a)])),network:document.getElementById('network-status')?.hidden?null:document.getElementById('network-status')?.textContent||null};}
+export function perfSnapshot(){return {presentation:{hidden:document.hidden,activeAnimations:document.getAnimations?.().filter(a=>a.playState==='running').length??null},frame:stats(frames),renderCPU:stats(draw),workCPU:stats(work),longTasks:stats(long),stages:Object.fromEntries([...stages].map(([k,a])=>[k,stats(a)])),network:document.getElementById('network-status')?.hidden?null:document.getElementById('network-status')?.textContent||null};}
 export function recordFrame(elapsed,renderMs,totalMs){
  if(!perfEnabled)return;
  if(elapsed>0)add(frames,elapsed);if(renderMs!==null)add(draw,renderMs);add(work,totalMs);

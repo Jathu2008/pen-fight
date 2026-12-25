@@ -19,11 +19,13 @@ let authMode='options',recovery=false,accountEmail='',captchaReady=false,account
 const pendingKey=owner=>'pf.pending.v21.'+owner;
 const syncState=(value)=>{$('account-sync-state').textContent=value;};
 function stampText(value){const d=new Date(value);return value&&Number.isFinite(d.getTime())?d.toLocaleString():'Not available';}
-const status=(s,tone='info')=>{const el=$('account-status');el.textContent=s;el.dataset.tone=tone;el.hidden=!s;};
+const status=(s,tone='info')=>{const el=$('account-status');el.dataset.tone=tone;el.setAttribute('role',tone==='error'?'alert':'status');el.textContent=s;el.hidden=!s;};
 const tabs=['profile','cloud','manage'];
 function selectTab(key,focus=false){
  if(!tabs.includes(key))return;
+ const previous=tabs.findIndex(name=>$('account-tab-'+name).getAttribute('aria-selected')==='true');
  for(const name of tabs){const tab=$('account-tab-'+name),selected=name===key;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;$('account-panel-'+name).hidden=!selected;}
+ const panel=$('account-panel-'+key);if(previous!==tabs.indexOf(key)&&panel.getClientRects().length&&!document.hidden&&!document.body.classList.contains('reduced')&&document.documentElement.dataset.motionSpeed!=='instant'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){for(const a of panel.getAnimations())a.cancel();panel.animate?.([{opacity:.65,translate:(tabs.indexOf(key)>previous?5:-5)+'px 0'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'});}
  if(focus)$('account-tab-'+key).focus();
  if(key==='cloud'&&uid)task(refreshPresets);
 }
