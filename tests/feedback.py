@@ -231,18 +231,22 @@ def feedback(browser,url,bundle=False):
         game.state.pens.slice(1).forEach(p=>{p.eliminated=true;p.fallProgress=1});
         result();
     }""")
-    page.wait_for_selector('#overlay-result.victory .victory-wings')
+    page.wait_for_selector('#overlay-result.victory .champion-emblem')
+    assert page.locator('.victory-cup,.victory-wings').count()==0
+    assert page.locator('#overlay-result').evaluate("el=>getComputedStyle(el,'::before').content==='none' && getComputedStyle(el,'::after').content==='none' && getComputedStyle(el).backgroundColor==='rgb(16, 17, 16)'")
     page.wait_for_selector('#victory-pen:visible')
     page.wait_for_timeout(1800)
     assert page.locator('#result-summary>div').count()>=2
     assert page.locator('#result-title').evaluate("el=>getComputedStyle(el).color==='rgb(240, 242, 237)'")
-    assert page.locator('#result-summary>div').first.evaluate("el=>getComputedStyle(el).borderRadius==='6px'")
+    assert page.locator('#result-summary>div').first.evaluate("el=>getComputedStyle(el).borderRadius==='0px'")
     reward=page.locator('#result-progression')
     if reward.is_visible() and reward.get_attribute('data-reward-text'):
         assert reward.inner_text().startswith(reward.get_attribute('data-reward-text'))
     for w,h in [(390,844),(844,390),(575,505),(1440,900),(360,800),(932,430),(768,1024)]:
         page.set_viewport_size(dict(width=w,height=h))
-        assert page.locator('.victory-cup').bounding_box()['width']>200,(w,h,'trophy')
+        pen=page.locator('#victory-pen').bounding_box()
+        assert pen and pen['width']>=130 and pen['height']>20,(w,h,'winning pen',pen)
+        assert page.locator('#result-title').is_visible()
         for name in ['btn-replay','btn-play-again','btn-open-setup-from-result','btn-result-details']:
             rect=page.locator('#'+name).bounding_box()
             assert rect and 0<=rect['x']<=w-rect['width'] and 0<=rect['y']<=h-rect['height'],(w,h,name,rect)
