@@ -81,7 +81,7 @@ summary:focus-visible,
 select:focus-visible,
 input:focus-visible,
 [role='button']:focus-visible {
-  outline: 3px solid #429ddd;
+  outline: 3px solid var(--focus, #41663d);
   outline-offset: -3px;
 }
 button[aria-pressed='true'],

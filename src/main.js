@@ -1,6 +1,7 @@
 import {initDecorativeFX,endBoot,bootStage} from './ui/decorative-fx.js';
 import {initKineticUI} from './ui/kinetic-ui.js';
 import {initHomeMotion} from './ui/home-motion.js';
+import {initInputPolish} from './ui/input-polish.js';
 import {initPentemonHome} from './ui/pentemon-home.js';
 import {initPresentationMotion} from './ui/expressive-motion.js';
 import { initPractice } from './game/practice.js';
@@ -33,6 +34,7 @@ import {initPerformance} from './ui/performance.js';
 import { initPreferences } from './ui/preferences.js';
 import { initAccount } from './ui/account.js';
 import {initProgression} from './ui/progression.js';
+initInputPolish();
 bootStage(1,'Preparing controls');
 initSetup();
 initControls();

@@ -170,6 +170,39 @@ def home_motion(browser, url):
     page.close()
 
 
+def menu_icon_input_polish(browser,url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="no-preference")
+    try:
+        page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
+        for sel in ("#single","#private-rooms","#practice","#progress-open","#learn","#open-config"):
+            card=page.locator(sel)
+            page.mouse.move(0,0)
+            card.hover()
+            assert card.evaluate("el=>[...el.querySelectorAll('[data-icon-part]')].some(n=>getComputedStyle(n).animationName.startsWith('pf-icon-'))"),sel
+            assert card.evaluate("el=>getComputedStyle(el).userSelect==='none'"),sel
+        page.mouse.move(0,0)
+        page.locator("#single").evaluate("el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'}));el.focus();}")
+        assert page.locator("#single").evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.documentElement.dataset.pfInput==='keyboard' && getComputedStyle(document.activeElement).outlineStyle!=='none'")
+        page.emulate_media(reduced_motion="reduce")
+        page.locator("#open-config").hover()
+        assert page.locator("#open-config [data-icon-part]").evaluate("el=>getComputedStyle(el).animationName==='none'")
+    finally:page.close()
+    page=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+    try:
+        page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
+        assert page.locator("#wordmark").evaluate("el=>getComputedStyle(el).userSelect==='none'")
+        assert page.locator("#single").evaluate("el=>getComputedStyle(el).webkitTapHighlightColor==='rgba(0, 0, 0, 0)'")
+        page.locator("#single").evaluate("el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));el.focus();}")
+        assert page.locator("#single").evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
+        assert page.evaluate("""()=>{const n=document.createElement('input');n.type='text';document.body.append(n);n.value='editable';n.select();const ok=getComputedStyle(n).userSelect==='text'&&n.selectionEnd===8;n.remove();return ok;}""")
+        assert page.locator("#open-config [data-icon-part]").evaluate("el=>getComputedStyle(el).animationName==='none'")
+    finally:page.close()
+
+
 def lazy_screens(browser, url):
     page = browser.new_page()
     requests = []
@@ -921,6 +954,7 @@ if __name__ == "__main__":
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             account_hover_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
+            menu_icon_input_polish(browser, f"http://127.0.0.1:{server.server_port}/")
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
             v37_home_worker(browser, f"http://127.0.0.1:{server.server_port}/")
             worker_touch_and_fallback(browser, f"http://127.0.0.1:{server.server_port}/")

@@ -1,0 +1,44 @@
+/* App chrome is not a document reader. Preserve native editing, selection and IME. */
+:root,body,:root *{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:root :is(button,a[href],summary,[role=button],[role=tab],canvas,svg){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+:root :is(input,textarea,[contenteditable]:not([contenteditable=false]),[data-selectable]),
+:root :is([contenteditable]:not([contenteditable=false]),[data-selectable]) *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+:root :is(input[type=range],input[type=checkbox],input[type=radio],input[type=button],input[type=submit],input[type=reset]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Pointer and touch focus should not leave a browser rectangle. Keep the
+   real focus and keyboard-visible ring; do not blur or disable focusability. */
+:root:is([data-pf-input=pointer],[data-pf-input=touch]) :is(button,a[href],summary,select,[role=button],[role=tab],input[type=range],input[type=checkbox],input[type=radio],[tabindex]:not(input,textarea,[contenteditable])):focus{outline:none!important}
+:root[data-pf-input=keyboard] :is(button,a[href],summary,select,input,textarea,[role=button],[role=tab],[tabindex]):focus-visible{outline:2px solid var(--focus,#41663d)!important;outline-offset:2px}
+:root :is(input,textarea,[contenteditable]):focus-visible{outline-color:var(--focus,#41663d)}
+/* Animate the SVG's internal geometry rather than the magnetic SVG itself.
+   The outer element retains its independent translation and stable bounds. */
+#home .game-menu [data-icon-part]{transform-box:view-box;transform-origin:12px 12px;animation-duration:calc(var(--icon-ms,520ms)*var(--kinetic-motion,1));animation-timing-function:cubic-bezier(.22,1,.36,1);animation-iteration-count:1}
+#home [data-icon-part=play]{--icon-animation:pf-icon-play;--icon-ms:480ms}
+#home [data-icon-part=person-front]{--icon-animation:pf-icon-person-front;--icon-ms:620ms}
+#home [data-icon-part=person-back]{--icon-animation:pf-icon-person-back;--icon-ms:620ms}
+#home [data-icon-part=target-outer]{--icon-animation:pf-icon-target-outer;--icon-ms:650ms}
+#home [data-icon-part=target-inner]{--icon-animation:pf-icon-target-inner;--icon-ms:650ms}
+#home [data-icon-part=star]{--icon-animation:pf-icon-star;--icon-ms:650ms}
+#home [data-icon-part=book-left]{--icon-animation:pf-icon-book-left;--icon-ms:550ms}
+#home [data-icon-part=book-right]{--icon-animation:pf-icon-book-right;--icon-ms:550ms}
+#home [data-icon-part=gear]{--icon-animation:pf-icon-gear;--icon-ms:800ms}
+@media(hover:hover) and (pointer:fine){
+ :root:not([data-pf-input=touch]) #home .game-menu button:enabled:hover>svg [data-icon-part]{animation-name:var(--icon-animation)}
+}
+:root:not([data-pf-input=pointer]):not([data-pf-input=touch]) #home .game-menu button:enabled:focus-visible>svg [data-icon-part]{animation-name:var(--icon-animation)}
+/* Touch has no sticky hover choreography. Press feedback is short and finite. */
+@media(hover:none),(pointer:coarse){
+ :root #home .game-menu button:enabled:active>svg [data-icon-part]{animation-name:pf-icon-press;animation-duration:calc(180ms*var(--kinetic-motion,1))}
+}
+:root[data-pf-input=touch] #home .game-menu button:enabled:active>svg [data-icon-part]{animation-name:pf-icon-press;animation-duration:calc(180ms*var(--kinetic-motion,1))}
+@keyframes pf-icon-play{0%,100%{transform:translateX(0) scale(1)}35%{transform:translateX(2px) scale(.92)}65%{transform:translateX(-.5px) scale(1.05)}}
+@keyframes pf-icon-person-front{0%,100%{transform:translate(0,0)}38%{transform:translate(-1px,-2px)}72%{transform:translate(0,.5px)}}
+@keyframes pf-icon-person-back{0%,100%{transform:translate(0,0)}25%{transform:translate(0,0)}55%{transform:translate(1px,-2px)}80%{transform:translate(0,.4px)}}
+@keyframes pf-icon-target-outer{from{transform:rotate(0deg)}to{transform:rotate(90deg)}}
+@keyframes pf-icon-target-inner{0%,100%{transform:scale(1)}42%{transform:scale(.65)}72%{transform:scale(1.08)}}
+@keyframes pf-icon-star{0%,100%{transform:rotate(0deg) scale(1)}35%{transform:rotate(-14deg) scale(1.14)}65%{transform:rotate(8deg) scale(.97)}}
+@keyframes pf-icon-book-left{0%,100%{transform:scaleX(1)}38%{transform:scaleX(.66)}72%{transform:scaleX(1.06)}}
+@keyframes pf-icon-book-right{0%,100%{transform:scaleX(1)}28%{transform:scaleX(1)}52%{transform:scaleX(.55)}78%{transform:scaleX(1.06)}}
+@keyframes pf-icon-gear{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes pf-icon-press{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
+@media(prefers-reduced-motion:reduce){:root #home .game-menu [data-icon-part]{animation:none!important}}
+:root[data-motion-speed=instant] #home .game-menu [data-icon-part],:root body.reduced #home .game-menu [data-icon-part]{animation:none!important}
