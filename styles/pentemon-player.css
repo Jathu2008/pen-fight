@@ -116,3 +116,21 @@
 }
 @media(max-height:520px){:root #progress-content .compact-hero{padding:7px;gap:4px}.progress-rank strong{font-size:28px}.progress-rank{min-width:52px}}
 @media(prefers-reduced-motion:reduce){#rooms-copy svg{transition:none!important}}
+
+/* One progression overview and source-specific mastery views, no duplicated menu. */
+#progress-content .progress-compare{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;background:var(--m3-low);border:1px solid var(--border);border-radius:18px;overflow:hidden;font-size:13px;font-variant-numeric:tabular-nums}
+.progress-compare th,.progress-compare td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:right;overflow-wrap:anywhere}
+.progress-compare th:first-child{text-align:left;width:34%;font-weight:650}
+.progress-compare thead th{background:var(--surface);font-weight:800}
+.progress-compare tbody td{font-weight:700}
+.progress-compare tbody tr:last-child>*{border-bottom:0}
+.progress-scope-details{background:var(--m3-low);border:1px solid var(--border);border-radius:16px;padding:10px 12px}
+.progress-scope-details>summary{font-weight:750;cursor:pointer;line-height:1.5}
+.progress-scope-content{display:grid;gap:8px;padding-top:10px}
+.progress-data-source{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700}
+.progress-data-source select{min-height:40px;max-width:65%;border-radius:12px}
+.progress-online-error{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+#progress-content .progress-rank strong,#progress-content .compact-metric strong,#progress-content .progress-compare,#home #progress-summary{font-feature-settings:"zero" 0;font-variant-numeric:tabular-nums;letter-spacing:normal}
+:root #progress-content .compact-hero{padding:12px;gap:7px}
+:root #progress-content .compact-detail:not([open]){min-height:0;padding:9px 12px}
+@media(max-width:440px){.progress-compare th,.progress-compare td{padding:8px 5px;font-size:11px}.progress-compare th:first-child{width:32%}}

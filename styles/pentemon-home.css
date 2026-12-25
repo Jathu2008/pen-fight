@@ -10,7 +10,7 @@
 #home .home-layout{width:min(1240px,100%);min-width:0;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-areas:"mast mast" "word art" "menu art" "foot foot";gap:clamp(12px,2vw,28px) clamp(24px,5vw,74px);align-items:center;margin:auto 0}
 .home-masthead{grid-area:mast;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;color:var(--secondary);font:650 10px/1.3 var(--pf-font);letter-spacing:.12em}
 #home .word{grid-area:word;display:flex;flex-direction:column;gap:8px;min-width:0;align-self:end;text-align:left}
-:root #home #wordmark{font:900 clamp(47px,7.1vw,100px)/.93 var(--pf-font);letter-spacing:-.075em;width:auto;max-width:100%;margin:0;color:var(--text);transform:none;white-space:nowrap}
+:root #home #wordmark{font:900 clamp(47px,7.1vw,100px)/.93 var(--pf-font);letter-spacing:-.035em;width:auto;max-width:100%;margin:0;color:var(--text);transform:none;white-space:nowrap}
 #home .home-tagline{font:italic 700 clamp(23px,3.2vw,46px)/1.02 var(--pf-display);letter-spacing:-.045em;color:var(--action)}
 :root #home #cover{position:relative;width:100%;min-width:0;margin:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;align-self:stretch;padding:clamp(12px,2vw,28px);border:0;border-radius:60px 32px 72px 40px;background:var(--m3-primary-container)!important;pointer-events:none}
 #home #cover svg{width:100%;height:auto;max-height:clamp(220px,53dvh,540px);overflow:visible}
@@ -42,14 +42,14 @@
 #home .game-menu>button:enabled:is(:hover,:focus-visible,:active)>.menu-arrow{translate:4px 0}
 #home #single .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--pf-reveal) var(--pf-ease)}
 #home .game-menu>button[data-pf-hover]>svg{translate:var(--pf-icon-x,0) var(--pf-icon-y,0)}
-#home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0}
+#home .links{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0}
 :root[data-theme] #home .links button{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px;color:var(--text)!important;background:var(--surface)!important;border:1px solid var(--border);border-radius:var(--pf-radius)!important;box-shadow:none;font:650 12px/1.2 var(--pf-font);white-space:nowrap;text-decoration:none;-webkit-text-fill-color:currentColor;opacity:1}
 #home .links button svg{width:19px;height:19px;fill:none;stroke:currentColor;flex:none;transition:transform var(--pf-icon) var(--pf-ease)}
 #home .links button:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:4px}
 #home #open-config:is(:hover,:focus-visible,:active) svg{transform:rotate(75deg)}
 #home #learn:is(:hover,:focus-visible,:active) svg{transform:rotate(-9deg) scale(1.12)}
 #home .home-footer{grid-area:foot;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;border-top:1px solid var(--border);padding:16px 0 0;min-width:0;color:var(--secondary)}
-.home-footer-brand{font:900 clamp(27px,4.8vw,61px)/.95 var(--pf-font);letter-spacing:-.075em;color:var(--text)}
+.home-footer-brand{font:900 clamp(27px,4.8vw,61px)/.95 var(--pf-font);letter-spacing:-.035em;color:var(--text)}
 .home-footer-links{display:flex;gap:8px 14px;flex-wrap:wrap;align-content:center;justify-content:flex-end}
 .home-footer-links a{font-size:12px;font-weight:650;color:var(--text);text-decoration:none;position:relative;padding:5px 0}
 .home-footer-links a::after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:var(--action);transform:scaleX(0);transform-origin:left;transition:transform var(--pf-reveal) var(--pf-ease)}
@@ -94,7 +94,7 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 #home .home-brandmark{display:inline-flex;gap:7px;align-items:center;color:var(--text);font:800 14px/1 var(--pf-font);letter-spacing:-.035em;text-decoration:none}
 #home .home-brandmark svg{width:23px;height:23px;fill:none;stroke:var(--action)}
 .home-masthead-edition{align-self:center;text-align:right}
-#home #wordmark{font-variation-settings:"wght" 900,"wdth" 94;letter-spacing:-.065em;font-stretch:94%;text-rendering:optimizeLegibility}
+#home #wordmark{font-variation-settings:"wght" 800,"wdth" 94;letter-spacing:-.015em;font-stretch:94%;text-rendering:optimizeLegibility}
 #home .home-art{grid-area:art;position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-width:0;align-self:stretch;isolation:isolate;overflow:visible;background:transparent}
 :root[data-theme] #home .game-menu>button:not(#single){--button-bg:var(--surface);--button-ink:var(--text)}
 :root[data-theme] #home .game-menu>button#private-rooms{--button-bg:var(--m3-primary-container);--button-ink:var(--m3-on-primary-container)}
@@ -122,3 +122,6 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 }
 @media(max-width:355px){#home .links button{flex-direction:column;gap:3px;min-height:48px}}
 @media(prefers-reduced-motion:reduce){#home .links button{transition:none!important}}
+
+:root #home #wordmark{font-size:clamp(43px,6.5vw,94px);line-height:1.02}
+@media(max-width:700px){:root #home #wordmark{font-size:clamp(38px,11vw,66px)}}

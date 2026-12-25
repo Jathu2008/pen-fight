@@ -20,7 +20,6 @@ export function initPentemonHome(){
  home.addEventListener('click',event=>{
   const link=event.target.closest('[data-home-target]');if(!link)return;const button=document.getElementById(link.dataset.homeTarget);
   event.preventDefault();if(!button||button.disabled)return;button.click();
-  if(link.dataset.homeCollection==='true')document.getElementById('progress-tab-pens')?.click();
  });
  refresh();
 }

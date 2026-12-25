@@ -9,7 +9,7 @@ def footer_contrast(browser, url):
     page.evaluate("document.fonts.ready")
     for theme in ("dark", "light"):
         page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
-        for selector in ("#home-collection", "#learn", "#open-config"):
+        for selector in ("#learn", "#open-config"):
             link = page.locator(selector)
             page.mouse.move(0, 0)
             page.evaluate("document.activeElement.blur()")
@@ -188,6 +188,9 @@ def batch3_player_ui(browser, url):
     page.locator("#back-home").click()
     page.locator("#progress-open").click()
     assert page.locator(".progress-rank").is_visible()
+    assert page.locator("#home-collection").count()==0
+    assert page.locator(".progress-scope").count()==0
+    assert page.locator(".compact-hero .compact-metric").nth(2).inner_text().splitlines()[0].endswith("/30")
     page.locator("#progress-tab-achievements").click()
     assert page.locator(".achievement-emblem").count()==62
     page.locator("#progress-close").click()
@@ -200,6 +203,31 @@ def batch3_player_ui(browser, url):
     page.locator("#private-rooms").click()
     assert page.locator("#rooms-create").is_visible()
     assert page.locator("#rooms-code").is_visible()
+    page.close()
+
+def unified_progression(browser, url):
+    # Isolated mocked read; no remote writes or real account data.
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page.goto(url)
+    page.evaluate("""async()=>{
+      const mod=await import('/src/ui/progression.js');
+      const id='test-owner';
+      localStorage.setItem('pf.progress.v22.local.'+id,JSON.stringify({xp:1234,wins:2,matches:4}));
+      mod.setProgressScope(id,{from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{xp:9876,matches:7,wins:3,tokens:4,powers:{}},error:null})})})})});
+    }""")
+    page.locator("#progress-open").click()
+    table=page.locator(".progress-compare").first
+    table.wait_for(state="visible")
+    assert "1,234" in table.inner_text() and "9,876" in table.inner_text()
+    assert page.locator(".progress-tabs").count()==1
+    assert page.locator(".progress-scope").count()==0
+    page.locator("#progress-tab-powers").click()
+    page.locator(".progress-data-source select").select_option("verified")
+    assert page.locator(".progress-data-source select").input_value()=="verified"
+    assert page.locator("#progress-tab-powers").get_attribute("aria-selected")=="true"
+    assert page.locator(".kinetic-mastery-tree").count()==30
+    page.locator("#progress-tab-overview").click()
+    assert page.locator(".progress-compare").first.is_visible()
     page.close()
 
 def mode_hover_consistency(browser, url):
@@ -588,6 +616,7 @@ if __name__ == "__main__":
             batch2_setup_navigation(browser, f"http://127.0.0.1:{server.server_port}/")
             mode_hover_consistency(browser, f"http://127.0.0.1:{server.server_port}/")
             batch3_player_ui(browser, f"http://127.0.0.1:{server.server_port}/")
+            unified_progression(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
