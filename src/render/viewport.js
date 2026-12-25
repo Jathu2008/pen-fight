@@ -75,6 +75,7 @@ function resizeCanvas() {
   const dpr = (view.pixelRatio = resolution(w, h));
   const pw = Math.max(1, Math.round(w * dpr)),
     ph = Math.max(1, Math.round(h * dpr));
+  const canvasChanged=canvas.width!==pw||canvas.height!==ph;
   if (canvas.width !== pw) canvas.width = pw;
   if (canvas.height !== ph) canvas.height = ph;
   canvas.style.width = w + 'px';
@@ -101,7 +102,11 @@ function resizeCanvas() {
   const frame=fitProjectedDesk({...fit,tilt:view.tilt,orientation});
   Object.assign(view,frame);
   if (game.state.edit && document.activeElement !== $('angle-value')) syncEdit();
-  if(game.state.drag?.active&&previous.some((x,i)=>Math.abs(Number(x)-Number([view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt][i]))>0.001))cancelDrag();
+  const projectionChanged=previous.some((x,i)=>Math.abs(Number(x)-Number([view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt][i]))>0.001);
+  // A changed projection or cleared backing canvas must be painted even on the
+  // economy tier; otherwise pointer coordinates can lead the visible desk.
+  if(projectionChanged||canvasChanged)game.projectionDirty=true;
+  if(game.state.drag?.active&&projectionChanged)cancelDrag();
   wake();
 }
 

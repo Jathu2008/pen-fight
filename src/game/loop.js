@@ -72,6 +72,7 @@ function step(networkFrame=true) {
 function needsFrame() {
   return (
     view.cameraTransition ||
+    (game.projectionDirty && game.state.phase !== 'dice_roll') ||
     game.network?.needsFrame() ||
     game.clock < game.state.introUntil ||
     game.state.dice ||
@@ -120,10 +121,10 @@ function loop(t) {
   const stamp = idle ? game.state.phase + '-' + game.state.turn + '-' + game.state.due : '';
   if (
     game.state.phase !== 'dice_roll' &&
-    (cameraChanged || !stamp || stamp !== game.lastStatic) &&
-    (!view.economy || t - game.lastPaint >= (game.network ? 15.5 : 31) || !needsFrame())
+    (game.projectionDirty || cameraChanged || !stamp || stamp !== game.lastStatic) &&
+    (game.projectionDirty || cameraChanged || !view.economy || t - game.lastPaint >= (game.network ? 15.5 : 31) || !needsFrame())
   ) {
-    const renderStart=perfEnabled?performance.now():0;try{render();}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}if(perfEnabled)renderMs=performance.now()-renderStart;
+    const renderStart=perfEnabled?performance.now():0;try{render();game.projectionDirty=false;}catch(e){if(!game.network)throw e;console.error('Online render failed',e);game.network.renderError();}if(perfEnabled)renderMs=performance.now()-renderStart;
     game.lastPaint = t;
     game.lastStatic = stamp;
   }

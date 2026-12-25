@@ -46,3 +46,7 @@ Source candidate, not certified as a completed release. Original source checkpoi
 - Corrected old release-dependent version assertions in `tests/menu.py` and `tests/asset_cache.py`; the previous GitHub Actions browser failure was a stale `v3.7.6 Beta` assertion. This does not establish that the original drag cancellation failure is fixed.
 - No real-device frame times, before/after screenshots, live Cloudflare multiplayer, public build marker or live deployment verified. No claim that the 20-item release is complete.
 - Internal cache build marker `beta-3.8.0-r2`; public version remains v3.8.0 Beta. Production unchanged.
+
+### R2 CI follow-up
+- GitHub Actions run 51741787719: model regression passed; browser camera viewport matrix, interrupted transitions and mouse cancellation passed. The touch cancellation test progressed past the original failure, then the Classic-to-2.5D desk alignment assertion failed. Deployment skipped.
+- Follow-up forces a render on changed projection/backing-canvas geometry, including economy mode; the test explicitly selects a non-overhead elevation and waits for the actual aligned rendered frame with unchanged geometric tolerance and diagnostic output on failure. Root cause not confirmed until rerun. No release completion or live deployment claimed.

@@ -320,11 +320,19 @@ def interact(browser,url):
     touch('touchEnd',[])
     assert page.evaluate("game.state.phase!=='aim' && !game.state.drag.active")
     # The projected preview uses the same world coordinates and screen-sized touch ring.
-    page.evaluate("""()=>{const el=document.getElementById('renderer');el.value='25d';el.dispatchEvent(new Event('change'));config.humanCount=1;startNewMatch();startPlacement(1)}""")
+    page.evaluate("""()=>{const angle=document.getElementById('camera-elevation');angle.value='60';angle.dispatchEvent(new Event('change'));const el=document.getElementById('renderer');el.value='25d';el.dispatchEvent(new Event('change'));config.humanCount=1;startNewMatch();startPlacement(1)}""")
     page.tap('#apply-place')
     page.wait_for_selector('#gain',state='visible')
-    page.wait_for_timeout(350)
-    assert page.evaluate("""()=>{const m=document.querySelector('#material'),r=m.getBoundingClientRect(),face=m.querySelector('canvas').getBoundingClientRect();return view.renderer==='25d'&&view.tilt<1&&Math.abs(r.height-(view.vertical?view.DESK_W:view.DESK_H)*view.scale*view.tilt)<1&&Math.abs(face.height-r.height)<1&&Math.abs(face.width-r.width)<1&&Math.abs(face.top-r.top)<1&&Math.abs(face.left-r.left)<1}""")
+    page.wait_for_function("game.state.phase==='aim' && !game.state.edit && !game.state.drag.active")
+    # Wait for the actual painted geometry, not a fixed delay on slow software GPUs.
+    # Preserve every original alignment assertion and report measured bounds on failure.
+    aligned="""()=>{const m=document.querySelector('#material'),r=m?.getBoundingClientRect(),face=m?.querySelector('canvas')?.getBoundingClientRect();return !!(r&&face&&view.renderer==='25d'&&view.tilt<1&&Math.abs(r.height-(view.vertical?view.DESK_W:view.DESK_H)*view.scale*view.tilt)<1&&Math.abs(face.height-r.height)<1&&Math.abs(face.width-r.width)<1&&Math.abs(face.top-r.top)<1&&Math.abs(face.left-r.left)<1)}"""
+    try:
+        page.wait_for_function(aligned,timeout=10000)
+    except Exception:
+        print('Projected desk diagnostic:', page.evaluate("""()=>{const m=document.querySelector('#material'),f=m?.querySelector('canvas'),rect=e=>e?.getBoundingClientRect().toJSON();return {renderer:view.renderer,elevation:view.elevation,tilt:view.tilt,scale:view.scale,vertical:view.vertical,expectedH:(view.vertical?view.DESK_W:view.DESK_H)*view.scale*view.tilt,expectedW:(view.vertical?view.DESK_H:view.DESK_W)*view.scale,material:rect(m),face:rect(f),canvas:rect(document.getElementById('game-canvas')),dirty:game.projectionDirty,paused:game.paused,phase:game.state.phase,materialStyle:m?.style.cssText,faceStyle:f?.style.cssText}}"""),flush=True)
+        raise
+    assert page.evaluate(aligned)
     x,y=page.evaluate("""async()=>{const {screenPoint}=await import('./src/render/projection.js');const p=game.state.pens[0],q=screenPoint(view,p.x,p.y),r=document.getElementById('game-canvas').getBoundingClientRect();return [r.x+view.offsetX+q.x,r.y+view.offsetY+q.y]}""")
     touch('touchStart',[(x,y)])
     page.wait_for_function('game.state.drag.active && game.state.drag.cancel')
