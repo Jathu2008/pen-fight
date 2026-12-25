@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.8.4-r1" />
+  <meta name="pf-build" content="beta-3.8.4-r2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -84,6 +84,7 @@ SOFTWARE. -->
   </header>
   <dialog id="match-feed-dialog" aria-labelledby="match-feed-title"><div class="match-feed-heading"><h2 id="match-feed-title">Match events</h2><button id="match-feed-close" type="button">Close</button></div><ol id="match-feed-list"></ol></dialog>
 
+  <section id="tutorial-panel" aria-label="Tutorial match" hidden><div class="tutorial-copy"><div class="tutorial-meta"><span id="tutorial-count"></span><progress id="tutorial-progress" aria-label="Tutorial progress" max="7" value="0"></progress></div><h2 id="tutorial-title"></h2><p id="tutorial-instruction" role="status" aria-live="polite"></p></div><div class="tutorial-actions"><button id="tutorial-exit" type="button">Exit</button><button id="tutorial-retry" type="button">Restart step</button><button id="tutorial-next" type="button" hidden>Continue</button></div></section>
   <section id="practice-tools" aria-label="Sandbox controls" hidden>
     <canvas id="pf-sandbox-lattice" class="pf-lattice" aria-hidden="true"></canvas>
     <div class="sandbox-heading">
@@ -169,7 +170,7 @@ SOFTWARE. -->
             <button id="open-config"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.4-1.9 1.8v2.2l1.9 1.8-2 3.4-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.4L5 12.6v-2.2L3.1 8.6l2-3.4 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
           </div>
         </nav>
-        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.4 Beta">v3.8.4 Beta</span></div></footer>
+        <footer class="home-footer"><nav class="home-footer-links" aria-label="Project links"><button id="rules-reference" type="button">Rules &amp; powers</button><a href="https://github.com/Jathu2008/pen-fight" target="_blank" rel="noopener noreferrer">Source</a></nav><div class="home-footer-meta"><span class="app-version" aria-label="Version 3.8.4 Beta">v3.8.4 Beta</span></div></footer>
       </div>
     </section>
     <section id="overlay-dice" class="paper-screen hidden" aria-label="Single Player">

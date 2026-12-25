@@ -95,6 +95,7 @@ export function redirect(seat, angle, commit = false) {
   return true;
 }
 function release(p, grab, dx, dy, puppet=null) {
+  if(game.state.tutorial)game.state.tutorialAction='flick';
   masteryShotStart(game.state,p,puppet);
   const pull = Math.hypot(dx, dy);
   if (p.enraged) {

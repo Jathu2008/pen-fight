@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {LESSONS,lessonResult} from '../src/game/tutorial-lessons.js';
+const initial={seat:1,rival:2,serial:1,x:100,y:100};
+const base=()=>({pens:[{player:1,x:100,y:100,bank:[{key:'silencer'}]},{player:2,x:200,y:100}],phase:'aim',turnSerial:1,drag:{active:false}});
+assert.equal(LESSONS.length,7);assert.equal(lessonResult('place',base(),initial),'success');
+for(const id of ['move','flick','penalty','power','team','win'])assert.equal(lessonResult(id,base(),initial),null,id);
+let s=base();s.turnSerial=2;s.tutorialAction='relocate';s.pens[0].x=200;assert.equal(lessonResult('move',s,initial),'success');
+s.tutorialAction='flick';assert.equal(lessonResult('move',s,initial),'retry');assert.equal(lessonResult('flick',s,initial),'success');
+s=base();s.turnSerial=2;s.tutorialPenalty=1;s.pens[0].eliminated=true;s.pens[0].fallProgress=.5;assert.equal(lessonResult('penalty',s,initial),null);s.pens[0].fallProgress=1;assert.equal(lessonResult('penalty',s,initial),'success');
+s=base();s.pens[1].silence=1;assert.equal(lessonResult('power',s,initial),null);s.pens[0].bank=[];assert.equal(lessonResult('power',s,initial),'success');
+s=base();s.pens.push({player:3,sleepRounds:2});s.pens[0].used=true;assert.equal(lessonResult('team',s,{...initial,seat:2,rival:3}),'success');
+s=base();s.phase='match_over';s.winner=s.pens[0];assert.equal(lessonResult('win',s,initial),'success');s.winner=s.pens[1];assert.equal(lessonResult('win',s,initial),'retry');
+console.log('Tutorial completion requires real committed state and recorded outcomes.');

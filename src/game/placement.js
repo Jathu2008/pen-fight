@@ -157,7 +157,7 @@ function commitEdit() {
     { x, y, angle } = draftPen(),
     mode = game.state.phase;
   if (game.network) return game.network.action(mode === 'placement' ? 'place' : mode === 'returning' ? 'return' : 'relocate', { x, y, angle });
-  if (mode === 'relocate') relocate(p, { x, y, angle });
+  if (mode === 'relocate') {relocate(p, { x, y, angle });if(game.state.tutorial)game.state.tutorialAction='relocate';}
   else Object.assign(p, { x, y, angle, invisibleTurns: 0, vx: 0, vy: 0, omega: 0 });
   game.state.edit = null;
   game.state.contacts.clear();

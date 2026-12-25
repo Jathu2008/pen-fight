@@ -111,6 +111,7 @@ function loop(t) {
   }
   // Online motion is presentation-only; interpolate once per display frame.
   if(game.network)game.network.step();
+  if(game.state.tutorial&&!game.network)game.tutorialTick?.();
   cameraChanged=stepPlayerCamera(t)||cameraChanged;
   // Keep the simulation clock precise during CPU delays without redrawing an idle desk.
   const idle =

@@ -12,7 +12,7 @@ def feedback(browser,url,bundle=False):
     }))''')
     assert icons==[[n,n,bundle] for n in (32,64,180)],icons
     assert not page.locator('#academy').is_visible()
-    page.tap('#learn')
+    page.tap('#rules-reference')
     page.tap('#advance')
     page.tap('#advance')
     keys=page.locator('.ga-menu [data-key]').evaluate_all("bs=>bs.map(b=>b.dataset.key).filter(k=>k!=='random')")

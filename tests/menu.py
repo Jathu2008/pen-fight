@@ -123,7 +123,7 @@ def lazy_screens(browser, url):
     page.goto(url)
     page.locator("#single").wait_for(state="visible")
     assert not any(x.endswith("/src/ui/guide.js") or x.endswith("/src/ui/private-rooms.js") for x in requests)
-    page.locator("#learn").click()
+    page.locator("#rules-reference").click()
     page.locator("#academy").wait_for(state="visible")
     assert any(x.endswith("/src/ui/guide.js") for x in requests)
     page.locator("#leave").click()
@@ -213,7 +213,7 @@ def final_batch_ui(browser,url):
     page.goto(url+"?perf=1")
     page.locator("#pf-perf").wait_for(state="visible")
     assert page.evaluate("typeof PentemonPerformance.snapshot")=="function"
-    page.locator("#learn").click()
+    page.locator("#rules-reference").click()
     page.locator("#academy").wait_for(state="visible")
     assert page.locator("#guide-steps").get_attribute("aria-valuenow")=="1"
     page.locator("#advance").click()
@@ -486,7 +486,7 @@ def menu(browser, url):
     assert page.is_checked("#reduce") and not page.is_checked("#effects-on")
     for category, value in [("gameplay","30"),("cinematics","60"),("ui","10")]:
         assert page.input_value("#volume-"+category)==value
-    page.tap("#learn")
+    page.tap("#rules-reference")
     page.tap("#demo")
     assert page.inner_text("#feedback").startswith(("Knockout", "Contact"))
     page.tap("#advance")
@@ -694,6 +694,82 @@ def kinetic_features(browser, url):
     page.close()
 
 
+def tutorial_match(browser,url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce",has_touch=True)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    try:
+        page.goto(url)
+        page.locator("#learn").click()
+        page.locator("#tutorial-panel").wait_for(state="visible")
+        assert not page.locator("#academy").is_visible()
+        page.evaluate("""async()=>{
+            const {game,view}=await import('./src/runtime.js');
+            const {freeze,step}=await import('./src/game/loop.js');
+            const {movePreview,commitEdit}=await import('./src/game/placement.js');
+            const {shoot}=await import('./src/physics/motion.js');
+            const {options,usePower,pickTarget}=await import('./src/game/powers.js');
+            Object.assign(window,{game,view,freeze,step,movePreview,commitEdit,shoot,options,usePower,pickTarget});
+            view.reduced=true;
+        }""")
+        assert page.evaluate("game.state.tutorial && game.state.practice && !game.state.progressTracking && !game.network")
+        for w,h in [(390,844),(844,390),(1280,800)]:
+            page.set_viewport_size({"width":w,"height":h})
+            rect=page.locator("#tutorial-panel").bounding_box()
+            assert rect and rect["x"]>=-1 and rect["y"]>=-1 and rect["x"]+rect["width"]<=w+1 and rect["y"]+rect["height"]<=h+1,(w,h,rect)
+            assert page.locator("#game-canvas").bounding_box()["height"]>80,(w,h)
+        page.evaluate("movePreview({x:240,y:300})")
+        page.locator("#apply-place").click()
+        page.locator("#tutorial-next").wait_for(state="visible")
+        assert page.evaluate("game.state.pens.some(p=>p.player===1) && game.paused")
+        page.locator("#tutorial-next").click()
+        page.locator("#move-pen").click()
+        page.evaluate("movePreview({x:260,y:300})")
+        page.locator("#apply-place").click()
+        page.locator("#tutorial-next").wait_for(state="visible")
+        assert page.evaluate("game.state.tutorialAction==='relocate'")
+        page.locator("#tutorial-next").click()
+        # Run the real fixed-step match engine synchronously in the browser
+        # fixture; no authored outcomes or synthetic winner state.
+        def shot(dx):
+            return page.evaluate("""dx=>{
+                const s=game.state,p=s.pens.find(q=>q.player===s.tutorialSeat);
+                shoot(p,{x:p.x,y:p.y},dx,0);
+                for(let i=0;i<4000&&!game.paused;i++){step();game.tutorialTick?.();}
+                freeze();
+                return {phase:s.phase,round:s.round,turn:s.turn,winner:s.winner?.player,penalty:s.tutorialPenalty,pens:s.pens.map(q=>({id:q.player,x:q.x,y:q.y,out:q.eliminated})),message:document.getElementById('tutorial-instruction').textContent,success:!document.getElementById('tutorial-next').hidden};
+            }""",dx)
+        safe=shot(-15)
+        assert safe["success"],safe
+        page.locator("#tutorial-next").click()
+        penalty=shot(140)
+        assert penalty["success"] and penalty["penalty"]==1,penalty
+        page.locator("#tutorial-next").click()
+        page.evaluate("""()=>{
+            usePower(options().find(o=>o.key==='silencer'&&o.weak));
+            pickTarget(game.state.pens.find(p=>p.player===2));game.tutorialTick?.();
+        }""")
+        page.locator("#tutorial-next").wait_for(state="visible")
+        assert page.evaluate("game.state.pens[1].silence>0 && !game.state.pens[0].bank.length")
+        page.locator("#tutorial-next").click()
+        page.evaluate("""()=>{
+            usePower(options().find(o=>o.key==='sleeper'&&o.sourceSeat===1));
+            pickTarget(game.state.pens.find(p=>p.player===3));game.tutorialTick?.();
+        }""")
+        page.locator("#tutorial-next").wait_for(state="visible")
+        assert page.evaluate("game.state.pens[0].used && game.state.pens[2].sleepRounds>0")
+        page.locator("#tutorial-next").click()
+        win=shot(140)
+        assert win["success"] and win["winner"]==1,win
+        page.locator("#tutorial-next").click()
+        assert page.locator("#overlay-dice").is_visible()
+        assert page.evaluate("!game.state.tutorial && !game.paused")
+        assert not errors,errors
+        print("Guided tutorial: real placement, relocation, flick, penalty, power, shared charge and victory.")
+    finally:
+        page.close()
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server, sync_playwright() as pw:
@@ -716,6 +792,7 @@ if __name__ == "__main__":
             final_batch_ui(browser, f"http://127.0.0.1:{server.server_port}/")
             kinetic_features(browser, f"http://127.0.0.1:{server.server_port}/")
             lazy_screens(browser, f"http://127.0.0.1:{server.server_port}/")
+            tutorial_match(browser, f"http://127.0.0.1:{server.server_port}/")
             menu(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()

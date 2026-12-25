@@ -59,6 +59,7 @@ function openResultDetails(){
  $('result-details-close').onclick=()=>dialog.close();
 }
 function showResult() {
+  if(game.state.tutorial)return;
   $('overlay-result').classList.remove('hidden');
   paintResultSummary();finale(game.state.winner,winningPens(game.state));
   $('btn-play-again').focus({ preventScroll: true });

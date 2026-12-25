@@ -856,3 +856,6 @@ body:has(#overlay-result:not(.hidden)) :is(#power-dock,#action-banner,#power-toa
 #result-details-content .result-xp-bar{height:5px;border-radius:8px;background:var(--action);transform-origin:left center}
 @media(prefers-reduced-motion:no-preference){body:not(.reduced) #result-details-content .result-xp-bar{animation:result-xp-reveal 450ms ease-out both}}
 @keyframes result-xp-reveal{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* Four result actions must fit without growing the result vertically. */
+@media(max-width:480px){:root body #overlay-result.victory #result-panel>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,340px);gap:5px}:root body #overlay-result.victory #result-panel>div:last-child>button{width:100%;padding-inline:6px;font-size:12px}:root body #overlay-result.victory #result-panel{gap:3px}:root body #overlay-result.victory .victory-cup{--trophy-width:clamp(205px,32vh,280px)}}

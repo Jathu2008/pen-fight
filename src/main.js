@@ -300,7 +300,8 @@ function lazyFeature(button,load,ready,auto=false){
  button.addEventListener('click',launch);
  if(auto)void launch();
 }
-lazyFeature($('learn'),()=>import('./ui/guide.js'),module=>{module.initGuide();return $('learn').onclick;});
+lazyFeature($('learn'),()=>import('./game/tutorial.js'),module=>{module.initTutorial();return $('learn').onclick;});
+lazyFeature($('rules-reference'),()=>import('./ui/guide.js'),module=>{module.initGuide();return $('rules-reference').onclick;});
 const roomButton=$('private-rooms'),roomsOnline=/^https?:$/.test(location.protocol)&&location.hostname!=='jathu2008.github.io';
 if(!roomsOnline){roomButton.disabled=true;roomButton.querySelector('small').textContent='Internet version only';}
 else{

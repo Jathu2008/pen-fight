@@ -40,6 +40,8 @@ function setDesk({ w, h }) {
 }
 function startNewMatch(keepPreview = false, practice = false) {
   if (game.network) return game.network.leave();
+  if(game.state?.tutorial)game.paused=false;game.tutorialTick=null;
+  const tutorial=$('tutorial-panel');if(tutorial)tutorial.hidden=true;document.body.classList.remove('tutorial-match');
   if(game.sandboxPaused){game.sandboxPaused=false;game.paused=false;}
   if($('sandbox-controls'))$('sandbox-controls').hidden=true;
   if(game.state?.experiment&&game.state.experimentPriorDifficulty)config.aiDifficulty=game.state.experimentPriorDifficulty;
@@ -236,7 +238,7 @@ function kill(p, cause, source = p.hitBy) {
     respawn(p);
     showToast(tag(p.player) + ' returned • Round 1 penalty');
     const shooter = owner();
-    if (shooter) kill(shooter, 'penalty');
+    if (shooter) {if(game.state.tutorial)game.state.tutorialPenalty=shooter.player;kill(shooter, 'penalty');}
     return 'saved';
   }
   const host = cause !== 'pandora-cataclysm' && p.hostRound === game.state.round && byID(p.host);
