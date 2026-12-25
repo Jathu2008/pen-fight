@@ -1,3 +1,4 @@
+import {syncRange} from '../ui/expressive-range.js';
 import {masteryDisruption,masteryAction} from './mastery-events.js';
 import { intro } from '../render/mythic.js';
 import { relocated } from '../game/traits.js';
@@ -118,7 +119,7 @@ function syncEdit() {
     valid = legal(q),
     mode = game.state.phase;
   const viewAngle = (game.state.edit.degrees + (view.vertical ? 90 : 0)) % 360;
-  $('angle').value = viewAngle;
+  $('angle').value = viewAngle;syncRange($('angle'));
   $('angle-value').value = viewAngle;
   $('apply-place').disabled = !valid || !!(game.network && !game.network.canInput());
   $('apply-place').textContent =

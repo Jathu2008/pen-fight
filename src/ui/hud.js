@@ -1,3 +1,4 @@
+import {syncRange} from './expressive-range.js';
 import { dimensionOpen } from '../physics/body.js';
 import { flickLimit } from '../game/traits.js';
 import { $, canvas, config, game } from '../runtime.js';
@@ -51,7 +52,7 @@ function updateBar() {
     $('puppeteer').textContent = tag(r.caster) + ' · Bend';
     $('bend').min = -r.max;
     $('bend').max = r.max;
-    $('bend').value = r.angle;
+    $('bend').value = r.angle;syncRange($('bend'));
     $('bend-value').value = r.angle + '°';
   }
   $('edit-box').hidden = !game.state.edit;
@@ -73,7 +74,7 @@ function updateBar() {
   $('flick-mode').textContent = holding ? 'Hold position' : 'Flick';
   $('flick-mode').setAttribute('aria-pressed', String(!holding));
   $('gain').parentElement.hidden = holding;
-  $('gain').disabled = game.state.drag.active;
+  $('gain').disabled = game.state.drag.active;syncRange($('gain'));
   $('move-mode')
     .querySelectorAll('button')
     .forEach((b) => (b.disabled = game.state.drag.active || !!(game.network && !game.network.canAct())));
@@ -267,6 +268,7 @@ function updateHUD() {
   island.dataset.state=phase==='aim'&&!p?.isCPU&&(!game.network||game.network.canAct())?'your-turn':phase==='moving'?'moving':phase==='placement'||phase==='relocate'||phase==='returning'?'position':'waiting';
   if(p?.colorPrimary)island.style.setProperty('--turn-color',p.colorPrimary);else island.style.removeProperty('--turn-color');
   const board = game.state.compact ? 'Final desk' : 'Open desk';
+  document.querySelector('.arena-hud').dataset.phase=phase;
   $('stage-name').textContent = board;
   $('survivors').textContent =
     (phase === 'placement' || phase === 'dice_roll' ? game.state.order.length : survivors().length) +

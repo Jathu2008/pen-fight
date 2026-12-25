@@ -260,7 +260,7 @@ export function finale(winner) {
   paint(0);const start=performance.now(),duration=sparkles?3100:1450;
   let settled=false,last=-Infinity;
   function draw(now){
-    if(!model.isConnected||!model.offsetWidth||document.getElementById('overlay-result')?.classList.contains('hidden'))return;
+    if(!model.isConnected||!model.offsetWidth||document.getElementById('overlay-result')?.classList.contains('hidden'))return;if(document.hidden){el.hidden=true;paint(1);return;}
     if(view.reduced){el.hidden=true;paint(1);return;}
     const t=unit((now-start)/duration);
     if(now-last<(view.economy?33:15)&&t<1){finaleFrame=requestAnimationFrame(draw);return;}last=now;

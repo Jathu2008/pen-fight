@@ -1,3 +1,4 @@
+import {syncRange} from '../ui/expressive-range.js';
 import { finale } from '../render/mythic.js';
 import { $, game, view } from '../runtime.js';
 import { wake } from './loop.js';
@@ -34,9 +35,15 @@ function captureFrame(final = false) {
 function advanceFall(p) {
   p.fallProgress = Math.min(1, p.fallProgress + 1 / 32);
 }
+export function paintResultSummary(){
+ const box=$('result-summary');if(!box)return;const state=game.state,live=state.pens.filter(p=>!p.eliminated);
+ const values=[['Round',state.round],['Pens remaining',live.length+' / '+(state.order?.length||state.pens.length)]];
+ if(state.winner?.spec?.name)values.push(['Winning pen',state.winner.spec.name]);
+ const fragment=document.createDocumentFragment();for(const [label,value] of values){const item=document.createElement('div'),name=document.createElement('small'),number=document.createElement('strong');name.textContent=label;number.textContent=String(value);item.append(name,number);fragment.append(item);}box.replaceChildren(fragment);
+}
 function showResult() {
   $('overlay-result').classList.remove('hidden');
-  finale(game.state.winner);
+  paintResultSummary();finale(game.state.winner);
   $('btn-play-again').focus({ preventScroll: true });
 }
 function playFrame(t) {
@@ -44,7 +51,10 @@ function playFrame(t) {
   if(!film.paused)film.elapsed += film.last ? Math.min(60, t - film.last) : 0;
   film.last = t;
   const at = film.frames[0].time + film.elapsed;
-  const progress=$('replay-progress');if(progress&&document.activeElement!==progress)progress.value=Math.min(100,100*film.elapsed/Math.max(1,film.frames.at(-1).time-film.frames[0].time));
+  const progress=$('replay-progress'),duration=Math.max(1,film.frames.at(-1).time-film.frames[0].time);
+  if(progress&&document.activeElement!==progress)progress.value=Math.min(100,100*film.elapsed/duration);syncRange(progress);
+  const format=ms=>{const seconds=Math.floor(Math.max(0,ms)/1000);return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');};
+  const time=$('replay-time'),label=format(Math.min(film.elapsed,duration))+' / '+format(duration);if(time&&time.textContent!==label)time.textContent=label;
   let index = 0;
   while (index + 1 < film.frames.length && film.frames[index + 1].time <= at) index++;
   const extra = Math.max(0, Math.floor((at - film.frames.at(-1).time) * 0.06));

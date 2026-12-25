@@ -66,7 +66,7 @@ function settings(){
  function apply(){const m=Object.hasOwn(MOTION,speed.value)?speed.value:'balanced',s=boundedScale(scale.value),b=backgroundLevel(bg.value);root.dataset.motionSpeed=m;root.dataset.backgroundIntensity=b;root.style.setProperty('--kinetic-motion',String(MOTION[m]));root.style.setProperty('--kinetic-ui',String(s/100));for(const [k,v] of [['motion',m],['scale',s],['background',b]])savePref(k,v);}
  speed.value=localPref('motion','balanced');scale.value=String(boundedScale(localPref('scale',100)));bg.value=backgroundLevel(localPref('background','normal'));speed.onchange=scale.onchange=bg.onchange=apply;apply();
  const nav=$('settings-nav');for(const b of nav.querySelectorAll('button'))b.onclick=()=>{for(const k of nav.querySelectorAll('button'))k.setAttribute('aria-pressed',String(k===b));for(const section of dialog.querySelectorAll('.settings-group'))section.hidden=b.dataset.section!=='all'&&section.id!==b.dataset.section;preview();};
- function preview(){if(!dialog.open)return;paint($('settings-pen-preview'),'nova','mythic',false,-.22,0,view.elevation||60,1,{lightAngle:view.lighting==='classic'?235:190});}
+ let previewFrame=0,previewKey='';function preview(){if(previewFrame)cancelMotionFrame(previewFrame);previewFrame=0;const canvas=$('settings-pen-preview');if(!dialog.open||!canvas.getClientRects().length||document.hidden)return;const key=[view.elevation,view.lighting,view.renderer,view.economy].join('/');if(key===previewKey)return;previewFrame=requestMotionFrame(()=>{previewFrame=0;if(!dialog.open||!canvas.getClientRects().length||document.hidden)return;paint(canvas,'nova','mythic',false,-.22,0,view.elevation||60,1,{lightAngle:view.lighting==='classic'?235:190});previewKey=key;});}
  dialog.addEventListener('change',preview);new MutationObserver(preview).observe(dialog,{attributes:true,attributeFilter:['open']});
 }
 function initLabPreview(){
@@ -74,7 +74,8 @@ function initLabPreview(){
  for(const [id,spec] of Object.entries(PEN_TYPES))model.add(new Option(spec.name,id));for(const k of POWER_KEYS)effect.add(new Option(POWER_META[k].name,k));
  const draw=()=>{if(!dialog.open)return;const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);paintScenery(c,canvas.width,canvas.height,{key:effect.value,x:canvas.width*.5,y:canvas.height*.5},Number($('kl-phase').value)/100,{gpu:view.renderer==='25d',low:view.economy});paintPenShowcase(c,previewModel(model.value,tier.value,$('kl-cap').checked),1,false,{lightAngle:Number($('kl-light').value)});$('kl-detail').textContent=traits[model.value].join(' · ')+' · '+finishFor(model.value,tier.value,'body');};
  $('practice-visuals').onclick=()=>{model.value=$('practice-model').value;tier.value=$('practice-edition').value;effect.value=$('practice-power').value;dialog.showModal();draw();};
- $('kl-close').onclick=()=>dialog.close();dialog.addEventListener('input',draw);dialog.addEventListener('change',draw);
+ let frame=0;function queue(){if(frame||!dialog.open||document.hidden)return;frame=requestMotionFrame(()=>{frame=0;if(dialog.open&&!document.hidden)draw();});}function cancel(){if(frame)cancelMotionFrame(frame);frame=0;}
+ $('kl-close').onclick=()=>dialog.close();dialog.addEventListener('input',queue);dialog.addEventListener('change',queue);dialog.addEventListener('close',cancel);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();else queue();});
 }
 export function initKineticUI(){
  settings();initLabPreview();

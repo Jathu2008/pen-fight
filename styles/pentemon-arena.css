@@ -1,0 +1,85 @@
+/* v3.7.5: presentation layer for controls, arena and result screens. No game rules. */
+button,[role=button],.choice-trigger{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:root :is(#settings,#power-dock,#playback,#kinetic-lab,#academy) input.pf-expressive-range{
+ --pf-track-height:16px;--pf-track-active:var(--action);--pf-track-inactive:var(--m3-high,var(--raised));--pf-gap:6px;
+ -webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;min-width:64px;height:44px!important;min-height:44px;max-height:44px;
+ margin:0;padding:0;border:0;border-radius:6px;cursor:pointer;background:transparent;box-shadow:none;touch-action:pan-y;
+}
+:root input.pf-expressive-range::-webkit-slider-runnable-track{
+ height:var(--pf-track-height);border:0;border-radius:8px;
+ background:linear-gradient(to right,var(--pf-track-active) 0,var(--pf-track-active) max(0%,calc(var(--pf-range-value,0%) - var(--pf-gap))),transparent max(0%,calc(var(--pf-range-value,0%) - var(--pf-gap))),transparent min(100%,calc(var(--pf-range-value,0%) + var(--pf-gap))),var(--pf-track-inactive) min(100%,calc(var(--pf-range-value,0%) + var(--pf-gap))),var(--pf-track-inactive) 100%);
+}
+:root input.pf-expressive-range::-moz-range-track{
+ height:var(--pf-track-height);border:0;border-radius:8px;
+ background:linear-gradient(to right,var(--pf-track-active) 0,var(--pf-track-active) max(0%,calc(var(--pf-range-value,0%) - var(--pf-gap))),transparent max(0%,calc(var(--pf-range-value,0%) - var(--pf-gap))),transparent min(100%,calc(var(--pf-range-value,0%) + var(--pf-gap))),var(--pf-track-inactive) min(100%,calc(var(--pf-range-value,0%) + var(--pf-gap))),var(--pf-track-inactive) 100%);
+}
+:root input.pf-expressive-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:4px;height:44px;margin-top:calc((var(--pf-track-height) - 44px)/2);border:0;border-radius:3px;background:var(--action);box-shadow:none;transition:transform var(--pf-motion-press) var(--pf-motion-smooth)}
+:root input.pf-expressive-range::-moz-range-thumb{width:4px;height:44px;border:0;border-radius:3px;background:var(--action);box-shadow:none;transition:transform var(--pf-motion-press) var(--pf-motion-smooth)}
+:root input.pf-expressive-range:active::-webkit-slider-thumb{transform:scaleX(.5)}
+:root input.pf-expressive-range:active::-moz-range-thumb{transform:scaleX(.5)}
+:root input.pf-expressive-range:focus-visible{outline:2px solid var(--action);outline-offset:3px}
+:root input.pf-expressive-range:disabled{opacity:.45;cursor:not-allowed}
+:root #settings .settings-group label:has(input[type=range]){display:grid;grid-template-columns:minmax(80px,1fr) minmax(90px,1.1fr) 52px;align-items:center;gap:12px;min-height:56px}
+:root #settings .settings-group input.pf-expressive-range{width:100%;max-width:100%}
+:root #settings .settings-group output{text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"zero" 0}
+:root #settings .settings-group label:has(input[type=checkbox]){display:flex;align-items:center;justify-content:space-between;gap:12px}
+:root #settings .settings-group select{background:var(--surface);border:1px solid var(--border)}
+:root #settings-graphics #settings-pen-preview{border-radius:20px;background:var(--m3-low);border:1px solid var(--border);width:100%;object-fit:contain}
+:root #settings-nav button[aria-pressed=true]{background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important}
+:root #settings:has(#btn-setup:focus) .settings-heading{margin:0}
+:root #practice-tools[data-mode=experiment]:not([hidden]){background:var(--surface);border-block-end:1px solid var(--border);gap:8px;padding:8px 12px}
+:root #practice-tools .sandbox-actions button{border-radius:14px;min-height:44px}
+:root #practice-tools #sandbox-model-tools select,:root #practice-tools .choice-trigger{background:var(--m3-low)!important;border:1px solid var(--border);min-height:44px;border-radius:14px}
+:root #kinetic-lab{width:min(760px,calc(100vw - 20px));border-radius:28px}
+:root #kinetic-lab .ki-stage{border-radius:22px;background:var(--m3-low);overflow:hidden}
+:root #kinetic-lab .ki-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+:root #kinetic-lab .ki-controls label{min-width:0;display:grid;gap:6px;font-weight:650}
+:root #kinetic-lab .ki-controls select,:root #kinetic-lab .ki-controls input[type=range]{width:100%;min-width:0}
+:root body:not(.lobby) header.arena-hud{background:var(--page)!important;padding-block:7px;gap:5px}
+:root .arena-hud #brand{letter-spacing:-.035em;font-weight:800}
+:root .arena-hud .turn-island{border-radius:22px;min-height:44px}
+:root .arena-hud #round-badge{letter-spacing:0;text-transform:none}
+:root .arena-hud #turn-status{letter-spacing:-.015em}
+:root .arena-hud .initiative-strip{background:var(--surface);padding-block:4px;border-radius:20px}
+:root body:not(.lobby) .arena-hud #roster-bar>span{border-radius:14px;transition:opacity var(--pf-motion-icon) var(--pf-motion-smooth),background-color var(--pf-motion-hover) var(--pf-motion-smooth)}
+:root body:not(.lobby) .arena-hud #roster-bar>span[aria-current=true]{border-radius:14px}
+:root .arena-hud #roster-bar>span.out{opacity:.45}
+:root body:not(.lobby) #arena-container{background:var(--page)!important}
+:root body:not(.lobby) #power-dock{border-radius:24px;gap:6px;box-shadow:none;background:var(--surface);contain:layout style}
+:root #power-dock .dock-heading{padding:0;min-height:0}
+:root #power-dock[data-mode=waiting] .dock-heading{display:none}
+:root #power-dock #power-bar{border-radius:16px}
+:root #power-dock #active-power-btn{border-radius:16px;min-height:44px}
+:root #power-dock #active-power-btn:disabled{opacity:.72}
+:root #power-dock .gain{grid-template-columns:auto minmax(0,1fr) 42px}
+:root #power-dock #gain{width:100%;max-width:none;--pf-track-height:12px}
+:root #power-dock #angle,:root #power-dock #bend{--pf-track-height:12px}
+:root #power-dock #edit-box{border-radius:16px}
+:root #power-dock :is(#cw,#ccw,#apply-place,#undo-place){min-height:44px;border-radius:14px}
+:root #action-banner,:root #power-toast,:root #touch-aim{border-radius:16px;background:var(--surface);box-shadow:none}
+:root #touch-aim[data-safe=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+:root #playback:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text)}
+#playback #replay-time{font-variant-numeric:tabular-nums;font-size:12px;color:var(--secondary)}
+#playback #replay-progress{flex:1;min-width:120px;--pf-track-height:12px}
+#playback button{min-height:44px;border-radius:14px}
+:root body #overlay-result #result-title{letter-spacing:-.035em;line-height:1.05}
+:root body #overlay-result:not(.victory) #result-panel{background:var(--surface)!important;border:1px solid var(--border);border-radius:28px;padding:24px}
+#result-summary{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px auto 12px;max-width:560px}
+#result-summary>div{display:grid;gap:3px;flex:1 1 110px;padding:10px;border-radius:14px;background:var(--m3-low);color:var(--text);border:1px solid var(--border)}
+#result-summary small{font-size:11px;color:var(--secondary)}
+#result-summary strong{font:750 16px/1.2 var(--pf-font);font-variant-numeric:tabular-nums}
+:root #overlay-result.victory #result-summary>div{background:#29203d;color:#fff9ee;border-color:#6e5f85}
+:root #overlay-result.victory #result-summary small{color:#e2d8ed}
+:root #overlay-result #victory-pen{max-width:min(90vw,480px);height:auto;object-fit:contain}
+:root #overlay-result :is(#btn-play-again,#btn-replay,#btn-open-setup-from-result){min-height:44px;border-radius:16px}
+@media(max-width:560px){
+ :root #settings .settings-group label:has(input[type=range]){grid-template-columns:minmax(80px,1fr) minmax(70px,1fr) 42px;gap:7px}
+ :root #kinetic-lab .ki-controls{grid-template-columns:minmax(0,1fr)}
+ :root body:not(.lobby) #power-dock{padding:7px 9px;gap:4px;max-height:48%;bottom:max(7px,env(safe-area-inset-bottom))}
+ :root .arena-hud #roster-bar>span{min-height:36px}
+ :root #power-dock .gain{gap:5px}
+ :root #power-dock #gain{height:44px!important}
+ #result-summary{gap:5px}#result-summary>div{padding:6px;flex-basis:85px}
+}
+@media(max-height:520px){#result-summary{margin-block:4px;gap:4px}#result-summary>div{padding:5px}}
+@media(forced-colors:active){:root input.pf-expressive-range{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto}}

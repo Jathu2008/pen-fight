@@ -40,3 +40,6 @@ Remove the conflicting 22×22 checkbox override on the existing custom switches.
 
 ### Settings motion correction
 Switch thumb and track use a 320ms eased transition in Balanced mode, scaled by the existing motion preference. Respect Instant and reduced-motion settings. Added an animation-frame sampling browser test requiring intermediate thumb positions on both activation and deactivation. No change to saved settings or numbered scope. Actual device frame pacing remains unverified.
+
+### Batch 4 — v3.7.5 (#68–87)
+Source coverage: graphics and appearance controls, native Expressive range styling and value synchronization, motion settings, experimentation controls and frame-coalesced visual lab, compact arena HUD, turn roster, action and relocation controls, mobile action dock, tactical feedback, settings presentation, victory/result summary and replay timeline. Existing physics, collision and power rules unchanged; no new pause behavior in multiplayer. #79 actual strength display and #85 explicit defeat placement remain partial; replay/result summary currently covers available local result data. Full graphical verification pending. Test for asynchronously loaded rooms waits for the real control rather than asserting synchronously.

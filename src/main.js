@@ -26,6 +26,7 @@ import { initSetup, option } from './ui/setup.js';
 import {attachPicker,syncPicker} from './ui/choice-picker.js';
 
 import { initControls } from './ui/controls.js';
+import {initExpressiveRanges} from './ui/expressive-range.js';
 import { initPreferences } from './ui/preferences.js';
 import { initAccount } from './ui/account.js';
 import {initProgression} from './ui/progression.js';
@@ -276,7 +277,7 @@ $('cinematics').onchange=e=>{
 };
 startNewMatch();
 resizeCanvas();
-initProgression();initKineticUI();initAccount();endBoot();initPentemonHome();initPresentationMotion();
+initProgression();initKineticUI();initAccount();initExpressiveRanges();endBoot();initPentemonHome();initPresentationMotion();
 // Optional feature modules load once, on demand. Account restoration stays eager.
 // Invite links and saved room sessions retain automatic startup recovery.
 function homeAvailable(){return document.body.classList.contains('lobby')&&!$('home').hidden&&!game.paused&&!document.querySelector('dialog[open]');}

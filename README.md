@@ -541,3 +541,6 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 
 ### v3.7.4 Beta — Batch 3 (#41–43, #50–52, #54–67)
 - Power descriptions and category search, full static 8:5 desk material preview, match start controls, progression rank/metrics, achievement emblems, reward labels, history rows, account styling and room presentation. Team pairing still occurs at match start; no invented lobby assignments. Measured ping shown when a valid pong arrives. Settings split into Appearance, Graphics, Motion and Audio. Existing saved camera preferences preserved; default 60° for new preferences, thinner decorative desk edge. Removed legacy selected-card color override. All gameplay, rewards, collection and mastery-tree layouts preserved. CI/visual validation pending. Howler.js pending.
+
+### v3.7.5 Beta — Batch 4 (#68–87)
+- Native accessible range inputs with Material-inspired segmented tracks and vertical handles, updated settings controls, compact action dock and roster, lab preview batching, replay elapsed time and match-summary presentation. Preserves all original rules and renderers. See docs/v37-scope.md for remaining partials and verification status.
