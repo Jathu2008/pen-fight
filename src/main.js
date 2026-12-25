@@ -1,4 +1,4 @@
-import {initDecorativeFX,endBoot} from './ui/decorative-fx.js';
+import {initDecorativeFX,endBoot,bootStage} from './ui/decorative-fx.js';
 import {initKineticUI} from './ui/kinetic-ui.js';
 import {initHomeMotion} from './ui/home-motion.js';
 import {initPentemonHome} from './ui/pentemon-home.js';
@@ -33,10 +33,12 @@ import {initPerformance} from './ui/performance.js';
 import { initPreferences } from './ui/preferences.js';
 import { initAccount } from './ui/account.js';
 import {initProgression} from './ui/progression.js';
+bootStage(1,'Preparing controls');
 initSetup();
 initControls();
 initPreferences();
 initPractice();
+bootStage(2,'Preparing interface');
 cover();
 initHomeMotion();
 initDecorativeFX();
@@ -280,6 +282,7 @@ $('cinematics').onchange=e=>{
  try{localStorage.setItem('pf.cinematics',view.cinematics);}catch{}
  wake();
 };
+bootStage(3,'Preparing arena and player profile');
 startNewMatch();
 initCameraPreview();
 resizeCanvas();
@@ -292,10 +295,11 @@ function lazyFeature(button,load,ready,auto=false){
  const launch=async(event)=>{
   if(opened||pending)return;
   button.setAttribute('aria-busy','true');
+  button.dataset.loading='true';
   pending=load();
   try{const module=await pending;opened=true;button.removeEventListener('click',launch);const open=ready(module);if(event&&homeAvailable())open?.();}
   catch(error){console.error('Feature load failed',error);opened=false;button.addEventListener('click',launch);button.title='Unable to load this screen. Click to retry.';showToast('Unable to load this screen. Try again.');}
-  finally{pending=null;button.removeAttribute('aria-busy');}
+  finally{pending=null;button.removeAttribute('aria-busy');delete button.dataset.loading;}
  };
  button.addEventListener('click',launch);
  if(auto)void launch();

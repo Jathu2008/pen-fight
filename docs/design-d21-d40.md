@@ -1,0 +1,5 @@
+# v3.9.1 Beta — D21–D40 source candidate
+
+D21–D28: retained existing navigation layers, tightened gooey bursts, spring timing, primary menu-copy magnetism, finite direction-aware and shared surface transitions and existing staggered reveals. D29–D30: focus rings, stable hit targets and touch press feedback. D31–D35: restored two-line rolling labels, wordmark and compact project links, changelog. D36–D39: retained dot-masked logo and added finite geometric orbit, actual initialization stages, timeout recovery affordance and room status accents. D40: standalone 404 pen demo and Cloudflare assets 404 routing. D36 particle convergence remains a dot-mask reveal rather than full particle assembly; D34 footer link motion is rollover, not magnetic displacement. D30 touch swipes not implemented. Browser CI and deployment not yet verified.
+
+Corrects previous opaque button contrast regression without modifying existing tests. No gameplay/server logic changes except static asset routing configuration. No production push.

@@ -1,0 +1,39 @@
+/* D21–D40: finite presentation motion and accessible, stable hit targets. */
+:root{--pf-motion-press:calc(90ms * var(--kinetic-motion,1));--pf-motion-hover:calc(220ms * var(--kinetic-motion,1));--pf-motion-tab:calc(400ms * var(--kinetic-motion,1));--pf-motion-panel:calc(300ms * var(--kinetic-motion,1));}
+:root[data-theme] #home .game-menu>button:not(#single){background:var(--page)!important;color:var(--text)!important}
+:root[data-theme] #home .game-menu>button#single{background:var(--action)!important;color:var(--on-action)!important}
+:root[data-theme] #home .game-menu>button#single:enabled:is(:hover,:focus-visible){background:color-mix(in srgb,var(--action) 88%,var(--on-action))!important}
+:root[data-theme] #home .game-menu>button:not(#single):enabled:is(:hover,:focus-visible,:active){background:var(--raised)!important;color:var(--action)!important}
+:root[data-theme] #home .game-menu>button .menu-copy small{opacity:1}
+:root[data-theme] #home .links button{background:var(--page)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor;opacity:1}
+:root[data-theme] #home .links button:enabled:is(:hover,:focus-visible){background:var(--raised)!important;color:var(--text)!important}
+:root[data-theme] #home .links button:enabled:active{background:var(--surface)!important;color:var(--text)!important}
+:root[data-theme] #home .links button svg{stroke:currentColor!important}
+:root[data-theme] #home .game-menu>button:enabled:active,:root[data-theme] #home .links button:enabled:active{scale:1;transform:none}
+#home #private-rooms .menu-copy{translate:var(--kinetic-magnet-x,0) var(--kinetic-magnet-y,0);transition:translate var(--pf-motion-hover) var(--pf-motion-smooth)}
+:root #home #single .menu-copy{transition:translate var(--pf-motion-hover) var(--pf-motion-smooth)}
+:root #home :is(button,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+:root #home .home-footer-links :is(button,a){text-decoration:none;min-height:44px;white-space:nowrap}
+#home .pf-roll{height:1.4em;line-height:1.4;overflow:hidden;display:inline-block;vertical-align:middle}
+#home .pf-roll-track{display:block;transition:transform calc(380ms * var(--kinetic-motion,1)) var(--pf-motion-smooth)}
+#home .pf-roll-track>span{display:block;height:1.4em;line-height:1.4}
+#home .pf-roll-track>span+span{color:var(--action)}
+#home :is(button,a):is(:hover,:focus-visible,:active) .pf-roll-track,#home .footer-name:hover .pf-roll-track{transform:translateY(-50%)}
+#home .home-footer-meta{font-family:var(--pf-mono);letter-spacing:.02em}
+#home .home-footer-links a::after{display:none}
+:root :is(#setup-tabs,.progress-tabs) .pf-gooey-blob{transition:transform var(--pf-motion-tab) var(--pf-motion-spring),width var(--pf-motion-tab) var(--pf-motion-smooth),height var(--pf-motion-hover) var(--pf-motion-smooth),top var(--pf-motion-hover) var(--pf-motion-smooth);background:var(--m3-primary-container)}
+:root :is(#setup-tabs,.progress-tabs) .pf-gooey-layer[data-burst]{filter:url(#pf-gooey-filter)}
+:root #pf-boot{animation:none;pointer-events:none}
+:root #pf-boot .pf-boot-logo{filter:grayscale(1);animation:none}
+:root #pf-boot .pf-boot-orbit{width:32px;height:32px;border:1px solid var(--border);border-right:2px solid var(--action);border-radius:5px;animation:pf-orbit 900ms steps(4,end) 6}
+@keyframes pf-orbit{to{rotate:360deg}}
+:root #pf-boot #boot-help:not([hidden]){display:flex;gap:8px;align-items:center;max-width:85vw;pointer-events:auto}
+:root #pf-boot #boot-retry{background:var(--surface);color:var(--text);border-color:var(--border)}
+:root #home button[data-loading=true] .menu-arrow{animation:pf-status-pulse 700ms ease-in-out 4}
+@keyframes pf-status-pulse{50%{opacity:.35}}
+:root :is(#rooms-status,#rooms-connection,#network-status)[data-state=reconnect],:root #network-status[data-quality=offline]{border-left:2px dashed var(--action);padding-left:6px;color:var(--text)}
+:root #rooms-status[data-state=matchmaking],:root #rooms-form[aria-busy=true] #rooms-status{border-left:2px solid var(--action);padding-left:6px}
+:root #rooms-status[data-state=ready]{color:var(--action)}
+@media(hover:none),(pointer:coarse){#home .menu-copy{translate:none!important}#home :is(button,a):active .menu-arrow{translate:4px 0}}
+@media(prefers-reduced-motion:reduce){#home .pf-roll-track,:root :is(#setup-tabs,.progress-tabs) .pf-gooey-blob,#pf-boot .pf-boot-orbit,#home button[data-loading=true] .menu-arrow{transition:none!important;animation:none!important}}
+body.reduced #home .pf-roll-track,:root[data-motion-speed=instant] #home .pf-roll-track,body.reduced #pf-boot .pf-boot-orbit,:root[data-motion-speed=instant] #pf-boot .pf-boot-orbit{transition:none!important;animation:none!important}

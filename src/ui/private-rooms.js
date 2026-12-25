@@ -21,7 +21,7 @@ export function initPrivateRooms(){
   const thumbnailCache=new Map();
   function thumbnail(member){const key=[member.model,member.tier||'standard'].join('/');let image=thumbnailCache.get(key);if(image){thumbnailCache.delete(key);thumbnailCache.set(key,image);return image;}image=document.createElement('canvas');image.width=156;image.height=42;paintPenShowcase(image.getContext('2d'),{spec:PEN_TYPES[member.model],tier:member.tier||'standard',colorAccent:'#b9a5f5',player:1},1,true);if(thumbnailCache.size>=16)thumbnailCache.delete(thumbnailCache.keys().next().value);thumbnailCache.set(key,image);return image;}
   let session=null,socket=null,retry=null,retries=0,busy=false,epoch=0,room=null,inMatch=false,closingForMatch=false,handshake=null,heartbeat=null,recoverUntil=0,lastMessage=0,lastPing=0,awaiting=false;
-  const tell=value=>{status.textContent=value;const connection=$('rooms-connection');if(connection){connection.textContent=socket?.readyState===WebSocket.OPEN?'Connected':session?'Connecting / reconnecting':'Not connected';connection.dataset.connected=String(socket?.readyState===WebSocket.OPEN);}};
+  const tell=value=>{status.textContent=value;status.dataset.state=/reconnect|connection lost/i.test(value)?'reconnect':/creating|joining/i.test(value)?'matchmaking':/connected/i.test(value)?'ready':'notice';const connection=$('rooms-connection');if(connection){connection.textContent=socket?.readyState===WebSocket.OPEN?'Connected':session?'Connecting / reconnecting':'Not connected';connection.dataset.connected=String(socket?.readyState===WebSocket.OPEN);}};
   function clearTransport(){clearTimeout(handshake);clearInterval(heartbeat);handshake=heartbeat=null;awaiting=false;}
   const onlineMatch=initOnlineMatch(cmd=>{if(socket?.readyState!==WebSocket.OPEN){tell("Reconnect before sending actions.");return false;}try{socket.send(JSON.stringify(cmd));return true;}catch{socket.close();return false;}},{
     onLeave:()=>leaveRoom(true),
@@ -33,7 +33,7 @@ export function initPrivateRooms(){
       else if(show&&!dialog.open)dialog.showModal();
     }
   });
-  const setBusy=value=>{busy=value;create.disabled=join.disabled=watch.disabled=leave.disabled=value;};
+  const setBusy=value=>{busy=value;form.setAttribute('aria-busy',String(value));create.disabled=join.disabled=watch.disabled=leave.disabled=value;};
   function stored(){
     try{
       let raw;try{raw=localStorage.getItem(KEY);}catch{}const s=JSON.parse(raw||sessionStorage.getItem(KEY)||"null");

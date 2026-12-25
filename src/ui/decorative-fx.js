@@ -117,6 +117,7 @@ export function initDecorativeFX(){
  const result=document.getElementById('overlay-result');
  if(result)new MutationObserver(()=>{if(!result.classList.contains('hidden')&&result.dataset.unlockPending==='true'){delete result.dataset.unlockPending;converge(document.getElementById('result-progression'));}}).observe(result,{attributes:true,attributeFilter:['class','data-unlock-pending']});
 }
+export function bootStage(value,message){const boot=document.getElementById('pf-boot');if(!boot)return;const bar=boot.querySelector('progress'),label=boot.querySelector('#boot-stage');if(bar)bar.value=value;if(label)label.textContent=message;}
 export function endBoot(){
  const boot=document.getElementById('pf-boot');if(!boot)return;
  // Never impose a minimum loading duration. Boot is noninteractive from the outset.
