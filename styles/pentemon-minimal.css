@@ -10,8 +10,7 @@
 :root body.lobby #home{padding:clamp(16px,4vw,56px);background:var(--page);color:var(--text)}
 :root #home .home-layout{width:min(1150px,100%);gap:clamp(16px,2vw,28px) clamp(26px,6vw,80px);grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)}
 :root #home .word{gap:8px}
-:root #home #wordmark{font:850 clamp(43px,6.8vw,104px)/1.02 var(--pf-font);font-variation-settings:"wght" 850,"wdth" 91;letter-spacing:-.045em;white-space:nowrap;color:var(--text);font-stretch:91%;overflow:visible}
-:root #home #wordmark>span{display:inline-block;color:inherit;font:inherit;letter-spacing:inherit}
+:root #home #wordmark{font:750 clamp(43px,6.8vw,104px)/1.12 var(--pf-font);font-variation-settings:normal;font-stretch:normal;font-kerning:normal;font-optical-sizing:auto;font-feature-settings:normal;letter-spacing:-.02em;white-space:nowrap;color:var(--text);overflow:visible;text-rendering:optimizeLegibility}
 :root #home .home-tagline{font:italic 700 clamp(20px,2.6vw,36px)/1.12 var(--pf-display);color:var(--action);letter-spacing:-.03em}
 :root #home #cover{background:transparent!important;border-radius:8px!important;padding:clamp(12px,2vw,24px);border:0;box-shadow:none}
 :root #home #cover svg{max-height:clamp(180px,48dvh,460px);width:100%}

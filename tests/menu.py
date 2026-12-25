@@ -139,9 +139,14 @@ def v37_home_worker(browser, url):
     page.goto(url)
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
     assert page.locator("#wordmark").inner_text().strip()=="Pentemon"
-    page.wait_for_function("document.querySelectorAll('#wordmark > span').length === 8")
     assert page.locator("#wordmark").get_attribute("aria-label")=="Pentemon"
-    assert page.locator("#wordmark > span").first.evaluate("el=>getComputedStyle(el).color===getComputedStyle(el.parentElement).color")
+    assert page.locator("#wordmark").evaluate("""el=>{
+        const s=getComputedStyle(el);
+        return el.childElementCount===0 && el.firstChild.nodeType===Node.TEXT_NODE &&
+            s.fontKerning==='normal' && s.fontStretch==='100%' && s.fontWeight==='750' &&
+            s.fontVariationSettings==='normal' &&
+            Math.abs(parseFloat(s.letterSpacing)/parseFloat(s.fontSize)+.02)<.001;
+    }""")
     assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--page').trim()") in ("#101110","#f4f4f0")
     page.locator("#single").focus()
     assert page.locator(".home-art").get_attribute("data-preview-mode")=="single"
