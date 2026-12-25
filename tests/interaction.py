@@ -425,6 +425,48 @@ def camera_acceptance(browser, url):
     finally:
         page.close()
 
+def tactical_acceptance(browser,url):
+    page=browser.new_page(has_touch=True,viewport={'width':390,'height':844})
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(e.stack))
+    try:
+        page.goto(url)
+        page.wait_for_timeout(600)
+        page.evaluate("""async()=>{
+          const {game}=await import('./src/runtime.js');
+          const {practice}=await import('./src/game/practice.js');
+          const {updateHUD}=await import('./src/ui/hud.js');
+          const {usePower,options,cancelAction}=await import('./src/game/powers.js');
+          Object.assign(window,{game,updateHUD,usePower,options,cancelAction});
+          practice('silencer');
+          const p=game.state.pens[0];p.used=true;p.bank=[{key:'silencer',weak:true,originKind:'ringstealer',originSeat:4}];
+          Object.assign(p,{x:350,y:400,angle:0});
+          Object.assign(game.state.pens[1],{x:480,y:400,angle:0});
+          Object.assign(game.state.pens[2],{x:1100,y:700,angle:0});
+          Object.assign(game.state.pens[3],{x:1150,y:780,angle:0});
+          updateHUD();
+        }""")
+        page.locator('#ability-preview-toggle').click()
+        assert page.locator('#ability-preview-info').is_visible()
+        assert 'Weak variant' in page.locator('#ability-preview-info').inner_text()
+        assert page.locator('#roster-bar [data-player="2"]').get_attribute('data-target')=='eligible'
+        assert page.locator('#roster-bar [data-player="3"]').get_attribute('data-target')=='excluded'
+        page.evaluate('cancelAction();usePower(options()[0])')
+        assert page.evaluate("game.state.phase==='select_target' && game.state.pens[0].bank.length===1")
+        page.locator('#btn-cancel-action').click()
+        assert page.evaluate("game.state.phase==='aim' && game.state.pens[0].bank.length===1")
+        page.locator('#match-feed-open').click()
+        assert page.locator('#match-feed-dialog').is_visible()
+        assert page.locator('#match-feed-list li').count()>0
+        page.locator('#match-feed-close').click()
+        for w,h in [(360,800),(844,390),(1440,900)]:
+            page.set_viewport_size({'width':w,'height':h})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1"),(w,h,'no document scroll')
+        assert not errors,errors
+        print('Tactical preview, eligible and excluded targets, cancellation and match feed passed.')
+    finally:
+        page.close()
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     handler = partial(QuietHandler, directory=str(root))
@@ -433,6 +475,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"])
         try:
             camera_acceptance(browser, f"http://127.0.0.1:{server.server_port}/")
+            tactical_acceptance(browser, f"http://127.0.0.1:{server.server_port}/")
             interact(browser, f"http://127.0.0.1:{server.server_port}/")
         finally:
             browser.close()

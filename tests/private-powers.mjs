@@ -4,7 +4,7 @@ import * as M from '../server/match-model.mjs';
 import { definitions as D } from '../src/abilities/definitions.js';
 import { POWER_KEYS } from '../src/data/powers.js';
 import { unlockPowers } from '../src/game/roster.js';
-import { inventory } from '../src/abilities/engine.js';
+import { inventory, targetingPreview, transition, powerField, intersectsField } from '../src/abilities/engine.js';
 import { dimensionOpen } from '../src/physics/body.js';
 import { PEN_TYPES } from '../src/data/pens.js';
 import { traitPower, relocated, credited, hostileDuration, flickLimit, resistance } from '../src/game/traits.js';
@@ -126,3 +126,23 @@ for(const [difficulty,seed] of [['easy',2],['medium',19],['hard',44]]){
 }
 console.log('Powered smoke:',movesDone,'actions;',completed,'of 3 matches completed');
 console.log('Private Rooms powers:',checks,'assertions passed across',POWER_KEYS.length,'powers');
+
+// Human target preview must use the same physical field as the authoritative cast.
+for(const key of ['silencer','hypnosis']){
+ const r=fixture('freezer'),m=r.match,p=m.pens[0],q=m.pens[1],far=m.pens[2],ally=m.pens[3];
+ p.used=true;p.bank=[{key,weak:true,originKind:'ringstealer',originSeat:8}];
+ Object.assign(p,{x:350,y:400,angle:0});Object.assign(q,{x:480,y:400,angle:0});Object.assign(far,{x:1300,y:800,angle:0});
+ p.team=1;ally.team=1;ally.x=430;ally.y=420;ally.used=true;ally.bank=[];
+ for(const other of m.pens.slice(4))other.invisibleTurns=1;
+ const spell=inventory(m)[0],before=JSON.stringify(m),preview=targetingPreview(m,spell);
+ check(preview.ids.includes(q.player),key+' near target');check(!preview.ids.includes(far.player),key+' far target');
+ check(preview.rows.find(x=>x.player===far.player).reason==='Outside effective range',key+' range reason');
+ check(preview.rows.find(x=>x.player===ally.player).reason==='Teammate',key+' friendly exclusion');
+ eq(preview.field,powerField(p,D[key],true),key+' field parity');check(intersectsField(preview.field,q),key+' intersection parity');
+ eq(JSON.stringify(m),before,key+' preview does not mutate match');
+ const privateSpell=M.publicMatch(m,'u0').inventory[0];eq(privateSpell.originSeat,8,key+' owner provenance');eq(M.publicMatch(m,'u1').inventory.length,0,key+' no rival bank leak');
+ const cmd={slot:0,revision:m.revision,ids:[999],area:false,moves:[]};
+ eq(transition(m,cmd,1),null,key+' rejected target');eq(p.bank.length,1,key+' rejected cast keeps charge');
+ const out=transition(m,{...cmd,ids:[q.player]},1);check(out?.hits.includes(q),key+' previewed cast hits');eq(p.bank.length,0,key+' valid cast consumes exact bank charge');
+}
+console.log('Weak targeting range, rejected-cast consumption, team exclusion and private provenance passed.');

@@ -182,13 +182,14 @@ function paintLabels() {
   const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
   for (const { p, x, y, dx, dy } of points) {
-    const all = powerBadges(p),
-      a = view.scale<.48?all.slice(0,1):all.slice(0,3),
-      label = view.scale<.48&&game.network?(p.ownerId&&!p.isCPU?'You':'P'+p.player):tag(p.player);
+    const all = powerBadges(p),crowded=points.length>=8||view.scale<.48,
+      a = crowded?all.slice(0,priority(p)===0?2:1):all.slice(0,3),
+      label = tag(p.player);
     if (!labelWidths.has(label)) {if(labelWidths.size>=128)labelWidths.delete(labelWidths.keys().next().value);labelWidths.set(label,view.ctx.measureText(label).width);}
     const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
     const best=chooseLabelPosition(x,y,dx,dy,width,w,h,view.offsetX,view.sceneWidth,shown,points);
-    if(view.scale<.48&&best.score>=1000&&priority(p)>0)continue;
+    if(best.score>=1000&&priority(p)>0)continue;
+    if(crowded&&best.score>=120&&priority(p)>0)continue;
     shown.push(best);
     const { l, cy } = best;
     if (Math.abs(cy - y) > 23 || Math.abs(l + width / 2 - x) > width / 2 + 16) {
@@ -238,7 +239,8 @@ function rosterChip(el, p) {
     meta = POWER_META[p.assignedPower] || { name: 'No power', desc: 'Physics-only match.' },
     style = game.state.practice || game.network ? null : minds.get(p.player);
   const badges = powerBadges(p);
-  const icon = badges.map(badgeMarkup).join('');
+  const shown=badges.slice(0,3);
+  const icon=shown.map(v=>'<span class="hud-status-item" title="'+String((v.label||v.key)+(v.n?' · '+v.n:'')).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))+'">'+badgeMarkup(v)+'</span>').join('')+(badges.length>shown.length?'<small class="hud-status-more">+'+(badges.length-shown.length)+'</small>':'');
   const html =
     '<b class="who"><i style="background:' +
     p.colorPrimary +
@@ -250,9 +252,9 @@ function rosterChip(el, p) {
     el.innerHTML = html;
     el._markup = html;
   }
-  if (game.network && p.guestName) {
-    const who = el.querySelector('.who');
-    if (who?.lastChild) who.lastChild.textContent = p.remoteCPU ? tag(p.player) : (p.isCPU ? p.guestName : 'You');
+  if(game.network&&p.guestName){
+    const who=el.querySelector('.who');
+    if(who?.lastChild)who.lastChild.textContent=p.remoteCPU?tag(p.player):p.isCPU?p.guestName:tag(p.player);
   }
   if(p.team!=null){const who=el.querySelector('.who');if(who?.lastChild){const txt=who.lastChild.textContent;if(!txt.startsWith('T'+p.team+' · '))who.lastChild.textContent='T'+p.team+' · '+txt;}}
   const text = [

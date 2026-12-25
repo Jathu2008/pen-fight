@@ -16,6 +16,7 @@ import { randomStream } from '../physics/terrain.js';
 import { paintDesk } from './desk.js';
 import { drawActiveFX, drawParticles, drawPowerPreviewsAndFX, ribbon } from './effects.js';
 import { drawPen } from './pens.js';
+import {currentPowerPreview} from '../game/powers.js';
 import {lightingFrame} from './scene-lighting.js';
 import { drawCancelZone } from '../ui/touch-flick.js';
 import { contactMark } from '../ui/input.js';
@@ -149,7 +150,8 @@ function renderFrame(direct=true) {
   // it is behind pens; during active input and timed reactions it is suppressed.
   const canIllustrate=!!(seq&&seq.anime!==null&&!blocked&&!view.reduced);
   let illustrated=canIllustrate&&busy&&paintAnimePanel(view.ctx,titleEvent,seq.anime,view,true);
-  drawPowerPreviewsAndFX();
+  const targetPreview=currentPowerPreview();
+  drawPowerPreviewsAndFX(targetPreview);
   labels.length = 0;
   beginPenBatch(view.ctx);
   for (const pen of game.state.pens) {
@@ -158,10 +160,10 @@ function renderFrame(direct=true) {
       const t=view.reduced?1:clamp((game.clock-shift.start)/620,0,1);
       const pose=relocationPose(pen,shift,t);
       if(!view.reduced)ribbon(pen,{x:shift.x,y:shift.y},t,'#83ffe5');
-      drawPen(pose,light);
+      drawPen(pose,light,targetPreview);
     } else {
       const pose=game.network?.visualPose?.(pen);
-      drawPen(pose?{...pen,...pose}:!game.network&&!view.reduced?liveMotionPose(pen,s,game.clock,DT,game.accumulator):pen,light);
+      drawPen(pose?{...pen,...pose}:!game.network&&!view.reduced?liveMotionPose(pen,s,game.clock,DT,game.accumulator):pen,light,targetPreview);
     }
   }
   finishPenBatch(view.ctx);

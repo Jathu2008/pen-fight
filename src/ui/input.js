@@ -5,7 +5,7 @@ import {launchMultiplier} from '../physics/kernel.js';
 import { sfx } from '../audio.js';
 import { wake } from '../game/loop.js';
 import { legal, movePreview, placeAt } from '../game/placement.js';
-import { pickGravity, candidates, pickTarget, resolveCast } from '../game/powers.js';
+import { pickGravity, candidates, pickTarget, resolveCast, inspectPower } from '../game/powers.js';
 import { active, byID, living, owner } from '../game/roster.js';
 import { bodyOffset, dist, lengthOf, sizeOf, visible } from '../physics/body.js';
 import { clack } from '../physics/collisions.js';
@@ -79,9 +79,9 @@ function contactMark(x, y) {
   view.ctx.restore();
 }
 
-function hit(pt) {
+function hit(pt,accept=selectable) {
   return living()
-    .filter(selectable)
+    .filter(accept)
     .map((p) => {
       if (game.state.phase === 'aim') {
         const cp = strikePoint(p, pt);
@@ -123,8 +123,13 @@ function begin(pt, id, pointerType) {
     return movePreview(pt);
   }
   if (game.state.phase === 'gravity_pick') return pickGravity(pt);
-  const h = hit(pt);
+  const h = hit(pt,game.state.phase==='select_target'?visible:selectable);
   if (!h) return;
+  if(game.state.phase==='select_target'&&!selectable(h.p)){
+    const reason=game.state.picks.some(q=>q.player===h.p.player)?'Already selected':inspectPower(game.state.pendingPower)?.rows.find(q=>q.player===h.p.player)?.reason;
+    if(reason)showToast(reason+' · Choose a highlighted pen');
+    return;
+  }
   const { p, cp } = h;
   if (game.state.phase === 'select_target') {
     pickTarget(p);

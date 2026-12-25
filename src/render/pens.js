@@ -9,7 +9,6 @@ import { game, view } from '../runtime.js';
 import { bodyOffset, moving, sizeOf } from '../physics/body.js';
 import { clamp, inside } from '../physics/geometry.js';
 import { roundRect } from './scene.js';
-import { selectable } from '../ui/input.js';
 import { labels } from '../ui/status.js';
 
 // Same artwork for the desk and setup preview. Positive x is the writing end.
@@ -40,7 +39,7 @@ function coat(c, p, L, W) {
 function finishBarrel(p, L, W, c = view.ctx) {
   model(p, L, W, c);
 }
-function drawPen(pen,light) {
+function drawPen(pen,light,preview=null) {
   const L = pen.spec.length - (pen.capless ? pen.spec.loss : 0);
   const W = pen.spec.width;
   const baseScale = sizeOf(pen);
@@ -90,15 +89,18 @@ function drawPen(pen,light) {
 
   const state = game.state,
     mine = ['aim', 'ai_thinking', 'ai_lineup'].includes(state.phase) && activeControlId === pen.player;
-  const picked = state.phase === 'select_target' && state.picks.includes(pen);
-  const target = state.phase === 'select_target' && selectable(pen);
+  const picked = state.phase === 'select_target' && state.picks.some(q=>q.player===pen.player);
+  const row=preview?.rows.find(q=>q.player===pen.player);
+  const target=!!(row?.eligible&&['one','choice','all','area'].includes(preview.target));
+  const excluded=!!(row&&!row.eligible&&row.reason!=='Caster'&&['one','choice','all','area'].includes(preview.target));
+  if(excluded&&!pen.eliminated){const c=view.ctx;c.save();c.fillStyle='#29374766';roundRect(c,-L/2-4,-W/2-4,L+8,W+8,W/2+4);c.fill();c.strokeStyle='#e2e8f09c';c.lineWidth=1.5/Math.max(.001,view.scale*baseScale);c.setLineDash([5,4]);c.stroke();c.restore();}
   const movingAlly = state.phase === 'collab_move' && !state.collabMovedIds.includes(pen.player);
   if (!pen.eliminated && (mine || picked || target || movingAlly)) {
     const c = view.ctx;
     const color = picked
       ? '#67f4b4'
       : target
-        ? '#ffa990'
+        ? (row?.guarded?'#f6c66d':'#8df2bb')
         : movingAlly
           ? '#9ee7ff'
           : state.controlledPlayer

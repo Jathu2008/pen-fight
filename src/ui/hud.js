@@ -7,12 +7,73 @@ import { PLAYER_COLORS, colorNames } from '../data/players.js';
 import { POWER_META, echoText, radial } from '../data/powers.js';
 import { wake } from '../game/loop.js';
 import { syncEdit } from '../game/placement.js';
-import { options, usePower } from '../game/powers.js';
+import { options, usePower, inspectPower, previewPower, currentPowerPreview } from '../game/powers.js';
 import { active, owner, survivors, tag } from '../game/roster.js';
 import { iconHTML, rosterChip } from './status.js';
 
 const powerButton = $('active-power-btn');
+export function pushHudEvent(state,text){
+  const events=state.hudEvents||(state.hudEvents=[]);
+  if(events.at(-1)?.text!==String(text)||events.at(-1)?.round!==state.round)events.push({round:state.round,text:String(text)});
+  if(events.length>40)events.splice(0,events.length-40);
+}
+function renderEventFeed(){
+  const button=$('match-feed-open'), dialog=$('match-feed-dialog'),list=$('match-feed-list');
+  if(!button||!dialog||!list)return;
+  const events=game.state.hudEvents||[];
+  const title='Events'+(events.length?' · '+events.length:'');if(button.textContent!==title)button.textContent=title;
+  button.disabled=['dice_roll','placement','redirect','melter_escape','select_target','gravity_pick','collab_move'].includes(game.state.phase);
+  if(button.disabled&&dialog.open)dialog.close();
+  button.onclick=()=>{if(!button.disabled){dialog.showModal();renderEventFeed();}};
+  $('match-feed-close').onclick=()=>dialog.close();
+  if(!dialog.open)return;
+  list.replaceChildren(...(events.length?events.slice().reverse().map(e=>{
+    const li=document.createElement('li'),round=document.createElement('small');
+    round.textContent='R'+e.round+' · ';li.append(round,document.createTextNode(e.text));return li;
+  }):[Object.assign(document.createElement('li'),{textContent:'No events yet.'})]));
+}
+function spellDetails(s,p){
+  const holder=s.sourceSeat??p?.player,stolen=s.originKind||s.bankIndex>=0||p?.bank?.includes(s)||s.weak;
+  const origin=s.originKind==='pandora'?'Pandora’s Box':s.originSeat!=null?tag(s.originSeat):stolen?'Stored power · original source unknown':'Assigned ability';
+  const uses=!stolen&&s.key==='roulette'?Math.max(0,2-(game.state.pens.find(q=>q.player===holder)?.flips||0)):1;
+  return [s.weak?'Weak variant':'Full strength',stolen?'Origin: '+origin:origin,p?.team!=null?'Held by '+tag(holder):'',uses+' use'+(uses===1?'':'s')].filter(Boolean).join(' · ');
+}
+function describePreview(spell,area=false){
+  const v=inspectPower(spell,area);
+  if(!v)return '';
+  const range=v.field?'Two pen-end fields · radius '+Math.round(v.field.radius)+' mm':v.target==='point'?'Choose a point within the marked desk margin':v.target==='placement'?'Reposition eligible pens':v.target==='self'?'Self ability':'Board-wide range';
+  if(!['one','choice','all','area'].includes(v.target))return range;
+  const guarded=v.rows.filter(q=>q.guarded).length;
+  return range+' · '+v.ids.length+' eligible'+(guarded?' · '+guarded+' shielded':'')+(!v.ids.length?' · No eligible opponents'+(v.area?' (self effects may still apply)':''):'');
+}
+function syncTargetChips(preview){
+  for(const chip of $('roster-bar').children){
+    const row=preview?.rows.find(q=>q.player===+chip.dataset.player),base=chip._baseTitle||chip.title;
+    if(row&&['one','choice','all','area'].includes(preview.target)&&row.reason!=='Caster'){
+      chip.dataset.target=row.eligible?(row.guarded?'guarded':'eligible'):'excluded';
+      chip.title=base+' — '+row.reason;
+    }else {delete chip.dataset.target;chip.title=base;}
+    chip.setAttribute('aria-label',chip.title);
+  }
+}
+function showPreview(spell,area=false){
+  previewPower(spell,area);
+  const node=$('ability-preview-info');
+  node.hidden=!spell;
+  node.textContent=spell?(POWER_META[spell.key]?.name||spell.key)+(area?' · Area':'')+' — '+describePreview(spell,area)+' · '+spellDetails(spell,owner()):'';
+  $('ability-preview-toggle').setAttribute('aria-pressed',String(!!spell));
+  syncTargetChips(spell?inspectPower(spell,area):null);
+}
+function attachPreview(b,spell,area=false){
+  b.title=[b.title,spellDetails(spell,owner()),describePreview(spell,area)].filter(Boolean).join(' — ');
+  b.onfocus=()=>showPreview(spell,area);
+  b.onpointerenter=e=>{if(e.pointerType!=='touch')showPreview(spell,area);};
+  b.onpointerleave=e=>{if(e.pointerType!=='touch'&&document.activeElement!==b)showPreview(null);};
+  b.onblur=()=>showPreview(null);
+}
+
 function showToast(msg) {
+  pushHudEvent(game.state,msg);renderEventFeed();
   if (
     !game.state.toastUntil ||
     game.state.toastUntil - game.clock < 1500 ||
@@ -107,12 +168,16 @@ function updateBar() {
     if (vault && spell.weak) {
       const b = button(meta.name + ' · Weak', () => usePower(spell));
       b.title = echoText[k];
-      b.setAttribute('aria-label', b.textContent + ' · ' + echoText[k]);
-    } else if (vault) button(meta.name + (area ? ' · Pick 1' : ''), () => usePower(spell));
-    if (area)
-      button((vault ? meta.name + ' · ' : '') + (k === 'ringstealer' ? 'Sweep all' : 'All nearby'), () =>
-        usePower(spell, true),
-      );
+      b.setAttribute('aria-label', b.textContent + ' · ' + echoText[k]+' · '+spellDetails(spell,p));
+      attachPreview(b,spell);
+    } else if (vault) {
+      const b=button(meta.name + (area ? ' · Pick 1' : ''), () => usePower(spell));
+      attachPreview(b,spell);
+    }
+    if (area) {
+      const b=button((vault ? meta.name + ' · ' : '') + (k === 'ringstealer' ? 'Sweep all' : 'All nearby'), () => usePower(spell, true));
+      attachPreview(b,spell,true);
+    }
   }
   panel.classList.toggle('vault', !!vault);
   $('ability-row').classList.toggle(
@@ -156,6 +221,22 @@ function updateBar() {
       ? ' — ' + info
       : '';
   powerButton.title = info || '';
+  if(aiming&&s&&!vault)attachPreview(powerButton,s);else {powerButton.onpointerenter=powerButton.onpointerleave=powerButton.onfocus=powerButton.onblur=null;}
+  const previewBtn=$('ability-preview-toggle');
+  previewBtn.hidden=!(aiming&&s);
+  const previews=spells.flatMap(spell=>[ {spell,area:false},...(!spell.weak&&['ringstealer','sleeper','headstealer'].includes(spell.key)?[{spell,area:true}]:[])]);
+  previewBtn.onclick=()=>{
+    if(!previews.length)return;
+    const previous=currentPowerPreview()?Number(previewBtn.dataset.index??-1):-1,index=previous+1;
+    if(index>=previews.length){previewBtn.dataset.index='-1';showPreview(null);return;}
+    previewBtn.dataset.index=String(index);showPreview(previews[index].spell,previews[index].area);
+  };
+  previewBtn.textContent=previews.length>1?'Preview / next':'Preview range';
+  const targetPreview=currentPowerPreview();
+  if(!targetPreview||game.state.phase!=='aim')$('ability-preview-info').hidden=true;
+  previewBtn.setAttribute('aria-pressed',String(!!targetPreview&&game.state.phase==='aim'));
+  syncTargetChips(targetPreview);
+  if(aiming&&s&&!vault){const preview=inspectPower(s);if(preview&&['one','choice'].includes(preview.target)&&!preview.ids.length)powerButton.title+=' · No eligible target; power kept';}
   if (game.state.round < 2) $('active-power-name').textContent = 'Power locked';
   else if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
   $('power-bar-label').textContent = !p
@@ -224,7 +305,8 @@ function updateHUD() {
   dock.dataset.mode=game.state.edit?'edit':phase==='redirect'&&game.state.redirect?'redirect':phase==='aim'&&!p?.isCPU&&canAct?'aim':'waiting';
   const heading=game.state.edit?(phase==='relocate'?'Relocate pen':'Position your pen'):dock.dataset.mode==='redirect'?'Redirect shot':dock.dataset.mode==='aim'?'Choose your move':'';
   if($('dock-title').textContent!==heading)$('dock-title').textContent=heading;
-  const context=(game.state.edit?.p||p)?.spec?.name||'';
+  const actor=owner();
+  const context=[(game.state.edit?.p||p)?.spec?.name,phase==='aim'&&actor?(1+(actor.freezerShotsLeft||0))+' move'+(actor.freezerShotsLeft?'s':'')+' · '+Math.round(flickLimit(actor)*100)+'% max':null].filter(Boolean).join(' · ');
   if($('dock-context').textContent!==context)$('dock-context').textContent=context;
   const info = {
     dice_roll: 'Shuffle to begin',
@@ -277,6 +359,8 @@ function updateHUD() {
   $('practice-pass').disabled = phase !== 'aim' || !!game.state.controlledPlayer;
   document.body.classList.toggle('compact', !!game.state.compact);
   const bar = $('roster-bar');
+  renderEventFeed();
+  bar.dataset.count=String(game.state.order.length);
   for (const child of [...bar.children])
     if (!game.state.pens.some((q) => q.player === +child.dataset.player)) child.remove();
   const followKey=phase==='placement'||phase==='dice_roll'?'':String(id??'');
@@ -291,8 +375,10 @@ function updateHUD() {
       pill.dataset.player = q.player;
       bar.append(pill);
     }
-    pill.style.order = String((game.state.initiative || game.state.order).indexOf(q.player));
-    rosterChip(pill, q);
+    const turnIndex=(game.state.initiative || game.state.order).indexOf(q.player);
+    pill.style.order=String(turnIndex);pill.dataset.order=String(turnIndex+1);
+    pill.dataset.relation=q.eliminated?'out':q.player===game.state.turn?'owner':p?.team!=null&&q.team===p.team?'ally':'rival';
+    rosterChip(pill, q);pill._baseTitle=pill.title;
     pill.classList.toggle('out', q.eliminated);
     pill.setAttribute(
       'aria-current',

@@ -1,5 +1,5 @@
 import { definitions as D } from '../abilities/definitions.js';
-import { inventory, transition, eligible, touchesCircle } from '../abilities/engine.js';
+import { inventory, transition, targetingPreview, touchesCircle } from '../abilities/engine.js';
 import { nextRandom } from './random.js';
 import { remember } from '../ai/memory.js';
 import {captureMastery,masteryCast,masteryBlock} from './mastery-events.js';
@@ -52,10 +52,27 @@ function ward(q) {
 function options() {
   return game.network ? game.network.options() : inventory(game.state);
 }
-function candidates(s) {
-  return game.network ? game.network.candidates(s) : eligible(game.state, s.key, !!s.weak);
+export function inspectPower(spell,area=false){
+  if(!spell)return null;
+  return targetingPreview(game.state,spell,area,game.network?game.network.candidates(spell):null);
 }
-function resolveCast(spell, targets = [], moves = []) {
+function candidates(s,area=false) {
+  const preview=inspectPower(s,area);
+  return preview?game.state.pens.filter(q=>preview.ids.includes(q.player)):[];
+}
+// UI-only state is scoped to the exact live state/turn/revision, not saved or sent.
+export function currentPowerPreview(){
+  const state=game.state, pending=state.phase==='select_target'?state.pendingPower:null;
+  if(pending)return inspectPower(pending);
+  const p=game.powerPreview;
+  if(!p||p.state!==state||p.revision!==state.revision||state.phase!=='aim'||state.drag.active||owner()?.isCPU||game.network&&!game.network.canAct())return null;
+  return inspectPower(p.spell,p.area);
+}
+export function previewPower(spell,area=false){
+  game.powerPreview=spell?{state:game.state,revision:game.state.revision,spell,area}:null;
+  wake();
+}
+function resolveCast(spell, targets = [], moves = [], requestArea=false) {
   const s = game.state,
     p = owner(),
     a = active(),
@@ -65,7 +82,7 @@ function resolveCast(spell, targets = [], moves = []) {
     slot = list.includes(spell)
       ? list.indexOf(spell)
       : list.findIndex((o) => o.key === key && !!o.weak === !!spell.weak && o.sourceSeat===spell.sourceSeat && o.bankIndex===spell.bankIndex);
-  const area = !!spell.area || d.target === 'area';
+  const area = requestArea || !!spell.area || d.target === 'area';
   const ids = !area && ['one', 'choice'].includes(d.target) ? targets.map((q) => q.player) : [];
   if (game.network) return game.network.action('cast', { slot: spell.slot ?? slot, area, ids, moves });
   const origin = { ...a },masteryBefore=captureMastery(s,p,list[slot]);
@@ -140,6 +157,7 @@ function usePower(s = options()[0], area = false) {
   )
     return;
   const k = s.key;
+  previewPower(null);
   if (k === 'blackhole') {
     game.state.pendingPower = s;
     phase('gravity_pick');
@@ -166,9 +184,19 @@ function usePower(s = options()[0], area = false) {
     );
   const qs = candidates(s, area || k === 'thunderburst');
   if (area || D[k].target === 'area') {
-    return resolveCast({ ...s, area: true }, qs);
+    // Empty fields can still have intentional caster effects. Confirm rather
+    // than silently consuming the charge or changing the authoritative rules.
+    const key=[s.key,!!s.weak,s.slot,s.sourceSeat,s.bankIndex].join(':');
+    const confirmation=game.emptyAreaConfirm;
+    if(!qs.length&&(confirmation?.state!==game.state||confirmation.revision!==game.state.revision||confirmation.key!==key)){
+      game.emptyAreaConfirm={state:game.state,revision:game.state.revision,key};
+      previewPower(s,true);
+      return showToast('No opponents in reach · Tap ability again to cast');
+    }
+    game.emptyAreaConfirm=null;
+    return resolveCast(s, qs, [], true);
   }
-  if (!qs.length) return showToast('No eligible pen • Power kept');
+  if (!qs.length) {const info=inspectPower(s);previewPower(s);return showToast(info?.field?'No eligible opponent in reach · Power kept':'No eligible opponent · Power kept');}
 
   game.state.pendingPower = s;
   game.state.picks = [];
@@ -179,7 +207,7 @@ function usePower(s = options()[0], area = false) {
         ? k === 'reaper'
           ? ' · Pick two pens'
           : ' · Pick up to two pens'
-        : ' · Pick one pen'),
+        : ' · Pick one pen') + (inspectPower(s)?.field?' · Inside the marked range':'')+' · '+qs.length+' eligible',
     true,
   );
   canvas.focus({ preventScroll: true });
@@ -206,6 +234,8 @@ function pickTarget(q) {
   resolveCast(s, [...picks, q]);
 }
 function cancelAction() {
+  game.emptyAreaConfirm=null;
+  if(game.powerPreview){previewPower(null);const n=$('ability-preview-info');if(n)n.hidden=true;const b=$('ability-preview-toggle');if(b)b.setAttribute('aria-pressed','false');for(const chip of $('roster-bar')?.children||[]){delete chip.dataset.target;if(chip._baseTitle){chip.title=chip._baseTitle;chip.setAttribute('aria-label',chip.title);}}}
   if (game.network) return game.network.cancel();
   if (game.state.phase === 'relocate') {
     game.state.edit = null;

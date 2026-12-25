@@ -3,11 +3,12 @@ import { project, hydrate, shotCommand, boardDigest } from './presentation.js';
 import { startNewMatch } from '../game/match.js';
 import { startEdit } from '../game/placement.js';
 import { cancelDrag } from '../ui/input.js';
-import { banner, hideBanner, updateHUD, updateBar, showToast } from '../ui/hud.js';
+import { banner, hideBanner, updateHUD, updateBar, showToast, pushHudEvent } from '../ui/hud.js';
 import { resizeCanvas } from '../render/viewport.js';
 import { wake, freeze } from '../game/loop.js';
 import { showResult, resetFilm } from '../game/replay.js';
 import { sfx } from '../audio.js';
+import {POWER_META} from '../data/powers.js';
 import { motionMs, sampleAt, samplePen, liveCasts, newCast, visualAction, queueSnapshot } from './timeline.js';
 import { spawnSparks } from '../render/effects.js';
 import {createPredictor} from './predictor.js';
@@ -48,6 +49,7 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   pending=true;pendingSince=Date.now();connection();updateBar();return true;
  }
  function showSnapshot(state,openEdit=true){
+  if(!state.hudEvents&&state.networkMatchId===game.state.networkMatchId)state.hudEvents=game.state.hudEvents||[];
   game.state=state;document.body.dataset.phase=state.phase;game.keyboard=null;game.hover=false;
   hideBanner();
   if(state.melter)banner(reactionMine()?'Escape the heat · Drag your pen':'Melter · Reaction window',false);
@@ -116,6 +118,12 @@ export function createNetworkController(send,{onLeave,onLobby,onReconnect=()=>{}
   const resizeTo=s=>{view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;view.cache=null;game.state=s;resizeCanvas();};
   if(keepEscapeDrag){const p=state.pens.find(q=>q.player===priorDrag.pen.player);if(p&&!p.eliminated)state.drag={...priorDrag,pen:p};else cancelDrag();}
   const last=m.last;
+  state.hudEvents=first?[]:[...(oldVisual.hudEvents||[])];
+  if(!first&&m.seq>lastSeq){
+    if(m.round!==prev.round)pushHudEvent(state,'Round '+m.round);
+    if(last?.key&&m.seq===lastSeq+1)pushHudEvent(state,'P'+last.seat+' · '+(POWER_META[last.key]?.name||last.key));
+    for(const p of state.pens){const old=prev.pens.find(q=>q.player===p.player);if(p.eliminated&&old&&!old.eliminated)pushHudEvent(state,'P'+p.player+' out');}
+  }
   const predicted=pendingFlick?predictor.pose(pendingFlick.seat,game.clock):null;
   predictor.clear();correction=null;
   const localReceipt=!!pendingFlick&&pendingFlick.matchId===m.id&&m.seq===pendingFlick.seq+1&&last?.type==='flick'&&last.seat===pendingFlick.seat;

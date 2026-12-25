@@ -102,8 +102,9 @@ function powerCircle(c, x, y, radius, key, opacity = 1, field = null) {
   c.stroke();
   c.restore();
 }
-export function drawPowerPreviewsAndFX() {
+export function drawPowerPreviewsAndFX(preview=null) {
   const c = view.ctx;
+  if(preview?.field){const a=active();if(a)powerCircle(c,a.x,a.y,preview.field.radius,preview.key,.85,preview.field);}
   if (game.state.phase === 'gravity_pick' && active()) {
     const { w, h } = game.state.bounds,
       m = 0.8 * lengthOf(active());

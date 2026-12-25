@@ -83,3 +83,39 @@ button,[role=button],.choice-trigger{user-select:none;-webkit-user-select:none;-
 }
 @media(max-height:520px){#result-summary{margin-block:4px;gap:4px}#result-summary>div{padding:5px}}
 @media(forced-colors:active){:root input.pf-expressive-range{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto}}
+
+/* v3.8.1 tactical HUD. Reserve the existing arena footprint; long event text
+   is contained in an independent dialog, never in the match document. */
+:root body:not(.lobby){overflow:hidden}
+:root body:not(.lobby) #arena-container{min-width:0;overflow:hidden}
+:root body:not(.lobby) .arena-hud #roster-bar>span{flex-shrink:0;min-width:64px;gap:5px;scroll-snap-align:nearest}
+:root body:not(.lobby) .arena-hud #roster-bar>span::before{content:attr(data-order);font:700 10px/1 system-ui;font-variant-numeric:tabular-nums;opacity:.72}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-relation=ally]{border-inline-start:3px solid #52a991}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-relation=rival][data-team]{border-inline-start:3px solid #c08a82}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-relation=out]{opacity:.58;text-decoration:line-through}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-target=eligible]{outline:1px solid #55b58c;outline-offset:-2px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-target=guarded]{outline:1px dashed #d6ac57;outline-offset:-2px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-target=excluded]{opacity:.62}
+.hud-status-item{display:inline-flex;align-items:center}.hud-status-more{font:700 10px/1 system-ui}
+:root body:not(.lobby) #power-dock{min-width:0;max-width:calc(100% - 14px);overscroll-behavior:contain}
+:root #power-dock .dock-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px}
+:root #power-dock #dock-context{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:root #power-dock #ability-preview-toggle{padding:3px 8px;font:700 11px/1.2 system-ui;min-height:32px;flex:0 0 auto}
+:root #arena-container #ability-preview-info:not([hidden]){position:absolute;top:4px;left:8px;max-width:min(550px,calc(100% - 16px));padding:7px 9px;border-radius:12px;background:var(--surface);color:var(--text);border:1px solid var(--border);font:600 11px/1.35 system-ui;overflow-wrap:anywhere;pointer-events:none;z-index:2}
+:root #action-banner{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 12px)}
+:root #action-banner-text{min-width:0;overflow-wrap:anywhere}
+:root #btn-cancel-action{min-height:44px}
+:root #match-feed-open{font:650 11px/1.2 system-ui;white-space:nowrap;min-height:30px;padding:3px 7px}
+:root #match-feed-dialog{width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+#match-feed-dialog::backdrop{background:#0a1429aa}
+.match-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#match-feed-close{min-height:44px;padding-inline:14px}
+#match-feed-list{max-height:min(56dvh,440px);overflow:auto;overscroll-behavior:contain;margin:10px 0 0;padding:0;list-style:none}
+#match-feed-list li{padding:8px 0;border-top:1px solid var(--border);font:600 13px/1.4 system-ui;overflow-wrap:anywhere}
+#match-feed-list small{color:var(--secondary);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){:root body:not(.reduced) .turn-island[data-state=your-turn] .turn-signal{animation:pf-turn-arrival .32s ease-out both}@keyframes pf-turn-arrival{from{scale:.78;opacity:.5}to{scale:1;opacity:1}}}
+@media(max-height:520px){:root #arena-container #ability-preview-info:not([hidden]){font-size:10px;padding:4px 7px}}
+
+:root #match-feed-open{flex:0 0 auto}
+:root #ability-preview-toggle[aria-pressed=true]{outline:2px solid var(--action);outline-offset:-2px}
+:root #arena-container #ability-preview-info:not([hidden]){z-index:5}

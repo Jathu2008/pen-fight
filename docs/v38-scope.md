@@ -4,8 +4,8 @@ Original v3.7 exclusions remain binding. New numbering is independent. No numeri
 
 | Release | Requirements | State |
 |---|---|---|
-| v3.8.0 | 1–20 | Partial source implementation; CI and live acceptance pending |
-| v3.8.1 | 21–40 | Pending |
+| v3.8.0 | 1–20 | R3 CI passed; real-device acceptance and public deployment unverified (missing Actions secrets) |
+| v3.8.1 | 21–40 | R1 source candidate; regression and deployment pending |
 | v3.8.2 | 41–60 | Pending |
 | v3.8.3 | 61–80 | Pending |
 | v3.8.4 | 81–100 | Pending |
@@ -54,3 +54,32 @@ Source candidate, not certified as a completed release. Original source checkpoi
 ### Victory overflow follow-up
 - Run 51742829816: model regression, offline build, asset cache, camera viewport matrix and existing mouse/touch interaction checks passed. Browser feedback regression failed because Replay left the viewport; deployment skipped.
 - Compact victory layout now assigns the match summary and all six rows explicitly, uses fractional tracks rather than percentage columns plus gap, supports narrow landscape, preserves 44px touch targets and allows unusually long summary content to scroll locally. Expanded viewport checks preserve original bounds assertions. Candidate needs CI verification; not the later victory redesign batch.
+
+## Batch 2 — v3.8.1 R1 source candidate
+
+R3 run 51744011870 passed both model and browser jobs. The deploy-beta job succeeded at its guard but skipped publication and public marker verification because Cloudflare secrets were absent. This candidate is a Beta source push, not a verified release.
+
+| # | Source change / evidence to verify |
+|---|---|
+| 21 | Stable numbered initiative chips, horizontal roster for up to twelve; responsive tests needed |
+| 22 | Owner/ally/rival/out markers; correct network seat labels |
+| 23 | Three visible effect badges with count overflow, descriptive titles, existing full live inspector |
+| 24 | Collision-aware existing label scorer plus crowded-board rejection |
+| 25 | Fewer status icons on crowded labels; suppress overlapping low-priority labels |
+| 26 | Active turn arrival animation, reduced motion preserved |
+| 27 | Tactical dock preview control, bounded responsive action surface, updated targeting feedback |
+| 28 | Explicit moves and flick limit in dock context; existing status/charge readouts retained |
+| 29 | Bounded forty-event dialog, local toasts and public online receipts/eliminations |
+| 30 | Fixed match viewport; local overflow for roster and controls |
+| 31 | Explicit touch/keyboard preview, hover/focus preview, two-end field from shared engine |
+| 32 | Eligible pen and roster highlights |
+| 33 | Dashed excluded pen indicators and muted roster chips |
+| 34 | Shared eligibility reasons, including range, ally, shield, silence and cap state |
+| 35 | Empty-target warning; targeted powers kept; empty area confirmation preserves self effects |
+| 36 | Out-of-range human picks refused before cast; original engine validation/consumption semantics retained, tests added |
+| 37 | Existing cancellation retained, Escape also closes preview and clears area confirmation |
+| 38 | Existing field union drawn in world coordinates before commitment |
+| 39 | Owner-only bank origin metadata for new draws/thefts, weak/full, holder and remaining uses |
+| 40 | Shared inventory identity and team holder display; existing authoritative passive/power consumption rules and tests retained |
+
+New deterministic and browser regression assertions are authored, not executed in this environment. All items require CI and visual acceptance. No numerical balancing, physics kernel, account or production changes. No claim that all twenty are verified.

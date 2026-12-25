@@ -72,6 +72,34 @@ export function intersectsField(field, q) {
 function limited(d, weak, area) {
   return area || d.range === 'near' || (weak && ['choice', 'one'].includes(d.target) && d.range === 'any');
 }
+// Read-only targeting projection. The same two-circle field and capsule
+// intersection used by transition() are used before a human commits a cast.
+// Online callers supply the server's allowed pool, never a guessed private bank.
+export function targetingPreview(s,spell,area=false,allowed=null){
+  const d=spell&&D[spell.key],a=actor(s,s.controlledPlayer||s.turn),p=actor(s,s.turn);
+  if(!d||!a||!p||!visible(a))return null;
+  const weak=!!spell.weak,targets=['one','choice','all','area'].includes(d.target);
+  const isArea=area||d.target==='area';
+  const field=limited(d,weak,isArea)?powerField(a,d,weak):null;
+  const pool=targets?new Set((allowed??eligible(s,d.key,weak)).map(q=>q.player)):new Set();
+  const rows=s.pens.filter(visible).map(q=>{
+    let reason='';
+    if(!targets)return {player:q.player,eligible:false,reason:'Not a target-selection power'};
+    if(q.player===p.player||q.player===a.player)reason='Caster';
+    else if(allies(a,q)||allies(p,q))reason='Teammate';
+    else if(!pool.has(q.player))reason=
+      d.key==='silencer'&&q.silence?'Already silenced':
+      d.key==='headstealer'&&q.capless?'Already uncapped':
+      d.key==='telesoul'&&q.anchored?'Anchored pen':
+      d.key==='telesoul'&&q.infinity?'Absolute Infinity active':
+      d.key==='exchange'&&!q.spec.passive?'No eligible trait':
+      d.key==='ringstealer'?'No eligible charge to steal':'Not eligible for this ability';
+    else if(field&&!intersectsField(field,q))reason='Outside effective range';
+    const guarded=!reason&&!!(q.shieldRounds||q.echoShield)&&!['reaper','erasure'].includes(d.key);
+    return {player:q.player,eligible:!reason,reason:reason||(guarded?'Shield will block':'Eligible'),guarded};
+  });
+  return {key:d.key,target:d.target,weak,area:isArea,field,rows,ids:rows.filter(q=>q.eligible).map(q=>q.player)};
+}
 // Trusted caller supplies authenticated seat. Clients submit IDs and inventory slots only.
 // Never accept client-reported hit sets, strengths, durations, shields or weak flags.
 export function validate(s, cmd, seat) {

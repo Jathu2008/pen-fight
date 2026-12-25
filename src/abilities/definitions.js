@@ -281,7 +281,7 @@ export const definitions = Object.freeze({
       ];
       for (let i = 0; i < (weak ? 1 : 2); i++) {
         const [key] = pool.splice(Math.floor(nextRandom(s) * pool.length), 1);
-        p.bank.push({ key, weak: true });
+        p.bank.push({ key, weak: true, originKind:'pandora' });
       }
       events.push({ type: 'draw', count: weak ? 1 : 2 });
     },
@@ -577,7 +577,7 @@ export const definitions = Object.freeze({
         s.controlFollowup = true;
         const k = q.assignedPower;
         if (!q.used && k !== 'telesoul' && k !== 'ringstealer' && k !== 'pandora' && echoText[k])
-          p.bank.push({ key: k, weak: true });
+          p.bank.push({ key: k, weak: true, originKind:'telesoul', originSeat:q.player });
         else if (!q.used && passive(k)) {
           if (k === 'shield' && q.shieldRounds) p.echoShield = 1;
           else if (
@@ -611,10 +611,10 @@ export const definitions = Object.freeze({
       for (const q of hits) {
         if (area) {
           count += q.bank.length;
-          p.bank.push(...q.bank.splice(0));
+          p.bank.push(...q.bank.splice(0).map(item=>({...item,originKind:item.originKind||'ringstealer',originSeat:item.originSeat??q.player})));
         } else if (q.bank.length) {
           const item = q.bank.shift();
-          p.bank.push(weak ? { ...item, weak: true } : item);
+          p.bank.push({ ...item, weak:weak||!!item.weak, originKind:item.originKind||'ringstealer',originSeat:item.originSeat??q.player });
           count++;
           continue;
         }
@@ -647,7 +647,7 @@ export const definitions = Object.freeze({
           if (!area) continue;
         }
         if (!q.used && !passive(q.assignedPower)) {
-          p.bank.push({ key: q.assignedPower, weak });
+          p.bank.push({ key: q.assignedPower, weak, originKind:'ringstealer',originSeat:q.player });
           if (q.assignedPower === 'polarity') {
             q.magnetic = false;
             p.magnetic = true;
@@ -657,7 +657,7 @@ export const definitions = Object.freeze({
             p.dense = true;
           }
           if (q.assignedPower === 'roulette' && !q.flips && !weak)
-            p.bank.push({ key: 'roulette', weak: false });
+            p.bank.push({ key: 'roulette', weak: false, originKind:'ringstealer',originSeat:q.player });
           q.used = true;
           count++;
         }
