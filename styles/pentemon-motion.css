@@ -50,20 +50,15 @@
 :root #solo-grid .mode-cards button[data-mode=team-paired]{--mode-fill:var(--m3-secondary-container);--mode-ink:var(--m3-on-secondary-container)}
 :root #solo-grid .mode-cards button[data-mode=chaos]{--mode-fill:var(--m3-tertiary-container);--mode-ink:var(--m3-on-tertiary-container)}
 :root #solo-grid .mode-cards button[data-mode][aria-pressed=true]{--mode-fill:var(--m3-primary-container);--mode-ink:var(--m3-on-primary-container);--mode-outline:var(--action)}
-:root #solo-grid .mode-cards button[data-mode]::before{content:"";position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.07;transform:translateX(-102%);transition:transform var(--pf-motion-hover) var(--pf-motion-smooth);pointer-events:none}
 @media(hover:hover) and (pointer:fine){
  :root #solo-grid .mode-cards button[data-mode]:enabled:hover{background:color-mix(in srgb,var(--mode-fill) 92%,var(--mode-ink) 8%)!important;border-color:var(--action)}
- :root #solo-grid .mode-cards button[data-mode]:enabled:hover::before{transform:translateX(0)}
 }
 :root #solo-grid .mode-cards button[data-mode]:enabled:focus-visible{background:color-mix(in srgb,var(--mode-fill) 92%,var(--mode-ink) 8%)!important;border-color:var(--action);outline:2px solid var(--focus);outline-offset:2px}
-:root #solo-grid .mode-cards button[data-mode]:enabled:focus-visible::before,:root #solo-grid .mode-cards button[data-mode]:enabled:active::before{transform:translateX(0)}
 :root #solo-grid .mode-cards button[data-mode]:enabled:active{background:color-mix(in srgb,var(--mode-fill) 86%,var(--mode-ink) 14%)!important;border-color:var(--action);border-radius:20px!important;scale:.98}
 :root #solo-grid .mode-cards button[data-mode] :is(strong,small,.mode-symbol){color:inherit!important;opacity:1;-webkit-text-fill-color:currentColor}
 :root #solo-grid .mode-cards button strong{font:760 16px/1.2 var(--pf-font)}
 :root #solo-grid .mode-cards button small{font:500 12px/1.3 var(--pf-font)}
 :root #solo-grid .mode-symbol{display:block;width:27px;height:27px;flex:none;transition:transform var(--pf-motion-icon) var(--pf-motion-spring)}
-@media(hover:hover) and (pointer:fine){:root #solo-grid .mode-cards button[data-mode]:enabled:hover .mode-symbol{transform:translateY(-2px)}}
-:root #solo-grid .mode-cards button[data-mode]:enabled:is(:focus-visible,:active) .mode-symbol{transform:translateY(-2px)}
 :root #solo-grid .mode-cards button[aria-pressed=true]::after{content:"";position:absolute;right:12px;top:12px;width:10px;height:10px;border:2px solid var(--action);border-radius:50%;background:var(--action)}
 :root #solo-grid .player-card{background:var(--m3-low);border-radius:20px;padding:16px}
 :root #solo-grid #seat-options{gap:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}

@@ -502,7 +502,7 @@ def mode_hover_consistency(browser, url):
                 page.mouse.move(0,0)
                 normal=card.evaluate("el=>getComputedStyle(el).backgroundColor")
                 card.hover()
-                page.wait_for_function("""sel=>getComputedStyle(document.querySelector(sel),'::before').transform==='matrix(1, 0, 0, 1, 0, 0)'""",arg=f'[data-mode="{mode}"]')
+                assert card.evaluate("el=>['none','normal'].includes(getComputedStyle(el,'::before').content)")
                 assert card.evaluate("""el=>{const s=getComputedStyle(el);return s.borderRadius==='20px' && s.backgroundImage==='none'}"""),(theme,selected,mode)
                 assert card.evaluate("el=>getComputedStyle(el).backgroundColor")!=normal,(theme,selected,mode)
                 assert card.get_attribute("aria-pressed")==str(mode==selected).lower()
@@ -525,15 +525,15 @@ def batch2_setup_navigation(browser, url):
     assert page.locator('[data-setup-step=rules]').get_attribute("aria-current")=="step"
     assert not page.locator("#setup-prev").is_visible()
     page.locator('[data-mode=team-paired]').click()
-    page.locator('[data-count="12"]').click()
+    page.locator('#seat-options [data-count="12"]').click()
     assert page.input_value("#solo-seats")=="12"
     assert page.locator("#setup-formation .formation-pen").count()==12
     page.evaluate("window.originalFormationSeat=document.querySelector('#setup-formation [data-seat=\\\"1\\\"]')")
     assert page.locator("#setup-formation-caption").inner_text().startswith("1 human · 11 CPU")
-    page.locator('[data-count="12"]').press("ArrowLeft")
+    page.locator('#seat-options [data-count="12"]').press("ArrowLeft")
     assert page.input_value("#solo-seats")=="10"
     assert page.evaluate("window.originalFormationSeat===document.querySelector('#setup-formation [data-seat=\\\"1\\\"]')")
-    page.locator('[data-count="10"]').press("End")
+    page.locator('#seat-options [data-count="10"]').press("End")
     assert page.input_value("#solo-seats")=="12"
     page.locator("#setup-next").click()
     assert page.locator('[data-setup-step=pen]').get_attribute("aria-current")=="step"
@@ -807,9 +807,9 @@ def menu(browser, url):
     page.tap("#single")
     page.tap('[data-mode="chaos"]')
     assert page.input_value("#solo-mode")=="chaos"
-    page.tap('[data-count="7"]')
+    page.tap('#seat-options [data-count="7"]')
     assert page.input_value("#solo-seats")=="7"
-    page.tap('[data-count="8"]')
+    page.tap('#seat-options [data-count="8"]')
     assert page.input_value("#solo-seats")=="8"
     assert page.locator("#power-1").is_disabled()
     assert page.evaluate("""async()=>{const {createRoomPenSelection}=await import("/src/ui/setup.js");const picker=createRoomPenSelection();picker.mount({model:"normal",tier:"standard",power:"freezer"});const enabled=!document.getElementById("power-1").disabled;picker.restore();return enabled&&document.getElementById("power-1").disabled;}""")
@@ -819,7 +819,7 @@ def menu(browser, url):
     page.tap('[data-team-order="team-paired"]')
     assert page.locator("#power-1").is_disabled()
     assert page.locator("#power-1 option").all_text_contents()==["Freezer"]
-    page.tap('[data-count="12"]')
+    page.tap('#seat-options [data-count="12"]')
     page.tap('[data-setup-step="pen"]')
     assert page.input_value("#solo-seats")=="12"
     old_pen=page.input_value("#select-p1-pen")

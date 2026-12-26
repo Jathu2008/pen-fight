@@ -37,11 +37,12 @@ export function initHomeMotion(){
  }
  function wake(){if(frame||!allowed())return;cover.setAttribute('data-motion-active','');frame=requestMotionFrame(tick);}
  // Let short icon gestures settle even after a fast pass across rows.
- home.addEventListener('animationstart',e=>{
-  if(e.animationName.startsWith('pf-icon-')&&e.animationName!=='pf-icon-press'&&fine.matches)
+ const gestures=[home,document.querySelector('.mode-cards')];
+ for(const surface of gestures)surface?.addEventListener('animationstart',e=>{
+  if(e.animationName.startsWith('pf-icon-')&&fine.matches)
    e.target.setAttribute('data-gesture','');
  });
- for(const event of ['animationend','animationcancel'])home.addEventListener(event,e=>{
+ for(const surface of gestures)for(const event of ['animationend','animationcancel'])surface?.addEventListener(event,e=>{
   if(e.animationName.startsWith('pf-icon-'))e.target.removeAttribute('data-gesture');
  });
  function center(){clearCard();target={x:0,y:0};if(allowed())wake();else stop();}
