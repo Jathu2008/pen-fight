@@ -181,3 +181,42 @@
   :root #shuffle.team-draw #dice-face canvas{max-height:19px}
   :root #shuffle.team-draw #skip-draw{position:sticky;bottom:6px}
 }
+
+/* Keep copy legible throughout the picker transition, including the metadata. */
+:root[data-theme] #choice-dialog #choice-items button.choice-item:enabled:is(:hover,:focus-visible,:active,[aria-pressed=true]){
+  background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;
+  border-color:var(--action)!important
+}
+:root[data-theme] #choice-dialog #choice-items .choice-item .choice-copy :is(small,strong){
+  color:inherit!important;opacity:1
+}
+:root[data-theme] #choice-dialog #choice-items .choice-item .choice-copy{color:inherit!important}
+:root #overlay-dice #setup-arena-panel #ai-diff-section{
+  background:none!important;margin:0;padding:0 0 12px;gap:8px
+}
+:root #overlay-dice #setup-arena-panel .arena-caption{padding:0 0 6px}
+:root #overlay-dice #setup-arena-panel .arena-preview{background:none!important;overflow:visible}
+:root #overlay-dice #setup-arena-panel #desk-sample{
+  justify-self:center;aspect-ratio:1.6;width:min(100%,54.4dvh,512px);max-height:none;padding:0
+}
+:root #overlay-dice #setup-arena-panel #desk-preview-pens{
+  min-height:44px;background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border)
+}
+:root #overlay-dice #setup-arena-panel #desk-preview-pens:is(:hover,:focus-visible){border-color:var(--action)}
+@media(min-width:850px){
+  :root #overlay-dice #setup-arena-panel .arena-preview{
+    grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:24px
+  }
+  :root #overlay-dice #setup-arena-panel #desk-sample{width:100%}
+  :root #overlay-dice #setup-arena-panel .arena-caption{padding:0;gap:12px}
+  :root #overlay-dice .start-tray{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+}
+:root #home .home-art::after{bottom:8%;font-size:11px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :root:not([data-motion-speed=instant]) body:not(.reduced) #home #home-menu-stack button:is(:hover,:focus-visible)>.menu-arrow{
+    translate:3px 0!important
+  }
+}
+/* Contain the Mythic flourish inside the winning pen showcase. */
+:root #overlay-result #result-panel .champion-emblem{position:relative;overflow:hidden;isolation:isolate}
+:root #overlay-result .champion-emblem :is(.victory-showcase-meta,#victory-pen){position:relative;z-index:1}

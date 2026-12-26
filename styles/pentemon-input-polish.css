@@ -17,9 +17,10 @@
 #home [data-icon-part=star]{--icon-animation:pf-icon-star;--icon-ms:650ms}
 #home [data-icon-part=book-left]{--icon-animation:pf-icon-book-left;--icon-ms:550ms}
 #home [data-icon-part=book-right]{--icon-animation:pf-icon-book-right;--icon-ms:550ms}
-#home [data-icon-part=gear]{--icon-animation:pf-icon-gear;--icon-ms:800ms}
+#home [data-icon-part=gear]{--icon-animation:pf-icon-gear;--icon-ms:520ms}
 @media(hover:hover) and (pointer:fine){
- :root:not([data-pf-input=touch]) #home .game-menu button:enabled:hover>svg [data-icon-part]{animation-name:var(--icon-animation)}
+ :root:not([data-pf-input=touch]) #home .game-menu button:enabled:hover>svg [data-icon-part],
+ :root:not([data-pf-input=touch]) #home .game-menu button:enabled>svg [data-icon-part][data-gesture]{animation-name:var(--icon-animation)}
 }
 :root:not([data-pf-input=pointer]):not([data-pf-input=touch]) #home .game-menu button:enabled:focus-visible>svg [data-icon-part]{animation-name:var(--icon-animation)}
 /* Touch has no sticky hover choreography. Press feedback is short and finite. */
@@ -35,7 +36,7 @@
 @keyframes pf-icon-star{0%,100%{transform:rotate(0deg) scale(1)}35%{transform:rotate(-14deg) scale(1.14)}65%{transform:rotate(8deg) scale(.97)}}
 @keyframes pf-icon-book-left{0%,100%{transform:scaleX(1)}38%{transform:scaleX(.66)}72%{transform:scaleX(1.06)}}
 @keyframes pf-icon-book-right{0%,100%{transform:scaleX(1)}28%{transform:scaleX(1)}52%{transform:scaleX(.55)}78%{transform:scaleX(1.06)}}
-@keyframes pf-icon-gear{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes pf-icon-gear{from{transform:rotate(0deg)}to{transform:rotate(90deg)}}
 @keyframes pf-icon-press{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
 @media(prefers-reduced-motion:reduce){:root #home .game-menu [data-icon-part]{animation:none!important}}
 :root[data-motion-speed=instant] #home .game-menu [data-icon-part],:root body.reduced #home .game-menu [data-icon-part]{animation:none!important}

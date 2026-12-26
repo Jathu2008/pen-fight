@@ -506,6 +506,16 @@ def mode_hover_consistency(browser, url):
                 assert card.evaluate("""el=>{const s=getComputedStyle(el);return s.borderRadius==='20px' && s.backgroundImage==='none'}"""),(theme,selected,mode)
                 assert card.evaluate("el=>getComputedStyle(el).backgroundColor")!=normal,(theme,selected,mode)
                 assert card.get_attribute("aria-pressed")==str(mode==selected).lower()
+    page.click('[data-mode="classic"]')
+    page.click('[data-setup-step=pen]')
+    page.click('#power-1-picker')
+    page.fill('#choice-search','Pandora')
+    item=page.locator('#choice-items button').first
+    for theme in ('light','dark'):
+        page.evaluate('(theme)=>document.documentElement.dataset.theme=theme',theme)
+        item.hover()
+        assert item.evaluate("""b=>[...b.querySelectorAll('.choice-copy small')].length===2 &&
+            [...b.querySelectorAll('.choice-copy small')].every(el=>getComputedStyle(el).color===getComputedStyle(b).color)""")
     page.close()
 
 def batch2_setup_navigation(browser, url):

@@ -194,7 +194,7 @@ function labelExclusions() {
 function isMine(p) {
   const s=game.state;
   if(s.tutorial)return p.player===s.tutorialSeat;
-  if(s.practice)return p.player===s.turn;
+  if(s.practice&&!s.experiment)return p.player===s.turn;
   return !p.isCPU;
 }
 function paintLabels(preview) {
@@ -215,7 +215,7 @@ function paintLabels(preview) {
     return {p,x,y,dx,dy,left:x-Math.abs(dx),right:x+Math.abs(dx),top:y-Math.abs(dy),bottom:y+Math.abs(dy)};
   }).filter(b=>b.right+view.offsetX>=0&&b.left+view.offsetX<=sceneW&&b.bottom+view.offsetY>=0&&b.top+view.offsetY<=sceneH);
   const state=game.state,ctx=view.ctx,controls=labelExclusions();
-  const acting=state.controlledPlayer||state.turn;
+  const acting=state.edit?.p?.player||state.controlledPlayer||state.turn;
   const priority=p=>p.player===acting?0:isMine(p)?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
   const dialog=document.getElementById('inspect');

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.9.4-r11" />
+  <meta name="pf-build" content="beta-3.9.4-r12" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -322,7 +322,8 @@ SOFTWARE. -->
     <div id="playback" hidden><strong>Replay</strong><output id="replay-time" aria-label="Replay elapsed time">0:00 / 0:00</output><input type="range" id="replay-progress" min="0" max="100" step="1" value="0" aria-label="Replay position"><button type="button" id="replay-pause" aria-pressed="false">Pause</button><button id="stop-replay">Back to result</button></div>
     <div id="overlay-result"  role="dialog" aria-labelledby="result-title" class="hidden"><div id="pf-victory-pulse" aria-hidden="true"></div>
       <div id="result-panel" class="glass-panel">
-        <canvas hidden aria-hidden="true" id="mythic-finale"></canvas><div class="champion-emblem">
+        <div class="champion-emblem">
+          <canvas hidden aria-hidden="true" id="mythic-finale"></canvas>
           <div class="victory-showcase-meta" aria-hidden="true"><span>WINNING EQUIPMENT</span><span>01 / FINAL FRAME</span></div>
           <div class="victory-showcase-line" aria-hidden="true"></div>
           <canvas id="victory-pen" width="512" height="94" aria-hidden="true" hidden></canvas>
