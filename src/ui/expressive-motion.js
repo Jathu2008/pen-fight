@@ -1,3 +1,4 @@
+import {profileMotion} from './performance.js';
 import {requestMotionFrame,cancelMotionFrame} from './motion-clock.js';
 import {motionDuration,timing} from './kinetic-tokens.js';
 // Presentation only. Reference: IJSO Jathu_Redesign/smooth-animations.css,
@@ -18,7 +19,52 @@ function play(el,frames,options,gsapFrom=null,gsapTo=null){
  if(!el.animate)return;const a=el.animate(frames,{...options,duration});const record=track(el,()=>a.cancel());a.onfinish=a.oncancel=()=>forget(record);
 }
 export function animatePreview(el){play(el,[{opacity:.82},{opacity:1}],{duration:timing.hover,easing:EASE.smooth},{opacity:.82},{opacity:1});}
+// Give forward navigation a reading direction and return to the originating
+// control. Native dialogs still own focus, dismissal and the top layer.
+function initScreenMotion(){
+ const home=document.getElementById('home'),setup=document.getElementById('overlay-dice');
+ const enter=(el,x,y,ms=320)=>{
+  if(!visible(el))return;
+  play(el,[{opacity:.48,translate:x+'px '+y+'px'},{opacity:1,translate:'0 0'}],{duration:ms,easing:EASE.snappy});
+ };
+ const dialogs={settings:'open-config','progress-dialog':'progress-open','rooms-dialog':'private-rooms',
+  'account-dialog':'account-open',academy:'rules-reference',training:'learn'};
+ const modal=new MutationObserver(records=>{
+  for(const dialog of new Set(records.map(r=>r.target))){
+   const source=document.getElementById(dialogs[dialog.id]);
+   if(dialog.open){
+    // Small screens use a sheet. On wide screens enter from the menu side.
+    const sheet=innerWidth<680;
+    profileMotion(dialog.id,550);
+    enter(dialog,sheet?0:-18,sheet?24:8);
+   }else{
+    cancelPresentation(dialog);
+    if(visible(source)&&!document.querySelector('dialog[open]'))animatePreview(source);
+   }
+  }
+ });
+ for(const id of Object.keys(dialogs)){
+  const dialog=document.getElementById(id);
+  if(dialog)modal.observe(dialog,{attributes:true,attributeFilter:['open']});
+ }
+ let screen='home';
+ function navigate(){
+  const next=!document.body.classList.contains('lobby')?'arena':!home.hidden?'home':
+    !setup.classList.contains('hidden')?'setup':'draw';
+  if(next===screen)return;
+  screen=next;
+  profileMotion(next,650);
+  if(next==='home')enter(home.querySelector('.home-layout'),-18,0,270);
+  if(next==='setup')enter(setup.querySelector('.solo-layout'),24,0);
+  if(next==='arena')enter(document.querySelector('.arena-hud'),0,-10,260);
+ }
+ const observer=new MutationObserver(navigate);
+ observer.observe(home,{attributes:true,attributeFilter:['hidden']});
+ observer.observe(setup,{attributes:true,attributeFilter:['class']});
+ observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+}
 export function initPresentationMotion(){
+ initScreenMotion();
  const mq=matchMedia('(prefers-reduced-motion: reduce)');const stop=()=>{for(const [root,cancel] of metricRuns)if(reduced()||!visible(root))cancel();for(const record of [...running])if(reduced()||!visible(record.el)){record.cancel();forget(record);}if((reduced()||!visible(document.querySelector('#home'))&& !visible(document.querySelector('#overlay-dice')))&&surfaceMotion)surfaceMotion.cancel();if(reduced())for(const el of document.querySelectorAll('.pf-gooey-dot')){for(const a of el.getAnimations())a.cancel();el.remove();}};
  document.addEventListener('visibilitychange',stop);mq.addEventListener('change',stop);
  const observer=new MutationObserver(stop);observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion-speed']});const grid=document.getElementById('solo-grid');if(grid)observer.observe(grid,{attributes:true,attributeFilter:['data-step']});const home=document.getElementById('home');if(home)observer.observe(home,{attributes:true,attributeFilter:['hidden']});const overlay=document.getElementById('overlay-dice');if(overlay)observer.observe(overlay,{attributes:true,attributeFilter:['class']});

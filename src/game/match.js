@@ -295,7 +295,7 @@ function kill(p, cause, source = p.hitBy) {
     p.overdrive = false;
     castFX('timeturner', p);
     sfx.playRegen();
-    showToast('⏳ ' + tag(p.player) + ' revived · Death Penalty · 2 turns');
+    showToast(tag(p.player) + ' revived · Death Penalty · 2 turns','hourglass');
     return 'saved';
   }
   if (cause !== 'pandora-cataclysm' && game.state.round >= 2 && p.phoenix && !p.silence) {
@@ -474,7 +474,7 @@ function beginTurn() {
     return returnToDesk(p);
   }
   if (p.sleepRounds) {
-    showToast('💤 ' + tag(p.player) + ' is asleep');
+    showToast(tag(p.player) + ' is asleep','sleep');
     phase('sleep', 900);
     return;
   }

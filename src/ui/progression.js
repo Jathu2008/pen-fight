@@ -1,3 +1,4 @@
+import {symbol} from './symbols.js';
 import {xpBreakdown} from '../game/result-details.js';
 import {setResultUnlocks,clearResultUnlocks} from './decorative-fx.js';
 import {syncSlidingTab,observeSlidingTab,directionalEnter,staggerCards,animateMetrics,markBar} from './expressive-motion.js';
@@ -47,11 +48,49 @@ export function finishLocalProgress(state,winner){
  const performance=finishMastery(state,row.rank===1);p.telesoulStreak=performance.telesoul?.controlKOs>=2?Math.min(2,p.telesoulStreak+1):0;if(p.telesoulStreak>=2&&performance.telesoul)performance.telesoul.achievement=true;let powerXP=0;for(const key of POWER_KEYS){const n=count(state.progressCasts?.[key],100);if(n||performance[key]){powerXP+=awardPower(p,key,n,performance[key]?.bonus);if(performance[key]?.achievement)unlockAchievement(p,'power-'+key,true);}}
  const mode=['classic','chaos','team-paired','team-random'].includes(state.mode)?state.mode:'classic',m=p.modes[mode]??={matches:0,wins:0};m.matches=count(m.matches+1);m.wins=count(m.wins+(row.rank===1?1:0));
  p.history.unshift({model:row.model,mode,day,rank:row.rank,eliminations:row.eliminations,xp:creditedXP});p.history=p.history.slice(0,30);
- awardMilestones(p,state,row,winner);const stored=save(p,owner),unlock=old<10000&&pen.xp>=10000?' · Mythic unlocked':old<5000&&pen.xp>=5000?' · Epic unlocked':'';
- showMatchStats(row,stored?creditedXP:0,stored?('Local XP only'+(creditedXP<earned?' · XP cap reached':'')+(bonus?' · First win +100':'')+unlock+' · Power XP +'+powerXP+(p.tokens>priorTokens?' · Reset tokens +'+(p.tokens-priorTokens):'')):'Local storage unavailable; progress not saved',stored?pen.xp-old:0,{firstWin:bonus});if(stored){const labels=[],level=playerLevel(p.xp);if(level>priorLevel)labels.push('Level '+level);if(unlock)labels.push(PEN_TYPES[row.model].name+' '+(pen.xp>=10000?'Mythic':'Epic'));const newly=Object.keys(p.achievements).filter(k=>p.achievements[k]&&!priorAchievements.has(k));if(newly.length)labels.push(newly.length+' achievement'+(newly.length===1?'':'s')+' unlocked');const upgraded=POWER_KEYS.filter(k=>powerLevel(p.powers[k]?.xp||0)>priorPowers[k]);if(upgraded.length)labels.push(upgraded.length===1?POWER_META[upgraded[0]].name+' mastery Lv '+powerLevel(p.powers[upgraded[0]].xp):upgraded.length+' power masteries upgraded');setResultUnlocks(labels,level>priorLevel);}paintSummary();
+ awardMilestones(p,state,row,winner);const stored=save(p,owner),unlock=old<10000&&pen.xp>=10000?'Mythic unlocked':old<5000&&pen.xp>=5000?'Epic unlocked':'';
+ const note=stored?[
+  'Local XP only',creditedXP<earned&&'XP cap reached',bonus&&'First win +100',
+  unlock,powerXP&&'Power XP +'+powerXP,
+  p.tokens>priorTokens&&'Reset tokens +'+(p.tokens-priorTokens)
+ ].filter(Boolean).join(' · '):'Local storage unavailable. Progress was not saved.';
+ showMatchStats(row,stored?creditedXP:0,note,stored?pen.xp-old:0,{firstWin:bonus});
+ if(stored){
+  const labels=[],level=playerLevel(p.xp);
+  if(level>priorLevel)labels.push('Level '+level);
+  if(unlock)labels.push(PEN_TYPES[row.model].name+' '+(pen.xp>=10000?'Mythic':'Epic'));
+  const earnedBadges=achievementList.filter(a=>p.achievements[a.id]&&!priorAchievements.has(a.id));
+  if(earnedBadges.length){
+   const first=earnedBadges[0];
+   labels.push(first.name+(earnedBadges.length>1?' +'+(earnedBadges.length-1)+' more':''));
+   $('result-progression').dataset.achievements=JSON.stringify(earnedBadges.map(a=>[a.name,a.description]));
+  }
+  const upgraded=POWER_KEYS.filter(k=>powerLevel(p.powers[k]?.xp||0)>priorPowers[k]);
+  if(upgraded.length)labels.push(upgraded.length===1?POWER_META[upgraded[0]].name+' mastery Lv '+powerLevel(p.powers[upgraded[0]].xp):upgraded.length+' power masteries upgraded');
+  setResultUnlocks(labels,level>priorLevel);
+ }
+ paintSummary();
 }
-export function clearMatchStats(){clearResultUnlocks();const el=$('result-progression');if(el){el.hidden=true;el.textContent='';if(el.dataset){delete el.dataset.xpBreakdown;delete el.dataset.rewardText;}}}
-export function showMatchStats(row,xp,note,penXP=0,detail={}){const el=$('result-progression');if(!el)return;if(!row){clearMatchStats();return;}el.hidden=false;if(el.dataset)el.dataset.xpBreakdown=JSON.stringify(xpBreakdown(row,xp,detail.firstWin,detail.verified||!String(note||'').startsWith('Local XP only')));el.textContent='Rank: '+(row.rank??'Draw')+' · Eliminations: '+row.eliminations+' · XP: +'+xp+' · Pen XP: +'+penXP+' — '+note;if(el.dataset)el.dataset.rewardText=el.textContent;}
+export function clearMatchStats(){
+ clearResultUnlocks();
+ const el=$('result-progression');if(!el)return;
+ el.hidden=true;el.textContent='';
+ if(el.dataset)for(const key of ['achievements','xpBreakdown','rewardDetail','rank','eliminations','rewardText'])delete el.dataset[key];
+}
+export function showMatchStats(row,xp,note,penXP=0,detail={}){
+ const el=$('result-progression');if(!el)return;
+ if(!row){clearMatchStats();return;}
+ const rank=row.rank??'Draw';
+ const summary='XP: +'+xp+' · Pen XP: +'+penXP;
+ el.hidden=false;
+ el.textContent=summary+(note?' — '+note:'');
+ if(el.dataset){
+  el.dataset.xpBreakdown=JSON.stringify(xpBreakdown(row,xp,detail.firstWin,detail.verified||!String(note||'').startsWith('Local XP only')));
+  el.dataset.rank=String(rank);el.dataset.eliminations=String(row.eliminations);
+  el.dataset.rewardText=el.textContent;
+  el.dataset.rewardDetail='Rank: '+rank+' · Eliminations: '+row.eliminations+' · '+el.textContent;
+ }
+}
 function paintSummary(){
  const el=$('progress-summary');if(!el)return;
  const level=playerLevel(load().xp);
@@ -74,6 +113,7 @@ function awardMilestones(p,state,row,winner){
 const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
 const ACHIEVEMENTS=[{"id":"first-blood","name":"First Blood","group":"Combat","description":"Eliminate your first opponent","token":false},{"id":"executioner","name":"Executioner","group":"Combat","description":"Eliminate 100 opponents","token":false},{"id":"arena-reaper","name":"Arena Reaper","group":"Combat","description":"Eliminate 1,000 opponents","token":true},{"id":"double-trouble","name":"Double Trouble","group":"Combat","description":"Eliminate two opponents in one turn","token":false},{"id":"triple-threat","name":"Triple Threat","group":"Combat","description":"Eliminate three opponents in one turn","token":false},{"id":"mass-extinction","name":"Mass Extinction","group":"Combat","description":"Eliminate five opponents in one turn","token":true},{"id":"last-laugh","name":"Last Laugh","group":"Combat","description":"Win through mutual knockout","token":false},{"id":"untouchable","name":"Untouchable","group":"Combat","description":"Win without losing your cap","token":false},{"id":"first-crown","name":"First Crown","group":"Victories","description":"Win your first match","token":false},{"id":"born-to-win","name":"Born to Win","group":"Victories","description":"Win 10 matches","token":false},{"id":"champion","name":"Champion","group":"Victories","description":"Win 100 matches","token":true},{"id":"unstoppable","name":"Unstoppable","group":"Victories","description":"Win 500 matches","token":true},{"id":"king-desk","name":"King of the Desk","group":"Victories","description":"Win a 10-player Battle Royale","token":false},{"id":"winning-mentality","name":"Winning Mentality","group":"Victories","description":"Win five consecutive matches","token":false},{"id":"pure-skill","name":"Pure Skill","group":"Victories","description":"Win without activating a power","token":false},{"id":"against-all-odds","name":"Against All Odds","group":"Victories","description":"Win after a revival","token":false},{"id":"personal-favourite","name":"Personal Favourite","group":"Pen mastery","description":"Reach pen mastery level 5","token":false},{"id":"epic-awakening","name":"Epic Awakening","group":"Pen mastery","description":"Unlock your first Epic edition","token":false},{"id":"mythic-awakening","name":"Mythic Awakening","group":"Pen mastery","description":"Unlock your first Mythic edition","token":true},{"id":"collector","name":"Collector","group":"Pen mastery","description":"Unlock all Epic editions","token":true},{"id":"master-collector","name":"Master Collector","group":"Pen mastery","description":"Unlock all Mythic editions","token":true},{"id":"versatile","name":"Versatile","group":"Pen mastery","description":"Win with every pen","token":true},{"id":"perfect-partnership","name":"Perfect Partnership","group":"Game modes","description":"Win with both teammates surviving","token":false},{"id":"one-pen-army","name":"One-Pen Army","group":"Game modes","description":"Win after losing your teammate","token":false},{"id":"team-dominance","name":"Team Dominance","group":"Game modes","description":"Win a 12-player Team Battle","token":false},{"id":"agent-chaos","name":"Agent of Chaos","group":"Game modes","description":"Win 25 Chaos matches","token":false},{"id":"chaos-sovereign","name":"Chaos Sovereign","group":"Game modes","description":"Win 100 Chaos matches","token":true},{"id":"rising-star","name":"Rising Star","group":"Career","description":"Reach player level 20","token":false},{"id":"elite-ascension","name":"Elite Ascension","group":"Career","description":"Reach player level 50","token":false},{"id":"grandmaster","name":"The Grandmaster","group":"Career","description":"Reach player level 75","token":true},{"id":"living-legend","name":"Living Legend","group":"Career","description":"Reach player level 90","token":true},{"id":"sovereign","name":"The Sovereign","group":"Career","description":"Reach player level 100","token":true}];
 const powerAchievements=POWER_KEYS.map(k=>({id:'power-'+k,name:POWER_CHALLENGES[k].title,group:'Power mastery',description:POWER_CHALLENGES[k].achievement,token:true}));
+const achievementList=[...ACHIEVEMENTS,...powerAchievements];
 let progressTab='overview',progressMode='local',renderEpoch=0,disposeTabs=()=>{};
 const displayNumber=n=>Number(n||0).toLocaleString();
 function verifiedProfile(row){
@@ -112,7 +152,7 @@ function collection(panel,p,key){
   card.append(make('p','kinetic-kind',artifacts[id].name),action('Inspect all editions',()=>openArtifact(id,tier),'kinetic-artifact-link'));penArt.set(card,{spec,tier,player:1,colorPrimary:'#b9a5f5',colorAccent:'#9bd8cc',colorDark:'#302b46'});
  }
  if(key==='powers')for(const k of POWER_KEYS){const xp=p.powers[k]?.xp||0,c=POWER_CHALLENGES[k];const card=masteryCard(list,POWER_META[k].name,xp,5000,'Lv '+powerLevel(xp)+' · '+displayNumber(xp)+'/5,000 XP · '+powerEmblem(xp),'+'+c.bonus+' XP: '+c.condition);card.append(make('small','kinetic-kind',powerKind(k)));const tree=make('div','kinetic-mastery-tree');tree.setAttribute('aria-label','Mastery levels');for(const [i,threshold] of POWER_THRESHOLDS.entries()){const node=make('span','mastery-node',String(i+1));node.dataset.earned=String(xp>=threshold);node.title='Level '+(i+1)+' · '+threshold.toLocaleString()+' XP';tree.append(node);}card.append(tree);}
- if(key==='achievements')for(const a of [...ACHIEVEMENTS,...powerAchievements]){const card=make('article','progress-card compact-achievement');const unlocked=!!p.achievements[a.id];card.dataset.unlocked=String(unlocked);card.dataset.rarity=a.token?'rare':'standard';const emblem=make('span','achievement-emblem');emblem.setAttribute('aria-hidden','true');emblem.innerHTML=a.token?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 2 8 5v10l-8 5-8-5V7zM8 12l3 3 5-6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>';const title=make('div','achievement-title');title.append(make('h3','',a.name),make('p','',a.group+' · '+(unlocked?'Unlocked':'Locked')+(a.token?' · 1 token':'')));card.append(emblem,title);const details=make('details','mastery-details');details.append(make('summary','','Requirement'),make('p','',a.description));card.append(details);list.append(card);}
+ if(key==='achievements')for(const a of achievementList){const card=make('article','progress-card compact-achievement');const unlocked=!!p.achievements[a.id];card.dataset.unlocked=String(unlocked);card.dataset.rarity=a.token?'rare':'standard';const emblem=make('span','achievement-emblem');emblem.setAttribute('aria-hidden','true');emblem.append(symbol(a.group));if(unlocked)emblem.append(symbol('check'));const title=make('div','achievement-title');title.append(make('h3','',a.name),make('p','',a.group+' · '+(unlocked?'Unlocked':'Locked')+(a.token?' · 1 token':'')));card.append(emblem,title);const details=make('details','mastery-details');details.append(make('summary','','Requirement'),make('p','',a.description));card.append(details);list.append(card);}
  const cards=[...list.children];const completed=cards.filter(c=>key==='achievements'?c.dataset.unlocked==='true':Number(c.dataset.masteryXp)>=(key==='pens'?10000:5000)).length;toolbar.after(make('p','kinetic-gallery-summary',completed+' / '+cards.length+' completed'));const footer=make('div','collection-footer'),label=make('span',''),prev=action('‹ Previous',()=>{page--;update();}),next=action('Next ›',()=>{page++;update();});footer.append(prev,label,next);panel.append(footer);let page=0;
  function update(){const q=search.value.trim().toLowerCase(),size=6,cap=key==='pens'?10000:5000;const found=cards.filter(card=>{const xp=Number(card.dataset.masteryXp||0);return (card._searchText??=card.textContent.toLowerCase()).includes(q)&&(filter.value==='all'||filter.value==='unlocked'&&card.dataset.unlocked==='true'||filter.value==='locked'&&card.dataset.unlocked==='false'||filter.value==='started'&&xp>0&&xp<cap||filter.value==='mastered'&&xp>=cap);});if(sort.value==='name')found.sort((a,b)=>a.querySelector('h3').textContent.localeCompare(b.querySelector('h3').textContent));if(sort.value==='progress')found.sort((a,b)=>Number(b.dataset.masteryXp||Number(b.dataset.unlocked==='true'))-Number(a.dataset.masteryXp||Number(a.dataset.unlocked==='true')));if(sort.value!==list.dataset.sort){const fragment=document.createDocumentFragment();const all=cards.slice();if(sort.value==='name')all.sort((a,b)=>a.querySelector('h3').textContent.localeCompare(b.querySelector('h3').textContent));if(sort.value==='progress')all.sort((a,b)=>Number(b.dataset.masteryXp||Number(b.dataset.unlocked==='true'))-Number(a.dataset.masteryXp||Number(a.dataset.unlocked==='true')));for(const card of all)fragment.append(card);list.append(fragment);list.dataset.sort=sort.value;}const pages=Math.max(1,Math.ceil(found.length/size));page=Math.max(0,Math.min(page,pages-1));const shown=new Set(found.slice(page*size,(page+1)*size));for(const card of cards)card.hidden=!shown.has(card);
   for(const card of shown){

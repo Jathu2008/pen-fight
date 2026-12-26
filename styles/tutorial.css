@@ -43,7 +43,7 @@
 #training-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;align-content:start;overflow:auto;min-height:112px;flex:1;padding:4px;scroll-padding:4px}
 :root #training #training-list button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px}
 :root #training #training-list button[aria-pressed=true]{color:var(--action);border-color:var(--action);background:color-mix(in srgb,var(--action) 13%,var(--page))}
-#training-list button[aria-label]::after{content:'✓';margin-left:auto}
+#training-list button[aria-label]::after{content:'';margin-left:auto;width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;flex:none}
 #training-list .mark{width:30px;height:30px;flex:none}
 #training-review{padding:14px 0 0;margin-top:10px;border-top:1px solid var(--border);background:var(--page)}
 #training-review strong{font-size:20px}

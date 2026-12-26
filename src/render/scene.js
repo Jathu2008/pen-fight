@@ -1,4 +1,4 @@
-import {perfEnabled,recordStage} from '../ui/performance.js';
+import {perfEnabled,recordStage,recordBackend} from '../ui/performance.js';
 import {visibleInFrame} from './render-budget.js';
 import { screenAnchor,screenPoint } from './projection.js';
 import {beginGpuScene,finishGpuScene,hideGpuScene,flushGpuOverlay,beginPenBatch,finishPenBatch,isGpuScene} from './gpu-scene.js';
@@ -123,6 +123,20 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
+// Match the power light on the WebGL desk in the Canvas fallback. Only
+// public, visible cast positions enter lightingFrame, with at most two lights.
+function castLight(c,light){
+ if(!light.lights.length||isGpuScene(c))return;
+ const w=view.DESK_W,h=view.DESK_H;
+ c.save();c.scale(w,h);c.globalCompositeOperation='screen';
+ for(const l of light.lights){
+  const rgb=l.color.map(v=>Math.round(v*255)).join(',');
+  const pool=c.createRadialGradient(l.x,l.y,0,l.x,l.y,.52);
+  pool.addColorStop(0,'rgba('+rgb+',.46)');pool.addColorStop(1,'rgba('+rgb+',0)');
+  c.globalAlpha=Math.min(1,l.strength);c.fillStyle=pool;c.fillRect(0,0,1,1);
+ }
+ c.restore();
+}
 function renderFrame(direct=true) {
   let stamp=perfEnabled?performance.now():0;
   const mark=name=>{if(perfEnabled){const now=performance.now();recordStage(name,now-stamp);stamp=now;}};
@@ -145,10 +159,11 @@ function renderFrame(direct=true) {
 
   paintDesk();
   if(direct)beginGpuScene(view.ctx,view,game.state,game.clock);else hideGpuScene();
+  const s = game.state,light=lightingFrame(s,game.clock,view);
+  if(perfEnabled)recordBackend(isGpuScene(view.ctx)?'WebGL2':view.renderer==='2d'?'Classic 2D':'Canvas mesh');
+  castLight(view.ctx,light);
   arena();
   flushGpuOverlay(view.ctx);mark('desk');
-
-  const s = game.state,light=lightingFrame(s,game.clock,view);
   const busy=actionBusy(s,game.keyboard),blocked=animeBlocked(s,game.keyboard);
   const titleEvent=publicScenery(s.casts,game.clock).at(-1);
   const seq=titleEvent&&powerSequence(titleEvent,game.clock,busy,view.cinematics==='hybrid');

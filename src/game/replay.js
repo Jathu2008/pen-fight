@@ -41,8 +41,19 @@ function advanceFall(p) {
 export function paintResultSummary(){
  const box=$('result-summary');if(!box)return;const state=game.state,live=state.pens.filter(p=>!p.eliminated);
  const values=[['Round',state.round],['Pens remaining',live.length+' / '+(state.order?.length||state.pens.length)]];
- const winners=winningPens(state);if(winners.length)values.push([winners.length>1?'Winning team':'Winning pen',winners.map(p=>p.spec?.name||'P'+p.player).join(' + ')]);
- const label=$('result-progression'),rank=!label?.hidden&&label?.textContent.match(/Rank:\s*(\d+|Draw)\b/);if(rank){values.push(['Your placement',rank[1]==='Draw'?'Draw':'#'+rank[1]]);document.getElementById('overlay-result').dataset.placement=rank[1]==='1'?'win':rank[1]==='Draw'?'draw':'defeat';}else delete document.getElementById('overlay-result').dataset.placement;
+ const winners=winningPens(state);
+ const label=$('result-progression'),rank=!label?.hidden&&label?.dataset.rank;
+ const root=$('overlay-result');
+ if(rank){
+  values.push(['Your eliminations',label.dataset.eliminations],['Your placement',rank==='Draw'?'Draw':'#'+rank]);
+  root.dataset.placement=rank==='1'?'win':rank==='Draw'?'draw':'defeat';
+ }else delete root.dataset.placement;
+ $('result-badge').textContent=!state.winner?'Match drawn':!rank?'Match complete':rank==='1'?'Victory':'Defeat';
+ const meta=root.querySelector('.victory-showcase-meta');
+ if(meta){
+  meta.firstElementChild.textContent=winners.length>1?'Winning team':'Winning pen';
+  meta.lastElementChild.textContent=winners.map(p=>p.spec?.name||'P'+p.player).join(' + ');
+ }
  const fragment=document.createDocumentFragment();for(const [label,value] of values){const item=document.createElement('div'),name=document.createElement('small'),number=document.createElement('strong');name.textContent=label;number.textContent=String(value);item.append(name,number);fragment.append(item);}box.replaceChildren(fragment);
  const details=$('btn-result-details');if(details){details.hidden=false;details.onclick=()=>openResultDetails();}
 }
@@ -55,8 +66,14 @@ function openResultDetails(){
  for(const r of data.ranking)add('p',(r.rank==null?'Draw':'#'+r.rank)+' · '+r.name+' · '+(game.state.pens.find(p=>p.player===r.player)?.spec?.name||'Pen')+' · '+r.eliminations+' eliminations');
  add('h3','Elimination order');if(data.timeline.length)add('p',data.timeline.join(' → '));else add('p',data.completeTimeline?'No recorded eliminations.':'The server did not provide a complete elimination history.');
  const reward=$('result-progression');add('h3','Progression');
- if(reward&&!reward.hidden){add('p',reward.dataset.rewardText||reward.textContent);let breakdown=[];try{breakdown=JSON.parse(reward.dataset.xpBreakdown||'[]');}catch{}const total=Math.max(1,...breakdown.map(([,xp])=>xp));for(const [label,xp] of breakdown){add('p',label+' · +'+xp+' XP');if(xp>0){const bar=add('div','');bar.className='result-xp-bar';bar.style.width=100*xp/total+'%';bar.setAttribute('aria-hidden','true');}}}
+ if(reward&&!reward.hidden){add('p',reward.dataset.rewardDetail||reward.dataset.rewardText||reward.textContent);let breakdown=[];try{breakdown=JSON.parse(reward.dataset.xpBreakdown||'[]');}catch{}const total=Math.max(1,...breakdown.map(([,xp])=>xp));for(const [label,xp] of breakdown){add('p',label+' · +'+xp+' XP');if(xp>0){const bar=add('div','');bar.className='result-xp-bar';bar.style.width=100*xp/total+'%';bar.setAttribute('aria-hidden','true');}}}
  else add('p',game.state.practice||game.state.experiment||game.state.lab?'Practice and lab sessions do not earn XP.':'No credited player reward available.');
+ if(reward?.dataset.achievements){
+  add('h3','Achievements unlocked');
+  for(const [name,requirement] of JSON.parse(reward.dataset.achievements)){
+   const item=add('p','');add('strong',name,item);item.append(' · '+requirement);
+  }
+ }
  content.replaceChildren(fragment);dialog.showModal();
  $('result-details-close').onclick=()=>dialog.close();
 }

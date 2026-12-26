@@ -1,3 +1,4 @@
+import {symbol} from './symbols.js';
 import {syncRange} from './expressive-range.js';
 import {presentHUD,presentNotice,captureDockLayout,presentDockTransition} from './gameplay-presentation.js';
 import { dimensionOpen } from '../physics/body.js';
@@ -85,7 +86,7 @@ function attachPreview(b,spell,area=false){
   b.onblur=()=>showPreview(null);
 }
 
-function showToast(msg) {
+function showToast(msg,icon) {
   pushHudEvent(game.state,msg);renderEventFeed();
   if (
     !game.state.toastUntil ||
@@ -98,6 +99,7 @@ function showToast(msg) {
   game.state.toastUntil = game.clock + 1900;
   const toast = $('power-toast');
   toast.textContent = game.state.messages.join(' · ');
+  if(icon)toast.prepend(symbol(icon));
   toast.dataset.kind=/\bout$/.test(msg)?'knockout':/^Round \d/.test(msg)?'round':'normal';
   toast.classList.remove('hidden');
   presentNotice(toast,toast.dataset.kind);
@@ -108,7 +110,10 @@ function layoutToast() {
   $('power-toast').style.top = $('action-banner').offsetHeight + 10 + 'px';
 }
 function banner(text, cancel) {
-  $('action-banner-text').textContent = text;
+  const message=$('action-banner-text');
+  message.textContent=text;
+  message.parentElement.querySelector('.pf-symbol')?.remove();
+  if(/heat|Melter/.test(text))message.before(symbol('heat'));
   $('btn-cancel-action').classList.toggle('hidden', !cancel);
   $('action-banner').classList.remove('hidden');
   canvas.classList.add('targeting');
@@ -254,7 +259,7 @@ function updateBar() {
   syncTargetChips(targetPreview);
   if(aiming&&s&&!vault){const preview=inspectPower(s);if(preview&&['one','choice'].includes(preview.target)&&!preview.ids.length)powerButton.title+=' · No eligible target; power kept';}
   if (game.state.round < 2) {
-    $('active-power-name').textContent = '🔒 Powers unlock in Round 2';
+    $('active-power-name').replaceChildren(symbol('lock'),'Powers unlock in Round 2');
     $('active-power-desc').textContent = '';
     powerButton.title = '';
   }

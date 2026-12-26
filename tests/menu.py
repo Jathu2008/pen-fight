@@ -378,6 +378,10 @@ def final_batch_ui(browser,url):
     page.goto(url+"?perf=1")
     page.locator("#pf-perf").wait_for(state="visible")
     assert page.evaluate("typeof PentemonPerformance.snapshot")=="function"
+    page.wait_for_function("PentemonPerformance.snapshot().animations.menu?.count>0")
+    page.click("#pf-perf")
+    assert page.locator("#perf-report textarea").evaluate("el=>JSON.parse(el.value).animations.menu.p95>0")
+    page.get_by_role("button",name="Close",exact=True).click()
     page.locator("#rules-reference").click()
     page.locator("#academy").wait_for(state="visible")
     assert page.locator("#guide-steps").get_attribute("aria-valuenow")=="1"
@@ -654,6 +658,7 @@ def menu(browser, url):
     assert page.locator(".collection-pen-model").count()==12
     page.get_by_role("tab",name="Achievements",exact=True).tap()
     assert page.locator("#progress-tab-panel .progress-card").count()==62
+    assert page.locator(".achievement-emblem svg:first-child").count()==62
     assert page.locator("#progress-tab-panel .progress-card:visible").count()==6
     page.tap("#progress-close")
     page.tap("#open-config")

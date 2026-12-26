@@ -1,3 +1,4 @@
+import {profileMotion} from './performance.js';
 // Home-only GSAP choreography and footer routing.
 import {motionDuration} from './kinetic-tokens.js';
 import {initHomeEasterEggs} from './home-easter-eggs.js';
@@ -25,6 +26,7 @@ export function initPentemonHome(){
   // Only consume the first entrance when the player can actually see it.
   if(entered||document.getElementById('pf-boot'))return;
   entered=true;const gsap=globalThis.gsap;if(!gsap)return;
+  profileMotion('menu');
   const elements=targets();
   timeline=gsap.timeline({onComplete:()=>{timeline=null;}});
   if(title)timeline.fromTo(title,{clipPath:'inset(0 100% 0 0)',opacity:.7},{clipPath:'inset(0 0% 0 0)',opacity:1,duration:motionDuration(700)/1000,ease:'power1.inOut',clearProps:'clipPath,opacity'},0);

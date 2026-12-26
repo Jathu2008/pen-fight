@@ -84,8 +84,12 @@
 .palette-art i:first-child{opacity:.32}
 .palette-art i:nth-child(2){opacity:.64}
 .palette-tile:has(:checked) .palette-art::after{
- content:'✓';position:absolute;top:9px;right:9px;width:18px;height:18px;
- border-radius:50%;background:var(--action);color:var(--on-action);font:bold 13px/18px system-ui
+ content:'';position:absolute;top:9px;right:9px;width:18px;height:18px;
+ border-radius:50%;background:var(--action)
+}
+.palette-tile:has(:checked) .palette-art::before{
+ content:'';position:absolute;top:12px;right:15px;width:6px;height:10px;z-index:1;
+ border:solid var(--on-action);border-width:0 2px 2px 0;rotate:45deg
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  :root:not([data-motion-speed=instant]) body:not(.reduced) .palette-art i{

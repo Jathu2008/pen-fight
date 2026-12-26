@@ -75,21 +75,23 @@ function project(mesh, pose) {
     maxX = Math.max(maxX, u); maxY = Math.max(maxY, v);
   }
   const visible = [];
+  const angle=Number(pose.lightAngle)*DEG;
+  const key=Number.isFinite(angle)?[Math.cos(angle)*.65,Math.sin(angle)*.65,.76]:pose.lighting?[...pose.lighting.key,.82]:[-.45,-.61,.65];
+  const finishes=Object.create(null),optics=Object.create(null);
   for (const f of mesh.faces) {
     const nz = dot(depth, f.nx, f.ny, f.nz);
     if (nz <= 0.0001) continue;
     const nx = dot(sx, f.nx, f.ny, f.nz), ny = dot(sy, f.nx, f.ny, f.nz);
-    const a=Number(pose.lightAngle)*DEG,key=Number.isFinite(a)?[Math.cos(a)*.65,Math.sin(a)*.65,.76]:pose.lighting?[...pose.lighting.key,.82]:[-.45,-.61,.65];
     const diffuse = Math.max(0, key[0]*nx+key[1]*ny+key[2]*nz);
     const shine = Math.max(0, -0.25 * nx - 0.38 * ny + 0.89 * nz);
     function pigment(part) {
       const [ambient, spread, specular] = litMaterials[part.material];
       const base = part.material === 'seat' ? pose.seat : mesh.palette[part.material];
-      let [rough,metal]=materialProfile(mesh.designId,mesh.tier,part.material);if(part.material==='body'&&pose.finishFrom){rough=pose.finishFrom[0]+(rough-pose.finishFrom[0])*(pose.finishMix??1);metal=pose.finishFrom[1]+(metal-pose.finishFrom[1])*(pose.finishMix??1);}
+      let [rough,metal]=finishes[part.material]??=materialProfile(mesh.designId,mesh.tier,part.material);if(part.material==='body'&&pose.finishFrom){rough=pose.finishFrom[0]+(rough-pose.finishFrom[0])*(pose.finishMix??1);metal=pose.finishFrom[1]+(metal-pose.finishFrom[1])*(pose.finishMix??1);}
       const glint=shine**(3+40*(1-rough));
       const charge = part.material === 'emit' && pose.charge
         ? pose.charge * (0.14 + 0.42 * (0.5 + 0.5 * Math.cos(part.x * 0.1 - pose.charge * 9))) : 0;
-      const [transmission,ior]=opticalProfile(mesh.designId,mesh.tier,part.material);
+      const [transmission,ior]=optics[part.material]??=opticalProfile(mesh.designId,mesh.tier,part.material);
       const f0=((ior-1)/(ior+1))**2,fresnel=f0+(1-f0)*(1-nz)**5;
       const reflection=metal*(pose.lighting?.reflect??.25)*(1-rough)*.12+(1-nz)**2*(.025+.035*rough);
       return {ids:part.ids,color:shade(base,(ambient+diffuse*spread)*(1-metal*.12),glint*(specular*(1-rough*.75)+metal*.30)+charge+reflection,pose.lighting,pose.powerLight,1-transmission*(1-fresnel)),translucent:transmission>0};
@@ -149,6 +151,9 @@ export function drawPenMesh(c, p, options = {}) {
   const gpu=options.gpu??view.renderer==='25d';
   if(gpu&&queueScenePen(c,mesh,pose,penProjection(pose),litMaterials))return;
   const draw=(ctx,geo)=>{if(!gpu||!drawGpuPen(ctx,mesh,pose,penProjection(pose),litMaterials))paint(ctx,geo??project(mesh,pose),low);};
+  // Tiny velocity-driven pitches used to bypass the entire economy cache.
+  // Discard only subpixel excursions on the fallback raster, never an edge tip.
+  if(low&&options.cacheRatio&&pose.pivotX==null&&Math.abs(pose.pitch)*mesh.L*options.cacheRatio<.4)pose.pitch=0;
   if (!options.cacheRatio || pose.pitch || pose.charge || (gpu&&hasTransmission(mesh))) {
     draw(c);
     return;

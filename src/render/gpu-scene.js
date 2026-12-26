@@ -35,7 +35,8 @@ void main(){
  float key=.86+.14*(1.-p.y);
  vec3 lit=s.rgb*(ambient*key+.17)*mix(vec3(1.),tint,.20);
  lit+=power*(.19+.28*s.rgb);
- float streak=exp(-pow((p.x+p.y*.32-.3)*7.,2.));
+ float ray=(p.x+p.y*.32-.3)*7.;
+ float streak=exp(-ray*ray);
  lit+=tint*streak*reflectivity*.06;
  color=vec4(clamp(lit,0.,1.),s.a);
 }`;
@@ -65,8 +66,8 @@ in vec2 uv;out vec4 color;
 uniform sampler2D tex;uniform vec2 stepUV,uvScale;
 void main(){
  float a=0.;
- for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 p=clamp(uv+vec2(float(x),float(y))*stepUV,vec2(0.),uvScale);a+=texture(tex,p).a;}
- color=vec4(0.,0.,0.,a/9.);
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 p=clamp(uv+vec2(float(x),float(y))*stepUV,vec2(0.),uvScale);float weight=float((2-abs(x))*(2-abs(y)));a+=weight*texture(tex,p).a;}
+ color=vec4(0.,0.,0.,a/16.);
 }`;
 const impactVS=`#version 300 es
 precision highp float;
@@ -313,7 +314,7 @@ function shadowBatch(batch){
  gl.uniform2f(u.lightSlope,illumination.key[0]*.85,illumination.key[1]*.65*sceneView.tilt);
  for(const cmd of batch){
   const {mesh,pose,projection,materials,t,alpha}=cmd;
-  const strength=(pose.shadowStrength??1)*alpha*.34;if(strength<=.01)continue;
+  const strength=(pose.shadowStrength??1)*alpha*(.34+.09*(1-illumination.reflect));if(strength<=.01)continue;
   const e=meshBuffer(mesh,materials);gl.bindBuffer(gl.ARRAY_BUFFER,e.buffer);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE*4,0);
   for(const [i,name] of ['uX','uY','uZ'].entries())gl.uniform3fv(u[name],projection.rows[i]);

@@ -323,9 +323,15 @@ function castShadow(c, L, W, angle, bare = false, pen = null) {
     shadows.delete(id);shadows.set(id,layer);
     const lamp = pen && game.state.surface.kind === 'night';
     const key=view.lighting==='classic'?[-.45,-.61]:(lightProfiles[game.state.surface.kind]?.key||[-.45,-.61]);
-    const dx = lamp ? (pen.x / view.DESK_W - 0.29) * offset * 2.5 : -key[0]*offset*1.4;
-    const dy = lamp ? (pen.y / view.DESK_H - 0.22) * offset * 2.5 : -key[1]*offset*1.4;
+    // A raised pen loses contact before its softer cast shadow disappears.
+    const height=view.lighting==='classic'?0:Math.min(1,Math.max(0,pen?.visualLift||0)/24);
+    const distance=offset*(1+height*2);
+    const dx = lamp ? (pen.x / view.DESK_W - 0.29) * distance * 2.5 : -key[0]*distance*1.4;
+    const dy = lamp ? (pen.y / view.DESK_H - 0.22) * distance * 2.5 : -key[1]*distance*1.4;
+    const opacity=c.globalAlpha;
+    c.globalAlpha=opacity*(1-height*(blur<1?1:.48));
     c.drawImage(layer, -L / 2 - 18 + co * dx + si * dy, -W / 2 - 18 + co * dy - si * dx, L + 36, W + 36);
+    c.globalAlpha=opacity;
   }
 }
 

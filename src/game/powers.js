@@ -47,7 +47,7 @@ function ward(q) {
   if (q.echoShield) q.echoShield = 0;
   else D.shield.apply({ p: q,s:game.state });
   shieldFeedback(q);
-  showToast('🛡 ' + tag(q.player) + ' blocked • ' + q.shieldRounds + ' left');
+  showToast(tag(q.player) + ' blocked • ' + q.shieldRounds + ' left','shield');
   return true;
 }
 
@@ -286,7 +286,7 @@ function startLava(p, targets, weak) {
     })),
   };
   phase('melter_escape');
-  banner('🌋 Move away from the heat', false);
+  banner('Move away from the heat', false);
 }
 // All three levels wait two seconds. Higher levels sample more safe exits.
 export function escapeLava(q, origin, pools, difficulty = config.aiDifficulty) {
@@ -340,7 +340,7 @@ export function escapeLava(q, origin, pools, difficulty = config.aiDifficulty) {
 function lavaStep() {
   const m = game.state.melter,
     rem = m.end - game.clock;
-  const text = '🌋 Escape the heat • ' + Math.max(0, rem / 1000).toFixed(1) + 's';
+  const text = 'Escape the heat • ' + Math.max(0, rem / 1000).toFixed(1) + 's';
   if ($('action-banner-text').textContent !== text) $('action-banner-text').textContent = text;
   for (const t of m.targets) {
     if (t.react === null || game.clock < t.react) continue;

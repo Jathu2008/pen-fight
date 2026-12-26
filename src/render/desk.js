@@ -1,3 +1,4 @@
+import {lightProfiles} from './scene-lighting.js';
 import { canvas, game, view } from '../runtime.js';
 import { randomStream } from '../physics/terrain.js';
 
@@ -22,6 +23,30 @@ const smooth=t=>t*t*(3-2*t);
 function noiseGrid(r,nx,ny){
  const a=Float32Array.from({length:(nx+1)*(ny+1)},()=>r()*2-1);
  return (u,v)=>{let x=clamp(u,0,1)*nx,y=clamp(v,0,1)*ny,i=Math.min(nx-1,Math.floor(x)),j=Math.min(ny-1,Math.floor(y));const tx=smooth(x-i),ty=smooth(y-j),k=j*(nx+1)+i;return (a[k]*(1-tx)+a[k+1]*tx)*(1-ty)+(a[k+nx+1]*(1-tx)+a[k+nx+2]*tx)*ty;};
+}
+// Bake the soft light pool and the reflected sky into the existing texture.
+// Normalized coordinates keep the light attached to the desk during a pan.
+function finishSurface(c,kind,w,h){
+ const profile=lightProfiles[kind]||lightProfiles.formica;
+ const lamp=kind==='night',window=kind==='rain'||kind==='glass'||kind==='classroom';
+ const rgb=profile.tint.map(n=>Math.round(255*n)).join(',');
+ const glow=a=>'rgba('+rgb+','+a+')';
+ c.save();c.scale(w,h);
+ const pool=c.createRadialGradient(.29,.22,0,.29,.22,lamp?.85:1.12);
+ pool.addColorStop(0,glow(lamp?.26:.085));
+ pool.addColorStop(.44,glow(0));
+ pool.addColorStop(1,lamp?'#120e25aa':'#0a142335');
+ c.fillStyle=pool;c.fillRect(0,0,1,1);
+ if(window){
+  // Broad, feathered reflections with a break for the window mullion.
+  const sky=c.createLinearGradient(0,0,.68,.22);
+  for(const [t,a] of [[0,0],[.18,.1],[.32,.11],[.36,.018],[.4,.1],[.55,.08],[.72,0]])
+   sky.addColorStop(t,glow(a*(.45+profile.reflect)));
+  c.fillStyle=sky;c.fillRect(0,0,1,1);
+ }
+ const lip=c.createLinearGradient(0,0,0,1);
+ for(const [t,color] of [[0,'#fff6'],[.004,'#fff0'],[.975,'#10131b00'],[1,'#10131b45']])lip.addColorStop(t,color);
+ c.fillStyle=lip;c.fillRect(0,0,1,1);c.restore();
 }
 function texture(surface,width,height){
  const m=materials[surface.kind]||materials.formica,r=randomStream((surface.seed||0)^0x6d65e7);
@@ -112,6 +137,7 @@ function texture(surface,width,height){
  // Surface-specific visual wear stays in the peripheral zone.
  if(m.wear){for(let i=0;i<25;i++){const x=(r()<.5?r()*.13:.87+r()*.13)*width,y=r()*height;line(x,y,x+(r()-.5)*width*.045,y+(r()-.5)*height*.018,'#3b271d35',.8*px);}}
  decorate(c,surface.kind,width,height);
+ if(view.lighting!=='classic')finishSurface(c,surface.kind,width,height);
  return layer;
 }
 
@@ -190,7 +216,7 @@ const deskBudget=8*1024*1024;
 function deskCacheStats(){return {entries:deskLayers.size,bytes:deskBytes,budget:deskBudget};}
 function prepareDesk(){
  const s=game.state.surface,w=view.DESK_W,h=view.DESK_H;
- const key=[s.kind,s.seed,view.economy,w,h].join(':');
+ const key=[s.kind,s.seed,view.economy,view.lighting,w,h].join(':');
  if(view.cache&&view.cacheRound===key)return;
  const hit=deskLayers.get(key);
  if(hit){deskLayers.delete(key);deskLayers.set(key,hit);view.cache=hit;view.cacheRound=key;return;}
@@ -213,7 +239,10 @@ function paintDesk(){
  const face=view.cache;
  let layer=materialLayer;
  if(!layer?.isConnected){layer=materialLayer=document.getElementById('material')||document.createElement('div');layer.id='material';layer.setAttribute('aria-hidden','true');if(!layer.isConnected)canvas.before(layer);}
- if(layer.firstChild!==face){layer.replaceChildren(face);layer.positionKey=null;}
+ if(layer.firstChild!==face){layer.replaceChildren(face);layer.positionKey=null;
+  const kind=game.state.surface.kind;
+  const tint=(lightProfiles[kind]||lightProfiles.formica).tint.map(n=>Math.round(255*n)).join(',');
+  layer.parentElement.style.setProperty('--desk-atmosphere',view.lighting==='classic'?'transparent':'rgba('+tint+','+(kind==='night'?.13:.075)+')');}
  const {vertical,offsetX,offsetY,scale,DESK_W:w,DESK_H:h}=view;
  const key=[vertical,offsetX,offsetY,scale,w,h,view.cacheRound,view.tilt].join('/');
  if(layer.positionKey===key)return;layer.positionKey=key;

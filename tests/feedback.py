@@ -99,7 +99,12 @@ def feedback(browser,url,bundle=False):
          beginTurn();render();
         };silenceTest();
     }""")
+    def wait_cast():
+        # The game commits the power at the end of its cinematic.
+        page.wait_for_function("!game.state.cinematic && game.state.phase!=='power_cinematic'")
     def target(i):
+        # Read target coordinates after the camera has reached the full desk.
+        page.wait_for_function("game.state.phase==='select_target' && !view.playerCamera?.settling && Math.abs(view.scale-view.cameraLayout.frame.scale)<1e-5")
         x,y=page.evaluate("""async i=>{
             const {screenPoint}=await import('./src/render/projection.js');
             const p=game.state.pens[i],b=document.getElementById('game-canvas').getBoundingClientRect();
@@ -125,6 +130,7 @@ def feedback(browser,url,bundle=False):
             page.tap('#cast-one')
         else:
             target(2)
+        wait_cast()
         assert page.evaluate('game.state.pens.map(q=>q.silence)')==[0,2,0 if single else 2,0,0,0]
         assert page.is_hidden('#cast-one')
         page.wait_for_timeout(310)
@@ -132,6 +138,7 @@ def feedback(browser,url,bundle=False):
             page.screenshot(path='/tmp/muted.png')
     page.evaluate("silenceTest('infinity')")
     page.tap('#active-power-btn')
+    wait_cast()
     assert page.locator('#flick-mode').inner_text()=='Hold position' and page.is_hidden('#gain')
     page.tap('#move-pen')
     page.tap('#undo-place')
@@ -140,6 +147,7 @@ def feedback(browser,url,bundle=False):
     page.evaluate("silenceTest('puppet')")
     page.tap('#active-power-btn')
     target(1)
+    wait_cast()
     page.evaluate("""async()=>{
         const {finishTurn}=await import('./src/game/match.js');
         const {shoot}=await import('./src/physics/motion.js');
@@ -159,11 +167,13 @@ def feedback(browser,url,bundle=False):
     page.tap('#active-power-btn')
     assert page.evaluate("game.state.phase==='gravity_pick'")
     board.press('Enter')
+    wait_cast()
     assert page.evaluate("game.state.pens[0].used")
     page.evaluate("silenceTest('telesoul')")
     page.tap('#active-power-btn')
     target(1)
     page.tap('#bind-soul')
+    wait_cast()
     assert page.evaluate("game.state.pens[0].host===2&&game.state.turn===2")
     assert page.evaluate("""async keys=>{
         const {cutIn,sceneMs,scenes}=await import('./src/render/cinematic.js');
@@ -238,6 +248,8 @@ def feedback(browser,url,bundle=False):
     page.wait_for_selector('#victory-pen:visible')
     page.wait_for_timeout(1800)
     assert page.locator('#result-summary>div').count()>=2
+    assert page.locator('#result-badge').inner_text().lower()=='victory'
+    assert page.locator('.pf-reward-item .pf-symbol').count()>0
     assert page.locator('#result-title').evaluate("el=>getComputedStyle(el).color==='rgb(240, 242, 237)'")
     assert page.locator('#result-summary>div').first.evaluate("el=>getComputedStyle(el).borderRadius==='0px'")
     reward=page.locator('#result-progression')
@@ -261,6 +273,7 @@ def feedback(browser,url,bundle=False):
     assert page.locator('#result-details-dialog').is_visible()
     assert 'Final standings' in page.locator('#result-details-content').inner_text()
     assert 'Elimination order' in page.locator('#result-details-content').inner_text()
+    assert 'First Crown' in page.locator('#result-details-content').inner_text()
     page.locator('#result-details-close').click()
     assert not page.locator('#result-details-dialog').is_visible()
     assert not errors,errors
