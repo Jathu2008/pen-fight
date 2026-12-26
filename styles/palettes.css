@@ -1,0 +1,110 @@
+/* Each swatch reads the same four colours as the live interface.
+   The original Sage theme keeps its hand-tuned surfaces. */
+[data-palette=sage]    {--scheme-night:#101110;--scheme-bright:#c0e8b7;--scheme-paper:#f4f4f0;--scheme-deep:#41663d}
+[data-palette=glacier] {--scheme-night:#081622;--scheme-bright:#77dfff;--scheme-paper:#eef7fc;--scheme-deep:#005c83}
+[data-palette=iris]    {--scheme-night:#151126;--scheme-bright:#c6a9ff;--scheme-paper:#f5f1ff;--scheme-deep:#6034ac}
+[data-palette=ember]   {--scheme-night:#201110;--scheme-bright:#ff9778;--scheme-paper:#fff3ec;--scheme-deep:#a13418}
+[data-palette=honey]   {--scheme-night:#1a160c;--scheme-bright:#ffd36f;--scheme-paper:#fcf6e6;--scheme-deep:#78500a}
+[data-palette=rose]    {--scheme-night:#200f1b;--scheme-bright:#ff9fc6;--scheme-paper:#fff1f6;--scheme-deep:#9a225b}
+
+:root[data-palette]:not([data-palette=sage]){
+ --page:var(--scheme-paper);--action:var(--scheme-deep);--on-action:#fff;
+ --surface:color-mix(in srgb,var(--scheme-paper) 32%,white);
+ --raised:color-mix(in srgb,var(--page),var(--action) 8%);
+ --text:var(--scheme-night);
+ --secondary:color-mix(in srgb,var(--text),var(--page) 28%);
+ --border:color-mix(in srgb,var(--text) 22%,var(--surface));
+ --focus:var(--action);
+ --m3-low:color-mix(in srgb,var(--surface),var(--action) 5%);
+ --m3-high:var(--raised);
+ --m3-primary-container:color-mix(in srgb,var(--surface),var(--action) 17%);
+ --m3-on-primary-container:var(--text);
+ --m3-secondary-container:var(--raised);--m3-on-secondary-container:var(--text);
+ --m3-tertiary-container:var(--raised);--m3-on-tertiary-container:var(--text);
+ --m3-outline:color-mix(in srgb,var(--text) 56%,var(--page));
+ --m3-halo:var(--m3-primary-container);--m3-halo2:var(--raised);
+ --pf-card-bg:var(--surface);--pf-card-line:var(--border);
+ --pf-card-hover:color-mix(in srgb,var(--pf-card-bg),var(--action) 9%);
+ --pf-card-press:color-mix(in srgb,var(--pf-card-bg),var(--action) 14%);
+ --pf-card-hover-line:color-mix(in srgb,var(--border),var(--action) 55%);
+ --pf-art-line:var(--scheme-night);
+ --pf-art-shadow:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 24%);
+ --pf-art-mid:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 58%);
+ --pf-art-metal:color-mix(in srgb,var(--scheme-paper),var(--scheme-deep) 32%);
+ --pf-art-highlight:var(--scheme-paper);
+ --sketch:color-mix(in srgb,var(--action) 60%,var(--page));
+}
+:root[data-theme=dark][data-palette]:not([data-palette=sage]){
+ --page:var(--scheme-night);--action:var(--scheme-bright);--on-action:var(--scheme-night);--text:var(--scheme-paper);
+ --surface:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 7%);
+ --raised:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 14%);
+ --pf-card-bg:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 9%);
+ --pf-card-lift:0 6px 14px #0004,inset 0 1px 0 #ffffff12;
+}
+:root[data-palette] #pf-boot{background:var(--page);color:var(--text)}
+:root[data-palette] #pf-boot #boot-progress{background:var(--border)}
+:root[data-palette] #pf-boot #boot-progress::before{background:var(--action)}
+
+/* Native radio inputs retain tab, arrow-key and screen-reader behaviour. */
+:root #settings #palette{
+ min-inline-size:0;margin:0;padding:12px 0 16px;border:0;
+ border-bottom:1px solid var(--pf-card-line);
+}
+:root #settings #palette legend{
+ width:100%;box-sizing:border-box;padding:14px 0 0;border-top:1px solid var(--pf-card-line);
+ font:700 calc(14px * var(--kinetic-ui,1))/1.25 var(--pf-font);color:var(--text)
+}
+#palette-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+:root #settings #palette .palette-tile{
+ display:grid;position:relative;gap:6px;min-width:0;cursor:pointer;
+ padding:4px 4px 8px;margin:0;text-align:center;justify-items:stretch;
+ border:1px solid var(--pf-card-line);border-radius:14px;background:var(--page);
+ font:650 calc(13px * var(--kinetic-ui,1))/1.3 var(--pf-font);color:var(--text);
+ transition:border-color .18s,background-color .18s;
+}
+:root #settings #palette input{
+ position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1;
+}
+:root #settings #palette .palette-tile:hover{border-color:var(--pf-card-hover-line)}
+:root #settings #palette .palette-tile:has(:checked){
+ background:var(--m3-primary-container);border-color:var(--action);
+ box-shadow:inset 0 0 0 1px var(--action)
+}
+.palette-tile:has(:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
+.palette-art{
+ --sample-bg:var(--scheme-paper);--sample-accent:var(--scheme-deep);
+ display:flex;align-items:center;justify-content:center;gap:5px;
+ background:var(--sample-bg);height:48px;border-radius:10px;overflow:hidden;
+}
+:root[data-theme=dark] .palette-art{--sample-bg:var(--scheme-night);--sample-accent:var(--scheme-bright)}
+.palette-art i{
+ width:13%;max-width:19px;height:24px;border-radius:4px;
+ background:var(--sample-accent);transform:skewX(-21deg);
+}
+.palette-art i:first-child{opacity:.32}
+.palette-art i:nth-child(2){opacity:.64}
+.palette-tile:has(:checked) .palette-art::after{
+ content:'✓';position:absolute;top:9px;right:9px;width:18px;height:18px;
+ border-radius:50%;background:var(--action);color:var(--on-action);font:bold 13px/18px system-ui
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ :root:not([data-motion-speed=instant]) body:not(.reduced) .palette-art i{
+  transition:height .26s cubic-bezier(.2,1.4,.35,1);
+ }
+ .palette-tile:is(:hover,:focus-within) i:first-child{height:16px}
+ .palette-tile:is(:hover,:focus-within) i:last-child{height:32px}
+}
+@media(max-width:520px){
+ #palette-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .palette-art{height:38px}
+}
+
+/* The victory scene always uses the dark version, including in light mode. */
+:root[data-palette]:not([data-palette=sage]) #overlay-result.victory{
+ --win-ink:var(--scheme-night);
+ --win-text:var(--scheme-paper);
+ --win-card:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 7%);
+ --win-hover:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 15%);
+ --win-border:color-mix(in srgb,var(--scheme-night),var(--scheme-bright) 30%);
+ --win-muted:color-mix(in srgb,var(--scheme-paper),var(--scheme-night) 24%);
+}

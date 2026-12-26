@@ -1137,6 +1137,32 @@ def settings_workspace(browser, url):
                   return true;
                 }"""), (w,h,section)
         page.locator('[data-section="settings-appearance"]').click()
+        # Sample computed colours after switching all schemes in both modes.
+        for mode in ('light','dark'):
+            page.select_option('#theme',mode)
+            accents=page.evaluate("""()=>{
+              const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+              function luminance(color){
+                ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+                const linear=Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3).map(x=>{
+                  x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+                });
+                return linear.reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+              }
+              return Array.from(document.querySelectorAll('#palette input'),input=>{
+                input.click();
+                const root=document.documentElement,s=getComputedStyle(root);
+                if(root.dataset.palette!==input.value || !input.checked)throw Error(input.value);
+                const value=k=>s.getPropertyValue('--'+k).trim();
+                for(const [ink,base] of [['text','page'],['secondary','surface'],['on-action','action'],['action','surface']]){
+                  const a=luminance(value(ink)),b=luminance(value(base));
+                  if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5)throw Error(input.value+' '+ink+'/'+base);
+                }
+                return value('action');
+              });
+            }""")
+            assert len(set(accents))==6
+        page.locator('#palette-iris').click()
         page.locator("#theme").select_option("dark")
         assert page.locator("html").get_attribute("data-theme")=="dark"
         page.locator('[data-section="settings-graphics"]').click()
@@ -1152,6 +1178,8 @@ def settings_workspace(browser, url):
         assert not page.locator("#settings").is_visible()
         page.reload()
         assert page.input_value("#gain")=="67"
+        assert page.locator("html").get_attribute("data-palette")=="iris"
+        assert page.is_checked("#palette-iris")
         assert page.locator("html").get_attribute("data-theme")=="dark"
         page.locator("#open-config").click()
         assert page.locator("#settings-pen-preview").count()==0

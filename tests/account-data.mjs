@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {cleanSettings,cleanName,safeAvatar,passwordRating,cleanPresetName,cleanPresetRow} from '../src/ui/account-data.js';
 assert.equal(cleanSettings(null).theme,'system');
+assert.equal(cleanSettings({palette:'rose'}).palette,'rose');
+assert.equal(cleanSettings({palette:'unknown'}).palette,undefined);
 assert.equal(cleanSettings({theme:'dark',play:{volume:4}}).play.volume,.8);
 assert.equal(cleanSettings({theme:'dark',play:{volume:0,reduced:true},solo:{pen:'normal'},token:'secret'}).theme,'dark');
 assert.equal(cleanSettings({token:'secret'}).token,undefined);

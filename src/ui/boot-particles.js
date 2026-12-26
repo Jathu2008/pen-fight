@@ -19,7 +19,7 @@
   const a=seed(i*7+1)*Math.PI*2,r=20+seed(i*7+2)*52;
   return {x:x/10,y:y/10,sx:32+Math.cos(a)*r,sy:32+Math.sin(a)*r,birth:90+seed(i*7+3)*480,travel:630+seed(i*7+4)*340,shade:.46+.54*lum/255,r:.50+seed(i*7+5)*.19};
  });
- const theme=root.dataset.theme==='dark'?'#c0e8b7':'#41663d';
+ const theme=getComputedStyle(root).getPropertyValue('--action').trim()||(root.dataset.theme==='dark'?'#c0e8b7':'#41663d');
  function draw(now){
   if(finished||!ctx)return;
   const t=Math.max(0,now-start);ctx.clearRect(0,0,168,168);

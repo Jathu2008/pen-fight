@@ -1,15 +1,15 @@
 /* D81–D100: restrained finish, preserving original trophy and collectible art. */
-:root body div#overlay-result.victory{background:radial-gradient(ellipse at 50% 38%,#30382e 0,#191d19 44%,#101110 85%)!important}
-:root body #overlay-result.victory #result-title{font-family:var(--pf-font);font-weight:750;letter-spacing:-.035em;color:#f0f2ed!important;text-shadow:none}
-:root body #overlay-result.victory #result-badge{color:#c0e8b7!important;font-family:var(--pf-mono);letter-spacing:.13em}
-:root body #overlay-result.victory #result-badge::before,:root body #overlay-result.victory #result-badge::after{background:linear-gradient(90deg,transparent,#c0e8b7)}
-:root body #overlay-result.victory #result-subtitle{color:#d1d8cf!important}
-:root #overlay-result.victory #result-summary>div{background:#191b19;color:#f0f2ed;border:1px solid #41473f;border-radius:6px;box-shadow:none}
-:root #overlay-result.victory #result-summary small{color:#b2b8af}
+:root body div#overlay-result.victory{background:radial-gradient(ellipse at 50% 38%,#30382e 0,#191d19 44%,var(--scheme-night) 85%)!important}
+:root body #overlay-result.victory #result-title{font-family:var(--pf-font);font-weight:750;letter-spacing:-.035em;color:var(--win-text,#f0f2ed)!important;text-shadow:none}
+:root body #overlay-result.victory #result-badge{color:var(--scheme-bright)!important;font-family:var(--pf-mono);letter-spacing:.13em}
+:root body #overlay-result.victory #result-badge::before,:root body #overlay-result.victory #result-badge::after{background:linear-gradient(90deg,transparent,var(--scheme-bright))}
+:root body #overlay-result.victory #result-subtitle{color:var(--win-muted,#d1d8cf)!important}
+:root #overlay-result.victory #result-summary>div{background:var(--win-card,#191b19);color:var(--win-text,#f0f2ed);border:1px solid var(--win-border,#41473f);border-radius:6px;box-shadow:none}
+:root #overlay-result.victory #result-summary small{color:var(--win-muted,#b2b8af)}
 :root #overlay-result #result-summary strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 :root #overlay-result :is(#btn-play-again,#btn-replay,#btn-open-setup-from-result,#btn-result-details){border-radius:6px;min-height:44px}
-:root #overlay-result.victory #btn-play-again{background:#c0e8b7!important;color:#142013!important;border-color:#c0e8b7!important}
-:root #overlay-result.victory #result-progression:not([hidden]){background:#191b19;color:#f0f2ed;border:1px solid #41473f;border-radius:6px}
+:root #overlay-result.victory #btn-play-again{background:var(--scheme-bright)!important;color:var(--win-ink,#142013)!important;border-color:var(--scheme-bright)!important}
+:root #overlay-result.victory #result-progression:not([hidden]){background:var(--win-card,#191b19);color:var(--win-text,#f0f2ed);border:1px solid var(--win-border,#41473f);border-radius:6px}
 .pf-result-xp{color:inherit;font-weight:800;font-variant-numeric:tabular-nums}
 :root #overlay-result .pf-unlock-note{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 :root #overlay-result .pf-reward-item{border-radius:4px}
@@ -38,74 +38,74 @@ body.reduced #overlay-result .pf-unlock-burst,:root[data-motion-speed=instant] #
    Fixed viewport stage; ordinary result controls remain immediately usable. */
 :root body div#overlay-result.victory{
  position:fixed;inset:0;z-index:40;overflow:auto;overscroll-behavior:contain;
- background:#101110!important;isolation:isolate;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:var(--scheme-night)!important;isolation:isolate;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
 }
 :root body div#overlay-result.victory::before,:root body div#overlay-result.victory::after,
 :root body div#overlay-result.victory .champion-emblem::before,:root body div#overlay-result.victory .champion-emblem::after{
  content:none!important;display:none!important;animation:none!important;background:none!important;
 }
 :root body div#overlay-result.victory #pf-victory-pulse{display:none!important;animation:none!important}
-:root body div#overlay-result.victory[data-level-up=true] #pf-victory-pulse{display:block!important;background:radial-gradient(ellipse at center,#c0e8b720,transparent 60%);opacity:.5}
+:root body div#overlay-result.victory[data-level-up=true] #pf-victory-pulse{display:block!important;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--scheme-bright) 13%,transparent),transparent 60%);opacity:.5}
 :root body div#overlay-result.victory #result-panel{
  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(6,auto);
  width:min(100%,1020px);max-width:1020px;max-height:none;min-height:0;margin:auto;
  padding:clamp(12px,3vw,32px)!important;gap:12px clamp(20px,5vw,64px);
  background:none!important;border:0;box-shadow:none;overflow:visible;
- align-items:center;align-content:center;text-align:left;border-radius:0;animation:none!important;color:#f0f2ed;
+ align-items:center;align-content:center;text-align:left;border-radius:0;animation:none!important;color:var(--win-text,#f0f2ed);
 }
 :root body div#overlay-result.victory #result-panel #result-badge{
  grid-area:1/1;display:block;text-align:left;justify-self:start;margin:0;
- font:600 11px/1.4 var(--pf-mono);letter-spacing:.18em;color:#c0e8b7!important;
+ font:600 11px/1.4 var(--pf-mono);letter-spacing:.18em;color:var(--scheme-bright)!important;
 }
 :root body div#overlay-result.victory #result-badge::before,:root body div#overlay-result.victory #result-badge::after{content:none!important;display:none!important}
 :root body div#overlay-result.victory #result-panel #result-title{
  grid-area:2/1;text-align:left;justify-self:stretch;min-width:0;margin:0;
  font:750 clamp(42px,6.4vw,88px)/1.03 var(--pf-font);font-kerning:normal;letter-spacing:-.04em;
- color:#f0f2ed!important;text-shadow:none;overflow-wrap:anywhere;animation:none;
+ color:var(--win-text,#f0f2ed)!important;text-shadow:none;overflow-wrap:anywhere;animation:none;
 }
 :root body div#overlay-result.victory #result-panel #result-subtitle{
- grid-area:3/1;text-align:left;justify-self:stretch;margin:0;color:#b2b8af!important;
+ grid-area:3/1;text-align:left;justify-self:stretch;margin:0;color:var(--win-muted,#b2b8af)!important;
  font-size:clamp(12px,1.3vw,16px);line-height:1.4;
 }
 :root body div#overlay-result.victory #result-panel .champion-emblem{
  grid-area:1/2/4/3;width:100%;min-width:0;min-height:144px;max-height:none;display:grid;
  grid-template-rows:auto 1fr;gap:12px;align-self:stretch;align-content:center;place-items:center;
- padding:14px 12px;background:#191b19;border:1px solid #41473f;border-radius:8px;color:#b2b8af;
+ padding:14px 12px;background:var(--win-card,#191b19);border:1px solid var(--win-border,#41473f);border-radius:8px;color:var(--win-muted,#b2b8af);
 }
-:root body div#overlay-result.victory .victory-showcase-meta{width:100%;color:#b2b8af}
-:root body div#overlay-result.victory .victory-showcase-meta span:first-child{color:#c0e8b7}
+:root body div#overlay-result.victory .victory-showcase-meta{width:100%;color:var(--win-muted,#b2b8af)}
+:root body div#overlay-result.victory .victory-showcase-meta span:first-child{color:var(--scheme-bright)}
 :root body div#overlay-result.victory #result-panel #victory-pen:not([hidden]){
  width:100%;max-width:100%;height:auto;align-self:center;object-fit:contain;filter:none;animation:none;
 }
 :root body div#overlay-result.victory #result-panel #mythic-finale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.45}
 :root body div#overlay-result.victory #result-panel #result-progression:not([hidden]){
  grid-area:4/1/5/3;width:100%;max-width:none;margin:8px 0 0;padding:10px 0;
- text-align:left;background:none;border:0;border-top:1px solid #41473f;border-bottom:1px solid #41473f;border-radius:0;
- color:#d1d8cf;font:550 13px/1.4 var(--pf-font);
+ text-align:left;background:none;border:0;border-top:1px solid var(--win-border,#41473f);border-bottom:1px solid var(--win-border,#41473f);border-radius:0;
+ color:var(--win-muted,#d1d8cf);font:550 13px/1.4 var(--pf-font);
 }
 :root body div#overlay-result.victory #result-panel #result-summary{
  grid-area:5/1/6/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:none;
  gap:0;margin:0;overflow:visible;
 }
 :root body div#overlay-result.victory #result-panel #result-summary>div{
- display:grid;gap:5px;padding:10px 12px;min-width:0;background:#191b19;border:0;border-left:1px solid #41473f;
- border-radius:0;box-shadow:none;color:#f0f2ed;text-align:left;
+ display:grid;gap:5px;padding:10px 12px;min-width:0;background:var(--win-card,#191b19);border:0;border-left:1px solid var(--win-border,#41473f);
+ border-radius:0;box-shadow:none;color:var(--win-text,#f0f2ed);text-align:left;
 }
-:root body div#overlay-result.victory #result-panel #result-summary>div:first-child{border-left:2px solid #c0e8b7}
-:root body div#overlay-result.victory #result-summary small{font:500 10px/1.35 var(--pf-mono);color:#b2b8af}
-:root body div#overlay-result.victory #result-summary strong{font:750 clamp(15px,2vw,24px)/1.15 var(--pf-font);color:#f0f2ed}
+:root body div#overlay-result.victory #result-panel #result-summary>div:first-child{border-left:2px solid var(--scheme-bright)}
+:root body div#overlay-result.victory #result-summary small{font:500 10px/1.35 var(--pf-mono);color:var(--win-muted,#b2b8af)}
+:root body div#overlay-result.victory #result-summary strong{font:750 clamp(15px,2vw,24px)/1.15 var(--pf-font);color:var(--win-text,#f0f2ed)}
 :root body div#overlay-result.victory #result-panel>div:last-child{
  grid-area:6/1/7/3;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;width:100%;gap:8px;margin:4px 0 0;
 }
 :root body div#overlay-result.victory #result-panel>div:last-child>button{
  min-height:44px;flex:0 1 auto;padding:10px 18px;border-radius:6px!important;
- background:#191b19!important;color:#f0f2ed!important;border:1px solid #41473f!important;box-shadow:none!important;
+ background:var(--win-card,#191b19)!important;color:var(--win-text,#f0f2ed)!important;border:1px solid var(--win-border,#41473f)!important;box-shadow:none!important;
  font:650 13px/1.2 var(--pf-font);transition:background-color 160ms,color 160ms;
 }
-:root body div#overlay-result.victory #result-panel>div:last-child>#btn-play-again{order:-1;background:#c0e8b7!important;color:#142013!important;border-color:#c0e8b7!important;min-width:138px}
-:root body div#overlay-result.victory #result-panel>div:last-child>button:enabled:hover{background:#252925!important;color:#c0e8b7!important}
-:root body div#overlay-result.victory #result-panel>div:last-child>#btn-play-again:enabled:hover{background:#d5f1cf!important;color:#142013!important}
-:root body div#overlay-result.victory #result-panel>div:last-child>button:focus-visible{outline:2px solid #c0e8b7;outline-offset:3px}
+:root body div#overlay-result.victory #result-panel>div:last-child>#btn-play-again{order:-1;background:var(--scheme-bright)!important;color:var(--win-ink,#142013)!important;border-color:var(--scheme-bright)!important;min-width:138px}
+:root body div#overlay-result.victory #result-panel>div:last-child>button:enabled:hover{background:var(--win-hover,#252925)!important;color:var(--scheme-bright)!important}
+:root body div#overlay-result.victory #result-panel>div:last-child>#btn-play-again:enabled:hover{background:color-mix(in srgb,var(--scheme-bright),white 35%)!important;color:var(--win-ink,#142013)!important}
+:root body div#overlay-result.victory #result-panel>div:last-child>button:focus-visible{outline:2px solid var(--scheme-bright);outline-offset:3px}
 @media(max-width:620px) and (min-height:520px){
  :root body div#overlay-result.victory #result-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(7,auto);gap:10px;padding:8px 4px!important}
  :root body div#overlay-result.victory #result-panel #result-title{grid-area:2/1;font-size:clamp(34px,10vw,58px)}

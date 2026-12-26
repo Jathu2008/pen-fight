@@ -91,7 +91,7 @@ function installLattice(canvas,host,options={}){
  const refresh=()=>{if(!shown()||!motion()||document.documentElement.dataset.backgroundIntensity==='off')reset();resize();};
  const ro=new ResizeObserver(resize);ro.observe(host);
  const mo=new MutationObserver(refresh);mo.observe(host,{attributes:true,attributeFilter:['hidden','open','data-mode','data-sandbox']});
- mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-background-intensity','data-motion-speed']});for(const d of document.querySelectorAll('dialog'))mo.observe(d,{attributes:true,attributeFilter:['open']});
+ mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette','data-background-intensity','data-motion-speed']});for(const d of document.querySelectorAll('dialog'))mo.observe(d,{attributes:true,attributeFilter:['open']});
  reducedQuery?.addEventListener('change',refresh);mouseQuery?.addEventListener('change',refresh);
  window.addEventListener('blur',reset);document.addEventListener('visibilitychange',refresh);resize();
 }

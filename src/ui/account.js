@@ -1,7 +1,7 @@
 import {initAdmin,refreshAdminAccess,clearAdminAccess} from './admin.js';
 import {$,config,game,view} from '../runtime.js';
 import {sfx} from '../audio.js';
-import {applyTheme} from './preferences.js';
+import {applyTheme,applyPalette} from './preferences.js';
 import {applyPlayPreferences} from './setup.js';
 import {resizeCanvas} from '../render/viewport.js';
 import {cleanSettings,cleanName,safeAvatar,passwordRating,cleanPresetName,cleanPresetRow} from './account-data.js';
@@ -117,12 +117,12 @@ const inRoom=()=>$('rooms-dialog').open||!!game.network;
 function capture(){
  const solo=inRoom()?(cloud?.solo||read(LOCAL)||{}):Object.fromEntries(Object.entries(ids).map(([k,id])=>[k,$(id).value]));
  if(!inRoom())solo.tier=config.looks[1]?.tier||'standard';
- return cleanSettings({theme:$('theme').value,play:{quality:view.quality,reduced:view.reduced,muted:sfx.muted,volume:sfx.volume,volumes:sfx.volumes},solo});
+ return cleanSettings({palette:document.documentElement.dataset.palette,theme:$('theme').value,play:{quality:view.quality,reduced:view.reduced,muted:sfx.muted,volume:sfx.volume,volumes:sfx.volumes},solo});
 }
 function applySettings(data){
  const settings=cleanSettings(data);
  restoring=true;
- try{applyTheme(settings.theme);applyPlayPreferences(settings.play);put('pf.play',settings.play);resizeCanvas();}finally{restoring=false;}
+ try{applyTheme(settings.theme);if(settings.palette)applyPalette(settings.palette);applyPlayPreferences(settings.play);put('pf.play',settings.play);resizeCanvas();}finally{restoring=false;}
 }
 function applySolo(data){
  if(inRoom()||game.state.phase!=='dice_roll')throw Error('Return home before loading a solo setup.');
@@ -271,7 +271,9 @@ async function exportAccount(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pentemon-account.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Account export prepared.','success');
 }
 function onSettings(event){
- if(restoring||!['theme','quality','reduce','effects-on','volume','volume-gameplay','volume-cinematics','volume-ui'].includes(event.target.id))return;
+ const paletteChange=event.target.name==='palette'&&event.type==='change';
+ const preference=['theme','quality','reduce','effects-on','volume','volume-gameplay','volume-cinematics','volume-ui'].includes(event.target.id);
+ if(restoring||(!paletteChange&&!preference))return;
  if(!uid||!cloudReady)return;
  dirty=true;clearTimeout(timer);const pending=capture();pending.solo=cloud?.solo||pending.solo;put(pendingKey(uid),{base:syncStamp,settings:pending});syncState('Waiting to sync');timer=setTimeout(()=>saveCloud(),750);
 }

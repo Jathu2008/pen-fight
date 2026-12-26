@@ -1,3 +1,4 @@
+import { palettes } from './palettes.js';
 import { $ } from '../runtime.js';
 const media = matchMedia('(prefers-color-scheme: dark)');
 const valid = (mode) => ['light', 'dark', 'system'].includes(mode);
@@ -13,7 +14,37 @@ export function applyTheme(mode, save = true) {
       localStorage.setItem('pf.theme', mode);
     } catch {}
 }
+export function applyPalette(key, save = true) {
+  const palette = palettes.includes(key) ? key : 'sage';
+  document.documentElement.dataset.palette = palette;
+  $('palette-' + palette).checked = true;
+  if (save) {
+    try { localStorage.setItem('pf.palette', palette); } catch {}
+  }
+}
+function initPalettes() {
+  const group = $('palette-options');
+  for (const key of palettes) {
+    const tile = document.createElement('label');
+    tile.className = 'palette-tile';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.id = 'palette-' + key;
+    input.name = 'palette';
+    input.value = key;
+    input.oninput = () => applyPalette(key);
+    const art = document.createElement('span');
+    art.className = 'palette-art';
+    art.dataset.palette = key;
+    art.setAttribute('aria-hidden', 'true');
+    art.innerHTML = '<i></i><i></i><i></i>';
+    tile.append(input, art, key[0].toUpperCase() + key.slice(1));
+    group.append(tile);
+  }
+  applyPalette(document.documentElement.dataset.palette, false);
+}
 export function initPreferences() {
+  initPalettes();
   let mode;
   try {
     mode = localStorage.getItem('pf.theme');
