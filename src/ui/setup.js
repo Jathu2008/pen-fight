@@ -98,6 +98,7 @@ function openSettings() {
   $('exit-game').hidden = !playing;
   $('btn-close-setup').textContent = playing ? 'Resume' : 'Done';
   $('settings-title').textContent=playing?'Pause menu':'Settings';
+  $('settings-subtitle').textContent=playing?'Adjust your preferences, then return to the arena.':'Make the arena feel like yours.';
   settings.showModal();
 }
 function closeSettings() {

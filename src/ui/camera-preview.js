@@ -62,6 +62,8 @@ export function initCameraPreview(){
  $('camera-elevation').addEventListener('change',refresh);
  $('renderer').addEventListener('change',refresh);
  for(const id of ['open-config','btn-setup','quality','reduce'])$(id)?.addEventListener(id==='quality'||id==='reduce'?'change':'click',()=>requestAnimationFrame(refresh));
- document.querySelector('[data-section="settings-graphics"]')?.addEventListener('click',()=>requestAnimationFrame(refresh));
+ document.getElementById('settings-nav')?.addEventListener('click',()=>requestAnimationFrame(refresh));
+ const dialog=$('settings');new MutationObserver(()=>{if(dialog.open)requestAnimationFrame(refresh);else{cancelAnimationFrame(frame);frame=0;}}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ new MutationObserver(()=>{if(dialog.open)requestAnimationFrame(refresh);}).observe($('settings-graphics'),{attributes:true,attributeFilter:['hidden']});
  refresh();
 }

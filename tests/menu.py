@@ -1067,11 +1067,46 @@ def home_easter_eggs(browser, url):
             page.mouse.move(*point)
             assert home.get_attribute("data-pf-avatar-melt") is None
             page.emulate_media(reduced_motion="reduce")
+            page.wait_for_function("!document.querySelector('#home').hasAttribute('data-pf-season') && !document.querySelector('#home').hasAttribute('data-pf-frost') && !document.querySelector('#home').hasAttribute('data-pf-anomaly')")
             assert home.get_attribute("data-pf-anomaly") is None
             assert home.get_attribute("data-pf-frost") is None
             assert home.get_attribute("data-pf-season") is None
         finally:
             page.close()
+
+def settings_workspace(browser, url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
+    try:
+        page.goto(url)
+        page.locator("#open-config").click()
+        for w,h in [(1280,800),(844,390),(390,844),(320,568)]:
+            page.set_viewport_size({"width":w,"height":h})
+            assert page.locator("#settings").evaluate("""el=>{const r=el.getBoundingClientRect(), c=el.querySelector('.settings-content'), f=el.querySelector('.settings-footer'), done=el.querySelector('#btn-close-setup').getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&c.clientHeight>30&&c.scrollWidth<=c.clientWidth+1&&done.bottom<=r.bottom+1&&f.getBoundingClientRect().top>=c.getBoundingClientRect().bottom-1}"""), (w,h)
+            for section in ("appearance","graphics","motion","controls","sound"):
+                page.locator('[data-section="settings-'+section+'"]').click()
+                assert page.locator(".settings-group:visible").count()==1
+                assert page.locator("#settings-"+section).is_visible()
+                assert page.locator("#settings-content").evaluate("el=>el.scrollTop")<=1
+                assert page.locator("#settings-content").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (w,h,section)
+        page.locator('[data-section="settings-appearance"]').click()
+        page.locator("#theme").select_option("dark")
+        assert page.locator("html").get_attribute("data-theme")=="dark"
+        page.locator('[data-section="settings-graphics"]').click()
+        page.locator("#camera-elevation").select_option("45")
+        page.locator("#camera-reset").click()
+        assert page.input_value("#camera-elevation")=="60"
+        page.locator('[data-section="settings-motion"]').focus()
+        page.keyboard.press("ArrowRight")
+        assert page.locator('[data-section="settings-controls"]').get_attribute("aria-pressed")=="true"
+        page.locator("#gain").fill("67")
+        assert page.locator("#percent").inner_text()=="67%"
+        page.locator("#btn-close-setup").click()
+        assert not page.locator("#settings").is_visible()
+        page.reload()
+        assert page.input_value("#gain")=="67"
+        assert page.locator("html").get_attribute("data-theme")=="dark"
+    finally:
+        page.close()
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
@@ -1095,6 +1130,7 @@ if __name__ == "__main__":
             mode_hover_consistency(browser, f"http://127.0.0.1:{server.server_port}/")
             batch3_player_ui(browser, f"http://127.0.0.1:{server.server_port}/")
             unified_progression(browser, f"http://127.0.0.1:{server.server_port}/")
+            settings_workspace(browser, f"http://127.0.0.1:{server.server_port}/")
             settings_switch_geometry(browser, f"http://127.0.0.1:{server.server_port}/")
             settings_switch_motion(browser, f"http://127.0.0.1:{server.server_port}/")
             expressive_ranges(browser, f"http://127.0.0.1:{server.server_port}/")

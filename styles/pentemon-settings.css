@@ -1,0 +1,124 @@
+/* Settings workspace — shared Pentemon card tokens, native controls, one scroll region. */
+:root[data-theme] #settings[open]{
+ width:min(900px,calc(100vw - 32px));height:min(760px,calc(100dvh - 32px));
+ max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);
+ margin:auto;padding:0;overflow:hidden;box-sizing:border-box;
+ background:var(--surface)!important;border:1px solid var(--pf-card-line,var(--border));
+ border-radius:24px;box-shadow:0 18px 65px #0005;color:var(--text);
+}
+:root #settings .settings-sheet{
+ display:grid;grid-template-columns:204px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-areas:"heading heading" "nav content" "footer footer";gap:0;
+ width:100%;height:100%;min-height:0;max-height:none;max-width:none;margin:0;padding:0;box-sizing:border-box;overflow:hidden;
+}
+:root #settings .settings-heading{
+ grid-area:heading;display:flex;align-items:center;justify-content:space-between;gap:14px;
+ position:static;padding:18px 24px 16px;border-bottom:1px solid var(--pf-card-line,var(--border));background:var(--surface);
+}
+:root #settings .settings-heading h2{margin:3px 0 4px;font:820 clamp(26px,3.4vw,36px)/1.08 var(--pf-font,system-ui);letter-spacing:-.045em}
+:root #settings .settings-kicker{margin:0;color:var(--action);font:750 10px/1.3 var(--pf-font,system-ui);letter-spacing:.13em}
+:root #settings #settings-subtitle{margin:0;color:var(--secondary);font:500 12px/1.4 var(--pf-font,system-ui)}
+:root #settings .settings-heading-icon{display:grid;place-items:center;width:48px;height:48px;flex:none;border:1px solid var(--pf-card-line,var(--border));border-radius:14px;background:var(--pf-card-bg,var(--m3-low));color:var(--action)}
+:root #settings .settings-heading-icon svg{width:24px;height:24px}
+:root #settings #settings-nav{
+ grid-area:nav;position:static;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ min-width:0;min-height:0;margin:0;padding:16px 10px;gap:5px;overflow:auto;overscroll-behavior:contain;
+ background:var(--page);border-right:1px solid var(--pf-card-line,var(--border));border-radius:0;z-index:auto;
+}
+:root[data-theme] #settings #settings-nav>button{
+ display:grid;grid-template-columns:20px minmax(0,1fr) 10px;align-items:center;text-align:left;
+ flex:none;gap:10px;min-width:0;min-height:57px;width:100%;margin:0;padding:9px 10px;
+ border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;color:var(--text)!important;
+ box-shadow:none!important;transition:background-color 160ms ease,border-color 160ms ease,scale 180ms cubic-bezier(.2,.8,.2,1);
+}
+:root #settings #settings-nav>button svg{width:20px;height:20px;color:var(--action)}
+:root #settings .settings-nav-copy{display:grid;gap:3px;min-width:0}
+:root #settings .settings-nav-copy strong{font:700 13px/1.15 var(--pf-font,system-ui);white-space:normal}
+:root #settings .settings-nav-copy small{color:var(--secondary);font:500 10px/1.2 var(--pf-font,system-ui);white-space:normal}
+:root #settings .settings-nav-arrow{font:650 17px/1 var(--pf-font,system-ui);color:var(--secondary)}
+:root[data-theme] #settings #settings-nav>button:not([aria-pressed=true]):is(:hover,:focus-visible){background:var(--pf-card-hover,var(--m3-low))!important;border-color:var(--pf-card-line,var(--border))!important}
+:root[data-theme] #settings #settings-nav>button[aria-pressed=true]{background:var(--action)!important;color:var(--on-action)!important;border-color:var(--action)!important;box-shadow:var(--pf-card-shadow,none)!important}
+:root #settings #settings-nav>button[aria-pressed=true] :is(svg,small,.settings-nav-arrow){color:inherit;opacity:.85}
+:root #settings #settings-nav>button:active{scale:.975}
+:root #settings .settings-content{
+ grid-area:content;display:flex;flex-direction:column;gap:24px;min-width:0;min-height:0;
+ overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:20px 24px 24px;background:var(--surface);
+}
+:root #settings .settings-group{display:grid;gap:10px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;margin:0;min-width:0}
+:root #settings .settings-group[hidden]{display:none!important}
+:root #settings .settings-group-heading{display:flex;align-items:center;gap:11px;margin:0 0 2px;padding:0;border:0;background:transparent;position:static;min-width:0}
+:root #settings .settings-group-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:var(--m3-primary-container);color:var(--m3-on-primary-container)}
+:root #settings .settings-group-icon svg{width:20px;height:20px}
+:root #settings .settings-group h3{margin:0 0 3px;color:var(--text);font:800 calc(19px * var(--kinetic-ui,1))/1.15 var(--pf-font,system-ui);letter-spacing:-.025em}
+:root #settings .settings-group-heading p{margin:0;color:var(--secondary);font:500 calc(12px * var(--kinetic-ui,1))/1.35 var(--pf-font,system-ui)}
+:root #settings .settings-card{display:grid;gap:0;min-width:0;padding:0 14px;background:var(--pf-card-bg,var(--m3-low));border:1px solid var(--pf-card-line,var(--border));border-radius:var(--pf-card-radius,14px);box-shadow:var(--pf-card-shadow,none)}
+:root #settings .settings-card h4{margin:0;padding:13px 0 4px;color:var(--action);font:750 11px/1.3 var(--pf-font,system-ui);letter-spacing:.075em;text-transform:uppercase}
+:root #settings .settings-group label.settings-row{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,46%);align-items:center;gap:8px 16px;
+ min-height:68px;min-width:0;margin:0;padding:12px 0;box-sizing:border-box;border:0;
+}
+:root #settings .settings-card>.settings-row+.settings-row{border-top:1px solid var(--pf-card-line,var(--border))}
+:root #settings .settings-row-copy{display:grid;gap:4px;min-width:0;align-content:center}
+:root #settings .settings-row-name{font:700 calc(14px * var(--kinetic-ui,1))/1.25 var(--pf-font,system-ui);color:var(--text)}
+:root #settings .settings-row-copy small{font:500 calc(11.5px * var(--kinetic-ui,1))/1.4 var(--pf-font,system-ui);color:var(--secondary);white-space:normal;overflow-wrap:anywhere}
+:root[data-theme] #settings .settings-row select{
+ width:100%;min-width:0;max-width:none;min-height:44px;box-sizing:border-box;padding:8px 10px;
+ color:var(--text)!important;background:var(--surface)!important;border:1px solid var(--pf-card-line,var(--border))!important;border-radius:10px!important;
+ font:650 calc(12px * var(--kinetic-ui,1))/1.3 var(--pf-font,system-ui);text-overflow:ellipsis;
+}
+:root[data-theme] #settings .settings-row select:hover{border-color:var(--pf-card-hover-line,var(--action))!important}
+:root #settings .settings-group label.settings-toggle{grid-template-columns:minmax(0,1fr) auto;cursor:pointer}
+:root #settings .settings-group label.settings-range{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;min-height:0}
+:root #settings .settings-range output{grid-column:2;grid-row:1;align-self:start;min-width:48px;padding:5px 8px;box-sizing:border-box;border:1px solid var(--pf-card-line,var(--border));border-radius:8px;background:var(--surface);color:var(--text);font:750 12px/1.2 var(--pf-font,system-ui);text-align:center;font-variant-numeric:tabular-nums}
+:root #settings .settings-range input[type=range]{grid-column:1/-1;grid-row:2;width:100%;min-width:0;max-width:none;min-height:44px;margin:0;accent-color:var(--action)}
+:root #settings .settings-range:has(input:disabled) :is(output,input){opacity:.55}
+:root #settings .settings-preview-card{min-width:0;margin:8px 0;padding:10px;border:1px solid var(--pf-card-line,var(--border));border-radius:12px;background:var(--surface)}
+:root #settings .settings-preview-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;color:var(--text);font:700 12px/1.3 var(--pf-font,system-ui)}
+:root #settings .settings-preview-label small{color:var(--secondary);font:500 10px/1.3 var(--pf-font,system-ui);text-align:right}
+:root #settings #camera-preview{display:block;width:100%;max-width:320px;height:auto;margin:0 auto}
+:root #settings #settings-pen-preview{display:block;width:100%;height:auto;max-height:105px;object-fit:contain;background:transparent;margin:0}
+:root #settings .settings-pen-card{margin:0}
+:root #settings .settings-card-action{display:flex;justify-content:flex-end;margin:0;padding:0 0 10px}
+:root[data-theme] #settings #camera-reset{min-height:44px;padding:8px 13px;border:1px solid var(--pf-card-line,var(--border))!important;border-radius:10px!important;background:var(--surface)!important;color:var(--text)!important;font:650 12px/1.2 var(--pf-font,system-ui)}
+:root[data-theme] #settings #camera-reset:hover{border-color:var(--action)!important}
+:root #settings .settings-footer{grid-area:footer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;margin:0;border-top:1px solid var(--pf-card-line,var(--border));background:var(--surface)}
+:root #settings .settings-footer-copy{min-width:0}
+:root #settings .settings-version{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px;margin:0;padding:0;color:var(--text);font:700 11px/1.3 var(--pf-font,system-ui)}
+:root #settings .settings-version .app-version{color:var(--secondary);font-weight:500}
+:root #settings .settings-save-note{margin:3px 0 0;color:var(--secondary);font:500 11px/1.3 var(--pf-font,system-ui)}
+:root #settings .settings-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
+:root[data-theme] #settings #btn-close-setup{min-width:112px;min-height:44px;margin:0;padding:9px 18px;border:1px solid var(--action)!important;border-radius:12px!important;background:var(--action)!important;color:var(--on-action)!important;font:750 14px/1.2 var(--pf-font,system-ui);box-shadow:var(--pf-card-shadow,none)!important}
+:root[data-theme] #settings #btn-close-setup:hover{background:color-mix(in srgb,var(--action) 90%,var(--on-action))!important}
+:root[data-theme] #settings #exit-game{min-height:44px;margin:0;padding:8px 12px;border:1px solid var(--pf-card-line,var(--border))!important;border-radius:12px!important;background:transparent!important;color:var(--warning)!important;font:650 12px/1.2 var(--pf-font,system-ui)}
+:root #settings #exit-game[hidden]{display:none!important}
+@media(max-width:720px){
+ :root[data-theme] #settings[open]{width:calc(100vw - 16px);height:calc(100dvh - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:18px}
+ :root #settings .settings-sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"heading" "nav" "content" "footer"}
+ :root #settings .settings-heading{padding:12px 14px 10px}
+ :root #settings .settings-heading h2{font-size:26px}
+ :root #settings .settings-heading-icon{width:40px;height:40px}
+ :root #settings #settings-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px 10px;overflow:visible;border-right:0;border-bottom:1px solid var(--pf-card-line,var(--border))}
+ :root[data-theme] #settings #settings-nav>button{display:flex;justify-content:center;gap:5px;min-height:44px;padding:5px 3px;border:1px solid var(--pf-card-line,var(--border))!important;border-radius:10px!important;background:var(--pf-card-bg,var(--surface))!important}
+ :root #settings #settings-nav>button svg{width:16px;height:16px;flex:none}
+ :root #settings .settings-nav-copy strong{font-size:11px}
+ :root #settings .settings-nav-copy small,:root #settings .settings-nav-arrow{display:none}
+ :root #settings .settings-content{padding:14px 12px 18px;gap:20px;scrollbar-gutter:auto}
+ :root #settings .settings-group h3{font-size:calc(18px * var(--kinetic-ui,1))}
+ :root #settings .settings-card{padding:0 12px}
+ :root #settings .settings-group label.settings-row:has(select){grid-template-columns:minmax(0,1fr);gap:7px;padding:12px 0}
+ :root #settings .settings-footer{padding:9px 12px;gap:8px}
+ :root #settings .settings-footer-actions{gap:6px}
+ :root[data-theme] #settings #btn-close-setup{min-width:88px;padding-inline:12px}
+ :root #settings .settings-footer:has(#exit-game:not([hidden])) .settings-footer-copy{display:none}
+ :root #settings .settings-footer:has(#exit-game:not([hidden])) .settings-footer-actions{width:100%;justify-content:space-between}
+}
+@media(max-height:430px){
+ :root[data-theme] #settings[open]{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px)}
+ :root #settings .settings-heading{padding-block:7px}
+ :root #settings .settings-heading h2{font-size:22px}
+ :root #settings .settings-kicker,:root #settings #settings-subtitle{display:none}
+ :root #settings .settings-heading-icon{width:32px;height:32px}
+ :root #settings .settings-footer{padding-block:5px}
+}
+@media(prefers-reduced-motion:reduce){:root #settings #settings-nav>button,:root #settings #btn-close-setup{transition:none!important}}
+body.reduced #settings #settings-nav>button,:root[data-motion-speed=instant] #settings #settings-nav>button{transition:none!important}
