@@ -1,0 +1,83 @@
+/* The training room owns the viewport, including the live game canvas. */
+:root #academy #learn,:root #overlay-dice #first-lesson:not([hidden]){
+ display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;
+ color:var(--action);background:color-mix(in srgb,var(--action) 10%,var(--page));border:none;
+ padding:8px 14px;border-radius:14px;font-size:14px;flex-shrink:0;
+}
+#academy #learn{margin:10px 14px 0}
+#learn span,#first-lesson strong{font-size:12px}
+:is(#learn,#first-lesson):is(:hover,:focus-visible){outline:2px solid var(--action)}
+:root dialog#training[open]{
+ display:flex;flex-direction:column;inset:0;margin:0;padding:0;
+ width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;
+ background:var(--page);color:var(--text);border:0;border-radius:0;box-sizing:border-box;
+}
+#training::backdrop{background:var(--page)}
+#training-page{
+ position:absolute;inset:0;z-index:10000;overflow:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at center,var(--page) 32%,transparent 84%),
+ radial-gradient(color-mix(in srgb,var(--action) 19%,transparent) 1px,transparent 1px) 0 0/17px 17px,var(--page);
+}
+.training-inner{
+ width:min(100%,780px);margin:auto;box-sizing:border-box;display:flex;flex-direction:column;
+ height:100%;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.training-top{display:flex;align-items:center;justify-content:space-between;color:var(--secondary);font:600 12px var(--pf-mono,monospace);flex:none}
+:root #training :is(.tutorial-actions,#training-page) button{
+ border:1px solid var(--border);border-radius:14px;padding:9px 14px;min-height:44px;background:var(--surface);color:var(--text);
+ font-size:14px;line-height:1.25;transition:background-color .2s,border-color .2s,scale .28s cubic-bezier(.22,1.5,.44,1);
+}
+:root #training :is(.tutorial-actions,#training-page) button:is(:hover,:focus-visible){border-color:var(--action)}
+:root #training :is(.tutorial-actions,#training-page) button:active{scale:.97}
+:root #training :is(#training-page .training-primary,#tutorial-next){background:var(--action)!important;color:var(--on-action)!important;font-weight:750}
+#training-intro{width:min(100%,420px);margin:auto;text-align:center;padding-block:14px}
+#training-intro h1,#training-library h2{font-weight:800;font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.05em;margin:10px 0}
+#training-page p,#training-intro li,#training-intro small{color:var(--secondary);font-size:14px;line-height:1.5;margin:6px 0}
+#training-intro ol{padding:0;margin:24px 0;text-align:left;counter-reset:steps}
+#training-intro li{list-style:none;display:grid;grid-template-columns:44px auto;margin:14px 0;counter-increment:steps}
+#training-intro li::before{content:counter(steps,decimal-leading-zero);color:var(--action);grid-row:span 2;font:italic 24px Georgia,serif}
+#training-intro strong{color:var(--text);font-size:16px}
+#training-intro button{width:100%;margin-bottom:9px}
+#training-library:not([hidden]){display:flex;flex:1;min-height:0;flex-direction:column}
+#training-search{width:100%;min-height:44px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--border);padding:10px 14px;margin:8px 0;font-size:16px}
+#training-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;align-content:start;overflow:auto;min-height:112px;flex:1;padding:4px;scroll-padding:4px}
+:root #training #training-list button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px}
+:root #training #training-list button[aria-pressed=true]{color:var(--action);border-color:var(--action);background:color-mix(in srgb,var(--action) 13%,var(--page))}
+#training-list button[aria-label]::after{content:'✓';margin-left:auto}
+#training-list .mark{width:30px;height:30px;flex:none}
+#training-review{padding:14px 0 0;margin-top:10px;border-top:1px solid var(--border);background:var(--page)}
+#training-review strong{font-size:20px}
+#training-review>div{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+#training-page #training-cost{color:var(--action)}
+#training-mask{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:9999}
+#training-mask>div{position:absolute;border-radius:16px;box-shadow:0 0 0 2px var(--action),0 0 0 200vmax #040706ba}
+#training #tutorial-panel{padding-top:max(10px,env(safe-area-inset-top))}
+#training #tutorial-panel[data-lesson=lab] :is(#tutorial-gesture,#tutorial-milestones),#training #tutorial-progress{display:none}
+#training #tutorial-instruction{font-size:14px;line-height:1.4}
+#training #tutorial-milestones{max-width:280px}
+#training #tutorial-milestones [data-state=current]{background:var(--action);opacity:.55}
+#training #tutorial-panel[data-outcome]:not([data-outcome=active])~#arena-container{opacity:.58}
+@media(max-width:720px),(max-height:520px){
+ #training #tutorial-gesture{display:none}
+ #training #tutorial-instruction,#training-page p{font-size:13px}
+ :root #training .tutorial-actions button{padding:6px 9px;font-size:13px;min-height:40px}
+ #training .tutorial-actions{gap:5px}
+ #training-review{padding-top:8px}
+ #training-library h2{font-size:26px}
+}
+@media(max-height:550px){
+ #training-library:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:14px}
+ #training-library h2,#training-note{display:none}
+ #training-review{grid-area:1/2/3/3;overflow:auto}
+ #training-list{grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){
+ #training button{transition:none!important;scale:none!important}
+}
+@media(max-width:560px) and (max-height:650px){
+ #training-library h2{font-size:23px;margin:4px 0}
+ #training-page #training-note{margin:0;font-size:12px}
+ #training-list{min-height:64px}
+ #training-review{margin-top:4px;padding-top:4px}
+ #training-page #training-description{font-size:12px}
+}

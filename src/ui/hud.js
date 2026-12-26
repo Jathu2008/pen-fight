@@ -182,9 +182,11 @@ function updateBar() {
       const b = button(meta.name + ' · Weak', () => usePower(spell));
       b.title = echoText[k];
       b.setAttribute('aria-label', b.textContent + ' · ' + echoText[k]+' · '+spellDetails(spell,p));
+      b.dataset.powerKey=k;
       attachPreview(b,spell);
     } else if (vault) {
       const b=button(meta.name + (area ? ' · Pick 1' : ''), () => usePower(spell));
+      b.dataset.powerKey=k;
       attachPreview(b,spell);
     }
     if (area) {

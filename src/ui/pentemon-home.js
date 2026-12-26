@@ -7,7 +7,7 @@ export function initPentemonHome(){
  // Keep the wordmark a single text run: native font kerning and shaping are essential.
  const title=home.querySelector('#wordmark');
  const art=home.querySelector('.home-art'),menu=home.querySelector('.game-menu');
- const previews={single:'01 / SOLO · BATTLE THE CPU', 'private-rooms':'02 / ONLINE · PLAY WITH FRIENDS',practice:'03 / LAB · EXPERIMENT FREELY','progress-open':'05 / CAREER · TRACK PROGRESS',learn:'04 / TRAINING · LEARN BY PLAYING','open-config':'06 / OPTIONS · MAKE IT YOURS'};
+ const previews={single:'01 / SOLO · BATTLE THE CPU', 'private-rooms':'02 / ONLINE · PLAY WITH FRIENDS',practice:'03 / LAB · EXPERIMENT FREELY','progress-open':'04 / CAREER · TRACK PROGRESS','open-config':'05 / OPTIONS · MAKE IT YOURS'};
  function preview(e){const b=e.target.closest('button');if(!art||!b||b.disabled||!previews[b.id])return;if(art.dataset.previewMode===b.id)return;art.dataset.preview=previews[b.id];art.dataset.previewMode=b.id;}
  function clearPreview(){if(!art)return;delete art.dataset.preview;delete art.dataset.previewMode;}
  for(const event of ['pointerover','focusin','pointerdown'])menu?.addEventListener(event,preview,{passive:true});

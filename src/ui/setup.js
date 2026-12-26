@@ -63,6 +63,7 @@ function describe(key = config.humanPowers[1]) {
 }
 export function singlePlayer() {
   if (game.paused || game.state.dice) return;
+  $('first-lesson').hidden=!!signaturePower();
   const from=captureSurface($('single'));
   $('home').hidden = true;
   $('overlay-dice').classList.remove('hidden');

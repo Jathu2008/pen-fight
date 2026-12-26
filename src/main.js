@@ -241,7 +241,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') endPlayback(true);
     return;
   }
-  if ($('inspect').open || $('academy').open || game.paused) return;
+  if ($('training').open || $('inspect').open || $('academy').open || game.paused) return;
   if (e.key === 'Escape') {
     if (
       game.state.phase === 'dice_roll' &&
@@ -307,7 +307,21 @@ function lazyFeature(button,load,ready,auto=false){
  button.addEventListener('click',launch);
  if(auto)void launch();
 }
-lazyFeature($('learn'),()=>import('./game/tutorial.js'),module=>{module.initTutorial();return $('learn').onclick;});
+let training;
+for(const entry of [$('learn'),$('first-lesson')]){
+ entry.onclick=async()=>{
+  entry.disabled=true;
+  try{
+   training??=import('./game/tutorial.js').then(module=>module.initTutorial());
+   const open=await training;
+   if(entry.getClientRects().length)open(entry);
+  }catch(error){
+   training=null;
+   console.error('Tutorial unavailable',error);
+   entry.textContent='Retry tutorial';
+  }finally{entry.disabled=false;}
+ };
+}
 lazyFeature($('rules-reference'),()=>import('./ui/guide.js'),module=>{module.initGuide();return $('rules-reference').onclick;});
 const roomButton=$('private-rooms'),roomsOnline=/^https?:$/.test(location.protocol)&&location.hostname!=='jathu2008.github.io';
 if(!roomsOnline){roomButton.disabled=true;roomButton.querySelector('small').textContent='Internet version only';}

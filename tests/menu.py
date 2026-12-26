@@ -11,7 +11,7 @@ def footer_contrast(browser, url):
     page.evaluate("document.fonts.ready")
     for theme in ("dark", "light"):
         page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
-        for selector in ("#learn", "#open-config"):
+        for selector in ("#progress-open", "#open-config"):
             link = page.locator(selector)
             page.mouse.move(0, 0)
             page.evaluate("document.activeElement.blur()")
@@ -62,7 +62,7 @@ def menu_stack_layout(browser,url):
                        getComputedStyle(profile).boxShadow!=='none'||profile.scrollWidth>profile.clientWidth+1)return {reason:'profile bounds/style'};
                     const cards=[...stack.querySelectorAll(':scope > button')];
                     const bg=getComputedStyle(document.getElementById('home')).backgroundColor;
-                    if(cards.length!==6||box.left<0||box.right>innerWidth+1)return {reason:'stack bounds/count',count:cards.length,left:box.left,right:box.right,width:innerWidth};
+                    if(cards.length!==5||box.left<0||box.right>innerWidth+1)return {reason:'stack bounds/count',count:cards.length,left:box.left,right:box.right,width:innerWidth};
                     let last=header;
                     for(const card of cards){
                         const r=card.getBoundingClientRect(),s=getComputedStyle(card);
@@ -87,7 +87,7 @@ def menu_card_contrast(browser, url):
     page.evaluate("document.fonts.ready")
     for theme in ("dark", "light"):
         page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
-        for selector in ("#single", "#private-rooms", "#practice", "#progress-open", "#learn", "#open-config"):
+        for selector in ("#single", "#private-rooms", "#practice", "#progress-open", "#open-config"):
             card = page.locator(selector)
             page.mouse.move(0, 0)
             page.evaluate("document.activeElement.blur()")
@@ -175,7 +175,7 @@ def home_motion(browser, url):
     assert page.evaluate("parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-arrow-x')) < 0")
     assert page.evaluate("Math.hypot(...['x','y'].map(k=>parseFloat(document.querySelector('#single').style.getPropertyValue('--pf-icon-'+k))))<=7.002")
     # All navigation icons follow the cursor from their own neutral centre.
-    for sel in ("#single","#private-rooms","#practice","#progress-open","#learn","#open-config"):
+    for sel in ("#single","#private-rooms","#practice","#progress-open","#open-config"):
         card=page.locator(sel)
         card.scroll_into_view_if_needed()
         icon=card.locator(":scope > svg")
@@ -216,7 +216,7 @@ def menu_icon_input_polish(browser,url):
     try:
         page.goto(url)
         page.wait_for_function("!document.querySelector('#pf-boot')")
-        for sel in ("#single","#private-rooms","#practice","#progress-open","#learn","#open-config"):
+        for sel in ("#single","#private-rooms","#practice","#progress-open","#open-config"):
             card=page.locator(sel)
             page.mouse.move(0,0)
             card.hover()
@@ -612,7 +612,7 @@ def menu(browser, url):
     assert "v1." not in page.locator("#private-rooms").inner_text()
     assert page.locator(".home-footer .app-version").inner_text() == f"v{EXPECTED_VERSION} Beta"
     assert page.locator(".home-masthead, .home-brandmark").count()==0
-    assert page.locator("#learn .menu-copy strong").inner_text().strip()=="Tutorial Match"
+    assert page.locator("#home #learn").count()==0 and page.locator("#academy #learn").count()==1
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -893,7 +893,9 @@ def tutorial_match(browser,url):
     page.on("pageerror",lambda e:errors.append(str(e)))
     try:
         page.goto(url)
+        page.locator("#rules-reference").click()
         page.locator("#learn").click()
+        page.locator("#training-start").click()
         page.locator("#tutorial-panel").wait_for(state="visible")
         assert not page.locator("#academy").is_visible()
         assert page.locator("#tutorial-milestones span").count()==7
@@ -903,8 +905,7 @@ def tutorial_match(browser,url):
             const {freeze,step}=await import('./src/game/loop.js');
             const {movePreview,commitEdit}=await import('./src/game/placement.js');
             const {shoot}=await import('./src/physics/motion.js');
-            const {options,usePower,pickTarget}=await import('./src/game/powers.js');
-            Object.assign(window,{game,view,freeze,step,movePreview,commitEdit,shoot,options,usePower,pickTarget});
+            Object.assign(window,{game,view,freeze,step,movePreview,commitEdit,shoot});
             view.reduced=true;
         }""")
         assert page.evaluate("game.state.tutorial && game.state.practice && !game.state.progressTracking && !game.network")
@@ -914,6 +915,8 @@ def tutorial_match(browser,url):
             assert rect and rect["x"]>=-1 and rect["y"]>=-1 and rect["x"]+rect["width"]<=w+1 and rect["y"]+rect["height"]<=h+1,(w,h,rect)
             assert page.locator("#game-canvas").bounding_box()["height"]>80,(w,h)
         page.evaluate("movePreview({x:240,y:300})")
+        page.locator("#cw").click()
+        page.wait_for_function("document.querySelector('#tutorial-instruction').textContent.includes('lock in')")
         page.locator("#apply-place").click()
         page.locator("#tutorial-next").wait_for(state="visible")
         assert page.evaluate("game.state.pens.some(p=>p.player===1) && game.paused")
@@ -941,23 +944,49 @@ def tutorial_match(browser,url):
         penalty=shot(140)
         assert penalty["success"] and penalty["penalty"]==1,penalty
         page.locator("#tutorial-next").click()
-        page.evaluate("""()=>{
-            usePower(options().find(o=>o.key==='silencer'&&o.weak));
-            pickTarget(game.state.pens.find(p=>p.player===2));game.tutorialTick?.();
-        }""")
-        page.locator("#tutorial-next").wait_for(state="visible")
+        def target(seat):
+            page.wait_for_function("game.state.phase==='select_target' && !view.playerCamera?.settling")
+            point=page.evaluate("""async seat=>{
+                const {screenPoint}=await import('./src/render/projection.js');
+                const p=game.state.pens.find(p=>p.player===seat);
+                const pos=screenPoint(view,p.x,p.y);
+                const rect=document.querySelector('#game-canvas').getBoundingClientRect();
+                return [rect.left+view.offsetX+pos.x,rect.top+view.offsetY+pos.y];
+            }""",seat)
+            page.touchscreen.tap(*point)
+            page.locator("#tutorial-next").wait_for(state="visible")
+        page.locator("#spell-panel button").filter(has_text="Silencer").tap()
+        target(2)
         assert page.evaluate("game.state.pens[1].silence>0 && !game.state.pens[0].bank.length")
         page.locator("#tutorial-next").click()
-        page.evaluate("""()=>{
-            usePower(options().find(o=>o.key==='sleeper'&&o.sourceSeat===1));
-            pickTarget(game.state.pens.find(p=>p.player===3));game.tutorialTick?.();
-        }""")
-        page.locator("#tutorial-next").wait_for(state="visible")
+        page.locator("#active-power-btn").tap()
+        target(3)
         assert page.evaluate("game.state.pens[0].used && game.state.pens[2].sleepRounds>0")
         page.locator("#tutorial-next").click()
         win=shot(140)
         assert win["success"] and win["winner"]==1,win
         page.locator("#tutorial-next").click()
+        assert page.locator("#training-library").is_visible()
+        assert page.locator("#training-list button").count()==len(page.locator("#practice-power option").all())
+        page.fill("#training-search","Freezer")
+        page.click("#training-try")
+        assert page.evaluate("game.state.pens[0].assignedPower==='freezer' && !game.state.progressTracking")
+        page.click("#training-pass")
+        page.click("#tutorial-retry")
+        page.click("#tutorial-next")
+        page.click("#training-pick")
+        assert page.locator("#training-cost").is_visible()
+        assert not page.evaluate("async()=>(await import('./src/ui/progression.js')).signaturePower()")
+        page.click("#training-pick")
+        assert page.input_value("#power-1")=="freezer"
+        assert page.locator("#first-lesson").is_hidden()
+        page.tap("#back-home")
+        page.tap("#rules-reference")
+        page.tap("#learn")
+        page.tap("#training-lab")
+        page.fill("#training-search","Phoenix")
+        page.tap("#training-pick")
+        assert page.input_value("#power-1")=="freezer"
         assert page.locator("#overlay-dice").is_visible()
         assert page.evaluate("!game.state.tutorial && !game.paused")
         assert not errors,errors
@@ -993,7 +1022,7 @@ def compact_footer(browser,url):
     try:
         page.goto(url)
         assert page.locator(".home-masthead, .home-brandmark").count()==0
-        assert page.locator("#learn .menu-copy strong").inner_text().strip()=="Tutorial Match"
+        assert page.locator("#home #learn").count()==0 and page.locator("#academy #learn").count()==1
         for w,h in [(1280,800),(844,390),(678,694),(390,844),(320,568)]:
             page.set_viewport_size({"width":w,"height":h})
             page.locator(".home-footer").scroll_into_view_if_needed()

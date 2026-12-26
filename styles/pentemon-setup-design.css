@@ -47,9 +47,6 @@
 #tutorial-panel[data-outcome=success] #tutorial-title{color:var(--action)}
 #tutorial-panel[data-outcome=retry]{border-bottom:2px solid var(--pf-damage)}
 #tutorial-panel .tutorial-actions button{border-radius:6px}
-body.tutorial-match:has(#tutorial-panel[data-lesson=move][data-outcome=active]) #move-pen,
-body.tutorial-match:has(#tutorial-panel[data-lesson=place][data-outcome=active]) #apply-place,
-body.tutorial-match:has(#tutorial-panel:is([data-lesson=power],[data-lesson=team])[data-outcome=active]) :is(#active-power-btn,#ability-preview-toggle){outline:2px solid var(--action);outline-offset:2px}
 #tutorial-panel[data-outcome=success] .tutorial-copy{animation:pf-cue-in 220ms var(--pf-motion-smooth) both}
 @keyframes pf-cue-in{from{opacity:.55;translate:0 3px}to{opacity:1;translate:0 0}}
 :root #sandbox-controls-body{border-radius:8px;gap:10px}

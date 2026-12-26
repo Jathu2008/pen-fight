@@ -116,6 +116,10 @@ function movePreview(pt) {
   syncEdit();
   wake();
 }
+function lessonReady(){
+  const origin=game.state.tutorialOrigin, edit=game.state.edit;
+  return !origin || (Math.hypot(edit.pt.x-origin.x,edit.pt.y-origin.y)>10 && edit.degrees!==origin.angle);
+}
 function syncEdit() {
   const q = draftPen(),
     valid = legal(q),
@@ -123,7 +127,8 @@ function syncEdit() {
   const viewAngle = (game.state.edit.degrees + (view.vertical ? 90 : 0)) % 360;
   $('angle').value = viewAngle;syncRange($('angle'));
   $('angle-value').value = viewAngle;
-  $('apply-place').disabled = !valid || !!(game.network && !game.network.canInput());
+  $('apply-place').dataset.blocked = String(!valid);
+  $('apply-place').disabled = !valid || !lessonReady() || !!(game.network && !game.network.canInput());
   $('apply-place').textContent =
     mode === 'relocate' ? 'Use move' : mode === 'returning' ? 'Return to desk' : 'Place pen';
   $('undo-place').hidden = mode !== 'relocate';
@@ -155,6 +160,7 @@ export function relocate(p, pt) {
 }
 function commitEdit() {
   if (!game.state.edit || game.paused || !legal(draftPen())) return;
+  if (!lessonReady()) return;
   const { p } = game.state.edit,
     { x, y, angle } = draftPen(),
     mode = game.state.phase;
