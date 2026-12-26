@@ -290,7 +290,7 @@ def v37_home_worker(browser, url):
     page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="no-preference")
     page.goto(url)
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
-    assert page.locator("#wordmark").inner_text().strip()=="Pentemon"
+    assert page.locator("#wordmark").inner_text().strip()==page.evaluate("new Date().getMonth()===3 && new Date().getDate()===1 ? 'Pencilmon' : 'Pentemon'")
     assert page.locator("#wordmark").get_attribute("aria-label")=="Pentemon"
     assert page.locator("#wordmark").evaluate("""el=>{
         const s=getComputedStyle(el);
@@ -1024,6 +1024,55 @@ def compact_footer(browser,url):
     finally:
         page.close()
 
+def home_easter_eggs(browser, url):
+    # Exercise timed gestures without spending real seconds waiting for each trigger.
+    for suffix, backend in (("", "worker"), ("?lattice-worker=0", "main")):
+        page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="no-preference")
+        try:
+            page.clock.install()
+            page.goto(url+suffix)
+            page.wait_for_function("!document.querySelector('#pf-boot') && Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
+            page.wait_for_function("(backend)=>document.querySelector('#pf-home-lattice').dataset.latticeBackend===backend",arg=backend)
+            home=page.locator("#home")
+            # Use an explicitly empty point, not a menu button or illustration.
+            point=page.evaluate("""()=>{const h=document.querySelector('#home');for(let y=10;y<innerHeight;y+=12)for(let x=10;x<innerWidth;x+=12){const el=document.elementFromPoint(x,y);if(el&&h.contains(el)&&!el.closest('.word,.home-art,.game-menu,.home-footer,button,a,input,select,textarea,[role=button],dialog'))return [x,y];}return null;}""")
+            assert point is not None
+            page.mouse.move(*point)
+            page.mouse.down()
+            page.clock.fast_forward(7100)
+            assert home.get_attribute("data-pf-anomaly")=="orbit"
+            page.mouse.up()
+            assert home.get_attribute("data-pf-anomaly")=="shock"
+            page.clock.fast_forward(1400)
+            assert home.get_attribute("data-pf-anomaly") is None
+            art=page.locator(".home-art")
+            xy=art.evaluate("el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}")
+            for _ in range(9):
+                page.mouse.click(*xy)
+            assert home.get_attribute("data-pf-polarity") is None
+            page.mouse.click(*xy)
+            assert home.get_attribute("data-pf-polarity") is not None
+            page.clock.fast_forward(1500)
+            assert home.get_attribute("data-pf-polarity") is None
+            page.mouse.move(*point)
+            page.clock.fast_forward(10100)
+            assert home.get_attribute("data-pf-frost") is not None
+            page.mouse.move(point[0]+3,point[1]+3)
+            assert home.get_attribute("data-pf-frost") is None
+            page.evaluate("document.getElementById('account-entry').hidden=false")
+            avatar=page.locator(".account-entry-avatar")
+            avatar.hover()
+            page.clock.fast_forward(10100)
+            assert home.get_attribute("data-pf-avatar-melt") is not None
+            page.mouse.move(*point)
+            assert home.get_attribute("data-pf-avatar-melt") is None
+            page.emulate_media(reduced_motion="reduce")
+            assert home.get_attribute("data-pf-anomaly") is None
+            assert home.get_attribute("data-pf-frost") is None
+            assert home.get_attribute("data-pf-season") is None
+        finally:
+            page.close()
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server, sync_playwright() as pw:
@@ -1037,6 +1086,7 @@ if __name__ == "__main__":
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             account_hover_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
+            home_easter_eggs(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_icon_input_polish(browser, f"http://127.0.0.1:{server.server_port}/")
             touch_lattice(browser, f"http://127.0.0.1:{server.server_port}/")
             v37_home_worker(browser, f"http://127.0.0.1:{server.server_port}/")

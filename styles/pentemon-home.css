@@ -128,3 +128,30 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 :root[data-theme] #home .home-footer-links :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:44px;min-width:0;width:auto;padding:6px 2px;border:0;border-radius:4px;background:transparent!important;box-shadow:none!important;color:var(--text)!important;font:650 12px/1.3 var(--pf-font);white-space:nowrap;text-decoration:none;transform:none}
 :root[data-theme] #home .home-footer-links :is(button,a):is(:hover,:focus-visible){text-decoration:none;color:var(--action)!important}
 #home .home-footer-links :is(button,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* Main-menu secrets: decorative layers below all interactive content. */
+#home .pf-secret-layer,#home .pf-season-particles,#home .pf-secret-frost{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#home .pf-secret-core{position:absolute;width:70px;height:70px;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;scale:.6;background:radial-gradient(circle,#080c0a 0 17%,var(--page) 23%,color-mix(in srgb,var(--action) 55%,transparent) 26%,transparent 32%,color-mix(in srgb,var(--action) 18%,transparent) 40%,transparent 67%);transition:opacity .45s ease,scale .65s cubic-bezier(.16,1,.3,1)}
+#home[data-pf-anomaly=orbit] .pf-secret-core{opacity:.9;scale:1}
+#home[data-pf-anomaly=shock] .pf-secret-core{opacity:0;scale:5}
+#home .pf-secret-frost{opacity:0;transition:opacity 1.6s ease;background:radial-gradient(ellipse at 0 0,#c9dfec24,transparent 28%),radial-gradient(ellipse at 100% 0,#d8eeef20,transparent 26%),radial-gradient(ellipse at 0 100%,#d6e8ed24,transparent 27%),radial-gradient(ellipse at 100% 100%,#c9dfec24,transparent 28%),linear-gradient(90deg,#c9dfec15,transparent 8% 92%,#c9dfec15);box-shadow:inset 0 0 32px #d6e8ed12}
+#home .pf-secret-frost::after{content:'';position:absolute;inset:0;background:repeating-conic-gradient(from 19deg at 0 0,transparent 0 14deg,#d6e8ed28 15deg 16deg,transparent 17deg 38deg),repeating-conic-gradient(from 20deg at 100% 100%,transparent 0 17deg,#d6e8ed24 18deg 19deg,transparent 20deg 43deg);mask-image:radial-gradient(ellipse at 0 0,#000 0,transparent 21%),radial-gradient(ellipse at 100% 100%,#000 0,transparent 21%)}
+#home[data-pf-frost] .pf-secret-frost{opacity:1}
+#home[data-pf-frost] :is(.pf-season-particles i,#cover,#cover *){animation-play-state:paused!important}
+#home .pf-season-particles i{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;opacity:0;animation-duration:var(--duration);animation-delay:var(--delay);animation-iteration-count:infinite;animation-timing-function:linear}
+#home[data-pf-season=snow] .pf-season-particles i{top:-8px;background:#e3eeed;animation-name:pf-secret-snow}
+#home[data-pf-season=new-year] .pf-season-particles i{background:#d5c69d;box-shadow:0 0 5px #d5c69d66;animation-name:pf-secret-glint}
+#home[data-pf-season=new-year] .pf-season-particles i:nth-child(3n){background:var(--action)}
+#home[data-pf-season=halloween] .pf-season-particles i{background:#be9976;box-shadow:0 0 7px #be997655;animation-name:pf-secret-wisp}
+#home[data-pf-season=halloween] .pf-season-particles i:nth-child(3n){background:var(--action)}
+@keyframes pf-secret-snow{0%{transform:translate(0,0);opacity:0}10%{opacity:.42}85%{opacity:.32}100%{transform:translate(var(--drift),105dvh);opacity:0}}
+@keyframes pf-secret-glint{0%,100%{transform:translate(0,0) scale(.35);opacity:0}35%{opacity:.65;transform:translate(var(--drift),-12px) scale(1.5)}70%{opacity:.16}}
+@keyframes pf-secret-wisp{0%,100%{transform:translate(0,12px) scale(.6);opacity:0}35%{opacity:.35}75%{transform:translate(var(--drift),-48px) scale(1.1);opacity:.16}}
+#home .account-entry-avatar{position:relative}
+#home .pf-avatar-droplets{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#home .pf-avatar-drop{position:absolute;width:26%;height:30%;overflow:hidden;border-radius:60% 60% 52% 52%;background:var(--action);pointer-events:none}
+#home .pf-avatar-drop :is(img,svg){display:block!important;width:100%!important;height:100%!important;object-fit:cover}
+:root #home[data-pf-april] #wordmark{font-size:clamp(37px,6vw,85px)}
+@media(max-width:700px){:root #home[data-pf-april] #wordmark{font-size:clamp(33px,10vw,60px)}}
+@media(prefers-reduced-motion:reduce){#home .pf-secret-layer{display:none!important}}
+body.reduced #home .pf-secret-layer,:root[data-motion-speed=instant] #home .pf-secret-layer,:root[data-background-intensity=off] #home .pf-secret-layer{display:none!important}

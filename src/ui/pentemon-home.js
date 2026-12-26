@@ -1,5 +1,6 @@
 // Home-only GSAP choreography and footer routing.
 import {motionDuration} from './kinetic-tokens.js';
+import {initHomeEasterEggs} from './home-easter-eggs.js';
 export function initPentemonHome(){
  const home=document.getElementById('home');if(!home)return;
  let timeline=null,entered=false;
@@ -33,5 +34,5 @@ export function initPentemonHome(){
   const link=event.target.closest('[data-home-target]');if(!link)return;const button=document.getElementById(link.dataset.homeTarget);
   event.preventDefault();if(!button||button.disabled)return;button.click();
  });
- refresh();
+ refresh();initHomeEasterEggs(home);
 }
