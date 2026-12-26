@@ -26,7 +26,7 @@ function syncSandboxUI(experiment,key){
  $('sandbox-undo').disabled=true;
  const tools=$('practice-tools'),choice=$('practice-power');
  tools.dataset.mode=experiment?'experiment':'drill';$('sandbox-model-tools').hidden=!experiment;
- $('sandbox-title').textContent=experiment?'Experimentation':'Power drill';
+ $('sandbox-title').textContent=experiment?'Practice Lab':'Power drill';
  $('sandbox-meta').textContent=experiment?'10 pens · Easy CPU · No XP':'4 pens · Manual control · No XP';
  choice.value=key;syncPicker(choice);
 }
@@ -82,7 +82,7 @@ export function experiment(key){
  const old=game.state?.experimentPriorDifficulty||config.aiDifficulty;startNewMatch(false,true);config.aiDifficulty="hard";sfx.init();const s=game.state;s.experiment=true;s.experimentPriorDifficulty=old;s.bounds={...arenaFor(10)};view.DESK_W=s.bounds.w;view.DESK_H=s.bounds.h;center.x=s.bounds.w/2;center.y=s.bounds.h/2;
  s.order=Array.from({length:10},(_,i)=>i+1);const selected=PEN_TYPES[$('practice-model').value]?$('practice-model').value:config.p1Pen;s.models=[selected,...types.filter(k=>k!==selected).slice(0,9)];const others=POWER_KEYS.filter(k=>k!==key);s.hand=Object.fromEntries(s.order.map((id,i)=>[id,i===0?key:others[(i-1)%others.length]]));s.turn=1;s.remaining=new Set(s.order);
  s.pens=s.order.map((id,i)=>{const p=createPen(id,center.x+(i%5-2)*250,center.y+(i<5?-180:180),Math.PI/2);p.isCPU=id!==1;if(id===1){const tier=$('practice-edition').value;p.spec=PEN_TYPES[selected];if(['standard','epic','mythic'].includes(tier))p.tier=tier;}return p;});
- recordRound(s);s.round=2;syncSandboxUI(true,key);resizeCanvas();beginTurn();showToast('Experimentation · 10 pens · Easy CPU · No XP');canvas.focus({preventScroll:true});
+ recordRound(s);s.round=2;syncSandboxUI(true,key);resizeCanvas();beginTurn();showToast('Practice Lab · 10 pens · Easy CPU · No XP');canvas.focus({preventScroll:true});
 }
 function initSandboxControls(){
  const panel=$('sandbox-controls'),toggle=$('sandbox-controls-toggle'),details=$('sandbox-controls-body');

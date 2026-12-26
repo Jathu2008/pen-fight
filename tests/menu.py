@@ -732,7 +732,7 @@ def menu(browser, url):
     page.tap("#practice")
     assert page.evaluate("""async()=>{const {config}=await import('./src/runtime.js');return game.state.experiment && game.state.pens.length===10 && game.state.pens.filter(p=>p.isCPU).length===9 && config.aiDifficulty==='hard';}""")
     assert page.evaluate("game.state.practice && !game.state.progressTracking")
-    assert page.locator("#sandbox-title").inner_text()=="Experimentation"
+    assert page.locator("#sandbox-title").inner_text()=="Practice Lab"
     page.wait_for_function("Number(document.querySelector('#pf-sandbox-lattice').dataset.dotCount)>0")
     assert int(page.locator("#pf-sandbox-lattice").get_attribute("data-dot-count"))<=360
     for w,h in [(320,568),(390,844),(844,390),(1280,800)]:
