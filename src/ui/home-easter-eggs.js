@@ -35,7 +35,7 @@ export function initHomeEasterEggs(home){
  }
  function leaveAvatar(){clearTimeout(hoverTimer);hoverTimer=0;hovering=false;clearMelt();armIdle();}
  function updateSeason(){
-  clearTimeout(dayTimer);dayTimer=0;const now=new Date(),state=seasonalState(now),label=state.april?'Pencilmon':'Pentemon';
+  clearTimeout(dayTimer);dayTimer=0;const now=new Date(),state=seasonalState(now),label=state.april?'Pencilmon':'Pentémon';
   if(title&&title.textContent!==label)title.textContent=label;
   home.toggleAttribute('data-pf-april',state.april);
   const key=allowed()?state.season:'';

@@ -4,7 +4,7 @@ export const XP_CAP=1000000000;
 export const count=(v,max=XP_CAP)=>Number.isSafeInteger(v)?Math.min(max,Math.max(0,v)):0;
 export function levelXP(level){const n=Math.max(0,Math.min(99,Math.floor(level)-1));return 100*n+5*n*(n-1);}
 export function playerLevel(xp){let level=1;while(level<100&&count(xp)>=levelXP(level+1))level++;return level;}
-export function playerTitle(level){return level>=100?'Pentemon Sovereign':level>=90?'Legendary':level>=75?'Grandmaster':level>=50?'Elite':level>=20?'Veteran':level>=5?'Challenger':'Rookie';}
+export function playerTitle(level){return level>=100?'Pentémon Sovereign':level>=90?'Legendary':level>=75?'Grandmaster':level>=50?'Elite':level>=20?'Veteran':level>=5?'Challenger':'Rookie';}
 export function penLevel(xp){let level=1;while(level<10&&count(xp)>=PEN_THRESHOLDS[level])level++;return level;}
 export function skinUnlocked(xp,tier){return tier==='standard'||tier==='epic'&&count(xp)>=5000||tier==='mythic'&&count(xp)>=10000;}
 export function matchXP(rank,eliminations,firstWin=false){return (rank===1?50:rank===2?30:rank===3?15:0)+10*count(eliminations,11)+(rank===1&&firstWin?100:0);}

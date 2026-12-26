@@ -124,7 +124,7 @@ export function initDecorativeFX(){
 export function bootStage(value,message){const label=document.getElementById('boot-stage');if(label)label.textContent=message;const pending=document.getElementById('pf-startup-message');if(pending)pending.textContent=message;}
 export function endBoot(){
  // Readiness is informational only: it cannot terminate the fixed-duration intro.
- document.documentElement.dataset.appReady='true';const stage=document.getElementById('boot-stage');if(stage)stage.textContent='Entering Pentemon';document.dispatchEvent(new Event('pf-app-ready'));
+ document.documentElement.dataset.appReady='true';const stage=document.getElementById('boot-stage');if(stage)stage.textContent='Entering Pentémon';document.dispatchEvent(new Event('pf-app-ready'));
 }
 const bursts=new Set();
 function clearBursts(){for(const layer of bursts){for(const a of layer.getAnimations({subtree:true}))a.cancel();layer.remove();}bursts.clear();}

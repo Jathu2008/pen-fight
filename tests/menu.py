@@ -290,8 +290,8 @@ def v37_home_worker(browser, url):
     page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="no-preference")
     page.goto(url)
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
-    assert page.locator("#wordmark").inner_text().strip()==page.evaluate("new Date().getMonth()===3 && new Date().getDate()===1 ? 'Pencilmon' : 'Pentemon'")
-    assert page.locator("#wordmark").get_attribute("aria-label")=="Pentemon"
+    assert page.locator("#wordmark").inner_text().strip()==page.evaluate("new Date().getMonth()===3 && new Date().getDate()===1 ? 'Pencilmon' : 'Pentémon'")
+    assert page.locator("#wordmark").get_attribute("aria-label")=="Pentémon"
     assert page.locator("#wordmark").evaluate("""el=>{
         const s=getComputedStyle(el);
         return el.childElementCount===0 && el.firstChild.nodeType===Node.TEXT_NODE &&
