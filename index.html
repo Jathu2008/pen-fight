@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.9.5-r1" />
+  <meta name="pf-build" content="beta-3.9.5-r2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -45,9 +45,9 @@ document.documentElement.dataset.theme=['dark','light'].includes(mode)?mode:matc
 <script>
 (()=>{if(location.protocol!=='https:'||location.hostname!=='pen-fight.myuranjathu.workers.dev')return;let returning=false;try{returning=!!localStorage.getItem('pf.beta.auth.v2');}catch{}const callback=new URLSearchParams(location.search).has('code');if(!returning&&!callback)return;const sdk=document.createElement('link');sdk.rel='preload';sdk.as='script';sdk.href='/src/vendor/supabase-2.121.0.js';document.head.append(sdk);const auth=document.createElement('link');auth.rel='preconnect';auth.href='https://gxjphvojhngytjkcqnvt.supabase.co';auth.crossOrigin='anonymous';document.head.append(auth);})();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="./assets/pentemon-32.png">
-<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/pentemon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="./assets/pentemon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/pentemon-32.png?v=3.9.5-r2">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/pentemon.svg?v=3.9.5-r2">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/pentemon-180.png?v=3.9.5-r2">
 <link rel="preload" href="./assets/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./styles/vendor.css">
 <link rel="stylesheet" href="./styles/base.css">
@@ -113,7 +113,7 @@ SOFTWARE. -->
 </head>
 <body class="lobby">
   <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs><filter id="pf-gooey-filter" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -7"/></filter></defs></svg>
-  <div id="pf-boot" role="status" aria-label="Starting Pentemon"><svg class="pf-boot-logo" viewBox="0 0 112 112" aria-hidden="true" hidden><defs><pattern id="pf-logo-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.68" fill="white"/></pattern><mask id="pf-logo-mask"><rect width="112" height="112" fill="url(#pf-logo-dots)"/></mask></defs><image href="./assets/pentemon.svg" width="112" height="112" mask="url(#pf-logo-mask)"/></svg><canvas id="pf-boot-particles" width="168" height="168" aria-hidden="true"></canvas><strong>Pentemon</strong><small id="boot-stage">Starting the arena</small><div id="boot-progress" aria-hidden="true"></div></div>
+  <div id="pf-boot" role="status" aria-label="Starting Pentemon"><svg class="pf-boot-logo" viewBox="0 0 112 112" aria-hidden="true" hidden><defs><pattern id="pf-logo-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.68" fill="white"/></pattern><mask id="pf-logo-mask"><rect width="112" height="112" fill="url(#pf-logo-dots)"/></mask></defs><image href="./assets/pentemon.svg?v=3.9.5-r2" width="112" height="112" mask="url(#pf-logo-mask)"/></svg><canvas id="pf-boot-particles" width="168" height="168" aria-hidden="true"></canvas><strong>Pentemon</strong><small id="boot-stage">Starting the arena</small><div id="boot-progress" aria-hidden="true"></div></div>
   <aside id="pf-startup-pending" role="status" hidden><span id="pf-startup-message">Preparing the interface…</span><button id="boot-retry" type="button" hidden>Reload</button></aside>
 <script id="pf-intro-script">
 // Fixed-duration intro. This exact script is inlined in index.html, so animation
