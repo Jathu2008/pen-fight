@@ -122,3 +122,46 @@
 }
 @media(prefers-reduced-motion:reduce){:root #settings #settings-nav>button,:root #settings #btn-close-setup{transition:none!important}}
 body.reduced #settings #settings-nav>button,:root[data-motion-speed=instant] #settings #settings-nav>button{transition:none!important}
+
+/* Isolate text layout from legacy HUD, dialog and tab rules. */
+:root #settings .settings-sheet{direction:ltr;text-align:start;justify-items:stretch;align-items:stretch}
+:root #settings :is(.settings-heading,.settings-group-heading){flex-wrap:nowrap;min-height:0;box-shadow:none;text-align:start;color:var(--text)}
+:root #settings .settings-heading>div,:root #settings .settings-group-heading>div{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:center;gap:0;min-width:0;flex:1 1 auto;margin:0;text-align:start}
+:root #settings :is(.settings-heading h2,.settings-kicker,#settings-subtitle,.settings-group-heading h3,.settings-group-heading p,.settings-card h4){display:block;width:100%;min-width:0;text-align:start;white-space:normal;overflow-wrap:break-word}
+:root #settings #settings-nav{flex-wrap:nowrap;align-content:start}
+:root[data-theme] #settings #settings-nav>button{justify-items:start;align-content:center;line-height:1.2}
+:root #settings #settings-nav>button svg{justify-self:center}
+:root #settings .settings-nav-copy{width:100%;justify-items:start;text-align:start;align-content:center}
+:root #settings .settings-nav-copy :is(strong,small){display:block;width:100%;text-align:start;line-height:1.3;overflow-wrap:break-word;margin:0}
+:root #settings .settings-nav-arrow{justify-self:end}
+:root #settings .settings-group{flex:0 0 auto;align-content:start;justify-items:stretch;text-align:start}
+:root #settings .settings-card{justify-items:stretch;align-content:start}
+:root #settings .settings-group label.settings-row{text-align:start;justify-items:stretch}
+:root #settings .settings-row-copy{grid-column:1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:center;align-self:center;gap:4px;text-align:start}
+:root #settings .settings-row-copy :is(.settings-row-name,small){display:block;width:100%;min-width:0;margin:0;padding:0;text-align:start;white-space:normal;overflow-wrap:break-word}
+:root[data-theme] #settings .settings-row select{grid-column:2;grid-row:1;text-align:start;text-align-last:start;justify-self:stretch;align-self:center}
+:root #settings .settings-toggle input{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0}
+:root #settings .settings-group label.settings-range{grid-template-columns:minmax(0,1fr) 56px;align-items:center}
+:root #settings .settings-range output{grid-column:2;grid-row:1;display:grid;place-items:center;justify-self:end;align-self:center;width:56px;min-width:56px;max-width:56px;min-height:29px;margin:0;padding:4px 6px;text-align:center;line-height:1.2}
+:root #settings .settings-group .settings-range input[type=range]{grid-column:1/-1;grid-row:2;justify-self:stretch;width:100%;min-width:0;max-width:none}
+:root #settings .settings-preview-label{align-items:baseline;flex-wrap:wrap}
+:root #settings .settings-preview-label>span{min-width:0;text-align:start}
+:root #settings .settings-preview-label small{min-width:0;margin-inline-start:auto;text-align:end;overflow-wrap:break-word}
+:root #settings .settings-footer-copy{text-align:start}
+:root #settings .settings-version{align-items:baseline}
+:root #settings .settings-footer-actions>button{display:grid;place-items:center;text-align:center;white-space:nowrap;line-height:1.2}
+@media(max-width:720px){
+ :root[data-theme] #settings #settings-nav>button{display:grid;grid-template-columns:16px minmax(0,auto);justify-content:center;align-items:center;justify-items:start;gap:4px}
+ :root #settings .settings-nav-copy strong{font-size:clamp(10px,2.8vw,11px);text-align:start}
+ :root[data-theme] #settings .settings-row select{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:360px){
+ :root[data-theme] #settings #settings-nav>button{grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;padding:4px 2px}
+ :root #settings .settings-nav-copy strong{text-align:center}
+ :root #settings .settings-nav-copy{justify-items:center}
+}
+
+/* Override the older settings-specific layout rules as well. */
+:root #settings .settings-group label.settings-toggle:has(input[type=checkbox]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}
+:root #settings .settings-group label.settings-range:has(input[type=range]){display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:4px 12px;min-height:0}
+@media(max-width:720px){:root #settings .settings-nav-copy small{display:none}}

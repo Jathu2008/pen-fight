@@ -1088,6 +1088,23 @@ def settings_workspace(browser, url):
                 assert page.locator("#settings-"+section).is_visible()
                 assert page.locator("#settings-content").evaluate("el=>el.scrollTop")<=1
                 assert page.locator("#settings-content").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (w,h,section)
+                # Verify actual text origins, not just dialog dimensions.
+                assert page.locator("#settings-"+section).evaluate("""el=>{
+                  const near=(a,b)=>Math.abs(a-b)<1.5;
+                  const rect=e=>e.getBoundingClientRect();
+                  const heading=el.querySelector('.settings-group-heading');
+                  const h=heading.querySelector('h3'),p=heading.querySelector('p');
+                  if(!near(rect(h).left,rect(p).left)||rect(p).top<rect(h).bottom-1)return false;
+                  for(const row of el.querySelectorAll('.settings-row')){
+                    const copy=row.querySelector('.settings-row-copy'),name=copy.querySelector('.settings-row-name'),desc=copy.querySelector('small');
+                    if(!near(rect(name).left,rect(desc).left)||rect(desc).top<rect(name).bottom-1||getComputedStyle(name).textAlign!=='start')return false;
+                    const value=row.querySelector('output');
+                    if(value&&(!near(rect(value).right,rect(row).right)||!near(rect(value).width,56)))return false;
+                    const select=row.querySelector('select');
+                    if(select&&innerWidth<=720&&!near(rect(select).left,rect(copy).left))return false;
+                  }
+                  return true;
+                }"""), (w,h,section)
         page.locator('[data-section="settings-appearance"]').click()
         page.locator("#theme").select_option("dark")
         assert page.locator("html").get_attribute("data-theme")=="dark"
