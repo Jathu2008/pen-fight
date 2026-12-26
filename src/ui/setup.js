@@ -163,7 +163,7 @@ function initSettings() {
     save();
   };
   $('open-config').onclick = $('btn-setup').onclick = openSettings;
-  $('btn-close-setup').onclick = closeSettings;
+  $('btn-close-setup').onclick = $('settings-close').onclick = closeSettings;
   settings.oncancel = (e) => {
     e.preventDefault();
     closeSettings();

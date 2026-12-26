@@ -1097,11 +1097,13 @@ def settings_workspace(browser, url):
                   if(!near(rect(h).left,rect(p).left)||rect(p).top<rect(h).bottom-1)return false;
                   for(const row of el.querySelectorAll('.settings-row')){
                     const copy=row.querySelector('.settings-row-copy'),name=copy.querySelector('.settings-row-name'),desc=copy.querySelector('small');
-                    if(!near(rect(name).left,rect(desc).left)||rect(desc).top<rect(name).bottom-1||getComputedStyle(name).textAlign!=='start')return false;
+                    if(!near(rect(name).left,rect(row).left)||!near(rect(copy).left,rect(row).left)||!near(rect(desc).left,rect(row).left)||rect(desc).top<rect(name).bottom-1||!['start','left'].includes(getComputedStyle(name).textAlign))return false;
                     const value=row.querySelector('output');
                     if(value&&(!near(rect(value).right,rect(row).right)||!near(rect(value).width,56)))return false;
                     const select=row.querySelector('select');
                     if(select&&innerWidth<=720&&!near(rect(select).left,rect(copy).left))return false;
+                    if(select&&innerWidth>720&&!near(rect(select).right,rect(row).right))return false;
+                    const slider=row.querySelector('input[type=range]');if(slider&&(!near(rect(slider).left,rect(row).left)||!near(rect(slider).right,rect(row).right)))return false;
                   }
                   return true;
                 }"""), (w,h,section)
@@ -1122,6 +1124,12 @@ def settings_workspace(browser, url):
         page.reload()
         assert page.input_value("#gain")=="67"
         assert page.locator("html").get_attribute("data-theme")=="dark"
+        page.locator("#open-config").click()
+        assert page.locator("#settings-pen-preview").count()==0
+        page.locator("#settings-close").click()
+        assert not page.locator("#settings").is_visible()
+        page.locator("#open-config").click()
+        page.locator("#btn-close-setup").click()
     finally:
         page.close()
 

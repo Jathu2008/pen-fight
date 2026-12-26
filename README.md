@@ -555,3 +555,6 @@ Beta deployment: see [deployment and public version verification](docs/beta-depl
 ### v3.8.0 Beta — candidate r2
 - Gameplay camera transitions, projected input hit assistance, shared preview, decorative desk fascia and contraction outline, material/lighting parity improvements, visual tipping/rolling/falling and screen-size LOD. All are presentation/input changes only.
 - Local deterministic regression: 62/62. Browser and build verification remain required; see docs/v38-scope.md. This is not a certified completed release.
+
+### v3.9.5 Beta
+Settings alignment repair: explicit row grids with independent accessible labels, full-width sliders and fixed value indicators, compact camera reset row, retained desk preview, removed redundant material preview, functional close button, and improved selected-category contrast. No gameplay or preference storage changes.
