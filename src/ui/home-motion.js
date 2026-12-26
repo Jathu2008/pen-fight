@@ -19,7 +19,7 @@ export function initHomeMotion(){
   return magneticOffset(pointer.x,pointer.y,r.left+r.width/2-tx,r.top+r.height/2-ty,limit);
  }
  function paintCard(){if(!card||!pointer)return;
-  const icon=card.querySelector(':scope > svg,:scope > .account-entry-avatar'),arrow=card.querySelector(':scope > .menu-arrow,#account-entry-cta > svg');
+  const icon=card.querySelector(':scope > svg,:scope > .account-entry-avatar'),arrow=card.querySelector(':scope > .menu-arrow');
   // Measure both untransformed centres before writing CSS variables.
   const leading=offsetFor(icon,7),trailing=offsetFor(arrow,5);
   for(const [name,v] of [['icon',leading],['arrow',trailing]]){card.style.setProperty('--pf-'+name+'-x',v.x.toFixed(3)+'px');card.style.setProperty('--pf-'+name+'-y',v.y.toFixed(3)+'px');}

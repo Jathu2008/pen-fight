@@ -1,0 +1,2 @@
+# r10 — single account action
+Replace the redundant Manage chip with a decorative right arrow matching menu rows. The account remains a single button with a state-aware accessible name, existing avatar and status, and independent magnetic arrow. Remove old menu surface rules that overrode charcoal cards. Keep layout and contrast checks; report the specific computed style on failures. Footer and gameplay unchanged. Prior r9 model checks passed but browser layout failed; actual r10 CI and deployment pending.

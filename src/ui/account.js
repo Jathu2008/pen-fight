@@ -36,7 +36,7 @@ function entryState(){
  const cached=!profile&&(restoreState==='pending'||restoreState==='failed')?displayCache:null;
  $('account-entry-name').textContent=profile?.display_name||cached?.name||'Your player account';
  $('account-entry-detail').textContent=profile?(profile.username?'@'+profile.username+' · Signed in':'Signed in')+(cloudReady?'':' · Sync pending'):restoreState==='pending'?'Restoring session…':restoreState==='failed'?'Session unavailable · Retry or play as guest':'Playing as a guest · Local progress';
- $('account-entry-cta').firstChild.textContent=profile?'Manage ':restoreState==='pending'?'Restoring ':restoreState==='failed'?'Retry ':'Sign in ';
+ $('account-open').setAttribute('aria-label',profile?'Manage account for '+profile.display_name:restoreState==='failed'?'Retry account sign-in':'Open player account');
  const img=$('account-entry-photo'),raw=safeAvatar(profile?.avatar),url=profile?(displayCache?.owner===uid&&displayCache.url===raw?safeAvatar(displayCache.thumbnail)||raw:raw):safeAvatar(cached?.thumbnail)||safeAvatar(cached?.url);
  img.hidden=!url;if(url){img.referrerPolicy='no-referrer';if(img.getAttribute('src')!==url)img.src=url;}else img.removeAttribute('src');
 }

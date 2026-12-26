@@ -100,8 +100,8 @@ body.reduced #home *,body.reduced #home *::before,body.reduced #home *::after,:r
 #home .links button span{position:relative;z-index:1}
 #home .links button svg{position:relative;z-index:1}
 #home #account-open .account-entry-copy strong,#home #account-open .account-entry-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#home #account-entry-cta{flex:none;display:flex;align-items:center;gap:4px;font-size:11px}
-#home #account-entry-cta svg{width:14px;height:14px}
+#home #account-entry-arrow{flex:none;display:flex;align-items:center;gap:4px;font-size:11px}
+#home #account-entry-arrow svg{width:14px;height:14px}
 :root[data-background-intensity=off] #home .pf-lattice{opacity:0!important}
 :root[data-background-intensity=low] #home .pf-lattice{opacity:.12!important}
 :root[data-background-intensity=high] #home .pf-lattice{opacity:.40!important}

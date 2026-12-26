@@ -22,9 +22,6 @@
 :root #home .home-art[data-preview-mode=progress-open] .pf-depth-near{opacity:.73}
 :root #home #cover :is(.burst,.pf-depth-front,.pf-depth-near){transition:opacity var(--pf-reveal) var(--pf-ease)}
 :root #home .game-menu{grid-template-columns:minmax(0,1fr);gap:0}
-:root[data-theme] #home .game-menu>button{grid-column:1/-1;min-height:56px;padding:10px 8px;border:0;border-bottom:1px solid var(--border);border-radius:0!important;--button-bg:var(--page);--button-ink:var(--text);background:transparent!important;transition:background-color var(--pf-reveal) var(--pf-ease),color var(--pf-reveal) var(--pf-ease)}
-:root[data-theme] #home .game-menu>button#single{min-height:64px;padding:12px 16px;border-radius:6px!important;background:var(--action)!important;color:var(--on-action)!important;margin-bottom:6px}
-:root[data-theme] #home .game-menu>button:enabled:is(:hover,:focus-visible):not(#single){background:var(--raised)!important;color:var(--action)!important}
 :root #home .game-menu>button .menu-copy strong{font-size:clamp(15px,1.65vw,21px);font-weight:750;letter-spacing:-.035em}
 :root #home .menu-copy small{font-size:11px;font-weight:500;opacity:.88}
 :root #home .game-menu>button>svg,:root #home .links button>svg{width:22px;height:22px;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

@@ -55,24 +55,24 @@ def menu_stack_layout(browser,url):
             for w,h in ((1280,800),(844,390),(390,844),(320,568)):
                 page.set_viewport_size({"width":w,"height":h})
                 page.mouse.move(0,0)
-                assert page.evaluate("""()=>{
+                diagnostic=page.evaluate("""()=>{
                     const stack=document.getElementById('home-menu-stack'),box=stack.getBoundingClientRect();
                     const cards=[stack.querySelector('#account-open'),...stack.querySelectorAll(':scope > button')];
                     const bg=getComputedStyle(document.getElementById('home')).backgroundColor;
-                    if(cards.length!==7||box.left<0||box.right>innerWidth+1)return false;
+                    if(cards.length!==7||box.left<0||box.right>innerWidth+1)return {reason:'stack bounds/count',count:cards.length,left:box.left,right:box.right,width:innerWidth};
                     let last=null;
                     for(const card of cards){
                         const r=card.getBoundingClientRect(),s=getComputedStyle(card);
                         if(Math.abs(r.width-box.width)>1||Math.abs(r.left-box.left)>1||r.height<44||
                            s.borderTopWidth!=='1px'||s.borderRadius!=='14px'||s.backgroundColor===bg||
                            s.backgroundColor==='rgba(0, 0, 0, 0)'||s.boxShadow==='none'||
-                           card.scrollWidth>card.clientWidth+1||(last&&r.top-last.bottom<5))return false;
+                           card.scrollWidth>card.clientWidth+1||(last&&r.top-last.bottom<5))return {reason:'card geometry/style',id:card.id,width:r.width,stackWidth:box.width,left:r.left,stackLeft:box.left,height:r.height,border:s.borderTopWidth,radius:s.borderRadius,background:s.backgroundColor,page:bg,shadow:s.boxShadow,scrollWidth:card.scrollWidth,clientWidth:card.clientWidth,gap:last?r.top-last.bottom:null};
                         last=r;
                     }
-                    return getComputedStyle(stack.querySelector('.account-entry-avatar')).borderRadius==='8px' &&
-                      cards.slice(2).every(c=>getComputedStyle(c).backgroundColor===getComputedStyle(cards[0]).backgroundColor) &&
-                      getComputedStyle(cards[1]).backgroundColor!==getComputedStyle(cards[0]).backgroundColor;
-                }"""),(theme,w,h)
+                    const avatar=getComputedStyle(stack.querySelector('.account-entry-avatar')).borderRadius,colors=cards.map(c=>getComputedStyle(c).backgroundColor);
+                    return avatar==='8px' && colors.slice(2).every(c=>c===colors[0]) && colors[1]!==colors[0] ? null : {reason:'surface/radius',avatar,colors};
+                }""")
+                assert diagnostic is None,(theme,w,h,diagnostic)
                 page.locator("#open-config").scroll_into_view_if_needed()
                 assert page.locator("#open-config").is_visible()
     finally:page.close()
@@ -124,6 +124,9 @@ def account_hover_contrast(browser,url):
         page.wait_for_function("!document.querySelector('#pf-boot')")
         page.evaluate("document.getElementById('account-entry').hidden=false")
         account=page.locator("#account-open")
+        assert account.locator('button,a,[role=button]').count()==0
+        assert account.locator('#account-entry-arrow').inner_text()=='→'
+        assert account.locator('#account-entry-arrow').evaluate("el=>getComputedStyle(el).borderTopWidth==='0px' && el.getAttribute('aria-hidden')==='true'")
         for theme in ("dark","light"):
             page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
             page.mouse.move(0,0)
@@ -137,7 +140,7 @@ def account_hover_contrast(browser,url):
                 assert account.evaluate("""el=>{
                     const lum=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
                     const bg=lum(getComputedStyle(el).backgroundColor);
-                    return ['#account-entry-name','#account-entry-detail','#account-entry-cta'].every(sel=>{
+                    return ['#account-entry-name','#account-entry-detail','#account-entry-arrow'].every(sel=>{
                         const n=el.querySelector(sel),fg=lum(getComputedStyle(n).color);
                         return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)>=4.5;
                     });

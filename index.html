@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="pf-build" content="beta-3.9.4-r9" />
+  <meta name="pf-build" content="beta-3.9.4-r10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Redirect the legacy GitHub Pages entry point only; Cloudflare and offline builds stay local.
@@ -101,7 +101,7 @@ SOFTWARE. -->
 <link rel="stylesheet" href="./styles/pentemon-hover.css">
 <link rel="stylesheet" href="./styles/pentemon-power-motion.css">
 <link rel="stylesheet" href="./styles/pentemon-input-polish.css?v=3.9.4-r7">
-<link rel="stylesheet" href="./styles/pentemon-menu-stack.css?v=3.9.4-r9">
+<link rel="stylesheet" href="./styles/pentemon-menu-stack.css?v=3.9.4-r10">
 <style id="pf-selection-critical">
 /* Prevent accidental UI text selection, including nested footer text. */
 :root,body,:root body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
@@ -266,7 +266,7 @@ SOFTWARE. -->
         </div>
         <div class="home-art"><div id="cover" aria-hidden="true"></div></div>
         <nav id="home-menu-stack" class="game-menu" aria-label="Main menu">
-          <div id="account-entry" hidden><button id="account-open" type="button" aria-haspopup="dialog"><span class="account-entry-avatar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg><img id="account-entry-photo" alt="" hidden></span><span class="account-entry-copy"><strong id="account-entry-name">Your player account</strong><small id="account-entry-detail">Playing as a guest</small></span><span id="account-entry-cta">Sign in <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></button></div>
+          <div id="account-entry" hidden><button id="account-open" type="button" aria-haspopup="dialog" aria-label="Open player account" aria-describedby="account-entry-detail"><span class="account-entry-avatar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg><img id="account-entry-photo" alt="" hidden></span><span class="account-entry-copy"><strong id="account-entry-name">Your player account</strong><small id="account-entry-detail">Playing as a guest</small></span><span id="account-entry-arrow" class="menu-arrow" aria-hidden="true">→</span></button></div>
           <button id="single" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g data-icon-part="play"><path d="m8 4 13 8-13 8z"/></g></svg><span class="menu-copy"><strong>Single Player</strong><small>Battle the CPU</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           <button id="private-rooms"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g data-icon-part="person-front"><circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2"/></g><g data-icon-part="person-back"><circle cx="17" cy="9" r="2.6"/><path d="M16 13.5a5 5 0 0 1 6 5v1"/></g></svg><span class="menu-copy"><strong>Multiplayer</strong><small>Play with friends</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           <button id="practice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g data-icon-part="target-outer"><circle cx="12" cy="12" r="9"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></g><g data-icon-part="target-inner"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></g></svg><span class="menu-copy"><strong>Experimentation</strong><small>10 pens · Easy CPU · No XP</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>

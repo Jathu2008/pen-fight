@@ -1,9 +1,5 @@
 /* D21–D40: finite presentation motion and accessible, stable hit targets. */
 :root{--pf-motion-press:calc(90ms * var(--kinetic-motion,1));--pf-motion-hover:calc(220ms * var(--kinetic-motion,1));--pf-motion-tab:calc(400ms * var(--kinetic-motion,1));--pf-motion-panel:calc(300ms * var(--kinetic-motion,1));}
-:root[data-theme] #home .game-menu>button:not(#single){background:var(--page)!important;color:var(--text)!important}
-:root[data-theme] #home .game-menu>button#single{background:var(--action)!important;color:var(--on-action)!important}
-:root[data-theme] #home .game-menu>button#single:enabled:is(:hover,:focus-visible){background:color-mix(in srgb,var(--action) 88%,var(--on-action))!important}
-:root[data-theme] #home .game-menu>button:not(#single):enabled:is(:hover,:focus-visible,:active){background:var(--raised)!important;color:var(--action)!important}
 :root[data-theme] #home .game-menu>button .menu-copy small{opacity:1}
 :root[data-theme] #home .links button{background:var(--page)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor;opacity:1}
 :root[data-theme] #home .links button:enabled:is(:hover,:focus-visible){background:var(--raised)!important;color:var(--text)!important}

@@ -72,12 +72,10 @@
 :root #home #home-menu-stack #account-open .account-entry-copy{flex:1;min-width:0}
 :root #home #home-menu-stack #account-open .account-entry-copy strong{font:700 14px/1.25 var(--pf-font)}
 :root #home #home-menu-stack #account-open .account-entry-copy small{font:500 11px/1.35 var(--pf-font)}
-:root #home #home-menu-stack #account-entry-cta{
- display:flex;align-items:center;justify-content:center;gap:4px;flex:none;
- padding:6px 8px;border:1px solid var(--pf-card-line);border-radius:var(--pf-chip-radius);background:transparent;
- font:650 11px/1.2 var(--pf-font);
+:root #home #home-menu-stack #account-open>#account-entry-arrow{
+ display:block;flex:none;margin-left:auto;padding:0;border:0;border-radius:0;background:none;
+ font:650 19px/1 var(--pf-font);color:var(--action)!important;pointer-events:none;
 }
-:root #home #home-menu-stack #account-open:enabled:is(:hover,:focus-visible) #account-entry-cta{border-color:var(--pf-card-hover-line)}
 @media(max-width:700px){
  :root #home #home-menu-stack{gap:7px}
  :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack>button#single,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{min-height:54px;padding:9px 12px;gap:10px}
@@ -90,9 +88,13 @@
 }
 @media(max-width:355px){
  :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack>button#single,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{padding-inline:9px;gap:8px}
- :root #home #home-menu-stack #account-entry-cta{padding:5px 6px}
 }
 @media(prefers-reduced-motion:reduce){
  :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{transition:none!important}
 }
 :root[data-motion-speed=instant] #home #home-menu-stack button,body.reduced #home #home-menu-stack button{transition:none!important}
+
+:root[data-theme] #home #home-menu-stack>button:not(#single){background:var(--card-fill)!important;color:var(--card-ink)!important}
+:root[data-theme] #home #home-menu-stack>button:not(#single):enabled:active{--card-fill:var(--pf-card-press)}
+:root[data-theme] #home #home-menu-stack>button:not(#single):enabled:is(:hover,:focus-visible){--card-fill:var(--pf-card-hover)}
+:root[data-theme] #home #home-menu-stack>button:not(#single):enabled:active{--card-fill:var(--pf-card-press)}
