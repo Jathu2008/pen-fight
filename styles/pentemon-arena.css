@@ -125,7 +125,7 @@ button,[role=button],.choice-trigger{user-select:none;-webkit-user-select:none;-
 :root body.lobby #camera-toggle,:root body:has(#overlay-result:not(.hidden)) #camera-toggle,:root body:has(#playback:not([hidden])) #camera-toggle{display:none!important}
 :root #arena-container #ability-preview-info:not([hidden]){max-width:min(420px,calc(100% - 130px))}
 :root #power-dock .dock-heading #ability-preview-toggle{pointer-events:auto;min-height:44px}
-@media(min-width:1000px),(max-height:520px) and (min-width:560px){
+@media(max-height:520px) and (min-width:560px){
  :root #arena-container #camera-toggle:not([hidden]){right:calc(min(42%,max(244px,23vw)) + 30px)}
 }
 

@@ -16,7 +16,7 @@ const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.classNa
 const tiers=['standard','epic','mythic'];
 const lore={
  speed:'A comet forged into a writing instrument, built for the first decisive launch.',normal:'A balanced axis around which every duel begins.',heavy:'A monolith of dark armor, unwavering when the arena trembles.',jotter:'A crown that answers victory with a surge of momentum.',safari:'A spectral veil that slips between hostile enchantments.',glyde:'A miniature celestial mechanism that steadies rotation.',white:'An auroral prism carrying the glow of a completed relocation.',gold:'A moonlit blade whose first cut strikes with precision.',mesh:'A protective aegis for the defender at the edge.',reynolds:'A shimmering lens hiding the intent of its next move.',ten:'An astrolabe that rewards a delicate, controlled touch.',silver:'A sceptre whose power endures into the final contest.',spectre:'A spectral vessel that glides through the currents of the desk.',requiem:'A bell that echoes after a surviving impact.',akuru:'An ancient heartwood relic that endures after losing its cap.',nova:'A starforge that rekindles a spark when a penalty descends.'};
-export function powerKind(key){if(!definitions[key])return 'Random allocation';if(key==='puppet')return 'Reactive · redirect';if(definitions[key].target==='passive')return 'Passive · automatic';return 'Active · own turn';}
+export function powerKind(key){if(!definitions[key])return '';if(key==='puppet')return 'Reactive · redirect';if(definitions[key].target==='passive')return 'Passive · automatic';return 'Active · own turn';}
 function previewModel(id,tier,capless=false){return {spec:PEN_TYPES[id],tier,capless,player:1,colorPrimary:'#b9a5f5',colorAccent:'#9bd8cc',colorDark:'#302b46'};}
 function paint(canvas,id,tier,capless,yaw,roll=0,elevation=43,progress=1,options={}){
  if(!canvas||!PEN_TYPES[id]||!canvas.getClientRects().length)return;
@@ -85,5 +85,6 @@ export function initKineticUI(){
  // Touch glow is brief and does not move or intercept any control.
  const home=$('home');home.addEventListener('pointerdown',e=>{const b=e.target.closest('.game-menu>button');if(!b||e.pointerType!=='touch'||view.reduced)return;const r=b.getBoundingClientRect();b.style.setProperty('--pf-glow-x',e.clientX-r.left+'px');b.style.setProperty('--pf-glow-y',e.clientY-r.top+'px');b.classList.add('kinetic-touch');},{passive:true});
  home.addEventListener('pointerup',()=>home.querySelectorAll('.kinetic-touch').forEach(b=>b.classList.remove('kinetic-touch')),{passive:true});home.addEventListener('pointercancel',()=>home.querySelectorAll('.kinetic-touch').forEach(b=>b.classList.remove('kinetic-touch')),{passive:true});
- $('boot-stage').textContent='Interface ready';$('boot-progress').value=3;
+ if ($('boot-stage')) $('boot-stage').textContent='Interface ready';
+ if ($('boot-progress')) $('boot-progress').value=3;
 }

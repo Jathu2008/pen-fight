@@ -131,12 +131,12 @@ function resizeCanvas() {
   if (canvas.height !== ph) canvas.height = ph;
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
-  const side = matchMedia('(min-width:1000px), (max-height:520px) and (min-width:560px)').matches;
+  const side = matchMedia('(max-height:520px) and (min-width:560px)').matches;
   // Keep the desk stationary across phase transitions and target selection.
   // Reserve one compact action tray, not nearly half of the viewport.
   const portrait=w<h&&!side;
   const top=h<360?26:36;
-  const bottom=side?22:portrait?Math.min(184,Math.max(96,h*.29)):Math.min(190,Math.max(96,h*.30));
+  const bottom=side?22:portrait?Math.min(184,Math.max(150,h*.29)):Math.min(190,Math.max(162,h*.30));
   container.style.setProperty('--arena-control-space',Math.max(64,bottom-14)+'px');
   const compact=matchMedia('(max-height:520px) and (min-width:560px)').matches;
   const rail=compact?Math.min(260,Math.max(208,w*.29)):Math.min(320,Math.max(244,w*.23));

@@ -1,0 +1,183 @@
+/* Home. Keep the lattice visible between the content groups. */
+:root body #home:not([hidden]){
+  overflow-y:auto;align-items:safe center;
+  padding-block:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-bottom));
+}
+:root #home .home-layout{margin-block:auto;min-height:min-content;height:auto}
+:root #home #wordmark{line-height:1.09;overflow:visible;padding-block:.04em}
+:root #home .home-tagline{color:var(--text);opacity:.86}
+:root #home :is(.word,.home-footer,#home-menu-stack){
+  background:color-mix(in srgb,var(--page) 79%,transparent);
+  box-shadow:0 0 24px 10px color-mix(in srgb,var(--page) 77%,transparent)
+}
+:root #home #cover{mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent)}
+@media(max-width:700px){
+  :root #home #cover{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  :root #home #cover svg{min-height:0;min-width:0;max-height:100%;height:100%;width:100%}
+}
+:root #home #home-menu-stack .menu-divider{grid-column:1/-1;height:1px;margin:6px 4px;border:0;background:var(--border)}
+:root[data-theme] #home #home-menu-stack #account-entry>#account-open{
+  min-height:46px;padding:4px 6px;gap:10px;background:transparent!important;
+  border:1px solid transparent!important;box-shadow:none!important
+}
+:root #home #home-menu-stack #account-entry .account-entry-avatar{border-radius:50%;width:34px;height:34px;flex-basis:34px}
+:root #home #home-menu-stack #account-open .account-entry-avatar svg{width:20px;height:20px}
+:root #home #home-menu-stack #account-open .account-entry-copy strong{font-size:14px}
+:root #home #home-menu-stack #account-open .account-entry-copy :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme] #home #home-menu-stack #account-entry>#account-open:is(:hover,:focus-visible){background:var(--pf-card-hover)!important}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-theme]:not([data-motion-speed=instant]) body:not(.reduced) #home #home-menu-stack button:enabled{
+    transition:scale 360ms cubic-bezier(.2,1.55,.38,1),background-color 180ms,border-color 180ms,box-shadow 180ms!important
+  }
+  :root[data-theme]:not([data-motion-speed=instant]) body:not(.reduced) #home #home-menu-stack button:enabled:active{
+    scale:.975!important;transition-duration:85ms!important
+  }
+}
+/* One scrolling surface, with the next step always in reach. */
+:root body #overlay-dice.paper-screen{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:120px;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))
+}
+:root body #overlay-dice.paper-screen.hidden{display:none!important}
+:root #overlay-dice .solo-layout{height:auto;max-height:none;width:min(100%,850px);min-height:100%;flex:none;overflow:visible;margin:0 auto}
+:root #overlay-dice #solo-grid:not([hidden]){grid-template-rows:1fr auto;flex:1 0 auto;overflow:visible}
+:root #overlay-dice #solo-grid>:is(.setup-rules,.pen-card,.arena-card){
+  max-height:none;overflow:visible;border:0;box-shadow:none;background:transparent;padding:8px 0;gap:10px
+}
+:root #overlay-dice .start-tray{
+  position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr);
+  gap:6px 10px;padding:8px 0 max(12px,env(safe-area-inset-bottom));background:var(--page);
+  color:var(--text);border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:0 -8px 12px var(--page)
+}
+:root #overlay-dice #setup-recap{grid-column:1/-1;min-width:0;font-size:13px;line-height:1.4}
+#setup-recap summary{cursor:pointer;padding:5px 0;color:var(--secondary)}
+:root #overlay-dice #setup-recap #setup-detail{display:block;font:500 13px/1.5 var(--pf-font);padding-block:2px 6px;white-space:normal}
+:root #overlay-dice #solo-grid .start-tray button:not([hidden]){
+  min-width:0;width:100%;max-width:none;min-height:48px;margin:0;padding:10px 16px;border-radius:16px;white-space:nowrap;font-size:15px
+}
+:root #overlay-dice #solo-grid .start-tray :is(#setup-next,#btn-roll-dice){background:var(--action)!important;color:var(--on-action)!important}
+#solo-grid[data-step=rules] #setup-next{grid-column:1/-1}
+:root #overlay-dice #desk-sample{height:auto;max-height:min(34dvh,320px);width:100%;object-fit:contain;border-radius:12px}
+:root #overlay-dice .arena-preview,:root #solo-grid .power-choice{border:none;background:transparent;padding:0}
+:root #overlay-dice #setup-pen-panel .pen-preview-stage{height:clamp(120px,23dvh,230px);display:grid;place-items:center;overflow:hidden;border:0}
+:root #overlay-dice #pen-preview{width:100%;height:100%;max-height:clamp(120px,23dvh,230px);object-fit:contain}
+:root #overlay-dice :is(#power-kind,#power-note):empty{display:none}
+:root #solo-grid .player-card{display:block;border:0;padding:4px 0}
+:root #solo-grid .mode-cards button[data-mode]{border-width:1px;border-radius:20px}
+:root #solo-grid #seat-options{grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:0}
+:root #solo-grid #seat-options button[data-count]{
+  -webkit-tap-highlight-color:transparent;touch-action:pan-y;min-width:0;min-height:58px;
+  padding:4px 0;display:grid;grid-template-rows:34px 8px;grid-template-columns:minmax(0,1fr);justify-content:center;align-items:center;justify-items:center;gap:5px;
+  background:transparent!important;box-shadow:none!important;border:0;scale:1;transform:none
+}
+:root #solo-grid #seat-options button[data-count]::before,:root #solo-grid #seat-options button[data-count]::after{display:none}
+#seat-options button[data-count] .ruler-number{
+  display:grid;place-items:center;font:500 16px/1 var(--pf-font);scale:1;translate:0;
+  color:var(--text);position:relative;transform-origin:center;transition:color 150ms
+}
+#seat-options .ruler-number::after{
+  content:attr(data-number);position:absolute;font:800 clamp(23px,7vw,30px)/1 var(--pf-display);
+  color:var(--action);letter-spacing:-.06em;opacity:0;scale:.55;transition:opacity 140ms,scale 330ms cubic-bezier(.18,1.55,.35,1)
+}
+#seat-options button[data-count] .ruler-tick{width:1px;height:6px;opacity:.34;scale:1}
+#seat-options button[aria-pressed=true] .ruler-number{color:transparent}
+#seat-options button[aria-pressed=true] .ruler-number::after{scale:1;opacity:1}
+#seat-options button[aria-pressed=true] .ruler-tick{opacity:1;background:var(--action);scale:2 1.25}
+@media(hover:hover) and (pointer:fine){
+  #seat-options button[data-count]:hover .ruler-number{color:transparent}
+  #seat-options button[data-count]:hover .ruler-number::after{opacity:1;scale:1}
+  #seat-options:has([aria-pressed=false]:hover) [aria-pressed=true] .ruler-number::after{opacity:.72;scale:.78}
+}
+@media(max-width:600px){
+  :root #overlay-dice #solo-grid .setup-rules{gap:6px}
+  :root #overlay-dice .setup-heading .subtitle{display:none}
+  :root #overlay-dice .setup-formation svg{max-height:112px}
+  :root #overlay-dice .setup-formation figcaption{font:500 11px/1.4 var(--pf-font)}
+}
+@media(max-height:440px){:root #overlay-dice .start-tray{position:static}}
+/* Draw rows are allocated before the first reveal. */
+:root #overlay-dice:has(#shuffle:not([hidden])) :is(.setup-heading,#setup-tabs){display:none!important}
+:root #overlay-dice #shuffle:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:16px;width:min(100%,620px);margin:auto;padding:12px 0 max(18px,env(safe-area-inset-bottom))}
+#draw-title{font:800 clamp(28px,6vw,46px)/1.1 var(--pf-font);letter-spacing:-.045em;margin:0}
+:root #shuffle #dice-result-text{margin:0;min-height:1.5em;font-size:14px;text-align:center}
+:root #shuffle.team-draw #dice-face{width:100%;display:grid;grid-template-columns:1fr;gap:8px;padding:0;animation:none}
+#shuffle .draw-pair{
+  display:grid;grid-template-columns:minmax(64px,.78fr) repeat(2,minmax(0,1fr));align-items:center;gap:8px;
+  font:650 13px/1.2 var(--pf-font);background:var(--surface);border-radius:14px;border-inline-start:5px solid var(--team);
+  padding:clamp(4px,1dvh,12px) 10px;opacity:0;translate:0 14px;transition:opacity 240ms,translate 320ms cubic-bezier(.22,1.2,.35,1)
+}
+#shuffle .draw-pair.dealt{opacity:1;translate:0}
+#shuffle .draw-pair.my-team{background:color-mix(in srgb,var(--team) 18%,var(--surface));box-shadow:inset 0 0 0 1px var(--team)}
+#shuffle .draw-pair canvas{display:block;width:100%;max-height:32px;object-fit:contain}
+#shuffle .draw-pair div{text-align:center;display:grid;gap:3px}
+#shuffle #skip-draw{border:1px solid var(--border);min-height:44px;padding:10px 20px;border-radius:22px;background:var(--surface);color:var(--text)}
+@media(prefers-reduced-motion:reduce){#shuffle .draw-pair,#seat-options .ruler-number::after{transition:none}}
+:is(body.reduced,:root[data-motion-speed=instant]) :is(#shuffle .draw-pair,#seat-options .ruler-number::after){transition:none}
+/* Match information belongs in Details. Preserve the live network actions. */
+:root body:not(.lobby) .arena-hud .match-identity,
+:root body:not(.lobby) .arena-hud .initiative-caption,
+:root body:not(.lobby) .arena-hud #roster-bar>span::before,
+:root body:not(.lobby) .arena-hud #roster-bar>span:not([aria-current=true]) .badges,
+:root body:not(.lobby) #power-dock #hint-bar,
+:root body:not(.lobby) #power-dock #dock-context{display:none!important}
+:root body:not(.lobby) .arena-hud .match-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+:root body:not(.lobby) .arena-hud .turn-island{min-width:0;flex:1;justify-content:flex-start;border:0;padding:4px}
+:root body:not(.lobby) .arena-hud .initiative-strip{display:flex;gap:6px;align-items:center;padding:0;background:transparent}
+:root body:not(.lobby) .arena-hud #roster-bar{flex:1;min-width:0;gap:4px;overflow-x:auto;scrollbar-width:none}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-player]{min-width:42px;min-height:36px;padding:5px 9px;flex:0 0 auto;border-radius:12px;border-inline-start-width:1px;gap:4px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-team]{border-inline-start:3px solid var(--team)}
+:root #match-feed-dialog{max-height:80dvh;overflow:auto;padding:20px;color:var(--text);background:var(--surface)}
+#match-feed-dialog :is(p,li){font:500 14px/1.5 var(--pf-font);overflow-wrap:anywhere;margin:10px 0}
+#match-feed-dialog summary{cursor:pointer;font-weight:700;padding-block:10px;color:var(--action)}
+:root body:not(.lobby) #power-dock[data-mode=aim]{border-radius:18px;gap:6px;padding:9px}
+:root body:not(.lobby) #power-dock[data-mode=aim] .dock-heading:not(:has(#ability-preview-toggle:not([hidden]))){display:none}
+:root body:not(.lobby) #power-dock #move-mode:not([hidden]){display:block;width:100%}
+:root body:not(.lobby) #power-dock .move-actions{width:100%;gap:4px}
+:root body:not(.lobby) #power-dock .move-actions button{min-height:44px;border-radius:12px}
+:root #power-dock #power-bar:has([data-availability=locked]){padding:0;background:none}
+:root #power-dock #power-bar:has([data-availability=locked]) :is(.ability-caption,#active-power-icon,.power-arrow,#active-power-desc){display:none!important}
+:root #power-dock #active-power-btn[data-availability=locked]:not([hidden]){
+  display:flex;justify-content:center;align-items:center;background:none!important;color:var(--secondary)!important;
+  opacity:1;box-shadow:none;border:0;min-height:26px;height:auto;padding:2px 4px
+}
+:root #power-dock #active-power-btn[data-availability=locked] #active-power-name{font-size:13px;line-height:1.4;font-weight:600}
+:root body:not(.lobby) #power-dock.is-pulling{opacity:0;pointer-events:none}
+:root body:not(.lobby) #arena-container:has(#flick-meter:not([hidden])) :is(#power-toast,#camera-toggle){visibility:hidden}
+:root body:not(.lobby) #arena-container #touch-aim:not([hidden]){top:auto;bottom:max(10px,env(safe-area-inset-bottom));text-align:center}
+:root body:not(.lobby) #power-dock[data-mode=edit] :is(.dock-heading,.edit-caption){display:none}
+:root body:not(.lobby) #power-dock #edit-box{padding:0;background:none!important}
+:root #settings .flick-preference{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+#settings .flick-preference output{grid-column:2;grid-row:1}
+:root #settings #gain{grid-column:1/-1;width:100%;min-width:0;max-width:none}
+:root #settings #settings-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root #overlay-dice #shuffle.team-draw #dice-face .draw-pair div{
+  min-height:0;height:auto;font:650 12px/1.3 var(--pf-font);background:none;box-shadow:none;border:0;padding:0
+}
+:root #shuffle.team-draw #dice-face{margin:0}
+:root #overlay-dice #shuffle.team-draw{gap:clamp(6px,1.65dvh,16px)}
+:root #overlay-dice #setup-recap summary{background:transparent;border:0}
+@media(max-width:600px){
+  :root #overlay-dice #solo-grid .mode-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root #overlay-dice #solo-grid .mode-cards button[data-mode]{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    min-height:100px;gap:6px;padding:10px 3px
+  }
+  :root #overlay-dice #solo-grid .mode-cards button[data-mode] strong{font-size:clamp(12px,3.45vw,15px)}
+  :root #overlay-dice #solo-grid .mode-cards button[data-mode] small{font-size:11px;line-height:1.3}
+  :root #overlay-dice #solo-grid .mode-cards button[data-mode]::after{display:none}
+}
+@media(max-height:670px) and (max-width:600px){
+  :root #overlay-dice .start-tray{position:static}
+}
+:root #overlay-dice .start-tray #setup-recap{margin:0;padding:0;background:none!important;border:0;box-shadow:none}
+:root #overlay-dice .start-tray #setup-recap summary{background:none!important;padding:4px}
+:root body:not(.lobby) .arena-hud #roster-bar>span[data-team]{border-inline-start-color:var(--team)!important}
+:root body:not(.lobby) #power-dock.is-pulling *{pointer-events:none!important}
+:root body:not(.lobby) #power-dock[data-mode=waiting]:not(:has(#edit-box:not([hidden]),#strings-control:not([hidden]),#move-mode:not([hidden]),#spell-panel:not(:empty))){background:none!important;border:none;padding:0}
+@media(max-height:650px){
+  :root #overlay-dice #shuffle.team-draw{gap:6px;padding:2px 0 8px}
+  :root #shuffle.team-draw #dice-face{gap:5px}
+  :root #shuffle.team-draw #dice-face canvas{max-height:19px}
+  :root #shuffle.team-draw #skip-draw{position:sticky;bottom:6px}
+}

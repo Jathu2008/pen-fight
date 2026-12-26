@@ -22,12 +22,24 @@ function renderEventFeed(){
   const button=$('match-feed-open'), dialog=$('match-feed-dialog'),list=$('match-feed-list');
   if(!button||!dialog||!list)return;
   const events=game.state.hudEvents||[];
-  const title='Events'+(events.length?' · '+events.length:'');if(button.textContent!==title)button.textContent=title;
+  const title='Details';if(button.textContent!==title)button.textContent=title;
   button.disabled=['dice_roll','placement','redirect','melter_escape','select_target','gravity_pick','collab_move','power_cinematic'].includes(game.state.phase);
   if(button.disabled&&dialog.open)dialog.close();
   button.onclick=()=>{if(!button.disabled){dialog.showModal();renderEventFeed();}};
   $('match-feed-close').onclick=()=>dialog.close();
   if(!dialog.open)return;
+  const state = game.state;
+  $('match-spec').textContent = [state.surface.name,state.surface.note,
+    $('survivors').textContent+' remaining', $('dock-context').textContent,
+    state.round===1?'If you knock a rival off in Round 1, you are eliminated.':''
+  ].filter(Boolean).join(' · ');
+  $('match-players').replaceChildren(...state.order.flatMap(id => {
+    const chip=$('roster-bar').querySelector('[data-player="'+id+'"]');
+    if (!chip) return [];
+    const item=document.createElement('p');
+    item.textContent=chip.title;
+    return [item];
+  }));
   list.replaceChildren(...(events.length?events.slice().reverse().map(e=>{
     const li=document.createElement('li'),round=document.createElement('small');
     round.textContent='R'+e.round+' · ';li.append(round,document.createTextNode(e.text));return li;
@@ -119,6 +131,7 @@ function updateBar() {
     $('bend-value').value = r.angle + '°';
   }
   $('edit-box').hidden = !game.state.edit;
+  $('power-dock').classList.toggle('is-pulling',!!game.state.drag?.aim);
   $('move-mode').hidden = !!game.state.edit || game.state.phase !== 'aim' || !owner() || !!owner()?.isCPU || !!(game.network && !game.network.canAct());
   $('move-pen').hidden =
     !!game.state.controlledPlayer ||
@@ -136,8 +149,6 @@ function updateBar() {
   const holding = !!active()?.infinity;
   $('flick-mode').textContent = holding ? 'Hold position' : 'Flick';
   $('flick-mode').setAttribute('aria-pressed', String(!holding));
-  $('gain').parentElement.hidden = holding;
-  $('gain').disabled = game.state.drag.active;syncRange($('gain'));
   $('move-mode')
     .querySelectorAll('button')
     .forEach((b) => (b.disabled = game.state.drag.active || !!(game.network && !game.network.canAct())));
@@ -196,7 +207,7 @@ function updateBar() {
   } else if (aiming && s) choices(s);
   const info =
     game.state.round === 1
-      ? 'Powers and pen traits unlock in Round 2.'
+      ? ''
       : p?.portals && !dimensionOpen(game.state, p) && !s
         ? 'Dimensional Collapse · Needs at least three other survivors.'
         : p?.silence
@@ -240,7 +251,11 @@ function updateBar() {
   previewBtn.setAttribute('aria-pressed',String(!!targetPreview&&game.state.phase==='aim'));
   syncTargetChips(targetPreview);
   if(aiming&&s&&!vault){const preview=inspectPower(s);if(preview&&['one','choice'].includes(preview.target)&&!preview.ids.length)powerButton.title+=' · No eligible target; power kept';}
-  if (game.state.round < 2) $('active-power-name').textContent = 'Power locked';
+  if (game.state.round < 2) {
+    $('active-power-name').textContent = '🔒 Powers unlock in Round 2';
+    $('active-power-desc').textContent = '';
+    powerButton.title = '';
+  }
   else if (p?.used && !s && !game.state.controlledPlayer) $('active-power-name').textContent += ' · Spent';
   $('power-bar-label').textContent = !p
     ? ''
@@ -249,7 +264,7 @@ function updateBar() {
         tag(active()?.player || game.state.controlledPlayer) +
         (game.state.limit < 1 ? ' · ' + Math.round(100 * game.state.limit) + '% max' : '')
       : game.state.round === 1
-        ? 'Unlocks in Round 2'
+        ? ''
         : p.silence
           ? 'Silenced · ' + p.silence
           : p.deathPenalty || p.rebirthDebuff || p.penalty || p.badLuck
@@ -344,7 +359,7 @@ function updateHUD() {
   };
   for (const suffix of ['', '-sm']) {
     $('round-badge' + suffix).textContent =
-      (suffix ? 'R' : 'Round ') + game.state.round + (game.state.round === 1 ? ' · No KOs' : '');
+      (suffix ? 'R' : 'Round ') + game.state.round;
     const status=$('turn-status' + suffix), next=phase==='power_cinematic'?'Power activating…':info[phase]||'Match in progress';
     if(status.textContent!==next)status.textContent=next;
   }
@@ -363,7 +378,6 @@ function updateHUD() {
   $('practice-pass').disabled = phase !== 'aim' || !!game.state.controlledPlayer;
   document.body.classList.toggle('compact', !!game.state.compact);
   const bar = $('roster-bar');
-  renderEventFeed();
   bar.dataset.count=String(game.state.order.length);
   for (const child of [...bar.children])
     if (!game.state.pens.some((q) => q.player === +child.dataset.player)) child.remove();
@@ -430,10 +444,11 @@ function updateHUD() {
   $('power-dock').classList.toggle('placing', !!game.state.edit);
   $('power-dock').classList.toggle('hidden', ['dice_roll', 'match_over'].includes(phase));
   updateBar();
+  renderEventFeed();
   presentDockTransition(dock,previousDock);
 }
 function humanSlots() {
-  if (config.humanCount === 1) return 'You are ' + tag(1) + ' (blue)';
+  if (config.humanCount === 1) return 'Your turn is #' + (game.state.order.indexOf(1) + 1);
   return 'Follow your pen color';
 }
 function displayOrder(ids) {

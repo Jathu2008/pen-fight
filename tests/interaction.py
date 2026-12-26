@@ -242,7 +242,7 @@ def interact(browser,url):
     finally:
         page.mouse.up()
     page.tap('#apply-place')
-    page.wait_for_selector('#gain',state='visible')
+    page.wait_for_selector('#flick-mode',state='visible')
     page.wait_for_timeout(450)
     snap('aim')
     # Real move-mode handlers: switch and immediately cancel, including a rapid reversal.
@@ -348,7 +348,7 @@ def interact(browser,url):
     # The projected preview uses the same world coordinates and screen-sized touch ring.
     page.evaluate("""()=>{const angle=document.getElementById('camera-elevation');angle.value='60';angle.dispatchEvent(new Event('change'));const el=document.getElementById('renderer');el.value='25d';el.dispatchEvent(new Event('change'));config.humanCount=1;startNewMatch();startPlacement(1)}""")
     page.tap('#apply-place')
-    page.wait_for_selector('#gain',state='visible')
+    page.wait_for_selector('#flick-mode',state='visible')
     page.wait_for_function("game.state.phase==='aim' && !game.state.edit && !game.state.drag.active")
     # Wait for the actual painted geometry, not a fixed delay on slow software GPUs.
     # Preserve every original alignment assertion and report measured bounds on failure.

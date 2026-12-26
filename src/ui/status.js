@@ -1,5 +1,6 @@
+import { FORMATION_COLORS } from './setup-formation.js';
 import { flickLimit } from '../game/traits.js';
-import { game, view } from '../runtime.js';
+import { game, view, canvas } from '../runtime.js';
 import { minds } from '../ai/strategy.js';
 import { traits, PEN_TYPES } from '../data/pens.js';
 import { POWER_META, passive } from '../data/powers.js';
@@ -164,7 +165,39 @@ function badgeMarkup(v) {
 // chips clear of other labels and avoiding pen shafts on crowded boards.
 const labels = [];
 
-function paintLabels() {
+// Measure only on layout and visibility changes, never once per pen.
+let controlBoxes;
+function labelExclusions() {
+  if (!controlBoxes) {
+    const nodes = [...document.querySelectorAll('#camera-toggle,#power-dock,#action-banner,#ability-preview-info,#power-toast,#sandbox-controls,#tutorial-arena-ghost,#flick-meter,#touch-aim')];
+    let dirty=true, boxes=[];
+    const invalidate=()=>{dirty=true;};
+    const resize=new ResizeObserver(invalidate);
+    const changes=new MutationObserver(invalidate);
+    resize.observe(canvas);
+    for (const el of nodes) {
+      resize.observe(el);
+      changes.observe(el,{attributes:true,attributeFilter:['hidden','class','data-mode']});
+    }
+    controlBoxes=()=>{
+      if (!dirty) return boxes;
+      const origin=canvas.getBoundingClientRect();
+      boxes=nodes.map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height)
+        .map(r=>({left:r.left-origin.left,right:r.right-origin.left,top:r.top-origin.top,bottom:r.bottom-origin.top}));
+      dirty=false;
+      return boxes;
+    };
+  }
+  return controlBoxes();
+}
+
+function isMine(p) {
+  const s=game.state;
+  if(s.tutorial)return p.player===s.tutorialSeat;
+  if(s.practice)return p.player===s.turn;
+  return !p.isCPU;
+}
+function paintLabels(preview) {
   const w = (view.vertical ? view.DESK_H : view.DESK_W) * view.scale,
     h = (view.vertical ? view.DESK_W : view.DESK_H) * view.scale*view.tilt;
   const shown = [];
@@ -181,58 +214,47 @@ function paintLabels() {
     const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len*view.tilt;
     return {p,x,y,dx,dy,left:x-Math.abs(dx),right:x+Math.abs(dx),top:y-Math.abs(dy),bottom:y+Math.abs(dy)};
   }).filter(b=>b.right+view.offsetX>=0&&b.left+view.offsetX<=sceneW&&b.bottom+view.offsetY>=0&&b.top+view.offsetY<=sceneH);
-  const priority=p=>p.player===(game.state.controlledPlayer||game.state.turn)?0:!p.isCPU?1:2;
+  const state=game.state,ctx=view.ctx,controls=labelExclusions();
+  const acting=state.controlledPlayer||state.turn;
+  const priority=p=>p.player===acting?0:isMine(p)?1:2;
   points.sort((a,b)=>priority(a.p)-priority(b.p));
-  for (const { p, x, y, dx, dy } of points) {
-    const all = powerBadges(p),crowded=points.length>=8||view.scale<.48,
-      a = crowded?all.slice(0,priority(p)===0?2:1):all.slice(0,3),
-      label = tag(p.player);
-    if (!labelWidths.has(label)) {if(labelWidths.size>=128)labelWidths.delete(labelWidths.keys().next().value);labelWidths.set(label,view.ctx.measureText(label).width);}
-    const width = labelWidths.get(label) + 18 + a.reduce((s, v) => s + (v.n ? 24 : 16), 0);
-    const best=chooseLabelPosition(x,y,dx,dy,width,w,h,view.offsetX,sceneW,shown,points,view.offsetY,sceneH);
-    if(best.score>=1000&&priority(p)>0)continue;
-    if(crowded&&best.score>=120&&priority(p)>0)continue;
+  const dialog=document.getElementById('inspect');
+  const inspecting=Number(dialog?.open ? dialog.dataset.player : document.activeElement?.dataset?.player);
+  for (const {p,x,y,dx,dy} of points) {
+    const mine=isMine(p), color=FORMATION_COLORS[p.team-1]||p.colorPrimary;
+    if(mine){
+      const len=Math.hypot(dx,dy),radius=Math.max(4,p.spec.width*view.scale/2+2);
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(Math.atan2(dy,dx));
+      roundRect(ctx,-len-radius,-radius,2*(len+radius),2*radius,radius);
+      ctx.lineWidth=3;ctx.strokeStyle='#13261cd9';ctx.stroke();
+      ctx.lineWidth=1.6;ctx.strokeStyle='#ceffc0';ctx.stroke();
+      ctx.restore();
+    }
+    const rank=state.order.indexOf(p.player)+1;
+    const relevant=p.player===acting||inspecting===p.player||preview?.ids?.includes(p.player)||
+      state.picks?.some(q=>q.player===p.player);
+    const full=mine||relevant;
+    const name=mine?'You':p.guestName||tag(p.player);
+    const label=full?String(name).slice(0,14):String(rank);
+    if(!labelWidths.has(label)){
+      if(labelWidths.size>=128)labelWidths.clear();
+      labelWidths.set(label,ctx.measureText(label).width);
+    }
+    const width=full?Math.ceil(labelWidths.get(label))+14:18;
+    const best=chooseLabelPosition(x,y,dx,dy,width,w,h,view.offsetX,sceneW,shown,points,view.offsetY,sceneH,controls);
+    // Do not float a name far from its own pen or draw over another barrel.
+    if(best.score>=100 || Math.hypot(best.l+width/2-x,best.cy-y)>width/2+28)continue;
     shown.push(best);
-    const { l, cy } = best;
-    if (Math.abs(cy - y) > 23 || Math.abs(l + width / 2 - x) > width / 2 + 16) {
-      view.ctx.beginPath();
-      view.ctx.moveTo(x, y);
-      view.ctx.lineTo(l + width / 2, cy);
-      view.ctx.lineWidth = 1.4;
-      view.ctx.strokeStyle = '#11223499';
-      view.ctx.stroke();
-    }
-    view.ctx.save();
-    view.ctx.translate(l, cy);
-    view.ctx.fillStyle = '#303749';
-    roundRect(view.ctx, 0, -9, width, 18, 6);
-    view.ctx.fill();
-    view.ctx.beginPath();
-    view.ctx.arc(7, 0, 3.3, 0, Math.PI * 2);
-    view.ctx.fillStyle = p.colorPrimary;
-    view.ctx.fill();
-    view.ctx.lineWidth = 1;
-    view.ctx.strokeStyle = '#ffffffa0';
-    view.ctx.stroke();
-    view.ctx.fillStyle = '#fff';
-    view.ctx.textAlign = 'left';
-    view.ctx.fillText(label, 13, 0.5);
-    let cursor = 16 + labelWidths.get(label);
-    for (const { key, n, spent } of a) {
-      symbol(key, cursor + 7, 0, 14);
-      if (spent) {
-        view.ctx.beginPath();view.ctx.moveTo(cursor+1,6);view.ctx.lineTo(cursor+13,-6);
-        view.ctx.strokeStyle='#303749';view.ctx.lineWidth=3;view.ctx.stroke();
-        view.ctx.strokeStyle='#ffffff';view.ctx.lineWidth=1.25;view.ctx.stroke();
-      }
-      cursor += 16;
-      if (n) {
-        view.ctx.fillStyle = (glyphs[key] || glyphs.random)[0];
-        view.ctx.fillText(n, cursor - 1, 0.5);
-        cursor += 8;
-      }
-    }
-    view.ctx.restore();
+    ctx.save();
+    ctx.translate(best.l,best.cy);
+    if(state.drag?.aim&&!relevant&&!mine)ctx.globalAlpha*=.24;
+    roundRect(ctx,0,-8,width,16,8);
+    ctx.fillStyle='#131c19df';ctx.fill();
+    ctx.lineWidth=1.6;ctx.strokeStyle=color;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(label,width/2,.4);
+    ctx.restore();
   }
   view.ctx.restore();
 }
@@ -241,15 +263,16 @@ function rosterChip(el, p) {
     meta = POWER_META[p.assignedPower] || { name: 'No power', desc: 'Physics-only match.' },
     style = game.state.practice || game.network ? null : minds.get(p.player);
   const badges = powerBadges(p);
-  const shown=badges.slice(0,3);
+  const shown=badges.slice(0,1);
   const icon=shown.map(v=>'<span class="hud-status-item" title="'+String((v.label||v.key)+(v.n?' · '+v.n:'')).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))+'">'+badgeMarkup(v)+'</span>').join('')+(badges.length>shown.length?'<small class="hud-status-more">+'+(badges.length-shown.length)+'</small>':'');
   const html =
     '<b class="who"><i style="background:' +
-    p.colorPrimary +
+    (FORMATION_COLORS[p.team - 1] || p.colorPrimary) +
     '"></i>' +
     tag(p.player) +
     '</b>' + (icon ? '<b class="badges">' + icon + '</b>' : '');
-  if (p.team!=null)el.dataset.team=String(p.team);else delete el.dataset.team;
+  if (p.team!=null) {el.dataset.team=String(p.team);el.style.setProperty('--team',FORMATION_COLORS[p.team-1]);}
+  else {delete el.dataset.team;el.style.removeProperty('--team');}
   if (el._markup !== html) {
     el.innerHTML = html;
     el._markup = html;
@@ -339,6 +362,7 @@ function rosterChip(el, p) {
         }),
       );
     };
+    dialog.dataset.player=String(player);
     dialog.showModal();
     const timer = setInterval(refresh, 150);
     dialog.addEventListener('close',()=>clearInterval(timer),{once:true});

@@ -62,7 +62,7 @@ document.addEventListener(
     if (
       !button ||
       button.disabled ||
-      button.matches('.testfx,#btn-sound,#active-power-btn,#btn-roll-dice,#apply-place')
+      button.matches('.testfx,#active-power-btn,#btn-roll-dice,#apply-place')
     )
       return;
     sfx.init();

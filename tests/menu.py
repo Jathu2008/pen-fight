@@ -57,10 +57,13 @@ def menu_stack_layout(browser,url):
                 page.mouse.move(0,0)
                 diagnostic=page.evaluate("""()=>{
                     const stack=document.getElementById('home-menu-stack'),box=stack.getBoundingClientRect();
-                    const cards=[stack.querySelector('#account-open'),...stack.querySelectorAll(':scope > button')];
+                    const profile=stack.querySelector('#account-open'),header=profile.getBoundingClientRect();
+                    if(header.height<44||header.height>54||Math.abs(header.width-box.width)>1||
+                       getComputedStyle(profile).boxShadow!=='none'||profile.scrollWidth>profile.clientWidth+1)return {reason:'profile bounds/style'};
+                    const cards=[...stack.querySelectorAll(':scope > button')];
                     const bg=getComputedStyle(document.getElementById('home')).backgroundColor;
-                    if(cards.length!==7||box.left<0||box.right>innerWidth+1)return {reason:'stack bounds/count',count:cards.length,left:box.left,right:box.right,width:innerWidth};
-                    let last=null;
+                    if(cards.length!==6||box.left<0||box.right>innerWidth+1)return {reason:'stack bounds/count',count:cards.length,left:box.left,right:box.right,width:innerWidth};
+                    let last=header;
                     for(const card of cards){
                         const r=card.getBoundingClientRect(),s=getComputedStyle(card);
                         if(Math.abs(r.width-box.width)>1||Math.abs(r.left-box.left)>1||r.height<44||
@@ -70,7 +73,7 @@ def menu_stack_layout(browser,url):
                         last=r;
                     }
                     const avatar=getComputedStyle(stack.querySelector('.account-entry-avatar')).borderRadius,colors=cards.map(c=>getComputedStyle(c).backgroundColor);
-                    return avatar==='8px' && colors.slice(2).every(c=>c===colors[0]) && colors[1]!==colors[0] ? null : {reason:'surface/radius',avatar,colors};
+                    return avatar==='50%' && colors.slice(1).every(c=>c===colors[1]) && colors[1]!==colors[0] ? null : {reason:'surface/radius',avatar,colors};
                 }""")
                 assert diagnostic is None,(theme,w,h,diagnostic)
                 page.locator("#open-config").scroll_into_view_if_needed()
@@ -158,7 +161,7 @@ def home_motion(browser, url):
     page.wait_for_selector("#cover svg")
     page.wait_for_function("!document.querySelector('#pf-boot')")
     page.wait_for_function("Number(document.querySelector('#pf-home-lattice').dataset.dotCount)>0")
-    assert 1000<=int(page.locator("#pf-home-lattice").get_attribute("data-dot-count"))<=2400
+    assert 1000<=int(page.locator("#pf-home-lattice").get_attribute("data-dot-count"))<=3800
     assert page.locator("#pf-home-lattice").evaluate("el=>getComputedStyle(el).pointerEvents")=="none"
     page.mouse.move(1050, 230)
     page.wait_for_function("Math.abs(parseFloat(document.querySelector('#cover').style.getPropertyValue('--pf-parallax-x')))>0.1")
@@ -739,6 +742,7 @@ def menu(browser, url):
     assert page.input_value("#power-1") == "freezer"
     assert page.locator("#persona,#personalities").count() == 0
     assert page.evaluate("""async()=>{const {resetMinds,minds}=await import("./src/ai/strategy.js");const {config}=await import("./src/runtime.js");const original=Math.random;try{Math.random=()=>0;config.styles[2]="Guardian";resetMinds();return minds.size===11&&[...minds.values()].every(m=>m.name==="Aggressor");}finally{Math.random=original;delete config.styles[2];resetMinds();}}""")
+    page.tap('[data-setup-step="arena"]')
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#apply-place")
@@ -790,9 +794,9 @@ def menu(browser, url):
     page.tap("#single")
     page.tap('[data-mode="chaos"]')
     assert page.input_value("#solo-mode")=="chaos"
-    page.tap("#seats-minus")
+    page.tap('[data-count="7"]')
     assert page.input_value("#solo-seats")=="7"
-    page.tap("#seats-plus")
+    page.tap('[data-count="8"]')
     assert page.input_value("#solo-seats")=="8"
     assert page.locator("#power-1").is_disabled()
     assert page.evaluate("""async()=>{const {createRoomPenSelection}=await import("/src/ui/setup.js");const picker=createRoomPenSelection();picker.mount({model:"normal",tier:"standard",power:"freezer"});const enabled=!document.getElementById("power-1").disabled;picker.restore();return enabled&&document.getElementById("power-1").disabled;}""")

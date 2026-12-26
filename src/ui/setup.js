@@ -19,8 +19,7 @@ import {attachPicker,syncPicker} from './choice-picker.js';
 import {powerKind} from './kinetic-ui.js';
 import {iconHTML} from './icons.js';
 
-const settings = $('settings'),
-  sound = $('btn-sound');
+const settings = $('settings');
 const option = (value, text) => new Option(text, value);
 
 function previewPen(model = config.p1Pen, tier = config.looks[1]?.tier || 'standard') {
@@ -47,17 +46,20 @@ function setStep(step){
  grid.dataset.step=step;
  for(const b of $('setup-tabs').querySelectorAll(':scope > button')){const selected=b.dataset.setupStep===step;b.setAttribute('aria-pressed',String(selected));if(selected)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');}
  $('setup-prev').hidden=step==='rules';$('setup-next').hidden=step==='arena';
- $('setup-step-note').textContent=step==='rules'?'Choose the rules.':step==='pen'?'Choose your pen and starting power.':'Review your arena, then start.';
+ $('btn-roll-dice').hidden=step!=='arena';
+ $('setup-next').textContent=step==='rules'?'Pen & power →':'Arena →';
+ $('setup-recap').open=false;
+ $('overlay-dice').scrollTop=0;
  syncSlidingTab($('setup-tabs'));
  if(prior!==step){if(step==='pen')previewPen();const panel=grid.querySelector({rules:'.setup-rules',pen:'.pen-card',arena:'.arena-card'}[step]);if(panel){panel.scrollTop=0;directionalEnter(panel,setupSteps.indexOf(step)-setupSteps.indexOf(prior));}}
 }
-function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Random allocation':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
+function refreshPowerChoices(preferred=null){const powers=$('power-1');const mode=roomSelection?.mode||$('solo-mode').value,locked=roomSelection?(roomSelection.locked?roomSelection.signature:null):!unrestrictedPowers()?signaturePower():null;const chaos=mode==='chaos',value=preferred||powers.value||config.humanPowers[1]||'random';const available=chaos?['random']:locked?[locked]:['random',...POWER_KEYS.slice().sort((a,b)=>POWER_META[a].name.localeCompare(POWER_META[b].name))];powers.replaceChildren(...available.map(k=>option(k,k==='random'?'Random power':POWER_META[k].name)));powers.value=available.includes(value)?value:available[0];powers.disabled=chaos||!!locked;$('power-label').textContent=chaos?'Round powers':locked?'Signature power · Locked':'Starting power';$('power-change-signature').hidden=!!roomSelection||!locked||chaos;syncPicker(powers);if(!roomSelection&& !chaos)config.humanPowers[1]=powers.value;describe(powers.value);}
 function syncSetupDetail(){const node=$('setup-detail');if(!node||roomSelection)return;const mode=$('solo-mode').value,power=$('power-1').value,pen=PEN_TYPES[$('select-p1-pen').value||config.p1Pen];node.textContent=[pen?.name,config.looks[1]?.tier||'standard',mode==='chaos'?'Random each round':POWER_META[power]?.name||'Random power',$('difficulty').selectedOptions[0]?.textContent,$('venue').selectedOptions[0]?.textContent].filter(Boolean).join(' · ');}
 function describe(key = config.humanPowers[1]) {
   syncSetupDetail();
-  $('power-kind').textContent=powerKind(key);$('power-preview-icon').innerHTML=iconHTML(key||'random');
+  $('power-kind').textContent=POWER_META[key]?powerKind(key):'';$('power-preview-icon').innerHTML=iconHTML(key||'random');
   $('power-note').textContent =
-    (POWER_META[key]?.desc || ($('solo-mode').value==='chaos'?'A new random ability each round.':'Choose your starting power before the match.'))+( $('power-1').disabled&&key!=='random'?' · Your signature is locked.':'');
+    (POWER_META[key]?.desc || ($('solo-mode').value==='chaos'?'A new random ability each round.':''))+( $('power-1').disabled&&key!=='random'?' · Your signature is locked.':'');
 }
 export function singlePlayer() {
   if (game.paused || game.state.dice) return;
@@ -95,6 +97,7 @@ function openSettings() {
   const playing = game.state.phase !== 'dice_roll';
   $('exit-game').hidden = !playing;
   $('btn-close-setup').textContent = playing ? 'Resume' : 'Done';
+  $('settings-title').textContent=playing?'Pause menu':'Settings';
   settings.showModal();
 }
 function closeSettings() {
@@ -113,10 +116,6 @@ function save() {
 }
 function syncSound() {
   if (sfx.output) sfx.output.gain.value = sfx.muted ? 0 : sfx.volume;
-  sound.setAttribute('aria-pressed', String(sfx.muted));
-  sound.setAttribute('aria-label', sfx.muted ? 'Unmute sound' : 'Mute sound');
-  $('icon-sound-on').classList.toggle('hidden', sfx.muted);
-  $('icon-sound-off').classList.toggle('hidden', !sfx.muted);
   $('effects-on').checked = !sfx.muted;
   $('volume').disabled = sfx.muted;
   $('volume').value = Math.round(sfx.volume * 100);
@@ -156,7 +155,7 @@ function initSettings() {
     save();
   };
   for(const key of Object.keys(sfx.volumes))$('volume-'+key).oninput=e=>{sfx.volumes[key]=Number(e.target.value)/100;syncSound();save();};
-  $('effects-on').onchange = sound.onclick = () => {
+  $('effects-on').onchange = () => {
     sfx.muted = !sfx.muted;
     if (!sfx.muted) sfx.init();
     syncSound();
@@ -185,10 +184,8 @@ function syncSetupCards(){
   $('team-order').hidden=!team;
   for(const b of document.querySelectorAll('[data-team-order]'))b.setAttribute('aria-pressed',String(b.dataset.teamOrder===mode));
   const allowed=[...seat.options].filter(o=>!o.disabled).map(o=>Number(o.value));
-  $('seats-value').value=String(n);
-  $('seats-minus').disabled=n<=allowed[0];$('seats-plus').disabled=n>=allowed.at(-1);
   const chips=$('seat-options'),key=allowed.join(',');
-  if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.dataset.count=String(value);b.setAttribute('aria-label',value+' players');const label=document.createElement('span');label.className='ruler-number';label.textContent=String(value);const tick=document.createElement('span');tick.className='ruler-tick';tick.setAttribute('aria-hidden','true');b.append(label,tick);b.onclick=()=>choose(seat,value);return b;}));}
+  if(chips.dataset.allowed!==key){chips.dataset.allowed=key;chips.replaceChildren(...allowed.map(value=>{const b=document.createElement('button');b.type='button';b.dataset.count=String(value);b.setAttribute('aria-label',value+' players');const label=document.createElement('span');label.className='ruler-number';label.textContent=label.dataset.number=String(value);const tick=document.createElement('span');tick.className='ruler-tick';tick.setAttribute('aria-hidden','true');b.append(label,tick);b.onclick=()=>choose(seat,value);return b;}));}
   for(const b of chips.children){const selected=Number(b.dataset.count)===n;b.setAttribute('aria-pressed',String(selected));b.tabIndex=selected?0:-1;}
   paintFormation($('setup-formation'),$('setup-formation-caption'),mode,n);
   for(const b of document.querySelectorAll('[data-difficulty]'))b.setAttribute('aria-pressed',String(b.dataset.difficulty===$('difficulty').value));
@@ -212,7 +209,6 @@ function initSetup() {
   $('desk-preview-pens').onclick=()=>{const b=$('desk-preview-pens'),show=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(show));b.textContent=show?'Hide sample pens':'Show sample pens';showDeskInfo();};
   for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>choose($('solo-mode'),b.dataset.mode==='team-paired'&&$('solo-mode').value.startsWith('team-')?$('solo-mode').value:b.dataset.mode);
   for(const b of document.querySelectorAll('[data-team-order]'))b.onclick=()=>choose($('solo-mode'),b.dataset.teamOrder);
-  for(const [id,delta] of [['seats-minus',-1],['seats-plus',1]])$(id).onclick=()=>{const s=$('solo-seats'),allowed=[...s.options].filter(o=>!o.disabled).map(o=>o.value);const next=allowed[allowed.indexOf(s.value)+delta];if(next)choose(s,next);};
   const pen = $('select-p1-pen');
   for (const spec of Object.values(PEN_TYPES)) pen.add(option(spec.id, spec.name));
   for(const [id,delta] of [['pen-prev',-1],['pen-next',1]])$(id).onclick=()=>{const i=(pen.selectedIndex+delta+pen.options.length)%pen.options.length;choose(pen,pen.options[i].value);};
@@ -236,7 +232,7 @@ function initSetup() {
     config.humanPowers[1] = powers.value;
     describe(powers.value);syncPicker(powers);
   };
-  attachPicker(pen,'Choose your pen',k=>traits[k]?.join(' · ')||'');attachPicker(powers,'Choose starting power',k=>POWER_META[k]?.desc||'Random allocation');refreshPowerChoices();
+  attachPicker(pen,'Choose your pen',k=>traits[k]?.join(' · ')||'');attachPicker(powers,'Choose starting power',k=>POWER_META[k]?.desc||'');refreshPowerChoices();
   $('difficulty').onchange = (e) => {config.aiDifficulty=e.target.value;syncSetupCards();};
   for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>choose($('difficulty'),b.dataset.difficulty);
   $('single').onclick = singlePlayer;

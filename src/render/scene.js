@@ -197,7 +197,7 @@ function renderFrame(direct=true) {
   }
   if(s.experiment&&!game.network&&s.sandboxDebug){const c=view.ctx;c.save();c.strokeStyle='#f9d47c';c.lineWidth=1.5/Math.max(view.scale,.001);for(const p of s.pens){if(!visible(p))continue;const l=lengthOf(p),r=p.spec.width/2;c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.beginPath();c.roundRect(bodyOffset(p)-l/2,-r,l,2*r,r);c.stroke();c.restore();c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+(p.vx||0)*.16,p.y+(p.vy||0)*.16);c.stroke();}c.restore();}
   frostPens();
-  paintLabels();
+  paintLabels(targetPreview);
   drawActiveFX();mark('status and targeting');
   const d = game.state.drag;
   if (game.state.edit) {

@@ -108,7 +108,7 @@
 :root #action-banner button{border-radius:100px;background:var(--m3-primary-container)!important;color:var(--m3-on-primary-container)!important;border:0}
 :root #touch-aim[data-safe=true]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
 
-@media(min-width:1000px),(max-height:520px) and (min-width:560px){
+@media(max-height:520px) and (min-width:560px){
  :root body:not(.lobby) #power-dock{left:auto;right:12px;top:12px;bottom:auto;transform:none;width:clamp(244px,23vw,320px);max-height:calc(100% - 24px);padding:13px}
  :root body:not(.lobby) #power-dock #active-power-desc{white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
  :root body:not(.lobby) #power-dock #spell-panel.vault{flex-wrap:wrap;max-height:150px}

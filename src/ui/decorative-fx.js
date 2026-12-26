@@ -99,7 +99,7 @@ export function installSandboxPicker(dialog){
 }
 export function initDecorativeFX(){
  const home=document.getElementById('home'),homeCanvas=document.getElementById('pf-home-lattice');
- const installHome=c=>{c.dataset.latticeBackend='main';installLattice(c,home,{spacing:16,cap:2400,enabled:()=>document.body.classList.contains('lobby')&&!home.hidden});};
+ const installHome=c=>{c.dataset.latticeBackend='main';installLattice(c,home,{spacing:12,cap:3800,dotRadius:1.25,enabled:()=>document.body.classList.contains('lobby')&&!home.hidden});};
  if(new URLSearchParams(location.search).get('lattice-worker')==='0'||!installWorkerLattice(homeCanvas,home,installHome))installHome(homeCanvas);
  installLattice(document.getElementById('pf-sandbox-lattice'),document.getElementById('practice-tools'),{spacing:17,cap:360,radius:92,max:12,dotRadius:1.25,enabled:()=>document.getElementById('practice-tools').dataset.mode==='experiment'});
  // Delegated cursor highlight. At most one selection card is active at a time.

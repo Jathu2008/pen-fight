@@ -1,7 +1,17 @@
 import { $, canvas, game, view } from '../runtime.js';
 import { rotateTo, movePreview } from '../game/placement.js';
 export function initControls() {
-  $('gain').oninput = (e) => {
+  const gain = $('gain');
+  try {
+    const saved = Number(localStorage.getItem('pf.flickSensitivity'));
+    if (saved >= 10 && saved <= 100) gain.value = saved;
+  } catch {}
+  view.sensitivity = Number(gain.value) / 100;
+  $('percent').value = gain.value + '%';
+  gain.onchange = () => {
+    try { localStorage.setItem('pf.flickSensitivity', gain.value); } catch {}
+  };
+  gain.oninput = (e) => {
     view.sensitivity = +e.target.value / 100;
     $('percent').value = e.target.value + '%';
     e.target.setAttribute('aria-valuetext', $('percent').value);

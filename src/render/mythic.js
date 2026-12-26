@@ -233,7 +233,8 @@ export function previewMythic(c, p, paint) {
     if (!c.canvas.isConnected || !c.canvas.offsetWidth) return;
     const t = unit((now - start) / 1350);
     c.clearRect(0, 0, c.canvas.width, c.canvas.height);
-    at(c, 660, 136, 0, 7);
+    at(c, c.canvas.width / 2, c.canvas.height / 2, 0, 7);
+    c.globalAlpha *= .32;
     flourish(c, p.spec.index, t);
     c.restore();
     paint(t);

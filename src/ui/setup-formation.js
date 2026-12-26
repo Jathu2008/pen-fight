@@ -29,6 +29,6 @@ export function paintFormation(svg,caption,mode,count){
  if(animations&&links.animate){for(const a of links.getAnimations())a.cancel();links.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'});}
  svg.querySelector('.formation-label').textContent=team?count/2+' TEAMS':count+' PENS';
  svg.setAttribute('aria-label',count+' pens'+(team?', '+count/2+' teams of two':'')+', illustrative layout only');
- caption.textContent='1 human · '+(count-1)+' CPU'+(team?' · paired colours identify teams':'')+' · illustrative layout';
+ caption.textContent='1 human · '+(count-1)+' CPU'+(team?' · paired colours':'');
 }
 export function bindRulerKeys(group){group.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;const buttons=[...group.querySelectorAll('button:not(:disabled)')],i=buttons.indexOf(e.target);if(i<0)return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:Math.max(0,Math.min(buttons.length-1,i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)));buttons[next].click();buttons[next].focus({preventScroll:true});});}

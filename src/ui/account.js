@@ -271,7 +271,7 @@ async function exportAccount(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pentemon-account.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Account export prepared.','success');
 }
 function onSettings(event){
- if(restoring||!['theme','quality','reduce','effects-on','volume','volume-gameplay','volume-cinematics','volume-ui','btn-sound'].includes(event.target.id))return;
+ if(restoring||!['theme','quality','reduce','effects-on','volume','volume-gameplay','volume-cinematics','volume-ui'].includes(event.target.id))return;
  if(!uid||!cloudReady)return;
  dirty=true;clearTimeout(timer);const pending=capture();pending.solo=cloud?.solo||pending.solo;put(pendingKey(uid),{base:syncStamp,settings:pending});syncState('Waiting to sync');timer=setTimeout(()=>saveCloud(),750);
 }

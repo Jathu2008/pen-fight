@@ -35,7 +35,7 @@ def feedback(browser,url,bundle=False):
         assert page.evaluate('''async()=>{
           const {sfx}=await import('./src/audio.js');
           if(sfx.preview)return false;
-          const sound=document.getElementById('btn-sound');
+          const sound=document.getElementById('effects-on');
           sound.click();
           if(!sfx.muted||sfx.output.gain.value!==0||sfx.playPower('anchor'))return false;
           sound.click();
@@ -54,6 +54,7 @@ def feedback(browser,url,bundle=False):
             page.tap('#power-1-picker')
             page.locator('#choice-search').fill('Freezer')
             page.locator('#choice-items button').filter(has_text='Freezer').first.click()
+        page.tap('[data-setup-step="arena"]')
         page.tap('#btn-roll-dice')
         page.wait_for_selector('#apply-place',state='visible')
         assert not errors,errors

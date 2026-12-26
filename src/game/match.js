@@ -1,3 +1,4 @@
+import { prepareTeamDraw, revealPairs } from '../ui/team-draw.js';
 import { recordRound, clearPose, settleContracts, restoreTraits, expireStolen } from '../abilities/rounds.js';
 import { credited, flickLimit, consumePenaltyTrait, setTraitFlag } from './traits.js';
 import { support } from '../physics/support.js';
@@ -111,6 +112,7 @@ function startNewMatch(keepPreview = false, practice = false) {
   $('overlay-dice').classList.add('hidden');
   $('home').hidden = practice;
   $('shuffle').hidden = true;
+  $('skip-draw').onclick = null;
   $('solo-grid').hidden = false;
   $('back-home').hidden = false;
   if (!practice) document.body.classList.add('lobby');
@@ -615,7 +617,19 @@ function roll() {
   $('btn-roll-dice').disabled = true;
   $('btn-roll-dice').textContent = 'Shuffling…';
   game.state.order = shuffleMode(game.state.order,game.state.mode,()=>nextRandom(game.state));
-  const paired=state.mode==='team-paired';game.state.dice = { winner: state.order[0], paired, total:paired?state.order.length/2:12,ticks:view.reduced?(paired?state.order.length/2-1:11):0,next:game.clock };
+  const teams = teamMode(state.mode);
+  const total = teams ? state.order.length / 2 : 12;
+  const instant = view.reduced || document.documentElement.dataset.motionSpeed === 'instant'
+    || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('shuffle').classList.toggle('team-draw', teams);
+  $('draw-title').textContent = teams ? 'Team Draw' : 'Turn order';
+  if (teams) prepareTeamDraw(state);
+  state.dice = {winner: state.order[0], teams, total, instant, ticks: instant ? total-1 : 0, next: game.clock};
+  $('skip-draw').onclick = () => {
+    if (state !== game.state || !state.dice || game.paused) return;
+    startPlacement(state.dice.winner);
+  };
+  $('skip-draw').focus({preventScroll:true});
   wake();
 }
 function diceStep() {
@@ -624,14 +638,18 @@ function diceStep() {
   if (d.ticks === d.total) return startPlacement(d.winner);
   d.ticks++;
   const done = d.ticks === d.total;
-  displayOrder(d.paired?game.state.order.slice(0,d.ticks*2):done?game.state.order:shuffleMode(game.state.order,game.state.mode));
-  if(d.paired&&!done)$('dice-result-text').textContent='Team draw '+d.ticks+' / '+d.total+' · Slots '+(d.ticks*2-1)+'–'+d.ticks*2;
+  if (d.teams) {
+    revealPairs(d.ticks);
+    $('dice-result-text').textContent = 'Team draw ' + d.ticks + ' / ' + d.total;
+  } else {
+    displayOrder(done ? game.state.order : shuffleMode(game.state.order,game.state.mode));
+  }
   if (done) {
     $('btn-roll-dice').textContent = 'Placing pens…';
-    $('dice-result-text').textContent = (d.paired?'Team draw '+d.total+' / '+d.total+' complete · ':'')+tag(d.winner) + ' leads • ' + humanSlots();
+    $('dice-result-text').textContent = tag(d.winner) + ' leads • ' + humanSlots();
     sfx.playPower();
   } else clack(3);
-  d.next = game.clock + (done ? 1650 : d.paired?500:70);
+  d.next = game.clock + (d.instant ? 0 : done ? 650 : d.teams ? 340 : 70);
 }
 
 export {

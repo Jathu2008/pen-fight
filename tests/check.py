@@ -70,6 +70,7 @@ def check(browser, url):
     page.set_viewport_size({"width":844,"height":390})
     page.locator("#choice-search").fill("Freezer")
     page.locator("#choice-items button").filter(has_text="Freezer").first.click()
+    page.tap('[data-setup-step="arena"]')
     page.tap("#btn-roll-dice")
     page.wait_for_selector("#apply-place", state="visible")
     page.tap("#cw")
@@ -95,7 +96,7 @@ def check(browser, url):
     page.click("#stop-replay")
     assert before == page.evaluate(snapshot)
     page.click("#btn-play-again")
-    page.wait_for_selector("#btn-roll-dice")
+    page.wait_for_selector("#setup-next")
     assert not issues, issues
     print("Passed guide, font, touch controls, placement, 12 CPU games, replay and restart.")
 

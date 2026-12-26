@@ -52,7 +52,11 @@ export function finishLocalProgress(state,winner){
 }
 export function clearMatchStats(){clearResultUnlocks();const el=$('result-progression');if(el){el.hidden=true;el.textContent='';if(el.dataset){delete el.dataset.xpBreakdown;delete el.dataset.rewardText;}}}
 export function showMatchStats(row,xp,note,penXP=0,detail={}){const el=$('result-progression');if(!el)return;if(!row){clearMatchStats();return;}el.hidden=false;if(el.dataset)el.dataset.xpBreakdown=JSON.stringify(xpBreakdown(row,xp,detail.firstWin,detail.verified||!String(note||'').startsWith('Local XP only')));el.textContent='Rank: '+(row.rank??'Draw')+' · Eliminations: '+row.eliminations+' · XP: +'+xp+' · Pen XP: +'+penXP+' — '+note;if(el.dataset)el.dataset.rewardText=el.textContent;}
-function paintSummary(){const el=$('progress-summary');if(!el)return;const p=load(),level=playerLevel(p.xp);el.textContent='Level '+level+' · '+playerTitle(level)+' · '+p.xp.toLocaleString()+' local XP'+(level<100?' · '+Math.max(0,levelXP(level+1)-p.xp).toLocaleString()+' to next level':' · Max level')+(p.masteryTitle?' · '+POWER_CHALLENGES[p.masteryTitle].title:'');}
+function paintSummary(){
+ const el=$('progress-summary');if(!el)return;
+ const level=playerLevel(load().xp);
+ el.textContent='Level '+level+' · '+(level===100?'Sovereign':playerTitle(level));
+}
 function line(parent,label,value){const row=document.createElement('div');row.className='progress-row';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;row.append(a,b);parent.append(row);}
 function awardMilestones(p,state,row,winner){
  const win=row.rank===1,level=playerLevel(p.xp),pens=Object.keys(PEN_TYPES),all=fn=>pens.every(k=>fn(p.pens[k]||{}));
