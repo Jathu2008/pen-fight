@@ -237,7 +237,7 @@ def menu_icon_input_polish(browser,url):
         assert page.evaluate("document.documentElement.dataset.pfInput==='keyboard' && getComputedStyle(document.activeElement).outlineStyle!=='none'")
         page.emulate_media(reduced_motion="reduce")
         page.locator("#open-config").hover()
-        assert page.locator("#open-config [data-icon-part]").evaluate("el=>getComputedStyle(el).animationName==='none'")
+        assert page.locator("#open-config [data-icon-part]").evaluate_all("els=>els.length===3 && els.every(el=>getComputedStyle(el).animationName==='none')")
     finally:page.close()
     page=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
     try:
@@ -264,7 +264,7 @@ def menu_icon_input_polish(browser,url):
         page.locator("#single").evaluate("el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));el.focus();}")
         assert page.locator("#single").evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
         assert page.evaluate("""()=>{const n=document.createElement('input');n.type='text';document.body.append(n);n.value='editable';n.select();const ok=getComputedStyle(n).userSelect==='text'&&n.selectionEnd===8;n.remove();return ok;}""")
-        assert page.locator("#open-config [data-icon-part]").evaluate("el=>getComputedStyle(el).animationName==='none'")
+        assert page.locator("#open-config [data-icon-part]").evaluate_all("els=>els.length===3 && els.every(el=>getComputedStyle(el).animationName==='none')")
     finally:page.close()
 
 
