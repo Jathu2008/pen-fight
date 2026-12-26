@@ -1,0 +1,98 @@
+/* Shared home card system. Isolated from footer, dialogs and match controls.
+   Depth changes through paint only: no translated/scaled hitboxes. */
+:root{
+ --pf-card-radius:14px;--pf-chip-radius:8px;
+ --pf-card-bg:#ffffff;--pf-card-hover:#eff2ed;--pf-card-press:#e5eae3;
+ --pf-card-line:#bfc7bd;--pf-card-edge:#ffffff;
+ --pf-card-hover-line:#718b6b;
+ --pf-card-shadow:0 2px 5px #1820180d, inset 0 1px 0 #ffffff;
+ --pf-card-lift:0 5px 12px #18201818, inset 0 1px 0 #ffffff;
+ --pf-card-pressed:0 1px 2px #18201810,inset 0 1px 1px #18201808;
+}
+:root[data-theme=dark]{
+ --pf-card-bg:#1c201c;--pf-card-hover:#272e27;--pf-card-press:#212621;
+ --pf-card-line:#434d41;--pf-card-edge:#ffffff08;
+ --pf-card-hover-line:#799775;
+ --pf-card-shadow:0 2px 5px #00000028,inset 0 1px 0 #ffffff08;
+ --pf-card-lift:0 6px 14px #00000038,inset 0 1px 0 #c0e8b714;
+ --pf-card-pressed:0 1px 2px #00000024,inset 0 1px 1px #00000024;
+}
+:root #home #home-menu-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;min-width:0;margin:0;align-content:start}
+:root #home #home-menu-stack #account-entry{grid-column:1/-1;min-width:0;margin:0;padding:0}
+:root #home #home-menu-stack #account-entry[hidden]{display:none!important}
+:root[data-theme] #home #home-menu-stack>button,
+:root[data-theme] #home #home-menu-stack #account-entry>#account-open{
+ --card-fill:var(--pf-card-bg);--card-ink:var(--text);--card-outline:var(--pf-card-line);
+ display:flex;align-items:center;justify-content:flex-start;gap:14px;grid-column:1/-1;
+ width:100%;min-width:0;max-width:100%;min-height:60px;margin:0;padding:10px 15px;
+ border:1px solid var(--card-outline)!important;border-radius:var(--pf-card-radius)!important;
+ background:var(--card-fill)!important;background-image:none!important;
+ color:var(--card-ink)!important;-webkit-text-fill-color:currentColor!important;
+ box-shadow:var(--pf-card-shadow)!important;opacity:1;filter:none;
+ transform:none!important;translate:none!important;scale:1!important;box-sizing:border-box;
+ text-align:left;text-decoration:none!important;overflow:hidden;
+ transition:background-color var(--pf-motion-hover,160ms) var(--pf-ease),
+ border-color var(--pf-motion-hover,160ms) var(--pf-ease),
+ box-shadow var(--pf-motion-hover,160ms) var(--pf-ease)!important;
+}
+:root[data-theme] #home #home-menu-stack>button#single{
+ --card-fill:var(--action);--card-ink:var(--on-action);--card-outline:var(--action);
+ min-height:60px;padding:10px 15px;margin:0;border-radius:var(--pf-card-radius)!important;
+}
+:root[data-theme] #home #home-menu-stack>button:not(#single):enabled:is(:hover,:focus-visible),
+:root[data-theme] #home #home-menu-stack #account-entry>#account-open:enabled:is(:hover,:focus-visible){
+ --card-fill:var(--pf-card-hover);--card-outline:var(--pf-card-hover-line);
+ background:var(--card-fill)!important;color:var(--text)!important;
+ border-color:var(--card-outline)!important;box-shadow:var(--pf-card-lift)!important;
+}
+:root[data-theme] #home #home-menu-stack>button#single:enabled:is(:hover,:focus-visible){
+ background:color-mix(in srgb,var(--action) 92%,var(--on-action))!important;
+ color:var(--on-action)!important;border-color:var(--action)!important;box-shadow:var(--pf-card-lift)!important;
+}
+:root[data-theme] #home #home-menu-stack>button:not(#single):enabled:active,
+:root[data-theme] #home #home-menu-stack #account-entry>#account-open:enabled:active{
+ background:var(--pf-card-press)!important;border-color:var(--action)!important;
+ box-shadow:var(--pf-card-pressed)!important;
+}
+:root[data-theme] #home #home-menu-stack>button#single:enabled:active{
+ background:color-mix(in srgb,var(--action) 86%,var(--on-action))!important;box-shadow:var(--pf-card-pressed)!important;
+}
+:root #home #home-menu-stack>button:disabled{opacity:.58}
+:root[data-theme] #home #home-menu-stack>button>svg{width:24px;height:24px;flex:0 0 24px;margin:0;stroke-width:1.8}
+:root[data-theme] #home #home-menu-stack>button .menu-copy{flex:1;display:grid;gap:2px;min-width:0;margin:0;align-content:center}
+:root[data-theme] #home #home-menu-stack>button .menu-copy strong{font:750 clamp(15px,1.5vw,19px)/1.2 var(--pf-font);letter-spacing:-.025em}
+:root[data-theme] #home #home-menu-stack>button .menu-copy small{font:500 11px/1.35 var(--pf-font);white-space:normal;overflow-wrap:anywhere;opacity:1}
+:root[data-theme] #home #home-menu-stack>button :is(strong,small,.menu-arrow,svg){color:inherit!important;opacity:1}
+:root #home #home-menu-stack>button>.menu-arrow{display:block;flex:none;margin-left:auto;font:650 19px/1 var(--pf-font)}
+:root[data-theme] #home #home-menu-stack #account-entry>#account-open{min-height:64px}
+:root #home #home-menu-stack .account-entry-avatar{
+ width:36px;height:36px;flex:0 0 36px;border:1px solid var(--pf-card-line);border-radius:var(--pf-chip-radius);overflow:hidden;background:var(--page);color:var(--action);
+}
+:root #home #home-menu-stack .account-entry-avatar img{width:100%;height:100%;object-fit:cover}
+:root #home #home-menu-stack #account-open .account-entry-copy{flex:1;min-width:0}
+:root #home #home-menu-stack #account-open .account-entry-copy strong{font:700 14px/1.25 var(--pf-font)}
+:root #home #home-menu-stack #account-open .account-entry-copy small{font:500 11px/1.35 var(--pf-font)}
+:root #home #home-menu-stack #account-entry-cta{
+ display:flex;align-items:center;justify-content:center;gap:4px;flex:none;
+ padding:6px 8px;border:1px solid var(--pf-card-line);border-radius:var(--pf-chip-radius);background:transparent;
+ font:650 11px/1.2 var(--pf-font);
+}
+:root #home #home-menu-stack #account-open:enabled:is(:hover,:focus-visible) #account-entry-cta{border-color:var(--pf-card-hover-line)}
+@media(max-width:700px){
+ :root #home #home-menu-stack{gap:7px}
+ :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack>button#single,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{min-height:54px;padding:9px 12px;gap:10px}
+ :root[data-theme] #home #home-menu-stack>button>svg{width:22px;height:22px;flex-basis:22px}
+ :root #home #home-menu-stack .account-entry-avatar{width:34px;height:34px;flex-basis:34px}
+}
+@media(max-height:650px) and (min-width:701px){
+ :root #home #home-menu-stack{gap:6px}
+ :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack>button#single,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{min-height:48px;padding:6px 12px;gap:10px}
+}
+@media(max-width:355px){
+ :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack>button#single,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{padding-inline:9px;gap:8px}
+ :root #home #home-menu-stack #account-entry-cta{padding:5px 6px}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-theme] #home #home-menu-stack>button,:root[data-theme] #home #home-menu-stack #account-entry>#account-open{transition:none!important}
+}
+:root[data-motion-speed=instant] #home #home-menu-stack button,body.reduced #home #home-menu-stack button{transition:none!important}

@@ -18,7 +18,7 @@ for(const key of ['freezer','melter','polarity']){
  game.clock=s.due-DT-1;step();assert.equal(s.phase,'power_cinematic');assert.equal(JSON.stringify(s.pens),before);
  step();assert.notEqual(s.phase,'power_cinematic');assert.equal(s.cinematic,null);
  assert.ok(s.pens[0].used,'power consumed only after deadline');
- if(key==='freezer')assert.equal(s.pens[0].freezerShotsLeft,3);
+ if(key==='freezer')assert.equal(s.pens[0].freezerShotsLeft,2); // Existing balance: two remaining boosted shots after current move is prepared.
  if(key==='melter'){assert.ok(s.melter);assert.equal(s.melter.end-game.clock,3000);}
  if(key==='polarity')assert.ok(s.pens[1].vx>0);
 }

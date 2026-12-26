@@ -44,13 +44,47 @@ def footer_contrast(browser, url):
     page.close()
 
 
+def menu_stack_layout(browser,url):
+    page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
+    try:
+        page.goto(url)
+        page.wait_for_function("!document.querySelector('#pf-boot')")
+        page.evaluate("document.getElementById('account-entry').hidden=false")
+        for theme in ("dark","light"):
+            page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
+            for w,h in ((1280,800),(844,390),(390,844),(320,568)):
+                page.set_viewport_size({"width":w,"height":h})
+                page.mouse.move(0,0)
+                assert page.evaluate("""()=>{
+                    const stack=document.getElementById('home-menu-stack'),box=stack.getBoundingClientRect();
+                    const cards=[stack.querySelector('#account-open'),...stack.querySelectorAll(':scope > button')];
+                    const bg=getComputedStyle(document.getElementById('home')).backgroundColor;
+                    if(cards.length!==7||box.left<0||box.right>innerWidth+1)return false;
+                    let last=null;
+                    for(const card of cards){
+                        const r=card.getBoundingClientRect(),s=getComputedStyle(card);
+                        if(Math.abs(r.width-box.width)>1||Math.abs(r.left-box.left)>1||r.height<44||
+                           s.borderTopWidth!=='1px'||s.borderRadius!=='14px'||s.backgroundColor===bg||
+                           s.backgroundColor==='rgba(0, 0, 0, 0)'||s.boxShadow==='none'||
+                           card.scrollWidth>card.clientWidth+1||(last&&r.top-last.bottom<5))return false;
+                        last=r;
+                    }
+                    return getComputedStyle(stack.querySelector('.account-entry-avatar')).borderRadius==='8px' &&
+                      cards.slice(2).every(c=>getComputedStyle(c).backgroundColor===getComputedStyle(cards[0]).backgroundColor) &&
+                      getComputedStyle(cards[1]).backgroundColor!==getComputedStyle(cards[0]).backgroundColor;
+                }"""),(theme,w,h)
+                page.locator("#open-config").scroll_into_view_if_needed()
+                assert page.locator("#open-config").is_visible()
+    finally:page.close()
+
+
 def menu_card_contrast(browser, url):
     page = browser.new_page(color_scheme="dark", viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
     page.goto(url)
     page.evaluate("document.fonts.ready")
     for theme in ("dark", "light"):
         page.evaluate("(theme)=>document.documentElement.dataset.theme=theme", theme)
-        for selector in ("#single", "#private-rooms", "#practice"):
+        for selector in ("#single", "#private-rooms", "#practice", "#progress-open", "#learn", "#open-config"):
             card = page.locator(selector)
             page.mouse.move(0, 0)
             page.evaluate("document.activeElement.blur()")
@@ -137,6 +171,7 @@ def home_motion(browser, url):
     # All navigation icons follow the cursor from their own neutral centre.
     for sel in ("#single","#private-rooms","#practice","#progress-open","#learn","#open-config"):
         card=page.locator(sel)
+        card.scroll_into_view_if_needed()
         icon=card.locator(":scope > svg")
         page.mouse.move(0,0)
         page.wait_for_function("(sel)=>{const s=getComputedStyle(document.querySelector(sel+' > svg')).translate;return s==='none'||s==='0px'||s==='0px 0px'}",arg=sel)
@@ -561,7 +596,7 @@ def menu(browser, url):
     assert "v1." not in page.locator("#private-rooms").inner_text()
     assert page.locator(".home-footer .app-version").inner_text() == f"v{EXPECTED_VERSION} Beta"
     assert page.locator(".home-masthead, .home-brandmark").count()==0
-    assert page.locator("#learn").inner_text().strip()=="Tutorial Match"
+    assert page.locator("#learn .menu-copy strong").inner_text().strip()=="Tutorial Match"
     page.tap("#private-rooms")
     page.locator("#rooms-dialog").wait_for(state="visible")
     assert "v1." not in page.locator("#rooms-dialog").inner_text()
@@ -938,7 +973,7 @@ def compact_footer(browser,url):
     try:
         page.goto(url)
         assert page.locator(".home-masthead, .home-brandmark").count()==0
-        assert page.locator("#learn").inner_text().strip()=="Tutorial Match"
+        assert page.locator("#learn .menu-copy strong").inner_text().strip()=="Tutorial Match"
         for w,h in [(1280,800),(844,390),(678,694),(390,844),(320,568)]:
             page.set_viewport_size({"width":w,"height":h})
             page.locator(".home-footer").scroll_into_view_if_needed()
@@ -964,7 +999,7 @@ def compact_footer(browser,url):
                 link.focus()
                 assert link.evaluate("el=>getComputedStyle(el).textDecorationLine==='none'")
         page.locator("#rules-reference").click()
-        assert page.locator("#academy").is_visible()
+        page.locator("#academy").wait_for(state="visible")
         page.locator("#leave").click()
     finally:
         page.close()
@@ -978,6 +1013,7 @@ if __name__ == "__main__":
             fixed_intro(browser, f"http://127.0.0.1:{server.server_port}/")
             compact_footer(browser, f"http://127.0.0.1:{server.server_port}/")
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
+            menu_stack_layout(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_card_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             account_hover_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             home_motion(browser, f"http://127.0.0.1:{server.server_port}/")
