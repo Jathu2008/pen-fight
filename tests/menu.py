@@ -1017,6 +1017,56 @@ def fixed_intro(browser,url):
         finally:
             page.close()
 
+def home_entrance(browser,url):
+    # Exercise both startup orders, including a phone still waiting for modules.
+    for mode in ("desktop","late","reduce","instant"):
+        page=browser.new_page(viewport={"width":390,"height":844} if mode=="late" else {"width":1280,"height":800},
+                              reduced_motion="reduce" if mode=="reduce" else "no-preference")
+        try:
+            if mode=="instant":
+                page.add_init_script("localStorage.setItem('pf.kinetic.motion','instant')")
+            page.add_init_script("""window.reveal={early:false,title:false,cards:false};
+                function sample(){
+                  const title=document.getElementById('wordmark'),first=document.getElementById('single'),last=document.getElementById('open-config');
+                  if(title && first && last){
+                    if(document.getElementById('pf-boot')){
+                      if(title.style.clipPath || first.style.opacity)reveal.early=true;
+                    }else{
+                      if(title.style.clipPath && parseFloat(title.style.opacity)<1)reveal.title=true;
+                      if(first.style.opacity && Number(first.style.opacity)>Number(last.style.opacity))reveal.cards=true;
+                    }
+                  }
+                  requestAnimationFrame(sample);
+                }
+                requestAnimationFrame(sample);""")
+            pending=[]
+            if mode=="late":
+                page.route("**/src/main.js",lambda route:pending.append(route))
+            page.goto(url,wait_until="commit")
+            page.wait_for_function("document.documentElement.dataset.introFinished==='true'")
+            if mode=="late":
+                assert page.locator("#pf-startup-pending").is_visible()
+                assert "100%" in page.locator("#wordmark").evaluate("el=>getComputedStyle(el).clipPath")
+                for route in pending:
+                    route.continue_()
+            page.wait_for_function("document.documentElement.dataset.appReady==='true'")
+            animate=mode in ("desktop","late")
+            if animate:
+                page.wait_for_function("reveal.title && reveal.cards")
+            page.wait_for_function("""!document.querySelector('#wordmark').style.clipPath &&
+                !document.querySelector('#open-config').style.opacity""")
+            assert page.evaluate("reveal")=={"early":False,"title":animate,"cards":animate},mode
+            if mode=="desktop":
+                page.click("#single")
+                page.evaluate("reveal.title=false")
+                page.click("#back-home")
+                page.wait_for_selector("#wordmark")
+                page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+                assert not page.evaluate("reveal.title")
+        finally:
+            page.close()
+    print("Menu entrance after splash, delayed startup, motion preferences and one-time reveal passed.")
+
 def compact_footer(browser,url):
     page=browser.new_page(viewport={"width":1280,"height":800},reduced_motion="reduce")
     try:
@@ -1197,6 +1247,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
             fixed_intro(browser, f"http://127.0.0.1:{server.server_port}/")
+            home_entrance(browser, f"http://127.0.0.1:{server.server_port}/")
             compact_footer(browser, f"http://127.0.0.1:{server.server_port}/")
             footer_contrast(browser, f"http://127.0.0.1:{server.server_port}/")
             menu_stack_layout(browser, f"http://127.0.0.1:{server.server_port}/")

@@ -6,6 +6,12 @@
 :root #home .home-layout{margin-block:auto;min-height:min-content;height:auto}
 :root #home #wordmark{line-height:1.09;overflow:visible;padding-block:.04em}
 :root #home .home-tagline{color:var(--text);opacity:.86}
+/* Hold the first frame through the splash fade and any remaining module load.
+   Release it even on a failed startup when the reload prompt appears. */
+@media(prefers-reduced-motion:no-preference){
+  :root[data-intro-started]:not([data-intro-finished][data-app-ready],[data-motion-speed=instant]) body:not(.reduced):has(#boot-retry[hidden]) #home #wordmark{clip-path:inset(0 100% 0 0)}
+  :root[data-intro-started]:not([data-intro-finished][data-app-ready],[data-motion-speed=instant]) body:not(.reduced):has(#boot-retry[hidden]) #home :is(.home-tagline,.game-menu>button){opacity:.35}
+}
 :root #home :is(.word,.home-footer,#home-menu-stack){
   background:color-mix(in srgb,var(--page) 79%,transparent);
   box-shadow:0 0 24px 10px color-mix(in srgb,var(--page) 77%,transparent)

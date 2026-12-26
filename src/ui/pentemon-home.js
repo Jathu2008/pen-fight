@@ -21,14 +21,17 @@ export function initPentemonHome(){
   if(!next){cancel();clearPreview();return;}
   const hovered=menu?.querySelector('button:hover');if(hovered)preview({target:hovered});else if(menu?.contains(document.activeElement))preview({target:document.activeElement});
   if(!canAnimate()){cancel();entered=true;return;}
-  if(entered)return;
+  // The app may be ready before the splash, or the splash may already be gone.
+  // Only consume the first entrance when the player can actually see it.
+  if(entered||document.getElementById('pf-boot'))return;
   entered=true;const gsap=globalThis.gsap;if(!gsap)return;
   const elements=targets();
   timeline=gsap.timeline({onComplete:()=>{timeline=null;}});
-  if(title)timeline.fromTo(title,{clipPath:'inset(0 100% 0 0)',opacity:.7},{clipPath:'inset(0 0% 0 0)',opacity:1,duration:motionDuration(540)/1000,ease:'power3.out',clearProps:'clipPath,opacity'},0);
-  timeline.fromTo(elements,{opacity:.65},{opacity:1,duration:motionDuration(420)/1000,stagger:Math.min(.055,motionDuration(300)/1000/Math.max(1,elements.length)),ease:'power3.out',clearProps:'opacity'},motionDuration(100)/1000);
+  if(title)timeline.fromTo(title,{clipPath:'inset(0 100% 0 0)',opacity:.7},{clipPath:'inset(0 0% 0 0)',opacity:1,duration:motionDuration(700)/1000,ease:'power1.inOut',clearProps:'clipPath,opacity'},0);
+  timeline.from(elements,{opacity:.35,duration:motionDuration(460)/1000,stagger:motionDuration(65)/1000,ease:'power2.out',clearProps:'opacity'},motionDuration(120)/1000);
  }
  const observer=new MutationObserver(refresh);observer.observe(home,{attributes:true,attributeFilter:['hidden','class']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion-speed']});
+ if(document.getElementById('pf-boot'))document.addEventListener('pf-intro-end',refresh,{once:true});
  document.addEventListener('visibilitychange',refresh);motion.addEventListener('change',refresh);
  home.addEventListener('click',event=>{
   const link=event.target.closest('[data-home-target]');if(!link)return;const button=document.getElementById(link.dataset.homeTarget);
