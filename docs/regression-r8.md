@@ -1,0 +1,2 @@
+# r8 regression repair
+The r7 model job failed in eight local suites and the private lab test because assertions ran before the newly staged active cast resolved. The browser job failed at the Freezer practice assertion for the same reason. Existing rule assertions are unchanged; fixtures now drive the actual fixed-step deadline, and a separate unwrapped local regression checks no early pen mutation or charge consumption and Melter's full reaction window. No bypasses in production. r7 selection guard and r6 cinematic logic retained. CI still required.

@@ -25,7 +25,7 @@ ok(!R.snapshot(r,'u0',false).labAvailable,'not authorized in snapshot');eq(R.sna
 ok(command(r,'flick',{angle:0,strength:20,offset:0},{})!==null,'manual forbidden without flag');
 eq(command(r,'flick',{angle:0,strength:20,offset:0}),null,'manual CPU shot');ok(r.match.seq>snap.match.seq,'manual move advances');
 eq(command(r,'lab-turn',{seat:3}),null,'next CPU');const old=r.match.seq;eq(command(r,'lab-step'),null,'single step');ok(r.match.seq>old,'step advances');
-eq(command(r,'lab-reset',{power:'pandora'}),null,'Pandora scenario');eq(command(r,'lab-cataclysm'),null,'forced original Cataclysm');eq(r.match.phase,'over','rare event ended match');eq(r.match.winner,1,'correct winner');eq(command(r,'lab-end'),null,'return to lobby');eq(r.match,null,'lab ended');
+eq(command(r,'lab-reset',{power:'pandora'}),null,'Pandora scenario');eq(command(r,'lab-cataclysm'),null,'forced original Cataclysm');eq(r.match.phase,'power_cinematic','rare event stages cinematic');ok(!M.automatic(r,r.match.due-1),'rare event cannot resolve early');ok(M.automatic(r,r.match.due),'rare event resolves on deadline');eq(r.match.phase,'over','rare event ended match');eq(r.match.winner,1,'correct winner');eq(command(r,'lab-end'),null,'return to lobby');eq(r.match,null,'lab ended');
 function autoFixture(powered=false){const r=lobby(2);r.settings={powered,difficulty:'easy',desk:'rain'};M.makeMatch(r,19,t);for(const g of r.members)R.detachGuest(r,g.id,g.connection,t);M.repairDeadline(r,t);const m=r.match;for(let i=0;i<8;i++)ok(M.automatic(r,r.match.due),'placement');return r;}
 for(const powered of [false,true]){
  const a=autoFixture(powered);const before=a.match.seq,due=a.match.due;

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 process.argv = [process.execPath, import.meta.filename, '0', '0'];
 await import('./balance.mjs');
+const {afterCinematic}=await import('./cast-fixture.js');
 const { game, config, MAX_PULL } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill, bindSoul } = await import('../src/game/match.js');
 const { createPen } = await import('../src/game/roster.js');
-const { options, resolveCast } = await import('../src/game/powers.js');
+const { options, resolveCast: raw_resolveCast } = await import('../src/game/powers.js');
+const resolveCast=afterCinematic(raw_resolveCast);
 const { definitions: D } = await import('../src/abilities/definitions.js');
 const { launch, launchMultiplier, hitFactor, edges, solve } = await import('../src/physics/kernel.js');
 const { shoot, redirect } = await import('../src/physics/motion.js');

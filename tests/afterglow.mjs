@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 process.argv = [process.execPath, import.meta.filename, '0', '0'];
 await import('./balance.mjs');
+const {afterCinematic}=await import('./cast-fixture.js');
 const { config, game, MAX_PULL } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
 const { createPen } = await import('../src/game/roster.js');
 const seats = [1, 2, 3, 4, 5, 6]; // Six-seat fixture with scripted turn order.
-const { usePower, pickTarget, options } = await import('../src/game/powers.js');
+const { usePower: raw_usePower, pickTarget: raw_pickTarget, options } = await import('../src/game/powers.js');
+const usePower=afterCinematic(raw_usePower);
+const pickTarget=afterCinematic(raw_pickTarget);
 const { startEdit, commitEdit } = await import('../src/game/placement.js');
 const { validate } = await import('../src/abilities/engine.js');
 const { launch } = await import('../src/physics/kernel.js');

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 process.argv = [process.execPath, import.meta.filename, '0', '0'];
 await import('./balance.mjs');
+const {afterCinematic}=await import('./cast-fixture.js');
 const { game, config, view } = await import('../src/runtime.js');
 const { startNewMatch, beginTurn, finishTurn, kill } = await import('../src/game/match.js');
 const { createPen } = await import('../src/game/roster.js');
-const { options, resolveCast, lavaStep, escapeLava } = await import('../src/game/powers.js');
+const { options, resolveCast: raw_resolveCast, lavaStep, escapeLava } = await import('../src/game/powers.js');
+const resolveCast=afterCinematic(raw_resolveCast);
 const { definitions: D } = await import('../src/abilities/definitions.js');
 const { frictionCoefficient, surfaceDrag } = await import('../src/physics/friction.js');
 const { touchesCircle } = await import('../src/abilities/engine.js');
@@ -96,8 +98,10 @@ for (const difficulty of ['hard', 'expert', 'grandmaster']) {
   const s = setup('melter'),
     q = s.pens[1];
   q.isCPU = true;
-  const start = game.clock;
+  const beforeCast = game.clock;
   assert.ok(resolveCast({ ...options()[0], area: false }, []));
+  const start=game.clock;
+  assert.ok(start-beforeCast>=1400&&start-beforeCast<1420,'Melter cinematic precedes the reaction clock');
   const pool = s.melter.targets.find((t) => t.player === q.player);
   assert.equal(pool.r, 116);
   assert.equal(pool.react, start + 2000);

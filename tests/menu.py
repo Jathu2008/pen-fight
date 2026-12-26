@@ -643,6 +643,8 @@ def menu(browser, url):
     assert page.locator("#sandbox-title").inner_text()=="Power drill"
     assert page.locator("#practice-power-picker").is_visible()
     page.tap("#active-power-btn")
+    assert page.evaluate("game.state.phase==='power_cinematic' && !game.state.pens[0].freezerShotsLeft")
+    page.wait_for_function("game.state.pens[0].freezerShotsLeft===2")
     assert page.evaluate("game.state.pens[0].freezerShotsLeft===2")
     page.tap("#practice-reset")
     page.tap("#practice-pass")
@@ -663,6 +665,7 @@ def menu(browser, url):
     page.locator("#choice-items button").filter(has_text="Iron Shield").first.click()
     page.tap("#practice-pass")
     page.tap("#active-power-btn")
+    page.wait_for_function("game.state.phase!=='power_cinematic'")
     assert page.evaluate("game.state.pens[0].shieldRounds===2")
     page.tap("#practice-reset")
     assert page.evaluate("game.state.pens[0].shieldRounds===3")
