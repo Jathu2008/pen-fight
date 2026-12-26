@@ -143,7 +143,7 @@
 }
 :root #power-dock #active-power-btn[data-availability=locked] #active-power-name{font-size:13px;line-height:1.4;font-weight:600}
 :root body:not(.lobby) #power-dock.is-pulling{opacity:0;pointer-events:none}
-:root body:not(.lobby) #arena-container:has(#flick-meter:not([hidden])) :is(#power-toast,#camera-toggle){visibility:hidden}
+:root body:not(.lobby) #arena-container:has(#flick-meter:not([hidden])) #power-toast{visibility:hidden}
 :root body:not(.lobby) #arena-container #touch-aim:not([hidden]){top:auto;bottom:max(10px,env(safe-area-inset-bottom));text-align:center}
 :root body:not(.lobby) #power-dock[data-mode=edit] :is(.dock-heading,.edit-caption){display:none}
 :root body:not(.lobby) #power-dock #edit-box{padding:0;background:none!important}

@@ -120,14 +120,46 @@ button,[role=button],.choice-trigger{user-select:none;-webkit-user-select:none;-
 :root #ability-preview-toggle[aria-pressed=true]{outline:2px solid var(--action);outline-offset:-2px}
 :root #arena-container #ability-preview-info:not([hidden]){z-index:5}
 
-/* Player-follow camera controls are not part of the world transform. */
-:root #arena-container #camera-toggle:not([hidden]){position:absolute;z-index:5;top:4px;right:8px;min-height:32px;padding:5px 12px;border-radius:12px;font:700 11px/1.2 system-ui;background:var(--surface);color:var(--text);border:1px solid var(--border);pointer-events:auto;white-space:nowrap}
-:root body.lobby #camera-toggle,:root body:has(#overlay-result:not(.hidden)) #camera-toggle,:root body:has(#playback:not([hidden])) #camera-toggle{display:none!important}
-:root #arena-container #ability-preview-info:not([hidden]){max-width:min(420px,calc(100% - 130px))}
-:root #power-dock .dock-heading #ability-preview-toggle{pointer-events:auto;min-height:44px}
-@media(max-height:520px) and (min-width:560px){
- :root #arena-container #camera-toggle:not([hidden]){right:calc(min(42%,max(244px,23vw)) + 30px)}
+/* Keep the view switch in the header so it never covers a pen or a target. */
+:root body .arena-hud #camera-toggle[hidden],
+:root body.lobby #camera-toggle,:root body:has(#overlay-result:not(.hidden)) #camera-toggle,
+:root body:has(#playback:not([hidden])) #camera-toggle{display:none!important}
+:root body:not(.lobby) .arena-hud #camera-toggle:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-width:44px;min-height:44px;width:126px;padding:8px 10px;
+ border:1px solid var(--pf-card-line)!important;border-radius:14px;
+ background:var(--pf-card-bg)!important;color:var(--text)!important;
+ box-shadow:var(--pf-card-shadow)!important;white-space:nowrap;
+ font:700 13px/1.2 var(--pf-font);touch-action:manipulation;
 }
+#camera-toggle svg{color:var(--action);flex:none}
+#camera-toggle .camera-pen,#camera-toggle[data-mode=overview] .camera-table{opacity:0}
+#camera-toggle[data-mode=overview] .camera-pen{opacity:1}
+#camera-toggle .camera-frame{transform-origin:center}
+#camera-toggle[data-mode=overview] .camera-frame{transform:scale(.87)}
+:root body:not(.lobby) .arena-hud #camera-toggle:not(:disabled):is(:hover,:focus-visible){
+ background:var(--pf-card-hover)!important;border-color:var(--pf-card-hover-line)!important;
+}
+#camera-toggle:disabled{opacity:.55}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-motion-speed=instant]) body:not(.reduced) #camera-toggle{
+  transition:scale .27s cubic-bezier(.2,1.5,.4,1),background-color .18s,border-color .18s;
+ }
+ :root:not([data-motion-speed=instant]) body:not(.reduced) #camera-toggle:active{scale:.95}
+ :root:not([data-motion-speed=instant]) body:not(.reduced) #camera-toggle svg>*{
+  transition:opacity .18s,transform .32s var(--pf-ease);
+ }
+}
+@media(max-width:650px){
+ :root body.online-match .arena-hud #camera-toggle:not([hidden]){width:44px}
+ body.online-match #camera-label{display:none}
+}
+@media(max-width:359px){
+ :root body:not(.lobby) .arena-hud #camera-toggle:not([hidden]){width:44px}
+ #camera-label{display:none}
+}
+:root #arena-container #ability-preview-info:not([hidden]){max-width:min(420px,calc(100% - 16px))}
+:root #power-dock .dock-heading #ability-preview-toggle{pointer-events:auto;min-height:44px}
 
 /* Experimentation-only controls live outside the normal sandbox header. */
 #sandbox-controls:not([hidden]){position:absolute;z-index:8;top:6px;left:8px;max-width:min(320px,calc(100% - 16px));color:var(--text);pointer-events:auto}

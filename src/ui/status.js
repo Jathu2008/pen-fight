@@ -169,7 +169,7 @@ const labels = [];
 let controlBoxes;
 function labelExclusions() {
   if (!controlBoxes) {
-    const nodes = [...document.querySelectorAll('#camera-toggle,#power-dock,#action-banner,#ability-preview-info,#power-toast,#sandbox-controls,#tutorial-arena-ghost,#flick-meter,#touch-aim')];
+    const nodes = [...document.querySelectorAll('#power-dock,#action-banner,#ability-preview-info,#power-toast,#sandbox-controls,#tutorial-arena-ghost,#flick-meter,#touch-aim')];
     let dirty=true, boxes=[];
     const invalidate=()=>{dirty=true;};
     const resize=new ResizeObserver(invalidate);

@@ -533,10 +533,10 @@ def player_camera_acceptance(browser,url):
         assert focused['tilt']==focused['renderTilt'] and 0<focused['tilt']<=1,focused
         assert focused['error']<1e-6,focused
         assert page.evaluate('view.scale')>baseline*1.5
-        # Other players' idle turns do not steal the player's camera.
+        # CPU turns and their shots follow the same active seat.
         assert page.evaluate("""()=>{
           game.state.turn=2;game.state.phase='ai_thinking';stepPlayerCamera(200);
-          return view.playerCamera.seat===1;
+          return view.playerCamera.seat===2;
         }""")
         # Targeting and timed reactions get an immediate full-board view.
         assert page.evaluate("""()=>{
@@ -559,8 +559,37 @@ def player_camera_acceptance(browser,url):
         page.locator('#camera-toggle').click()
         assert page.evaluate("view.cameraMode==='overview' && Math.abs(view.scale-view.cameraLayout.frame.scale)<1e-9")
         assert page.evaluate("localStorage.getItem('pf.cameraMode')")== 'overview'
+        page.set_viewport_size({'width':390,'height':844})
+        motion=page.evaluate("""()=>{
+          view.reduced=false;document.documentElement.dataset.motionSpeed='balanced';
+          resizeCanvas();
+          let t=1000;
+          const advance=n=>{for(let i=0;i<n;i++)stepPlayerCamera(t+=16);return view.scale};
+          const base=advance(1);
+          setCameraMode('focus');
+          const first=advance(1),full=advance(70);
+          const before=[view.offsetX,view.offsetY];
+          game.state.turn=4;game.state.phase='ai_thinking';
+          const distance=()=>Math.hypot(view.offsetX-before[0],view.offsetY-before[1]);
+          advance(1);const pan=distance();
+          advance(70);const after=distance();
+          setCameraMode('overview');
+          const mid=advance(6);
+          setCameraMode('focus');
+          const continuous=view.scale===mid,back=advance(70);
+          setCameraMode('overview');advance(70);
+          const button=document.getElementById('camera-toggle');
+          return {
+            closer:full>2*base && first>base && first<full,
+            tracked:pan>0 && pan<after,
+            reversed:mid>base && mid<full && continuous && Math.abs(back-full)<1e-6,
+            settled:!view.playerCamera.settling && Math.abs(view.scale-base)<1e-6,
+            accessible:!!button.closest('.match-utilities') && button.getBoundingClientRect().height>=44
+          };
+        }""")
+        assert all(motion.values()),motion
         assert not errors,errors
-        print('Player focus, owner tracking, inverse mapping, targeting overview and input lock passed.')
+        print('Active turn focus, mobile zoom, interrupted transitions, inverse mapping and input lock passed.')
     finally:
         page.close()
 

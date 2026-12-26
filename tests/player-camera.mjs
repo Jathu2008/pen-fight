@@ -1,18 +1,24 @@
 import assert from 'node:assert/strict';
 import {fitProjectedDesk,screenPoint,deskPoint,projectionY} from '../src/render/projection.js';
-import {cameraSubject,targetPlayerPose,projectPlayerFrame,smoothPlayerPose,overviewPose} from '../src/render/player-camera.js';
+import {cameraSubject,targetPlayerPose,projectPlayerFrame,smoothPlayerPose,overviewPose,trackingPoint} from '../src/render/player-camera.js';
 const own={player:1,isCPU:false,x:400,y:250},cpu={player:2,isCPU:true,x:1000,y:600};
 const state={phase:'aim',turn:1,pens:[own,cpu]};
 assert.equal(cameraSubject(state).subject,own);
-assert.equal(cameraSubject({...state,turn:2,phase:'ai_thinking'},1).subject,own);
-assert.equal(cameraSubject({...state,turn:2,phase:'moving'},1).other,cpu);
+assert.equal(cameraSubject({...state,phase:'moving',cameraSeat:2}).subject,cpu);
+assert.equal(cameraSubject({...state,turn:2,pens:[own,{...cpu,invisibleTurns:1}]}),null);
+assert.equal(cameraSubject({...state,practice:true,experiment:true}).subject,own);
+assert.equal(trackingPoint(cpu,own,16,1),cpu);
+assert.equal(trackingPoint(cpu,{...cpu,x:0},16,1),cpu);
+assert.deepEqual(trackingPoint(cpu,{...cpu,x:984},16,1),{x:1050,y:600});
+assert.equal(cameraSubject({...state,turn:2,phase:'ai_thinking'}).subject,cpu);
+assert.equal(cameraSubject({...state,turn:2,phase:'moving'}).subject,cpu);
 assert.equal(cameraSubject({...state,controlledPlayer:2}).subject,cpu);
 for(const phase of ['placement','returning','relocate','select_target','gravity_pick','collab_move','melter_escape','redirect','match_over','replay','dice_roll'])assert.equal(cameraSubject({...state,phase}),null);
 assert.equal(cameraSubject({...state,pens:[{...own,eliminated:true},cpu]}),null);
 assert.equal(cameraSubject({...state,pens:[{...own,invisibleTurns:1},cpu]}),null);
 assert.equal(cameraSubject({...state,practice:true}),null);
 const nextHuman={...cpu,isCPU:false};
-assert.equal(cameraSubject({...state,turn:2,pens:[own,nextHuman]},1).subject,nextHuman);
+assert.equal(cameraSubject({...state,turn:2,pens:[own,nextHuman]}).subject,nextHuman);
 let count=0;
 for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800],[844,390]])for(const elevation of [35,45,60,75,90])for(const vertical of [false,true])for(const compact of [false,true]){
  const fit={width,height,deskW:compact?800:1440,deskH:compact?500:900,tilt:projectionY('25d',elevation),top:36,bottom:width<height?150:22,right:width>=1000?280:0,inset:8,portrait:width<height,compact,orientation:vertical,zoom:1};
@@ -39,9 +45,17 @@ for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,8
  }
 }
 const p={zoom:1,x:300,y:200},goal={zoom:1.85,x:800,y:600};
-let n=p;
-for(let i=0;i<100;i++)n=smoothPlayerPose(n,goal,16);
+let n=p;const velocity={};
+for(let i=0;i<100;i++)n=smoothPlayerPose(n,goal,16,false,velocity);
 assert.deepEqual(n,goal);
 assert.deepEqual(smoothPlayerPose(p,goal,16,true),goal);
 assert.ok(smoothPlayerPose(p,goal,16).zoom>1&&smoothPlayerPose(p,goal,16).zoom<1.85);
-console.log('Player-camera ownership, edge framing, inverse mapping and damping:',count,'cases passed');
+// Equal elapsed times at 30 and 60 fps should give the same framing.
+const advance=(dt,frames)=>{
+ let pose=p;const speed={};
+ for(let i=0;i<frames;i++)pose=smoothPlayerPose(pose,goal,dt,false,speed);
+ return pose;
+};
+const a=advance(1000/30,6),b=advance(1000/60,12);
+for(const key of ['zoom','x','y'])assert.ok(Math.abs(a[key]-b[key])<1e-8);
+console.log('Player-camera active seats, edge framing, inverse mapping and damping:',count,'cases passed');

@@ -22,7 +22,7 @@ export function initCameraPreview(){
   if(key!==nextKey){image=texture(surface,240,Math.max(1,Math.round(240*dh/dw)));key=nextKey;}
   const fit={width:w,height:h,deskW:dw,deskH:dh,tilt,inset:10,top:0,bottom:8,right:0,zoom:view.cameraZoom};
   const base=fitProjectedDesk(fit),focus={x:.64*dw,y:.57*dh};
-  const v={...(view.cameraMode==='focus'&&view.renderer!=='2d'?projectPlayerFrame(fit,base,targetPlayerPose(fit,base,focus)):base),DESK_H:dh,tilt};
+  const v={...(view.cameraMode==='focus'?projectPlayerFrame(fit,base,targetPlayerPose(fit,base,focus)):base),DESK_H:dh,tilt};
   c.clearRect(0,0,w,h);
   const {offsetX:x,offsetY:y,projectedW:pw,projectedH:ph}=v;
   c.fillStyle='#0004';c.fillRect(x+2,y+5,pw,ph+3);

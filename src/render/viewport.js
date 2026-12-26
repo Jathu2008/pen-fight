@@ -6,7 +6,8 @@ import { syncEdit } from '../game/placement.js';
 import { film } from '../game/replay.js';
 import { cancelDrag } from '../ui/input.js';
 import {motionDuration} from '../ui/kinetic-tokens.js';
-import {cameraSubject,overviewPose,targetPlayerPose,projectPlayerFrame,smoothPlayerPose} from './player-camera.js';
+import {relocationPose} from './motion-pose.js';
+import {cameraSubject,canFollow,trackingPoint,framePose,poseFrame,targetPlayerPose,projectPlayerFrame,smoothPlayerPose} from './player-camera.js';
 
 function setTier(low) {
   if(view.economy===low&&view.cache)return;
@@ -66,49 +67,72 @@ export function stepCamera(now){
 }
 // One view transform is consumed by Canvas, WebGL, input and labels.
 // No extra rendering loop or network traffic is introduced.
-function followEnabled(){return view.cameraMode==='focus'&&view.renderer!=='2d'&&!film.playing;}
+function cameraLocked(s){
+ return !!(s?.drag?.active||s?.edit?.pointer!=null||(game.keyboard&&s?.phase==='aim'));
+}
 export function syncCameraButton(){
  const button=$('camera-toggle');if(!button)return;
- const enabled=view.renderer!=='2d'&&!game.state?.practice&&!['dice_roll','match_over','replay'].includes(game.state?.phase)&&!film.playing;
- if(button.hidden===enabled)button.hidden=!enabled;
- const disabled=!!(game.state?.drag?.active||game.state?.edit?.pointer!=null||game.state?.melter||game.state?.redirect);
- if(button.disabled!==disabled)button.disabled=disabled;
- const focus=view.cameraMode==='focus';
- const label=focus?'Full table':'Follow my pen';
- if(button.textContent!==label)button.textContent=label;
- if(button.getAttribute?.('aria-pressed')!==String(focus))button.setAttribute('aria-pressed',String(focus));
+ const visible=canFollow(game.state)&&!film.playing;
+ if(button.hidden===visible)button.hidden=!visible;
+ const locked=cameraLocked(game.state);
+ if(button.disabled!==locked)button.disabled=locked;
+ if(button.dataset.mode===view.cameraMode)return;
+ button.dataset.mode=view.cameraMode;
+ const follow=view.cameraMode==='focus';
+ const label=follow?'Full table':'Follow turn';
+ $('camera-label').textContent=label;
+ button.title=follow?'Show the full table':'Follow the active pen';
+ button.setAttribute('aria-label',label+' · '+button.title);
 }
 export function setCameraMode(mode){
- if(game.state?.drag?.active||game.state?.edit?.pointer!=null)return;
+ if(cameraLocked(game.state))return;
  view.cameraMode=mode==='overview'?'overview':'focus';
  const select=$('camera-mode');if(select)select.value=view.cameraMode;
  try{localStorage.setItem('pf.cameraMode',view.cameraMode);}catch{}
- if(view.cameraMode==='overview'){view.playerCamera=null;resizeCanvas();}
- else wake();
  syncCameraButton();
+ if(view.reduced||!motionDuration(320))stepPlayerCamera(performance.now());
+ wake();
 }
+const neutral=()=>({zoom:1,x:0,y:0});
 export function stepPlayerCamera(now){
  const layout=view.cameraLayout,s=game.state;if(!layout||!s)return false;
  const {fit,frame}=layout;
- const follow=view.playerCamera||(view.playerCamera={pose:overviewPose(fit),seat:null,last:null,settling:false});
- const subject=followEnabled()?cameraSubject(s,follow.seat):null;
+ const follow=view.playerCamera??={pose:neutral(),seat:null,last:null,velocity:{},settling:false};
  syncCameraButton();
- if(s.drag?.active||s.edit?.pointer!=null||(game.keyboard&&s.phase==='aim')){
-  follow.last=null;follow.settling=false;return false;
+ if(cameraLocked(s)){
+  follow.last=null;follow.settling=false;follow.velocity={};follow.previous=null;
+  return false;
  }
+ const subject=view.cameraMode==='focus'&&!film.playing?cameraSubject(s):null;
  const dt=follow.last==null?16:Math.max(0,now-follow.last);
- if(view.economy&&subject&&!view.reduced&&motionDuration(320)&&follow.last!=null&&dt<30){return false;}
  follow.last=now;
- if(subject)follow.seat=subject.seat;
- const visual=p=>{const pose=game.network?.visualPose?.(p);return pose?{...p,...pose}:p;};
- const goal=subject?targetPlayerPose(fit,frame,visual(subject.subject),subject.other?visual(subject.other):null):overviewPose(fit);
- const instant=!subject||view.reduced||!motionDuration(320);
- const pose=smoothPlayerPose(follow.pose,goal,dt,instant);
- follow.pose=pose;follow.settling=!!subject&&(pose.zoom!==goal.zoom||pose.x!==goal.x||pose.y!==goal.y);
- const candidate=projectPlayerFrame(fit,frame,pose);
+ const moving=subject&&(s.phase==='moving'||s.phase==='ai_move');
+ const speed=motionDuration(1000)/1000;
+ const instant=view.reduced||!speed||s.melter||s.redirect||
+  ['redirect','melter_escape','replay','match_over','dice_roll'].includes(s.phase);
+ let goal=neutral();
+ if(subject){
+  const p=subject.subject;
+  const visual=s.shift?.p===p?relocationPose(p,s.shift,(game.clock-s.shift.start)/620):
+   game.network?.visualPose?.(p)??p;
+  const displayed={player:p.player,x:visual.x,y:visual.y};
+  const point=moving&&!instant?trackingPoint(displayed,follow.previous,dt,view.scale):displayed;
+  follow.previous=displayed;
+  const target=targetPlayerPose(fit,frame,point);
+  goal=framePose(frame,projectPlayerFrame(fit,frame,target));
+ }else follow.previous=null;
+ follow.seat=subject?.seat??null;
+ // A shot needs tighter tracking than a change of turn. A sleeping loop
+ // must never consume its entire idle interval on the first animation frame.
+ const elapsed=dt>100?16:dt;
+ const tau=moving?30:58*speed;
+ const pose=smoothPlayerPose(follow.pose,goal,elapsed,instant,follow.velocity,tau||58);
+ follow.pose=pose;
+ follow.settling=pose.zoom!==goal.zoom||pose.x!==goal.x||pose.y!==goal.y;
+ const candidate=poseFrame(frame,pose);
  // Never publish a non-finite transform to rendering or pointer input.
  const valid=[candidate.scale,candidate.offsetX,candidate.offsetY,candidate.projectedW,candidate.projectedH].every(Number.isFinite)&&candidate.scale>0;
- if(!valid){follow.pose=overviewPose(fit);follow.settling=false;}
+ if(!valid){follow.pose=neutral();follow.velocity={};follow.settling=false;}
  const next=valid?candidate:frame;
  const changed=![view.scale,view.offsetX,view.offsetY].every(Number.isFinite)||Math.abs(next.scale-view.scale)>.000001||Math.abs(next.offsetX-view.offsetX)>.01||Math.abs(next.offsetY-view.offsetY)>.01;
  if(changed){Object.assign(view,next);game.projectionDirty=true;game.lastStatic='';}
@@ -154,9 +178,8 @@ function resizeCanvas() {
   const old=view.cameraLayout;
   if(!old||old.fit.deskW!==fit.deskW||old.fit.deskH!==fit.deskH||old.frame.vertical!==frame.vertical)view.playerCamera=null;
   view.cameraLayout={fit,frame};
-  const subject=followEnabled()?cameraSubject(game.state,view.playerCamera?.seat):null;
-  if(!subject)view.playerCamera=null;
-  Object.assign(view,subject&&view.playerCamera?projectPlayerFrame(fit,frame,view.playerCamera.pose):frame);
+  if(film.playing||game.state.phase==='dice_roll'||game.state.phase==='match_over')view.playerCamera=null;
+  Object.assign(view,view.playerCamera?poseFrame(frame,view.playerCamera.pose):frame);
   syncCameraButton();
   if (game.state.edit && document.activeElement !== $('angle-value')) syncEdit();
   const projectionChanged=previous.some((x,i)=>Math.abs(Number(x)-Number([view.scale,view.offsetX,view.offsetY,view.vertical,view.tilt][i]))>0.001);
